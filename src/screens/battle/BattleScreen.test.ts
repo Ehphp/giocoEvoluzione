@@ -16,6 +16,9 @@ function makeGene(input: Pick<GeneCardV2, 'id' | 'traitType' | 'name' | 'level' 
         weakAgainst: 'Predatore naturale',
         strongAgainstTrait: 'ARMOR',
         weakAgainstTrait: 'CAMOUFLAGE',
+        advantageSentence: 'Ferocia spezza Corazza',
+        threatSentence: 'Mimetismo inganna Ferocia',
+        matchupHint: 'Spezza Corazza +2, teme Mimetismo',
         prediction: score === undefined
             ? undefined
             : { useScore: score, baseContribution: 2, levelContribution: gene.level, eventModifier: affinityValue ?? 0, reasons: [] },
@@ -295,6 +298,19 @@ describe('BattleScreen', () => {
         expect(container.querySelector('[role="menu"]')).toBeNull()
     })
 
+    it.each([
+        [{ level: 0 as const, exhausted: false }, '+1 per dopo, cedi il round'],
+        [{ level: 1 as const, exhausted: true }, 'Pronto e +1 dopo, cedi il round'],
+        [{ level: 2 as const, exhausted: true }, 'Torna pronto, cedi il round'],
+    ])('presents EVOLVE as what it buys and what it costs: %o', (state, hint) => {
+        const gene = { ...GENES[0]!, ...state }
+
+        render(makeViewModel({ genes: [gene], selectedGeneId: gene.id, selectedGene: gene }))
+
+        expect(container.querySelector('.ev-btn--evolve')?.getAttribute('title')).toBe(hint)
+        expect(container.querySelector('.ev-btn--use')?.textContent).toContain('Spezza Corazza +2, teme Mimetismo')
+    })
+
     it('uses compact mutation copy on the relevant action card', () => {
         const gene = { ...GENES[2]!, mutationHints: ['+1 Nucleo adattivo', 'Agilità resta disponibile'] }
 
@@ -329,7 +345,7 @@ describe('BattleScreen', () => {
         // Scoped to the row: EVOLVI still says which level it buys, which is the action, not the token.
         expect(container.querySelector('.gene-orbs')?.textContent).not.toContain('Liv.')
         // Affinity was a word on the card; it is inside the score now, and stays in the label.
-        expect(orbs[2]?.getAttribute('aria-label')).toContain('Affinita ideale')
+        expect(orbs[2]?.getAttribute('aria-label')).toContain('Affinità ideale')
     })
 
     it('keeps icon, score and level separate and marks exhaustion without relying on colour', () => {
@@ -784,7 +800,7 @@ describe('BattleScreen', () => {
         render(makeViewModel({ genes: [gene], selectedGeneId: gene.id, selectedGene: gene, canEvolve: false }))
 
         expect(container.querySelector<HTMLButtonElement>('.ev-btn--evolve')?.disabled).toBe(true)
-        expect(container.querySelector('.ev-btn--evolve')?.textContent).toContain('Gia al livello massimo')
+        expect(container.querySelector('.ev-btn--evolve')?.textContent).toContain('Già al livello massimo')
     })
 
     it('replaces the decision controls with the waiting state once a choice is submitted', () => {

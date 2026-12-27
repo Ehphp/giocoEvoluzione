@@ -92,6 +92,11 @@ export interface GeneCardV2 {
      */
     strongAgainstTrait: TraitType
     weakAgainstTrait: TraitType
+    /** "Ferocia spezza Corazza", and the same sentence for the gene that beats this one. */
+    advantageSentence: string
+    threatSentence: string
+    /** The matchups still possible this round, given what the opponent can play. */
+    matchupHint: string
     disabledReason?: string
     prediction?: {
         useScore: number

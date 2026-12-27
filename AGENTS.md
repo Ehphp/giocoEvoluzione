@@ -257,6 +257,9 @@ rebuilding it: **if a value can be shown, do not write it.**
 - **The opponent's genes are public.** `OpponentGenes` shows what they can still play, in the same
   glyphs and order as the player's orbs. It hangs over the arena so it costs no height, and it is a
   readout: nothing in it is tappable. Never show the move they have submitted.
+- **The actions say why, not what.** USA names the matchups still live this round ("Spezza Corazza
+  +2, teme Mimetismo") and never one the opponent has exhausted; EVOLVI leads with its gain, then the
+  cost. A one-line tier cuts the tail, so the first words must stand alone. Copy: `matchup-copy.ts`.
 - **The round is played out, not reported.** `RoundResultOverlay` adds the sum one line at a time and
   gives the verdict last. Its pace is its own, not the server status, and the result stays up until
   this player continues (`use-round-result-view.ts`). A round lost to EVOLVI is "ceduto", never a win.

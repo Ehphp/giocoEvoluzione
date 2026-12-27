@@ -1437,10 +1437,13 @@
         --ev-action-btn-hint-lines: 1;
     }
 
-    .ev-action-btn__glyph {
-        width: 30px;
-        height: 30px;
-        font-size: 17px;
+    /* With one line left, the glyph gives its width to the words: the title already names the action. */
+    .battle-screen .ev-action-btn {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .battle-screen .ev-action-btn__glyph {
+        display: none;
     }
 }
 

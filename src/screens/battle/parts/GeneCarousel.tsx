@@ -33,9 +33,9 @@ const AFFINITY_SHORT: Record<GeneCardV2['affinity'], string> = {
 }
 
 const AFFINITY_FULL: Record<GeneCardV2['affinity'], string> = {
-    ideal: 'Affinita ideale con l ambiente',
-    suitable: 'Affinita adatta all ambiente',
-    unfavorable: 'Affinita sfavorevole in questo ambiente',
+    ideal: 'Affinità ideale con l\'ambiente',
+    suitable: 'Affinità adatta all\'ambiente',
+    unfavorable: 'Affinità sfavorevole in questo ambiente',
 }
 
 const AFFINITY_TONE = { ideal: 'good', suitable: 'info', unfavorable: 'bad' } as const
@@ -82,15 +82,15 @@ function GeneDetailSheet({ gene, onClose }: { gene: GeneCardV2; onClose: () => v
                     <p className="gene-detail__fact gene-detail__fact--strong">
                         <ArrowUpIcon aria-hidden="true" />
                         <span>Forte contro</span>
-                        <strong>{gene.strongAgainst} +{NATURAL_ADVANTAGE_BONUS}</strong>
+                        <strong>{gene.advantageSentence} +{NATURAL_ADVANTAGE_BONUS}</strong>
                     </p>
                     <p className="gene-detail__fact gene-detail__fact--weak">
                         <ArrowDownIcon aria-hidden="true" />
                         <span>Teme</span>
-                        <strong>{gene.weakAgainst}</strong>
+                        <strong>{gene.threatSentence}</strong>
                     </p>
                 </div>
-                <p className="gene-detail__note">Il vantaggio naturale si attiva solo quando entrambi scelgono USA; il matchup avversario resta nascosto.</p>
+                <p className="gene-detail__note">Il vantaggio vale solo se entrambi scegliete USA.</p>
                 {gene.mutationHints?.map((hint) => <p key={hint} className="gene-detail__note">{hint}</p>)}
             </Panel>
         </Overlay>

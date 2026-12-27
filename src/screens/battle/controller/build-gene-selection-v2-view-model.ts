@@ -29,6 +29,7 @@ import type {
     OpponentGeneV2,
 } from './types'
 import { buildBattleParticipants } from './battle-participants'
+import { describeAdvantage, describeLiveMatchup, getPredator } from './matchup-copy'
 
 type BuildGeneSelectionV2ViewModelInput = {
     snapshot: GameSnapshot
@@ -242,7 +243,7 @@ function buildGenes(snapshot: GameSnapshot): GeneCardV2[] {
                 : 0
             const usable = isTraitUsable(myTraits, traitType)
             const evolvable = isTraitEvolvable(myTraits, traitType)
-            const weakAgainst = TRAITS.find((candidate) => NATURAL_ADVANTAGE[candidate] === traitType)!
+            const weakAgainst = getPredator(traitType)
             const combatMutationPreview = getCombatMutationUsePreview(me.combat_mutation_state, traitType, me.combat_mutation_loadout)
             const evolveMutationPreview = getCombatMutationEvolvePreview(me.combat_mutation_state, myTraits, traitType, me.combat_mutation_loadout)
             const prediction = roundEvent
@@ -272,6 +273,9 @@ function buildGenes(snapshot: GameSnapshot): GeneCardV2[] {
                 weakAgainst: TRAIT_LABELS[weakAgainst],
                 strongAgainstTrait: NATURAL_ADVANTAGE[traitType],
                 weakAgainstTrait: weakAgainst,
+                advantageSentence: describeAdvantage(traitType),
+                threatSentence: describeAdvantage(weakAgainst),
+                matchupHint: describeLiveMatchup(traitType, (trait) => !snapshot.opponent?.traits?.[trait]?.exhausted),
                 disabledReason: usable ? undefined : 'Esaurito: rigeneralo con EVOLVI',
                 prediction: prediction
                     ? {

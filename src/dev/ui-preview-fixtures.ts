@@ -3,6 +3,9 @@ import type { GeneCardV2, GeneSelectionViewModelV2 } from '../screens/battle/con
 import { getEventAssetByArtKey, getGeneAssetByTrait } from '../screens/battle/controller/gene-selection-assets'
 import { buildAuthenticatedHomeViewModel } from '../screens/home/build-home-view-model'
 import type { HomeViewModel } from '../screens/home/types'
+import { describeAdvantage, describeLiveMatchup, getPredator } from '../screens/battle/controller/matchup-copy'
+import { NATURAL_ADVANTAGE } from '../../shared/game-rules/catalog.ts'
+import { TRAIT_LABELS } from '../game/config'
 import type { RoundClashViewModel } from '../screens/battle/controller/build-round-clash-view-model'
 import { ASSETS } from '../ui/assets'
 
@@ -98,10 +101,14 @@ export const PREVIEW_GENES: GeneCardV2[] = PREVIEW_GENE_INPUT.map(({ traitType, 
     usable: !exhausted,
     evolvable,
     exhausted,
-    strongAgainst: traitType === 'AGILITY' ? 'Corazza' : 'Sensi',
-    weakAgainst: traitType === 'AGILITY' ? 'Mimetismo' : 'Ferocia',
-    strongAgainstTrait: traitType === 'AGILITY' ? 'ARMOR' : 'SENSES',
-    weakAgainstTrait: traitType === 'AGILITY' ? 'CAMOUFLAGE' : 'FEROCITY',
+    strongAgainst: TRAIT_LABELS[NATURAL_ADVANTAGE[traitType]],
+    weakAgainst: TRAIT_LABELS[getPredator(traitType)],
+    strongAgainstTrait: NATURAL_ADVANTAGE[traitType],
+    weakAgainstTrait: getPredator(traitType),
+    advantageSentence: describeAdvantage(traitType),
+    threatSentence: describeAdvantage(getPredator(traitType)),
+    // Matches the opponent of `buildPreviewBattleViewModel`, whose Corazza and Sensi are spent.
+    matchupHint: describeLiveMatchup(traitType, (trait) => trait !== 'ARMOR' && trait !== 'SENSES'),
     disabledReason: exhausted ? 'Esaurito: rigeneralo con EVOLVI' : undefined,
     prediction: {
         useScore,
