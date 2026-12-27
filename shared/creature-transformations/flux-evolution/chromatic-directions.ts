@@ -76,14 +76,21 @@ function stableIndex(value: string, length: number): number {
 
 /**
  * Resolves a stable high-level palette direction for Skin only. This deliberately has no runtime
- * randomness and does not yet inspect the current rendered colours.
+ * randomness; it skips the direction of the latest adopted Skin evolution, when one was recorded,
+ * but does not inspect the rendered colours.
  */
 export function resolveChromaticDirection(input: {
     evolutionTargetId: EvolutionTargetId
     seed?: string
+    previousDirectionId?: ChromaticDirectionId
 }): ChromaticDirection | null {
     if (input.evolutionTargetId !== 'SKIN_AND_COVERING') return null
-    return CHROMATIC_DIRECTIONS[
-        stableIndex(`chromatic-direction:${input.evolutionTargetId}:${input.seed ?? ''}`, CHROMATIC_DIRECTIONS.length)
+    const candidates = CHROMATIC_DIRECTIONS.filter((direction) => direction.id !== input.previousDirectionId)
+    return candidates[
+        stableIndex(`chromatic-direction:${input.evolutionTargetId}:${input.seed ?? ''}`, candidates.length)
     ]!
+}
+
+export function isChromaticDirectionId(value: unknown): value is ChromaticDirectionId {
+    return typeof value === 'string' && (CHROMATIC_DIRECTION_IDS as readonly string[]).includes(value)
 }

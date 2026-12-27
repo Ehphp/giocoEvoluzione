@@ -1,5 +1,21 @@
 # TODO Supabase
 
+## 2026-12-27 — Deploy scelta dell'evoluzione (funzioni, palette, controlli)
+
+Ridistribuire dopo il merge. Nessuna migration e nessun secret nuovo: la palette della pelle si salva
+nel JSON già esistente `concept_snapshot.chromaticDirectionId`. Il webhook condivide i moduli con le
+altre due function, quindi va ridistribuito insieme a loro.
+
+```bash
+npx supabase functions deploy generate-creature-transformation
+npx supabase functions deploy fal-creature-transformation-finalizer
+npx supabase functions deploy fal-creature-transformation-webhook
+```
+
+Prima del deploy controllare che non ci siano richieste `RESERVED`/`RUNNING` e che le migration
+elencate più sotto siano applicate (`npx supabase migration list`). Verifica: una nuova evoluzione
+della pelle deve avere `chromaticDirectionId` nel proprio `concept_snapshot`.
+
 ## 2026-09-04 — Deploy controllo deriva delle proporzioni
 
 Ridispiegare `fal-creature-transformation-finalizer` dopo il merge. La funzione estende il gia'

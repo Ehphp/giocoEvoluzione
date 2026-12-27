@@ -100,6 +100,92 @@ export const EVOLUTION_FUNCTION_VISUAL_TRAITS: Readonly<Record<EvolutionFunction
         OXYGEN_EFFICIENCY: Object.freeze(['ANATOMICAL_EVOLUTION'] as const),
     })
 
+/**
+ * The biological pressures that make sense on each target. A function still never prescribes a
+ * morphology; this only rules out pairs with no plausible anatomy, such as GRIP on the skin.
+ * DORSAL_STRUCTURES has no aquatic direction because its anatomy contract forbids fins and sails.
+ */
+export const EVOLUTION_TARGET_FUNCTIONS: Readonly<Record<EvolutionTargetId, readonly EvolutionFunctionId[]>> =
+    Object.freeze({
+        TAIL: Object.freeze([
+            'BALANCE',
+            'PROPULSION',
+            'GRIP',
+            'DEFENSE',
+            'ENERGY_STORAGE',
+            'AQUATIC_ADAPTATION',
+            'MANEUVERABILITY',
+            'ACCELERATION',
+        ] as const),
+        LIMBS_AND_FEET: Object.freeze([
+            'BALANCE',
+            'PROPULSION',
+            'GRIP',
+            'DEFENSE',
+            'AQUATIC_ADAPTATION',
+            'MANEUVERABILITY',
+            'ENDURANCE',
+            'ACCELERATION',
+            'IMPACT_RESISTANCE',
+        ] as const),
+        HEAD_AND_CROWN: Object.freeze([
+            'DEFENSE',
+            'PERCEPTION',
+            'THERMOREGULATION',
+            'AQUATIC_ADAPTATION',
+            'CAMOUFLAGE',
+            'IMPACT_RESISTANCE',
+            'OXYGEN_EFFICIENCY',
+        ] as const),
+        BODY_SHAPE: Object.freeze([
+            'BALANCE',
+            'DEFENSE',
+            'THERMOREGULATION',
+            'ENERGY_STORAGE',
+            'AQUATIC_ADAPTATION',
+            'ENDURANCE',
+            'ACCELERATION',
+            'IMPACT_RESISTANCE',
+            'OXYGEN_EFFICIENCY',
+        ] as const),
+        DORSAL_STRUCTURES: Object.freeze([
+            'DEFENSE',
+            'THERMOREGULATION',
+            'ENERGY_STORAGE',
+            'CAMOUFLAGE',
+            'IMPACT_RESISTANCE',
+        ] as const),
+        SKIN_AND_COVERING: Object.freeze([
+            'DEFENSE',
+            'PERCEPTION',
+            'THERMOREGULATION',
+            'AQUATIC_ADAPTATION',
+            'CAMOUFLAGE',
+            'IMPACT_RESISTANCE',
+            'OXYGEN_EFFICIENCY',
+        ] as const),
+        WINGS: Object.freeze([
+            'BALANCE',
+            'PROPULSION',
+            'DEFENSE',
+            'THERMOREGULATION',
+            'CAMOUFLAGE',
+            'MANEUVERABILITY',
+            'ENDURANCE',
+            'ACCELERATION',
+        ] as const),
+        TENTACLES: Object.freeze([
+            'PROPULSION',
+            'GRIP',
+            'DEFENSE',
+            'PERCEPTION',
+            'AQUATIC_ADAPTATION',
+            'CAMOUFLAGE',
+            'MANEUVERABILITY',
+            'ACCELERATION',
+        ] as const),
+    })
+
 export type EvolutionTargetDefinition = Readonly<{
     id: EvolutionTargetId
     label: string
@@ -242,7 +328,7 @@ export function evolutionTargetFamily(evolutionTargetId: EvolutionTargetId): Evo
     return EVOLUTION_TARGET_BY_ID[evolutionTargetId].family
 }
 
-/** A direction is generatable when target, visual trait and function share a primary body area. */
+/** A direction is generatable when the function suits the target and the trait shares a primary body area. */
 export function isGeneratableEvolutionDirection(input: {
     evolutionTargetId: EvolutionTargetId
     visualTraitId: VisualTraitId
@@ -251,6 +337,7 @@ export function isGeneratableEvolutionDirection(input: {
     const target = EVOLUTION_TARGET_BY_ID[input.evolutionTargetId]
     const visualTrait = VISUAL_TRAIT_BY_ID[input.visualTraitId]
     if (!target || !visualTrait) return false
+    if (!EVOLUTION_TARGET_FUNCTIONS[input.evolutionTargetId].includes(input.evolutionFunction)) return false
     if (!target.compatibleVisualTraits.includes(input.visualTraitId)) return false
     if (!EVOLUTION_FUNCTION_VISUAL_TRAITS[input.evolutionFunction].includes(input.visualTraitId)) return false
     return target.primaryBodyAreas.some((area) => visualTrait.allowedBodyAreas.includes(area))
@@ -264,7 +351,8 @@ function stableIndex(value: string, length: number): number {
 
 /**
  * Picks the functional direction of a target deterministically, preferring a direction this
- * creature has not used on that target yet. The direction is metadata for the concept and for
+ * creature has not used on that target yet, and never the latest one twice in a row once every
+ * direction has been used. The direction is metadata for the concept and for
  * adoption; it never narrows what the target is visually allowed to change.
  */
 export function resolveEvolutionDirection(input: {
@@ -292,7 +380,12 @@ export function resolveEvolutionDirection(input: {
                     previous.evolutionFunction === evolutionFunction,
             ),
     )
-    const candidates = unused.length ? unused : compatible
+    const latestFunction = input.previousTransformations
+        ?.filter((previous) => previous.evolutionTargetId === input.evolutionTargetId)
+        .at(-1)?.evolutionFunction
+    const candidates = unused.length
+        ? unused
+        : compatible.filter(({ evolutionFunction }) => evolutionFunction !== latestFunction)
     return candidates.length
         ? candidates[stableIndex(`${input.evolutionTargetId}:${input.seed ?? ''}`, candidates.length)]!
         : null

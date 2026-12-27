@@ -12,6 +12,7 @@ import {
     FluxMicroConceptGenerator,
     composeFluxMicroConceptInstructions,
     isNovelFluxMicroConcept,
+    resemblesRecentMutation,
     isTopologicallyCompatibleFluxMicroConcept,
 } from './flux-micro-concept-generator.ts'
 import { TEST_CREATURE_IDENTITY } from './test-creature-fixtures.ts'
@@ -516,5 +517,91 @@ describe('FluxMicroConceptGenerator', () => {
 
         expect(isNovelFluxMicroConcept(tailOnlyMutation, plan)).toBe(true)
         expect(tailOnlyMutation.mutationIdea).not.toMatch(/ali|zampe|pelle|head/i)
+    })
+
+    it('does not reject a concept for denying extra anatomy', () => {
+        const accepted = [
+            'Broad climbing pads swell under each foot, without adding extra limbs.',
+            'The tail thickens into a bony club; no additional tails.',
+            'The tail tip flattens into a forked tail fluke.',
+            'La coda si ispessisce in una clava, senza code aggiuntive.',
+        ]
+        const rejected = [
+            'The tail thickens and an additional tail sprouts beside it.',
+            'Without losing mass, a second tail grows from the root.',
+            'The tail splits into two halves.',
+            'Not only a club but extra tails appear.',
+            'The tail is no longer smooth and grows extra limbs.',
+        ]
+        const check = (mutationIdea: string) =>
+            isTopologicallyCompatibleFluxMicroConcept(
+                { conceptName: 'Bony Club', mutationIdea, visualDetails: ['bone'] },
+                planFor('TAIL'),
+            )
+        for (const idea of accepted) expect(check(idea), idea).toBe(true)
+        for (const idea of rejected) expect(check(idea), idea).toBe(false)
+    })
+
+    it('tells the second attempt that the first one broke the topology', async () => {
+        const answer = (mutationIdea: string) =>
+            new Response(
+                JSON.stringify({
+                    output_text: JSON.stringify({
+                        conceptName: 'Bony Club',
+                        mutationIdea,
+                        visualDetails: ['bone'],
+                        avoid: [],
+                    }),
+                }),
+            )
+        const fetchImplementation = vi
+            .fn()
+            .mockResolvedValueOnce(answer('Two extra tails sprout from the hips.'))
+            .mockResolvedValueOnce(answer('The tail end thickens into a rounded bone club.'))
+        const generator = new FluxMicroConceptGenerator({ apiKey: 'k', model: 'm', fetchImplementation })
+
+        await generator.generate({ identity: TEST_CREATURE_IDENTITY, plan: planFor('TAIL') })
+
+        expect(String(fetchImplementation.mock.calls[0]![1].body)).not.toContain('TOPOLOGY RETRY')
+        expect(String(fetchImplementation.mock.calls[1]![1].body)).toContain('TOPOLOGY RETRY')
+    })
+
+    it('recognises a repeated idea behind longer details, retries once and then keeps the evolution', async () => {
+        const plan = buildFluxEvolutionPlan({
+            bodyPlan: BODY_PLANS.QUADRUPED,
+            evolutionTargetId: 'TAIL',
+            previousTransformations: [
+                {
+                    versionNumber: 2,
+                    visualTraitId: 'ANATOMICAL_EVOLUTION',
+                    evolutionTargetId: 'TAIL',
+                    conceptName: 'Bony Club Tail',
+                    mutationIdea: 'The tail tip thickens into a heavy bony club covered in blunt knobs',
+                },
+            ],
+            seed: 'seed',
+        })
+        const similar = {
+            conceptName: 'Knobbed Mace Tail',
+            mutationIdea: 'The tail tip swells into a heavy bony club covered with blunt knobs',
+            visualDetails: ['massive rounded end', 'rough keratin surface with pale ivory tone', 'muscular base'],
+            avoid: [],
+        }
+        const different = {
+            conceptName: 'Whip Tail',
+            mutationIdea: 'The tail stretches into slender flexible keratin rings',
+            visualDetails: ['banded rings'],
+        }
+        expect(resemblesRecentMutation(similar, plan)).toBe(true)
+        expect(resemblesRecentMutation(different, plan)).toBe(false)
+
+        const fetchImplementation = vi.fn(
+            async () => new Response(JSON.stringify({ output_text: JSON.stringify(similar) })),
+        )
+        const generator = new FluxMicroConceptGenerator({ apiKey: 'k', model: 'm', fetchImplementation })
+        await expect(generator.generate({ identity: TEST_CREATURE_IDENTITY, plan })).resolves.toMatchObject({
+            conceptName: 'Knobbed Mace Tail',
+        })
+        expect(fetchImplementation).toHaveBeenCalledTimes(2)
     })
 })

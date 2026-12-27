@@ -7,6 +7,7 @@ import {
     EVOLUTION_FUNCTION_VISUAL_TRAITS,
     EVOLUTION_TARGETS,
     EVOLUTION_TARGET_BY_ID,
+    EVOLUTION_TARGET_FUNCTIONS,
     EVOLUTION_TARGET_IDS,
     evolutionTargetFamily,
     isEvolutionTargetId,
@@ -94,36 +95,68 @@ describe('evolution target taxonomy', () => {
         )
     })
 
-    it('keeps the six new biological functions in the same neutral, generatable pool', () => {
+    it('keeps the six new biological functions neutral and generatable on some target', () => {
         expect(EVOLUTION_FUNCTION_IDS).toHaveLength(14)
         expect(EVOLUTION_FUNCTION_IDS).toEqual(expect.arrayContaining([...NEW_EVOLUTION_FUNCTION_IDS]))
 
         for (const evolutionFunction of NEW_EVOLUTION_FUNCTION_IDS) {
             expect(EVOLUTION_FUNCTION_VISUAL_TRAITS[evolutionFunction]).toEqual(['ANATOMICAL_EVOLUTION'])
             expect(
-                isGeneratableEvolutionDirection({
-                    evolutionTargetId: 'TAIL',
-                    evolutionFunction,
-                    visualTraitId: 'ANATOMICAL_EVOLUTION',
-                }),
+                EVOLUTION_TARGET_IDS.some((evolutionTargetId) =>
+                    isGeneratableEvolutionDirection({
+                        evolutionTargetId,
+                        evolutionFunction,
+                        visualTraitId: 'ANATOMICAL_EVOLUTION',
+                    }),
+                ),
             ).toBe(true)
         }
     })
 
-    it('selects every function from one deterministic, unweighted resolver pool', () => {
-        const selected = new Set(
-            Array.from({ length: 512 }, (_, index) =>
-                resolveEvolutionDirection({ evolutionTargetId: 'TAIL', seed: `function-pool-${index}` })?.evolutionFunction,
-            ),
-        )
-        selected.delete(undefined)
-
-        expect(selected).toEqual(new Set(EVOLUTION_FUNCTION_IDS))
-        for (const evolutionFunction of NEW_EVOLUTION_FUNCTION_IDS) expect(selected).toContain(evolutionFunction)
+    it('selects every function that suits the target, and no other', () => {
+        for (const evolutionTargetId of EVOLUTION_TARGET_IDS) {
+            const selected = new Set(
+                Array.from(
+                    { length: 512 },
+                    (_, index) =>
+                        resolveEvolutionDirection({ evolutionTargetId, seed: `function-pool-${index}` })!
+                            .evolutionFunction,
+                ),
+            )
+            expect(selected, evolutionTargetId).toEqual(new Set(EVOLUTION_TARGET_FUNCTIONS[evolutionTargetId]))
+        }
     })
 
-    it('keeps selection deterministic and avoids an adopted new function', () => {
-        for (const evolutionFunction of NEW_EVOLUTION_FUNCTION_IDS) {
+    it('rules out senseless pairs while keeping every function and enough variety per target', () => {
+        expect(EVOLUTION_TARGET_FUNCTIONS.SKIN_AND_COVERING).not.toContain('GRIP')
+        expect(EVOLUTION_TARGET_FUNCTIONS.HEAD_AND_CROWN).not.toContain('PROPULSION')
+        expect(EVOLUTION_TARGET_FUNCTIONS.DORSAL_STRUCTURES).not.toContain('AQUATIC_ADAPTATION')
+        expect(new Set(Object.values(EVOLUTION_TARGET_FUNCTIONS).flat())).toEqual(new Set(EVOLUTION_FUNCTION_IDS))
+        for (const functions of Object.values(EVOLUTION_TARGET_FUNCTIONS)) {
+            expect(functions.length).toBeGreaterThanOrEqual(5)
+        }
+    })
+
+    it('never repeats the latest function once every direction has been used', () => {
+        const previousTransformations = EVOLUTION_TARGET_FUNCTIONS.DORSAL_STRUCTURES.map((evolutionFunction) => ({
+            evolutionTargetId: 'DORSAL_STRUCTURES' as const,
+            visualTraitId: 'ANATOMICAL_EVOLUTION' as const,
+            evolutionFunction,
+        }))
+        const latest = previousTransformations.at(-1)!.evolutionFunction
+        for (let index = 0; index < 128; index += 1) {
+            expect(
+                resolveEvolutionDirection({
+                    evolutionTargetId: 'DORSAL_STRUCTURES',
+                    previousTransformations,
+                    seed: `exhausted-${index}`,
+                })!.evolutionFunction,
+            ).not.toBe(latest)
+        }
+    })
+
+    it('keeps selection deterministic and avoids an adopted function', () => {
+        for (const evolutionFunction of EVOLUTION_TARGET_FUNCTIONS.TAIL) {
             const selected = Array.from({ length: 512 }, (_, index) => {
                 const seed = `adopted-${evolutionFunction}-${index}`
                 return { seed, direction: resolveEvolutionDirection({ evolutionTargetId: 'TAIL', seed }) }

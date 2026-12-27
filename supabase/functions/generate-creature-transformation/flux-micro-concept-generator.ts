@@ -6,6 +6,7 @@ import {
     describeCurrentTargetState,
     type EvolutionLineageEntry,
 } from '../../../shared/creature-transformations/flux-evolution/evolution-lineage.ts'
+import { withoutNegatedClauses } from '../../../shared/creature-transformations/flux-evolution/negated-text.ts'
 import type { FluxEvolutionPlan } from '../../../shared/creature-transformations/flux-evolution/evolution-plan.ts'
 import type { CreatureSemanticIdentity } from '../../../shared/creature-transformations/contracts.ts'
 import {
@@ -56,12 +57,14 @@ const INDEPENDENT_APPENDAGE_PATTERN =
 const ADDED_TOPOLOGY_PATTERN =
     /\b(?:additional|extra|new|second|multiple|several|independent|separate)\s+(?:tails?|tentacles?|limbs?|wings?|heads?|appendages?)\b|\b(?:code?|tentacol[ioe]|arti|zampe|ali|teste|appendici)\s+(?:aggiunt[ei]|extra|nuov[ei]|separat[ei]|indipendenti)\b/i
 const TAIL_SPLIT_PATTERN =
-    /\b(?:split|forked|bifurcated|branched)\s+tail\b|\btail\s+(?:splits?|forks?|bifurcates?|branches?)\b|\b(?:coda\s+(?:biforcat[ae]|divis[ae]|ramificat[ae])|(?:coda\s+)?(?:biforcat[ae]|divis[ae]|ramificat[ae])\s+in\s+(?:due|pi[ùu])\s+code?)\b|\b(?:tentacle|tentacolo)\b/i
+    /\b(?:split|forked|bifurcated|branched)\s+tail\b(?!\s+(?:tip|fin|fluke)s?\b)|\btail\s+(?:splits?|forks?|bifurcates?|branches?)\b|\b(?:coda\s+(?:biforcat[ae]|divis[ae]|ramificat[ae])|(?:coda\s+)?(?:biforcat[ae]|divis[ae]|ramificat[ae])\s+in\s+(?:due|pi[ùu])\s+code?)\b|\b(?:tentacle|tentacolo)\b/i
 
 /** Rejects model concepts that would contradict a normal target's fixed topology. */
 export function isTopologicallyCompatibleFluxMicroConcept(concept: FluxMicroConcept, plan: FluxEvolutionPlan): boolean {
     if (plan.capability !== 'ANATOMICAL_MUTATION') return true
-    const text = [concept.conceptName, concept.mutationIdea, ...concept.visualDetails].join(' ')
+    const text = withoutNegatedClauses(
+        [concept.conceptName, concept.mutationIdea, ...concept.visualDetails].join('\n'),
+    )
     if (INDEPENDENT_APPENDAGE_PATTERN.test(text) || ADDED_TOPOLOGY_PATTERN.test(text)) return false
     return plan.evolutionTargetId !== 'TAIL' || !TAIL_SPLIT_PATTERN.test(text)
 }
@@ -134,6 +137,26 @@ function referenceText(reference: EvolutionLineageEntry): string {
     return `${reference.conceptName} ${reference.mutationIdea ?? ''}`
 }
 
+/** Share of the smaller idea's words that has to recur before two ideas count as the same one. */
+const SIMILAR_IDEA_OVERLAP = 0.6
+const SIMILAR_IDEA_MINIMUM_WORDS = 3
+
+/**
+ * Stricter than `isNovelFluxMicroConcept`: compares name and idea alone, so extra visual details
+ * cannot dilute a repeated mutation into a new one.
+ */
+export function resemblesRecentMutation(concept: FluxMicroConcept, plan: FluxEvolutionPlan): boolean {
+    const candidateName = normalisePhrase(concept.conceptName)
+    const candidateWords = normaliseWords(`${concept.conceptName} ${concept.mutationIdea}`)
+    return plan.noveltyReferences.some((reference) => {
+        if (candidateName && candidateName === normalisePhrase(reference.conceptName)) return true
+        const referenceWords = normaliseWords(referenceText(reference))
+        const shared = [...candidateWords].filter((word) => referenceWords.has(word)).length
+        const smaller = Math.min(candidateWords.size, referenceWords.size)
+        return shared >= SIMILAR_IDEA_MINIMUM_WORDS && shared / smaller >= SIMILAR_IDEA_OVERLAP
+    })
+}
+
 /** Cheap deterministic guard for repeated morphology on the selected target only. */
 export function isNovelFluxMicroConcept(concept: FluxMicroConcept, plan: FluxEvolutionPlan): boolean {
     const candidateText = `${concept.conceptName} ${concept.mutationIdea} ${concept.visualDetails.join(' ')}`
@@ -182,6 +205,7 @@ export function composeFluxMicroConceptInstructions(
     input: GenerateFluxMicroConceptInput,
     retryForNovelty = false,
     semanticRetryViolations: readonly FluxMicroConceptSemanticViolationCode[] = [],
+    retryForTopology = false,
 ): string {
     const plan = input.plan
     const contract = plan.anatomyContract
@@ -274,6 +298,11 @@ export function composeFluxMicroConceptInstructions(
               ]
             : []),
         ...(semanticRetry ? [semanticRetry] : []),
+        ...(retryForTopology
+            ? [
+                  'TOPOLOGY RETRY: the previous candidate described extra, duplicated, split or independently rooted anatomy. Reshape only the structures the creature already has, keep their current number and roots, and describe what is present instead of listing what is absent.',
+              ]
+            : []),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
     ].join('\n')
 }
@@ -324,6 +353,7 @@ export class FluxMicroConceptGenerator {
 
     async generate(input: GenerateFluxMicroConceptInput): Promise<FluxMicroConcept> {
         let retryForNovelty = false
+        let retryForTopology = false
         let semanticRetryViolations: readonly FluxMicroConceptSemanticViolationCode[] = []
         for (let attempt = 0; attempt < 2; attempt += 1) {
             const controller = new AbortController()
@@ -345,6 +375,7 @@ export class FluxMicroConceptGenerator {
                                             input,
                                             retryForNovelty,
                                             semanticRetryViolations,
+                                            retryForTopology,
                                         ),
                                     },
                                 ],
@@ -368,18 +399,26 @@ export class FluxMicroConceptGenerator {
                 } catch {
                     /* retry a malformed schema response once */
                 }
-                const isNovel = concept ? isNovelFluxMicroConcept(concept, input.plan) : false
+                // A merely similar idea earns one more try; on the last one it beats failing the evolution.
+                const isNovel = concept
+                    ? isNovelFluxMicroConcept(concept, input.plan) &&
+                      (attempt > 0 || !resemblesRecentMutation(concept, input.plan))
+                    : false
+                const isTopologyCompatible = concept
+                    ? isTopologicallyCompatibleFluxMicroConcept(concept, input.plan)
+                    : false
                 const semanticValidation = concept
                     ? validateFluxMicroConceptTargetSemantics(concept, input.plan)
                     : { valid: false, violations: [] }
                 if (
                     concept &&
-                    isTopologicallyCompatibleFluxMicroConcept(concept, input.plan) &&
+                    isTopologyCompatible &&
                     semanticValidation.valid &&
                     isNovel
                 )
                     return concept
                 retryForNovelty ||= Boolean(concept && !isNovel)
+                retryForTopology = Boolean(concept && !isTopologyCompatible)
                 semanticRetryViolations = semanticValidation.violations
                 if (attempt === 0) continue
                 throw new FluxMicroConceptGeneratorError(

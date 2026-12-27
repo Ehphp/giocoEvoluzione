@@ -157,6 +157,7 @@ export async function submitSeedreamEvolutionForAuthenticatedProfile(input: {
             capability: input.plan.capability,
             ...(input.plan.bodyPlanMutationId ? { bodyPlanMutationId: input.plan.bodyPlanMutationId } : {}),
             resultBodyPlanId: input.plan.resultBodyPlanId,
+            ...(input.plan.chromaticDirection ? { chromaticDirectionId: input.plan.chromaticDirection.id } : {}),
         }),
         submission,
     })

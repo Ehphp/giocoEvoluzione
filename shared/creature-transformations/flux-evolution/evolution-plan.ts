@@ -147,9 +147,13 @@ export function buildFluxEvolutionPlan(input: {
     const resultBodyPlan = capability.bodyPlanMutationId
         ? (applyBodyPlanMutation(input.bodyPlan, capability.bodyPlanMutationId) ?? input.bodyPlan)
         : input.bodyPlan
+    const previousDirectionId = input.previousTransformations
+        .filter((entry) => entry.evolutionTargetId === input.evolutionTargetId)
+        .at(-1)?.chromaticDirectionId
     const chromaticDirection = resolveChromaticDirection({
         evolutionTargetId: input.evolutionTargetId,
         ...(input.seed ? { seed: input.seed } : {}),
+        ...(previousDirectionId ? { previousDirectionId } : {}),
     })
     return Object.freeze({
         evolutionTargetId: input.evolutionTargetId,

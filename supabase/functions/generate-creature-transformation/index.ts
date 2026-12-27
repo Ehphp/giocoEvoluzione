@@ -1,6 +1,9 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4'
 import type { CreatureTransformationErrorResponse } from '../../../shared/creature-transformations/api-contracts.ts'
-import { readBodyPlanMutationId } from '../../../shared/creature-transformations/flux-evolution/micro-concept.ts'
+import {
+    readBodyPlanMutationId,
+    readChromaticDirectionId,
+} from '../../../shared/creature-transformations/flux-evolution/micro-concept.ts'
 import type { VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
 import type {
     EvolutionFunctionId,
@@ -154,6 +157,7 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                         ? (entry.concept_snapshot as Record<string, unknown>)
                         : null
                 const bodyPlanMutationId = readBodyPlanMutationId(snapshot)
+                const chromaticDirectionId = readChromaticDirectionId(snapshot)
                 return [
                     {
                         versionNumber: Number(entry.version_number),
@@ -171,6 +175,7 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                             ? { mutationIdea: snapshot.mutationIdea }
                             : {}),
                         ...(bodyPlanMutationId ? { bodyPlanMutationId } : {}),
+                        ...(chromaticDirectionId ? { chromaticDirectionId } : {}),
                     },
                 ]
             })

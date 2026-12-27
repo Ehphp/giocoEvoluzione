@@ -5,6 +5,7 @@ import {
     type BodyPlanMutationId,
     type EvolutionCapability,
 } from './body-plan-mutations.ts'
+import { isChromaticDirectionId, type ChromaticDirectionId } from './chromatic-directions.ts'
 import { isBodyPlanId, type BodyPlanId } from './body-plan-registry.ts'
 
 export const FLUX_MICRO_CONCEPT_SCHEMA_VERSION = 'flux-micro-v2'
@@ -29,6 +30,8 @@ export type FluxEvolutionSnapshot = FluxMicroConcept &
         bodyPlanMutationId?: BodyPlanMutationId
         /** The canonical body plan this generation establishes once adopted. */
         resultBodyPlanId?: BodyPlanId
+        /** Skin-only palette family, recorded so the next Skin evolution can avoid it. */
+        chromaticDirectionId?: ChromaticDirectionId
         /** Provider audit metadata lives in the existing JSON snapshot; no DB column is needed. */
         providerSeed?: number
     }>
@@ -83,6 +86,7 @@ export function createFluxEvolutionSnapshot(
         capability: EvolutionCapability
         bodyPlanMutationId?: BodyPlanMutationId
         resultBodyPlanId?: BodyPlanId
+        chromaticDirectionId?: ChromaticDirectionId
         providerSeed?: number
     },
 ): FluxEvolutionSnapshot {
@@ -97,6 +101,7 @@ export function createFluxEvolutionSnapshot(
         ...(input.avoid?.length ? { avoid: Object.freeze([...input.avoid]) } : {}),
         ...(input.bodyPlanMutationId ? { bodyPlanMutationId: input.bodyPlanMutationId } : {}),
         ...(input.resultBodyPlanId ? { resultBodyPlanId: input.resultBodyPlanId } : {}),
+        ...(input.chromaticDirectionId ? { chromaticDirectionId: input.chromaticDirectionId } : {}),
         ...(input.providerSeed === undefined ? {} : { providerSeed: input.providerSeed }),
     })
 }
@@ -135,4 +140,10 @@ export function readBodyPlanMutationId(conceptSnapshot: unknown): BodyPlanMutati
     if (!record(conceptSnapshot)) return null
     const value = conceptSnapshot.bodyPlanMutationId
     return isBodyPlanMutationId(value) && conceptSnapshot.capability === 'BODY_PLAN_MUTATION' ? value : null
+}
+
+/** Reads the palette family an adopted Skin version recorded, if any. */
+export function readChromaticDirectionId(conceptSnapshot: unknown): ChromaticDirectionId | null {
+    if (!record(conceptSnapshot)) return null
+    return isChromaticDirectionId(conceptSnapshot.chromaticDirectionId) ? conceptSnapshot.chromaticDirectionId : null
 }

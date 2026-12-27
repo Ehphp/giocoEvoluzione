@@ -1,5 +1,6 @@
 import type { FluxEvolutionPlan } from '../../../shared/creature-transformations/flux-evolution/evolution-plan.ts'
 import type { FluxMicroConcept } from '../../../shared/creature-transformations/flux-evolution/micro-concept.ts'
+import { withoutNegatedClauses } from '../../../shared/creature-transformations/flux-evolution/negated-text.ts'
 
 export type FluxMicroConceptSemanticViolationCode =
     | 'DORSAL_CRANIAL_OR_NECK_EXTENSION'
@@ -21,6 +22,16 @@ const DORSAL_CRANIAL_OR_NECK_EXTENSION_PATTERNS = [
     /\b(?:cranio|corona|fronte|testa|collo|nuca)\b[^.!?\n]{0,72}\b(?:alla|verso|lungo|fino\s+alla|attraverso)\s+(?:schiena|dorso|colonna|coda)\b/i,
     /\b(?:schiena|dorso|colonna)\b[^.!?\n]{0,72}\b(?:alla|verso|lungo|fino\s+alla|attraverso)\s+(?:collo|nuca|cranio|corona|fronte|testa)\b/i,
     /\b(?:dominante|primario)\b[^.!?\n]{0,48}\bcollo\b|\bcollo\b[^.!?\n]{0,48}\b(?:dominante|primario)\b/i,
+]
+
+/**
+ * Wording that states the boundary is respected. The instructions ask for structures posterior to
+ * the nape, so a compliant concept names the nape and must not be rejected for doing so.
+ */
+const COMPLIANT_CRANIAL_REFERENCE_PATTERNS = [
+    /\b(?:behind|posterior\s+to|below|past|clear\s+of|away\s+from|short\s+of|before\s+reaching)\s+(?:the\s+)?(?:skull|crown|forehead|head|neck|nape)(?:\s+and\s+(?:the\s+)?(?:skull|crown|head|neck|nape))?\b/gi,
+    /\b(?:leav(?:es?|ing)|keep(?:s|ing)?|preserv(?:es?|ing))\s+(?:the\s+)?(?:(?:skull|crown|forehead|head|face|neck|nape)(?:\s*,\s*|\s+and\s+)?(?:the\s+)?)+(?:\s*(?:smooth|bare|clear|free|untouched|unchanged|intact))?/gi,
+    /\b(?:dietro|oltre|sotto)\s+(?:la\s+|il\s+|alla\s+|al\s+)?(?:cranio|corona|fronte|testa|collo|nuca)\b/gi,
 ]
 
 const DORSAL_FORBIDDEN_MORPHOLOGY_PATTERNS = [
@@ -64,6 +75,10 @@ function constructiveConceptText(concept: FluxMicroConcept): string {
     return [concept.conceptName, concept.mutationIdea, ...concept.visualDetails].join('\n')
 }
 
+function withoutCompliantCranialReferences(text: string): string {
+    return COMPLIANT_CRANIAL_REFERENCE_PATTERNS.reduce((result, pattern) => result.replace(pattern, ' '), text)
+}
+
 function matchesOne(patterns: readonly RegExp[], text: string): boolean {
     return patterns.some((pattern) => pattern.test(text))
 }
@@ -78,9 +93,9 @@ export function validateFluxMicroConceptTargetSemantics(
 ): FluxMicroConceptSemanticValidation {
     if (plan.evolutionTargetId !== 'DORSAL_STRUCTURES') return { valid: true, violations: [] }
 
-    const text = constructiveConceptText(concept)
+    const text = withoutNegatedClauses(constructiveConceptText(concept))
     const violations: FluxMicroConceptSemanticViolationCode[] = []
-    if (matchesOne(DORSAL_CRANIAL_OR_NECK_EXTENSION_PATTERNS, text))
+    if (matchesOne(DORSAL_CRANIAL_OR_NECK_EXTENSION_PATTERNS, withoutCompliantCranialReferences(text)))
         violations.push('DORSAL_CRANIAL_OR_NECK_EXTENSION')
     if (matchesOne(DORSAL_FORBIDDEN_MORPHOLOGY_PATTERNS, text)) violations.push('DORSAL_FORBIDDEN_MORPHOLOGY')
     if (matchesOne(DORSAL_EXCESSIVE_SCALE_PATTERNS, text)) violations.push('DORSAL_EXCESSIVE_SCALE')

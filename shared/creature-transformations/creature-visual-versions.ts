@@ -1,4 +1,5 @@
 import type { BodyPlanMutationId } from './flux-evolution/body-plan-mutations.ts'
+import type { ChromaticDirectionId } from './flux-evolution/chromatic-directions.ts'
 import type { FluxEvolutionSnapshot } from './flux-evolution/micro-concept.ts'
 import type { EvolutionFunctionId, EvolutionTargetId } from './evolution-targets.ts'
 import type { VisualTraitId } from './visual-traits.ts'
@@ -14,6 +15,8 @@ export type PreviousCreatureTransformationSummary = Readonly<{
     evolutionFunction?: EvolutionFunctionId | null
     /** The idea the evolution actually realised, used to continue it instead of replacing it. */
     mutationIdea?: string
+    /** Palette family of a Skin evolution; absent on versions adopted before it was recorded. */
+    chromaticDirectionId?: ChromaticDirectionId
     /** Set when this adopted version established a new canonical body plan. */
     bodyPlanMutationId?: BodyPlanMutationId
 }>

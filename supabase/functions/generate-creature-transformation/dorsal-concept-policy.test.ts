@@ -98,6 +98,36 @@ describe('dorsal concept policy', () => {
         }
     })
 
+    it('accepts concepts that name the boundary only to respect it', () => {
+        const ideas = [
+            'A row of bony osteoderms begins just behind the nape and runs along the spine to the hips.',
+            'Rounded keratin knobs grow on the back, leaving the neck smooth down to the back line.',
+            'Low bone plates root on the spine; they are not fins or wing-like.',
+            'Short spines rise along the back without sails, fins or large membranes.',
+        ]
+        for (const idea of ideas) {
+            expect(validateFluxMicroConceptTargetSemantics(concept('Bone Ridge', idea), DORSAL_PLAN), idea).toEqual({
+                valid: true,
+                violations: [],
+            })
+        }
+    })
+
+    it('still rejects a violation that sits next to compliant or negated wording', () => {
+        const ideas = [
+            'Plates begin behind the crown and grow from the head to the back.',
+            'Without touching the limbs, a tall sail rises on the spine.',
+            'It is not only a ridge but a dorsal fin.',
+            'Keeping the face unchanged, a crest extends from the skull.',
+        ]
+        for (const idea of ideas) {
+            expect(
+                validateFluxMicroConceptTargetSemantics(concept('Bone Ridge', idea), DORSAL_PLAN).valid,
+                idea,
+            ).toBe(false)
+        }
+    })
+
     it('leaves HEAD_AND_CROWN antlers, sensory frills and crown crests valid', () => {
         const headPlan = normalPlanFor('HEAD_AND_CROWN')
         const headConcepts = [

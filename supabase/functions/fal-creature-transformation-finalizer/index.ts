@@ -44,6 +44,7 @@ import { getSafeDatabaseLookupCode } from '../generate-creature-transformation/d
 import {
     isFluxEvolutionSnapshot,
     readBodyPlanMutationId,
+    readChromaticDirectionId,
     readFluxSnapshotCapability,
 } from '../../../shared/creature-transformations/flux-evolution/micro-concept.ts'
 import type { VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
@@ -206,6 +207,7 @@ function createPlayerRepository(supabaseAdmin: SupabaseAdminClient): PlayerCreat
                 // Senza questa riga adoptedBodyPlanMutationIds resta vuoto su questo lato, e il
                 // finalizer ricostruirebbe il body plan di partenza invece di quello dell'individuo.
                 const bodyPlanMutationId = readBodyPlanMutationId(snapshot)
+                const chromaticDirectionId = readChromaticDirectionId(snapshot)
                 return [
                     {
                         versionNumber: Number(entry.version_number),
@@ -223,6 +225,7 @@ function createPlayerRepository(supabaseAdmin: SupabaseAdminClient): PlayerCreat
                             ? { mutationIdea: snapshot.mutationIdea }
                             : {}),
                         ...(bodyPlanMutationId ? { bodyPlanMutationId } : {}),
+                        ...(chromaticDirectionId ? { chromaticDirectionId } : {}),
                     },
                 ]
             })

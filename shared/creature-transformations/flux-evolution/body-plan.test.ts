@@ -110,6 +110,28 @@ describe('flux evolution plan', () => {
         expect(tailPlan.chromaticDirection).toBeUndefined()
     })
 
+    it('never repeats the palette of the latest recorded Skin evolution', () => {
+        for (let index = 0; index < 256; index += 1) {
+            const seed = `palette-${index}`
+            const base = { bodyPlan: BODY_PLANS.QUADRUPED, evolutionTargetId: 'SKIN_AND_COVERING' as const, seed }
+            const chromaticDirectionId = buildFluxEvolutionPlan({ ...base, previousTransformations: [] })
+                .chromaticDirection!.id
+            const next = buildFluxEvolutionPlan({
+                ...base,
+                previousTransformations: [
+                    {
+                        versionNumber: 2,
+                        visualTraitId: 'ANATOMICAL_EVOLUTION',
+                        evolutionTargetId: 'SKIN_AND_COVERING',
+                        conceptName: 'Bark Hide',
+                        chromaticDirectionId,
+                    },
+                ],
+            })
+            expect(next.chromaticDirection!.id).not.toBe(chromaticDirectionId)
+        }
+    })
+
     it('stays anatomical while the body-plan mutation capability is disabled', () => {
         const capability = selectEvolutionCapability({
             bodyPlan: BODY_PLANS.QUADRUPED,
