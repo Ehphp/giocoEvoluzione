@@ -254,6 +254,12 @@ rebuilding it: **if a value can be shown, do not write it.**
 - **The briefing is one row.** Biome, its two decisive affinities as glyphs, next biome. The prose
   moved onto the artwork as a caption. ~40px against the ~100px the card cost.
 - **The round counter is dots**, under the VS badge in a column of its own inside the header.
+- **The opponent's genes are public.** `OpponentGenes` shows what they can still play, in the same
+  glyphs and order as the player's orbs. It hangs over the arena so it costs no height, and it is a
+  readout: nothing in it is tappable. Never show the move they have submitted.
+- **The round is played out, not reported.** `RoundResultOverlay` adds the sum one line at a time and
+  gives the verdict last. Its pace is its own, not the server status, and the result stays up until
+  this player continues (`use-round-result-view.ts`). A round lost to EVOLVI is "ceduto", never a win.
 
 Two things this taught, both worth keeping:
 
@@ -431,8 +437,9 @@ npm run assets:check             # shipped artwork is current and inside budget
 npm run audit:mobile -- battle
 npm run audit:mobile -- battle safe-area
 npm run audit:mobile -- battle landscape
-npm run audit:mobile -- battle "sheet:.environment-card__main"
+npm run audit:mobile -- battle "sheet:.environment-row__main"
 npm run audit:mobile -- draft            # the battle-start overlay
+npm run audit:mobile -- round-result     # the clash that closes a round
 ```
 
 Routes: `/` (auth), `home`, `battle`, `profile`, `evolution`.
@@ -442,9 +449,10 @@ Modes: *(none)* · `safe-area` · `landscape` · `sheet:<css-selector>`.
 modes, plus any overlay it can open.**
 
 Inspect screens without a backend session with
-`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|transitions` (development only,
+`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|transitions` (development only,
 fixtures in `src/dev/ui-preview-fixtures.ts`). `draft` is the battle-start overlay over a live
-battle screen; `transitions` is the motion layer of §5, and the only way to watch a screen change
+battle screen; `round-result` is the clash, and continuing plays the next of its three endings;
+`transitions` is the motion layer of §5, and the only way to watch a screen change
 without logging in.
 The `evolution` route still calls the transformation API — stub `**/functions/v1/**` to reach its
 later states.

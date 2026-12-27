@@ -186,6 +186,33 @@ describe('BattleScreen', () => {
         expect(container.querySelector('.duel-card--opponent')?.textContent).toContain('TB 10')
     })
 
+    it('shows what the opponent still has to play, and says which genes are spent', () => {
+        const viewModel = makeViewModel()
+
+        render(makeViewModel({
+            opponent: {
+                ...viewModel.opponent,
+                genes: [
+                    { traitType: 'FEROCITY', name: 'Ferocia', level: 2, exhausted: false },
+                    { traitType: 'ARMOR', name: 'Corazza', level: 0, exhausted: true },
+                ],
+            },
+        }))
+
+        const row = container.querySelector('.opponent-genes')!
+        const [ferocity, armor] = [...row.querySelectorAll('li')]
+
+        expect(row.getAttribute('aria-label')).toBe('Geni di Avversario')
+        expect(ferocity!.textContent).toBe('Ferocia, livello 2, disponibile')
+        expect(ferocity!.querySelectorAll('.opponent-genes__studs i')).toHaveLength(2)
+        expect(ferocity!.querySelector('.opponent-genes__lock')).toBeNull()
+        // A lock, not only a duller colour.
+        expect(armor!.textContent).toBe('Corazza, livello 0, esaurito')
+        expect(armor!.querySelector('.opponent-genes__lock')).not.toBeNull()
+        // A readout: nothing in it can be mistaken for a control.
+        expect(row.querySelector('button')).toBeNull()
+    })
+
     it('counts the rounds with dots under the VS badge, inside the header and with no text', () => {
         render()
 

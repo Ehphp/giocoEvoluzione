@@ -171,7 +171,7 @@ describe('MatchResultScreen', () => {
         act(() => details.forEach((detail) => detail.click()))
 
         expect(container.textContent).toContain('Impulso di recupero: +1 valore round.')
-        expect(container.textContent).toContain('Memoria corazzata: Armatura resta disponibile.')
+        expect(container.textContent).toContain('Memoria corazzata: Corazza resta disponibile.')
     })
 
     it('keeps persisted history sorted and allows one expanded row at a time', () => {

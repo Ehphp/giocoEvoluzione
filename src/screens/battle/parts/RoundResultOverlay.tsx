@@ -1,303 +1,172 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { RULE_VERSION } from '../../../../shared/game-rules/catalog.ts'
-import { isSupportedRuleVersion } from '../../../../shared/game-rules/state.ts'
-import { TRAIT_LABELS } from '../../../game/config'
-import { getCombatMutationEffectDescription, getRoundExplanation } from '../../../game/round-result-explainer'
-import { getRoundEventLabel } from '../../../game/ui-context'
-import type { CombatMutationEffect, FineDelMondoActivation, PlayerRoundAction, RoundValueBreakdown } from '../../../game/types'
-import type { GameSnapshot } from '../../../lib/game-api'
-import { Button, Chip, Notice, Overlay, Panel } from '../../../ui/components'
+import { Button, Notice, Overlay, Panel } from '../../../ui/components'
 import { playCue } from '../../../ui/feedback/feedback'
-import { GeneIcon, MeteorIcon } from '../../../ui/icons'
-
-export type RoundResolutionData = {
-    ruleVersion?: string
-    catalogSignature?: string
-    awardedPoints?: number
-    player1PointsAwarded?: number
-    player2PointsAwarded?: number
-    player1Action?: PlayerRoundAction
-    player2Action?: PlayerRoundAction
-    player1Breakdown?: RoundValueBreakdown
-    player2Breakdown?: RoundValueBreakdown
-    player1MutationEffects?: CombatMutationEffect[]
-    player2MutationEffects?: CombatMutationEffect[]
-    matchEndReason?: 'CLINCH' | 'SCORE' | 'ROUND_VALUE_TIEBREAK' | 'DRAW' | null
-    player1RoundValueTotal?: number
-    player2RoundValueTotal?: number
-    scheduledRoundsBefore?: number
-    scheduledRoundsAfter?: number
-    fineDelMondoActivationsBefore?: FineDelMondoActivation[]
-    fineDelMondoActivationsAfter?: FineDelMondoActivation[]
-}
+import { DnaIcon, GeneIcon, MeteorIcon } from '../../../ui/icons'
+import {
+    getRunningTotal,
+    type RoundClashRow,
+    type RoundClashSide,
+    type RoundClashViewModel,
+} from '../controller/build-round-clash-view-model'
 
 type RoundResultOverlayProps = {
-    snapshot: GameSnapshot
-    resolutionData: RoundResolutionData | undefined
+    viewModel: RoundClashViewModel
     onContinue: () => void
+    /** False while the server is still revealing the round: continuing would be refused. */
+    isContinueReady: boolean
     isBusy: boolean
     errorMessage: string | null
 }
 
-type BreakdownCardProps = {
-    title: string
-    action: PlayerRoundAction | undefined
-    breakdown: RoundValueBreakdown | undefined
-    mutationEffects: CombatMutationEffect[]
-    total: number
-    awardedPoints: number
-    roundEventLabel: string
-    showContributions: boolean
-    showTotal: boolean
-    isMe?: boolean
+type ClashPhase = 'counting' | 'striking' | 'settled'
+
+/** The two orbs land before anything is added to them. */
+const ENTRANCE_MS = 420
+/** One line of the sum. Long enough to read a label and two figures, short enough to keep a rhythm. */
+const ROW_MS = 440
+/** From the last line to the blow: the beat where both totals stand still and can be compared. */
+const STRIKE_MS = 420
+
+function prefersReducedMotion(): boolean {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-function BreakdownCard({
-    title,
-    action,
-    breakdown,
-    mutationEffects,
-    total,
-    awardedPoints,
-    roundEventLabel,
-    showContributions,
-    showTotal,
-    isMe = false,
-}: BreakdownCardProps) {
-    let actionLabel = 'N/D'
-    if (action?.actionType === 'USE') actionLabel = 'USA'
-    else if (action?.actionType === 'EVOLVE') actionLabel = 'EVOLVI'
-    else if (action?.actionType === 'ACTIVATE_MUTATION') actionLabel = action.mutationId === 'FINE_DEL_MONDO' ? 'FINE DEL MONDO' : 'SIMBIOSI'
-    const sourceTrait = action?.actionType === 'ACTIVATE_MUTATION' && action.mutationId === 'SYMBIOSIS' ? action.sourceTrait : action?.actionType === 'ACTIVATE_MUTATION' ? undefined : action?.trait
-    const actionTitle = action?.actionType === 'ACTIVATE_MUTATION'
-        ? action.mutationId === 'FINE_DEL_MONDO' ? 'Fine del mondo' : `${TRAIT_LABELS[action.sourceTrait]} ↔ ${TRAIT_LABELS[action.targetTrait]}`
-        : action ? TRAIT_LABELS[action.trait] : 'N/D'
+function getStepDelay(step: number, rowCount: number): number {
+    if (step === 0) return ENTRANCE_MS
+    return step <= rowCount ? ROW_MS : STRIKE_MS
+}
 
+function formatContribution(value: number): string {
+    return value > 0 ? `+${value}` : String(value)
+}
+
+function ClashSide({ side, player, phase }: { side: 'me' | 'opponent'; player: RoundClashSide; phase: ClashPhase }) {
     return (
-        <article
-            className={`round-breakdown ${isMe ? 'round-breakdown--me' : ''}`}
-            data-gene={sourceTrait}
+        <div
+            className={`round-clash__side round-clash__side--${side} ${player.isWinner ? 'is-winner' : ''}`}
+            data-gene={player.trait ?? undefined}
+            data-move={player.move}
+            data-phase={phase}
         >
-            <header className="round-breakdown__header">
-                <span className="round-breakdown__glyph" aria-hidden="true">
-                    {sourceTrait ? <GeneIcon trait={sourceTrait} /> : action?.actionType === 'ACTIVATE_MUTATION' && action.mutationId === 'FINE_DEL_MONDO' ? <MeteorIcon /> : null}
-                </span>
-                <div>
-                    <span className="ev-eyebrow">{title}</span>
-                    <strong>{actionTitle}</strong>
-                </div>
-                <Chip tone={action?.actionType === 'ACTIVATE_MUTATION' ? 'warn' : action?.actionType === 'EVOLVE' ? 'info' : 'good'}>{actionLabel}</Chip>
-            </header>
-
-            {breakdown ? (
-                <details className={`round-breakdown__details ${showContributions ? '' : 'is-hidden'}`}>
-                    <summary>Dettaglio calcolo</summary>
-                    <div className="round-breakdown__math">
-                        {action?.actionType === 'ACTIVATE_MUTATION' ? action.mutationId === 'FINE_DEL_MONDO' ? (
-                            <p>FINE DEL MONDO: il round vale 0. Il sorteggio modifica la durata della partita.</p>
-                        ) : (
-                            <p>SIMBIOSI: il round vale 0. Il legame sara attivo dal prossimo round.</p>
-                        ) : action?.actionType === 'EVOLVE' ? (
-                            <p>EVOLVI: valore fisso {breakdown.total}; evoluzione e recupero ignorano affinita e matchup.</p>
-                        ) : (
-                            <>
-                                <p>Uso base <b>+{breakdown.baseContribution ?? 0}</b></p>
-                                <p>Affinita {roundEventLabel} <b>+{breakdown.eventModifier}</b></p>
-                                <p>Livello <b>+{breakdown.levelContribution}</b></p>
-                                <p>Vantaggio naturale <b>+{breakdown.matchupBonus ?? 0}</b></p>
-                            </>
-                        )}
-                        {breakdown.originalLevel > breakdown.effectiveLevel ? (
-                            <p>Livello posseduto {breakdown.originalLevel} · effettivo {breakdown.effectiveLevel}</p>
-                        ) : (
-                            <p>Livello effettivo {breakdown.effectiveLevel}</p>
-                        )}
-                        {mutationEffects.map((effect) => <p key={`${effect.id}-${effect.effect}`}>{getCombatMutationEffectDescription(effect)}</p>)}
-                    </div>
-                </details>
-            ) : (
-                <p className="round-breakdown__legacy">Dettaglio calcolo non disponibile per questo risultato storico.</p>
-            )}
-
-            <footer className="round-breakdown__footer">
-                <strong className={showTotal ? 'is-highlighted' : ''}>{total} valore</strong>
-                <span>+{awardedPoints} punti</span>
-            </footer>
-        </article>
+            <span className="round-clash__orb">
+                {player.trait ? <GeneIcon trait={player.trait} /> : <MeteorIcon />}
+                {player.move === 'grow' ? <span className="round-clash__mark"><DnaIcon /></span> : null}
+            </span>
+            <strong className="round-clash__gene ev-truncate" title={player.geneLabel}>{player.geneLabel}</strong>
+            <span className="round-clash__name ev-truncate" title={player.name}>{player.name}</span>
+            <span className={`round-clash__action round-clash__action--${player.move}`}>{player.actionLabel}</span>
+        </div>
     )
 }
 
-export function RoundResultOverlay({ snapshot, resolutionData, onContinue, isBusy, errorMessage }: RoundResultOverlayProps) {
-    const result = snapshot.currentRoundResult
-    const roundEvent = snapshot.currentRoundEvent
-    const roundEventLabel = getRoundEventLabel(roundEvent)
-    const [animationPhase, setAnimationPhase] = useState(snapshot.game.status === 'REVEALING' ? 0 : 3)
-    const contentRef = useRef<HTMLDivElement>(null)
-    const iAmPlayer1 = snapshot.me?.slot === 1
-    const winnerNickname = snapshot.players.find((player) => player.id === result?.winner_id)?.nickname ?? null
-    const player1Action = resolutionData?.player1Action
-    const player2Action = resolutionData?.player2Action
-    const player1Breakdown = resolutionData?.player1Breakdown
-    const player2Breakdown = resolutionData?.player2Breakdown
-    const player1MutationEffects = resolutionData?.player1MutationEffects ?? []
-    const player2MutationEffects = resolutionData?.player2MutationEffects ?? []
-    const hasCurrentRuleVersion = Boolean(resolutionData?.ruleVersion)
-        && resolutionData?.ruleVersion === snapshot.game.rule_version
-        && isSupportedRuleVersion(resolutionData?.ruleVersion)
-        && (resolutionData.ruleVersion !== RULE_VERSION || resolutionData.catalogSignature === RULE_VERSION)
-    const myResolvedAction = player1Action?.playerId === snapshot.me?.id ? player1Action : player2Action
-    const opponentResolvedAction = player1Action?.playerId === snapshot.opponent?.id ? player1Action : player2Action
-    const myBreakdown = iAmPlayer1 ? player1Breakdown : player2Breakdown
-    const opponentBreakdown = iAmPlayer1 ? player2Breakdown : player1Breakdown
-    const myMutationEffects = iAmPlayer1 ? player1MutationEffects : player2MutationEffects
-    const opponentMutationEffects = iAmPlayer1 ? player2MutationEffects : player1MutationEffects
-    const myRoundValue = iAmPlayer1 ? result?.player_1_value ?? 0 : result?.player_2_value ?? 0
-    const opponentRoundValue = iAmPlayer1 ? result?.player_2_value ?? 0 : result?.player_1_value ?? 0
-    const myRoundPoints = iAmPlayer1
-        ? resolutionData?.player1PointsAwarded ?? (result?.winner_id === snapshot.me?.id ? resolutionData?.awardedPoints ?? 0 : 0)
-        : resolutionData?.player2PointsAwarded ?? (result?.winner_id === snapshot.me?.id ? resolutionData?.awardedPoints ?? 0 : 0)
-    const opponentRoundPoints = iAmPlayer1
-        ? resolutionData?.player2PointsAwarded ?? (result?.winner_id === snapshot.opponent?.id ? resolutionData?.awardedPoints ?? 0 : 0)
-        : resolutionData?.player1PointsAwarded ?? (result?.winner_id === snapshot.opponent?.id ? resolutionData?.awardedPoints ?? 0 : 0)
-    const iWon = result?.winner_id ? result.winner_id === snapshot.me?.id : null
-    const bothEvolved = myResolvedAction?.actionType === 'EVOLVE' && opponentResolvedAction?.actionType === 'EVOLVE'
-    const iEvolved = myResolvedAction?.actionType === 'EVOLVE'
-    const outcome = bothEvolved || iEvolved ? 'evolve' : iWon === null ? 'draw' : iWon ? 'win' : 'loss'
-    const outcomeTitle = outcome === 'evolve'
-        ? 'Evoluzione completata'
-        : outcome === 'draw'
-            ? 'Pareggio'
-            : outcome === 'win'
-                ? 'Round vinto'
-                : 'Round perso'
-    const explanation = getRoundExplanation({
-        roundEventTitle: roundEvent?.title ?? null,
-        meWon: iWon,
-        meActionType: myResolvedAction?.actionType ?? null,
-        opponentActionType: opponentResolvedAction?.actionType ?? null,
-        myBreakdown,
-        opponentBreakdown,
-    })
-    const continueLabel = snapshot.game.status === 'REVEALING'
-        ? 'Continua'
-        : snapshot.game.current_round < snapshot.game.scheduled_rounds
-            ? 'Prossimo round'
-            : 'Risultato finale'
+function ClashRow({ row, isRevealed }: { row: RoundClashRow; isRevealed: boolean }) {
+    return (
+        <div className={`round-clash__row ${isRevealed ? 'is-revealed' : ''}`}>
+            <b className={row.me ? '' : 'is-zero'}>{formatContribution(row.me)}</b>
+            <span>{row.label}</span>
+            <b className={row.opponent ? '' : 'is-zero'}>{formatContribution(row.opponent)}</b>
+        </div>
+    )
+}
+
+/**
+ * The round, played out: two orbs face each other, the sum is added one line at a time, and only
+ * then does one of them strike the other. The verdict comes last, because showing it first is what
+ * made the numbers feel like paperwork.
+ *
+ * The whole panel is laid out from the first frame and revealed by opacity, so nothing moves while
+ * the player is reading it. The pace is this component's own: the server acknowledges the reveal
+ * after a second, whatever is on screen.
+ */
+export function RoundResultOverlay({ viewModel, onContinue, isContinueReady, isBusy, errorMessage }: RoundResultOverlayProps) {
+    const { me, opponent, rows, isEvolution } = viewModel
+    const strikeStep = rows.length + 1
+    const settledStep = strikeStep + 1
+    const [step, setStep] = useState(() => prefersReducedMotion() ? settledStep : 0)
+
+    const isSettled = step >= settledStep
+    const phase: ClashPhase = isSettled ? 'settled' : step === strikeStep ? 'striking' : 'counting'
+    const myTotal = step >= strikeStep ? me.total : getRunningTotal(rows, step, 'me')
+    const opponentTotal = step >= strikeStep ? opponent.total : getRunningTotal(rows, step, 'opponent')
 
     useEffect(() => {
-        if (snapshot.game.status !== 'REVEALING') {
-            setAnimationPhase(3)
+        if (isSettled) return
 
-            return
-        }
+        const timer = window.setTimeout(() => setStep((current) => current + 1), getStepDelay(step, rows.length))
 
-        setAnimationPhase(0)
-
-        const step1 = window.setTimeout(() => setAnimationPhase(1), 220)
-        const step2 = window.setTimeout(() => setAnimationPhase(2), 540)
-        const step3 = window.setTimeout(() => setAnimationPhase(3), 860)
-
-        return () => {
-            window.clearTimeout(step1)
-            window.clearTimeout(step2)
-            window.clearTimeout(step3)
-        }
-    }, [snapshot.game.status, snapshot.currentRoundResult?.id])
+        return () => window.clearTimeout(timer)
+    }, [isSettled, rows.length, step])
 
     /*
-     * Sound follows the staged reveal above, not the mount: the clash lands on phase 2, where the
-     * two values meet. Deliberately no win/lose cue per round — those belong to the match result,
-     * and a verdict fanfare seven times in a duel stops meaning anything. An evolution is the one
-     * exception, because it is an event rather than a score.
+     * The clash sounds when the orbs meet. Deliberately no win/lose cue per round — those belong to
+     * the match result, and a verdict fanfare seven times in a duel stops meaning anything. An
+     * evolution is the one exception, because it is an event rather than a score.
      */
     useEffect(() => {
-        if (snapshot.game.status !== 'REVEALING') return
-
-        if (animationPhase === 2) {
+        if (phase === 'striking') {
             playCue('impact')
-        } else if (animationPhase === 3 && outcome === 'evolve') {
+        } else if (phase === 'settled' && isEvolution) {
             playCue('evolve')
         }
-    }, [animationPhase, outcome, snapshot.game.status])
+    }, [isEvolution, phase])
 
-    useEffect(() => {
-        contentRef.current?.focus()
-    }, [snapshot.currentRoundResult?.id])
+    function skip() {
+        setStep(settledStep)
+    }
 
     return (
         <Overlay label="Risultato del round" align="center" closeOnBackdrop={false}>
             <Panel
-                className={`round-result round-result--${outcome}`}
-                aria-live="polite"
-                onPointerDown={() => setAnimationPhase(3)}
+                className={`round-clash round-clash--${viewModel.outcome}`}
+                data-phase={phase}
+                onClick={isSettled ? undefined : skip}
             >
-                <div ref={contentRef} tabIndex={-1} className="round-result__hero">
-                    <span className="ev-eyebrow">Round {snapshot.game.current_round} · {roundEventLabel}</span>
-                    <h2>{outcomeTitle}</h2>
-                    <div className={`round-result__values ${animationPhase < 1 ? 'is-hidden' : ''}`} aria-label={`Valore tuo ${myRoundValue}, avversario ${opponentRoundValue}`}>
-                        <p><span>Tu</span><strong>{myRoundValue}</strong></p>
-                        <span className="round-result__dash" aria-hidden="true">–</span>
-                        <p><span>Avversario</span><strong>{opponentRoundValue}</strong></p>
+                <span className="ev-eyebrow round-clash__eyebrow">{viewModel.roundLabel}</span>
+
+                <div className="round-clash__stage" aria-hidden="true">
+                    <ClashSide side="me" player={me} phase={phase} />
+                    <div className="round-clash__totals">
+                        <strong key={`me-${myTotal}`}>{myTotal}</strong>
+                        <span className="round-clash__dash" />
+                        <strong key={`opponent-${opponentTotal}`}>{opponentTotal}</strong>
                     </div>
-                    <p className="round-result__subtitle">{winnerNickname ? `${winnerNickname} vince il round.` : 'Nessun vincitore nel round.'}</p>
-                    {animationPhase < 3 ? <small className="round-result__skip">Tocca per saltare l animazione</small> : null}
+                    <ClashSide side="opponent" player={opponent} phase={phase} />
                 </div>
 
+                {rows.length ? (
+                    <div className="round-clash__rows" aria-hidden="true">
+                        {rows.map((row, index) => <ClashRow key={row.id} row={row} isRevealed={step > index} />)}
+                    </div>
+                ) : null}
+
+                <div className={`round-clash__verdict ${isSettled ? 'is-revealed' : ''}`} aria-hidden={!isSettled}>
+                    <h2>{viewModel.title}</h2>
+                    <p>{viewModel.explanation}</p>
+                    {viewModel.notes.map((note) => <p key={note} className="round-clash__note">{note}</p>)}
+                </div>
+
+                {/* The stage is drawn for the eye. This is the same result, said once, when it is final. */}
+                <p className="ev-visually-hidden" role="status">
+                    {isSettled ? `${viewModel.title}. ${viewModel.summary}` : ''}
+                </p>
+
+                {viewModel.durationNotice && isSettled ? <Notice tone="warning">{viewModel.durationNotice}</Notice> : null}
+                {!viewModel.isRuleVersionCurrent ? (
+                    <Notice tone="warning">
+                        Risultato calcolato con regole non riconosciute. Avvia una nuova partita.
+                    </Notice>
+                ) : null}
                 {errorMessage ? <Notice tone="error">{errorMessage}</Notice> : null}
-                {!hasCurrentRuleVersion ? (
-                    <Notice tone="warning">
-                        Risultato calcolato con regole non riconosciute. Distribuisci la Edge Function aggiornata e avvia una nuova partita.
-                    </Notice>
-                ) : null}
-                {resolutionData?.scheduledRoundsBefore !== undefined && resolutionData.scheduledRoundsAfter !== undefined && resolutionData.fineDelMondoActivationsAfter?.some((activation) => !resolutionData.fineDelMondoActivationsBefore?.some((before) => before.ownerPlayerId === activation.ownerPlayerId)) ? (
-                    <Notice tone="warning">
-                        Fine del mondo: {resolutionData.scheduledRoundsBefore} → {resolutionData.scheduledRoundsAfter} round. {resolutionData.fineDelMondoActivationsAfter?.filter((activation) => !resolutionData.fineDelMondoActivationsBefore?.some((before) => before.ownerPlayerId === activation.ownerPlayerId)).map((activation) => activation.outcome === 'FINE_DEL_MONDO' ? 'Fine del mondo' : 'Era prospera').join(' · ')}
-                    </Notice>
-                ) : null}
-
-                <div className={`round-result__cards ${animationPhase < 2 ? 'is-hidden' : ''}`}>
-                    <BreakdownCard
-                        title={snapshot.me?.nickname ?? 'Tu'}
-                        action={myResolvedAction}
-                        breakdown={myBreakdown}
-                        mutationEffects={myMutationEffects}
-                        total={myRoundValue}
-                        awardedPoints={myRoundPoints}
-                        roundEventLabel={roundEventLabel}
-                        showContributions={animationPhase >= 2}
-                        showTotal={animationPhase >= 3}
-                        isMe
-                    />
-                    <BreakdownCard
-                        title={snapshot.opponent?.nickname ?? 'Avversario'}
-                        action={opponentResolvedAction}
-                        breakdown={opponentBreakdown}
-                        mutationEffects={opponentMutationEffects}
-                        total={opponentRoundValue}
-                        awardedPoints={opponentRoundPoints}
-                        roundEventLabel={roundEventLabel}
-                        showContributions={animationPhase >= 2}
-                        showTotal={animationPhase >= 3}
-                    />
-                </div>
-
-                <p className={`round-result__explanation ${animationPhase < 3 ? 'is-hidden' : ''}`}>{explanation}</p>
 
                 <Button
-                    tone="use"
+                    tone={isSettled ? 'use' : 'cream'}
                     block
-                    onClick={onContinue}
-                    aria-describedby={snapshot.game.status === 'REVEALING' ? 'round-continue-reason' : undefined}
-                    disabled={isBusy || snapshot.game.status === 'REVEALING'}
+                    onClick={isSettled ? onContinue : skip}
+                    disabled={isSettled && (isBusy || !isContinueReady)}
                 >
-                    {continueLabel}
+                    {isSettled ? viewModel.continueLabel : 'Salta'}
                 </Button>
-                {snapshot.game.status === 'REVEALING' ? (
-                    <span id="round-continue-reason" className="round-result__reason" role="status">
-                        Disponibile al termine della rivelazione.
-                    </span>
-                ) : null}
             </Panel>
         </Overlay>
     )

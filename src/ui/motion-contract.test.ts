@@ -225,6 +225,7 @@ describe('reduced motion', () => {
             '--ev-dur-screen',
             '--ev-screen-shift',
             '--ev-screen-bloom',
+            '--ev-clash-travel',
             '--ev-dur-press',
             '--ev-dur-release',
             '--ev-stagger-step',

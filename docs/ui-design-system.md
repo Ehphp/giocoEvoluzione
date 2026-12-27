@@ -135,7 +135,7 @@ not flagged; unannounced clipping is.
     npm run audit:mobile -- battle
     npm run audit:mobile -- battle safe-area
     npm run audit:mobile -- home landscape
-    npm run audit:mobile -- battle "sheet:.environment-card__next"
+    npm run audit:mobile -- battle "sheet:.environment-row__next"
 
 `/`, `home`, `battle` and `profile` are clean in portrait, landscape, with notch insets, and with
 their overlays open.

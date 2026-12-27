@@ -280,6 +280,22 @@
     --ev-gene-orb-exhausted-opacity: .72;
     --ev-gene-orb-exhausted-saturation: .2;
     --ev-gene-orb-stud: clamp(7px, calc(var(--ev-gene-orb-size) * .13), 9px);
+    /* The opponent's genes: a readout, not a control, so it may sit under the touch floor. */
+    --ev-opponent-gene-size: 24px;
+    --ev-opponent-gene-stud: 5px;
+    --ev-opponent-gene-stud-gap: 3px;
+    --ev-opponent-genes-landscape-inset: 122px;
+    --ev-opponent-genes-landscape-reserve: 176px;
+    /* The round clash. */
+    --ev-clash-orb-size: 76px;
+    --ev-clash-total-size: 2.5rem;
+    --ev-clash-total-width: 1.2em;
+    --ev-clash-label-width: 88px;
+    --ev-clash-orb-size-compact: 56px;
+    --ev-clash-travel: 22px;
+    --ev-clash-winner-scale: 1.1;
+    --ev-clash-loser-scale: .84;
+    --ev-clash-loser-opacity: .55;
     --ev-gene-drag-preview-size: 64px;
     --ev-gene-drag-lift: var(--ev-s-4);
     --ev-shadow-gene-orb: inset 0 3px 0 color-mix(in srgb, var(--ev-cream-light) 58%, transparent), inset 0 -4px 0 color-mix(in srgb, var(--gene-color-strong) 24%, transparent), var(--ev-shadow-sm);
@@ -389,6 +405,7 @@
         --ev-screen-shift: 0%;
         --ev-screen-shift-parallax: 0%;
         --ev-screen-bloom: 1;
+        --ev-clash-travel: 0px;
 
         /*
          * The press keeps its sink and its scale. Those are not decoration — they are how a control

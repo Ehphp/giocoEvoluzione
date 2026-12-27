@@ -7,6 +7,7 @@ import { CollectionScreen } from '../screens/collection/CollectionScreen'
 import { LeaderboardScreen } from '../screens/ranking/LeaderboardScreen'
 import { CreatureVisualProgressionScreen } from '../components/creature-visual-progression/CreatureVisualProgressionScreen'
 import { EvolutionDraftOverlay } from '../screens/battle/parts/EvolutionDraftOverlay'
+import { RoundResultOverlay } from '../screens/battle/parts/RoundResultOverlay'
 import { ScreenTransition } from '../ui/ScreenTransition'
 import { Button } from '../ui/components'
 import { Dock } from '../ui/Dock'
@@ -19,6 +20,7 @@ import {
     PREVIEW_HISTORY,
     PREVIEW_LEADERBOARD,
     PREVIEW_PROFILE,
+    PREVIEW_ROUND_CLASHES,
     PREVIEW_VISUAL_HISTORY,
     buildPreviewBattleViewModel,
     buildPreviewHomeViewModel,
@@ -147,6 +149,25 @@ function DraftPreview() {
     )
 }
 
+/** The clash over a live battle. Continuing plays the next of the three endings. */
+function RoundResultPreview() {
+    const [index, setIndex] = useState(0)
+
+    return (
+        <>
+            <BattlePreview />
+            <RoundResultOverlay
+                key={index}
+                viewModel={PREVIEW_ROUND_CLASHES[index % PREVIEW_ROUND_CLASHES.length]!}
+                onContinue={() => setIndex((current) => current + 1)}
+                isContinueReady
+                isBusy={false}
+                errorMessage={null}
+            />
+        </>
+    )
+}
+
 function EvolutionPreview() {
     return (
         <CreatureVisualProgressionScreen
@@ -243,6 +264,10 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
 
     if (route === 'draft') {
         return <DraftPreview />
+    }
+
+    if (route === 'round-result') {
+        return <RoundResultPreview />
     }
 
     if (route === 'transitions') {

@@ -3,6 +3,7 @@ import type { GeneCardV2, GeneSelectionViewModelV2 } from '../screens/battle/con
 import { getEventAssetByArtKey, getGeneAssetByTrait } from '../screens/battle/controller/gene-selection-assets'
 import { buildAuthenticatedHomeViewModel } from '../screens/home/build-home-view-model'
 import type { HomeViewModel } from '../screens/home/types'
+import type { RoundClashViewModel } from '../screens/battle/controller/build-round-clash-view-model'
 import { ASSETS } from '../ui/assets'
 
 /**
@@ -130,6 +131,13 @@ export function buildPreviewBattleViewModel(selectedGeneId: string): GeneSelecti
                 { id: 'ADAPTIVE_CORE', label: 'Nucleo adattivo', shortDescription: 'Dopo il primo EVOLVI, +1 al prossimo USA.', iconKey: 'adaptive-core', status: 'available' },
                 { id: 'FINE_DEL_MONDO', label: 'Fine del mondo', shortDescription: 'Scommetti sulla durata: -2 round oppure +3.', iconKey: 'fine-del-mondo', status: 'consumed' },
             ],
+            genes: [
+                { traitType: 'FEROCITY', name: 'Ferocia', level: 1, exhausted: false },
+                { traitType: 'ARMOR', name: 'Corazza', level: 0, exhausted: true },
+                { traitType: 'AGILITY', name: 'Agilità', level: 2, exhausted: false },
+                { traitType: 'SENSES', name: 'Sensi', level: 1, exhausted: true },
+                { traitType: 'CAMOUFLAGE', name: 'Mimetismo', level: 0, exhausted: false },
+            ],
         },
         round: { current: 5, total: 7 },
         roundEvent: {
@@ -165,3 +173,58 @@ export function buildPreviewBattleViewModel(selectedGeneId: string): GeneSelecti
         canSelectGenes: true,
     }
 }
+
+const PREVIEW_CLASH_BASE = {
+    roundLabel: 'Round 5 · Palude nebbiosa',
+    durationNotice: null,
+    isRuleVersionCurrent: true,
+    continueLabel: 'Prossimo round',
+    notes: [],
+} satisfies Partial<RoundClashViewModel>
+
+/** The three ways a round ends that look different: struck down, given up on purpose, level. */
+export const PREVIEW_ROUND_CLASHES: RoundClashViewModel[] = [
+    {
+        ...PREVIEW_CLASH_BASE,
+        me: { name: 'Naturalista', trait: 'AGILITY', geneLabel: 'Agilità', move: 'strike', actionLabel: 'USA', total: 9, isWinner: true },
+        opponent: { name: 'Wild_Hunter', trait: 'SENSES', geneLabel: 'Sensi', move: 'strike', actionLabel: 'USA', total: 5, isWinner: false },
+        rows: [
+            { id: 'base', label: 'Base', me: 2, opponent: 2 },
+            { id: 'level', label: 'Livello', me: 2, opponent: 1 },
+            { id: 'environment', label: 'Ambiente', me: 2, opponent: 2 },
+            { id: 'advantage', label: 'Vantaggio', me: 2, opponent: 0 },
+            { id: 'mutation', label: 'Mutazione', me: 1, opponent: 0 },
+        ],
+        outcome: 'win',
+        title: 'Round vinto',
+        explanation: 'Hai vinto grazie al vantaggio naturale.',
+        notes: ['Tu · Arti elastici: Agilità resta disponibile.'],
+        isEvolution: false,
+        summary: 'Tu: Agilità, USA, valore 9. Wild_Hunter: Sensi, USA, valore 5.',
+    },
+    {
+        ...PREVIEW_CLASH_BASE,
+        me: { name: 'Naturalista', trait: 'ARMOR', geneLabel: 'Corazza', move: 'grow', actionLabel: 'EVOLVI', total: 1, isWinner: false },
+        opponent: { name: 'Wild_Hunter', trait: 'FEROCITY', geneLabel: 'Ferocia', move: 'strike', actionLabel: 'USA', total: 3, isWinner: true },
+        rows: [
+            { id: 'base', label: 'Base', me: 1, opponent: 2 },
+            { id: 'level', label: 'Livello', me: 0, opponent: 1 },
+        ],
+        outcome: 'ceded',
+        title: 'Round ceduto',
+        explanation: 'Hai ceduto il round per investire: Corazza sale al livello 2.',
+        isEvolution: true,
+        summary: 'Tu: Corazza, EVOLVI, valore 1. Wild_Hunter: Ferocia, USA, valore 3.',
+    },
+    {
+        ...PREVIEW_CLASH_BASE,
+        me: { name: 'Naturalista', trait: 'FEROCITY', geneLabel: 'Ferocia', move: 'strike', actionLabel: 'USA', total: 2, isWinner: false },
+        opponent: { name: 'Wild_Hunter', trait: 'FEROCITY', geneLabel: 'Ferocia', move: 'strike', actionLabel: 'USA', total: 2, isWinner: false },
+        rows: [{ id: 'base', label: 'Base', me: 2, opponent: 2 }],
+        outcome: 'draw',
+        title: 'Pareggio',
+        explanation: 'Entrambi i geni hanno prodotto lo stesso valore.',
+        isEvolution: false,
+        summary: 'Tu: Ferocia, USA, valore 2. Wild_Hunter: Ferocia, USA, valore 2.',
+    },
+]

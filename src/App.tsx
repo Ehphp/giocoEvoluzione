@@ -9,9 +9,11 @@ import { buildAuthenticatedHomeViewModel, buildGuestHomeViewModel } from './scre
 import { buildMatchResultViewModel } from './screens/results/build-match-result-view-model'
 import { MatchResultScreen } from './screens/results/MatchResultScreen'
 import { BattleScreen } from './screens/battle/BattleScreen'
-import { RoundResultOverlay, type RoundResolutionData } from './screens/battle/parts/RoundResultOverlay'
+import { RoundResultOverlay } from './screens/battle/parts/RoundResultOverlay'
 import { EvolutionDraftOverlay } from './screens/battle/parts/EvolutionDraftOverlay'
 import { BootScreen, MissingConfigScreen, MissingResultScreen, WaitingRoomScreen } from './screens/system/SystemScreens'
+import { buildRoundClashViewModel } from './screens/battle/controller/build-round-clash-view-model'
+import { useRoundResultView } from './app/use-round-result-view'
 import { useGeneSelectionV2Controller } from './screens/battle/controller/use-gene-selection-v2-controller'
 import { useGameCreatureVisualResource } from './screens/battle/controller/use-game-creature-visual-resource'
 import { ProfileScreen } from './screens/profile/ProfileScreen'
@@ -112,10 +114,6 @@ function App() {
   const isGameScreen = snapshot?.game.status === 'CHOOSING'
     || snapshot?.game.status === 'REVEALING'
     || snapshot?.game.status === 'ROUND_RESULT'
-  const resolutionData = useMemo(
-    () => (snapshot?.currentRoundResult?.resolution_data as RoundResolutionData | undefined) ?? undefined,
-    [snapshot?.currentRoundResult?.resolution_data],
-  )
   const resultViewModel = useMemo(
     () => snapshot ? buildMatchResultViewModel(snapshot, myScore, opponentScore) : null,
     [myScore, opponentScore, snapshot],
@@ -340,7 +338,6 @@ function App() {
             onSubmitAction={session.submitAction}
             onChooseEvolutionTarget={session.chooseEvolutionTarget}
             onLeaveSession={session.leaveSession}
-            resolutionData={resolutionData}
             onContinue={() => void session.advanceRound()}
             isBusy={isBusy}
             errorMessage={errorMessage}
@@ -417,7 +414,6 @@ type ConnectedBattleScreenProps = {
   onSubmitAction: (action: BattleSubmitAction) => Promise<boolean>
   onChooseEvolutionTarget: (evolutionTargetId: EvolutionTargetId) => Promise<void>
   onLeaveSession: () => void
-  resolutionData: RoundResolutionData | undefined
   onContinue: () => void
   isBusy: boolean
   errorMessage: string | null
@@ -433,7 +429,6 @@ function ConnectedBattleScreen({
   onSubmitAction,
   onChooseEvolutionTarget,
   onLeaveSession,
-  resolutionData,
   onContinue,
   isBusy,
   errorMessage,
@@ -446,7 +441,7 @@ function ConnectedBattleScreen({
     opponentScore,
     onSubmitAction,
   })
-  const isResolutionOpen = snapshot.game.status === 'REVEALING' || snapshot.game.status === 'ROUND_RESULT'
+  const roundResult = useRoundResultView(snapshot, onContinue)
   // The draft blocks the first round: the server must know which counter a win credits.
   const draftOptions = snapshot.me?.evolution_draft_options ?? []
   const isDraftOpen = Boolean(snapshot.me) && !snapshot.me?.chosen_evolution_target_id && draftOptions.length > 0
@@ -480,17 +475,18 @@ function ConnectedBattleScreen({
         onActivateSymbiosis={onActivateSymbiosis}
         onActivateFineDelMondo={onActivateFineDelMondo}
         onLeaveSession={onLeaveSession}
-        isInteractionLocked={isResolutionOpen || isDraftOpen}
+        isInteractionLocked={Boolean(roundResult.snapshot) || isDraftOpen}
         debugPhase={snapshot.game.status}
       />
       {isDraftOpen ? (
         <EvolutionDraftOverlay options={draftOptions} creatureId={snapshot.me?.creature_id} onChoose={onChooseEvolutionTarget} />
       ) : null}
-      {!isDraftOpen && isResolutionOpen ? (
+      {!isDraftOpen && roundResult.snapshot ? (
         <RoundResultOverlay
-          snapshot={snapshot}
-          resolutionData={resolutionData}
-          onContinue={onContinue}
+          key={roundResult.snapshot.currentRoundResult?.id ?? 'pending'}
+          viewModel={buildRoundClashViewModel(roundResult.snapshot)}
+          onContinue={roundResult.onContinue}
+          isContinueReady={roundResult.isContinueReady}
           isBusy={isBusy}
           errorMessage={errorMessage}
         />

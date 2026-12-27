@@ -29,6 +29,14 @@ export type GeneActionCommandV2 = {
 
 export type GeneSelectionStatusV2 = 'loading' | 'choosing' | 'submitting' | 'waiting' | 'resolving' | 'error' | 'invalid'
 
+/** One of the opponent's adaptations, as public match state: what they can still play, not what they chose. */
+export interface OpponentGeneV2 {
+    traitType: TraitType
+    name: string
+    level: number
+    exhausted: boolean
+}
+
 export interface DuelPlayerV2 {
     id: string
     name: string
@@ -38,6 +46,8 @@ export interface DuelPlayerV2 {
     creatureVisual?: CreatureVisual | null
     /** Ordered match loadout, mapped by the controller from the authoritative snapshot. */
     combatMutations?: CombatMutationSlotV2[]
+    /** Only the opponent carries these: the player's own adaptations are the `genes` of the model. */
+    genes?: OpponentGeneV2[]
     status: DuelPlayerStatusV2
 }
 

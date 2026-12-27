@@ -15,6 +15,7 @@ import { CombatMutationLoadout } from './parts/CombatMutationLoadout'
 import { DecisionActions, WaitingPanel } from './parts/DecisionActions'
 import { DuelHeader } from './parts/DuelHeader'
 import { EnvironmentCard } from './parts/EnvironmentCard'
+import { OpponentGenes } from './parts/OpponentGenes'
 import { GeneCarousel, GeneOrbVisual } from './parts/GeneCarousel'
 import { ProfileMenuDiagnostics } from './parts/ProfileMenuDiagnostics'
 import { useBattleGeneInteraction } from './parts/use-battle-gene-interaction'
@@ -181,7 +182,10 @@ export function BattleScreen({
                     onRequestLeave={() => setIsLeaveConfirmOpen(true)}
                 />
 
-                <EnvironmentCard roundEvent={viewModel.roundEvent} nextRoundEvent={viewModel.nextRoundEvent} />
+                <div className="battle-screen__briefing">
+                    <EnvironmentCard roundEvent={viewModel.roundEvent} nextRoundEvent={viewModel.nextRoundEvent} />
+                    <OpponentGenes opponentName={viewModel.opponent.name} genes={viewModel.opponent.genes ?? []} />
+                </div>
 
                 <BattleArena
                     playerCreature={viewModel.player.creatureVisual === undefined ? DEFAULT_BATTLE_PLAYER_CREATURE : viewModel.player.creatureVisual}

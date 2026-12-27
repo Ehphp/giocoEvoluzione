@@ -3,7 +3,7 @@ import type { CombatMutationEffect, RoundValueBreakdown } from './types'
 /** UI copy for effects already resolved authoritatively by shared/game-rules. */
 export function getCombatMutationEffectDescription(effect: CombatMutationEffect): string {
     if (effect.id === 'ELASTIC_LIMBS') return 'Arti elastici: Agilità resta disponibile.'
-    if (effect.id === 'ARMORED_MEMORY') return 'Memoria corazzata: Armatura resta disponibile.'
+    if (effect.id === 'ARMORED_MEMORY') return 'Memoria corazzata: Corazza resta disponibile.'
     if (effect.id === 'RECOVERY_SURGE') return 'Impulso di recupero: +1 valore round.'
     if (effect.effect === 'CORE_ARMED') return 'Nucleo adattivo caricato: il prossimo USA ottiene +1.'
     return 'Nucleo adattivo: +1 valore round.'
@@ -18,21 +18,21 @@ export type RoundExplanationInput = {
     opponentBreakdown?: RoundValueBreakdown | null
 }
 export function getRoundExplanation(input: RoundExplanationInput): string {
-    const eventName = input.roundEventTitle ?? 'l evento del round'
+    const eventName = input.roundEventTitle ?? "l'evento del round"
     if (!input.myBreakdown || !input.opponentBreakdown)
         return 'Risultato storico: dettagli di calcolo non disponibili per questo round.'
     if (input.meActionType === 'ACTIVATE_MUTATION' && input.opponentActionType === 'ACTIVATE_MUTATION')
         return 'Entrambi avete creato una Simbiosi: i legami saranno attivi dal prossimo round.'
     if (input.meActionType === 'ACTIVATE_MUTATION')
-        return 'Hai creato una Simbiosi: questo round vale 0 punti, ma il legame sara attivo dal prossimo round.'
+        return 'Hai creato una Simbiosi: questo round vale 0 punti, ma il legame sarà attivo dal prossimo round.'
     if (input.opponentActionType === 'ACTIVATE_MUTATION')
-        return 'L avversario ha creato una Simbiosi: il suo legame sara attivo dal prossimo round.'
+        return "L'avversario ha creato una Simbiosi: il suo legame sarà attivo dal prossimo round."
     if (input.meActionType === 'EVOLVE' && input.opponentActionType === 'EVOLVE')
-        return 'Entrambi avete evoluto o recuperato un adattamento: il valore base e 1; eventuali effetti mutazione sono indicati nei dettagli.'
+        return 'Entrambi avete evoluto o recuperato un adattamento: il valore base è 1; eventuali effetti mutazione sono indicati nei dettagli.'
     if (input.meActionType === 'EVOLVE')
-        return 'Hai evoluto o recuperato un adattamento: il valore base e 1, senza affinita ambientale ne vantaggio naturale; eventuali effetti mutazione sono indicati nei dettagli.'
+        return 'Hai evoluto o recuperato un adattamento: il valore base è 1, senza affinità ambientale né vantaggio naturale; eventuali effetti mutazione sono indicati nei dettagli.'
     if (input.opponentActionType === 'EVOLVE')
-        return 'L avversario ha evoluto o recuperato un adattamento: valore base 1, senza affinita ambientale ne vantaggio naturale; eventuali effetti mutazione sono indicati nei dettagli.'
+        return "L'avversario ha evoluto o recuperato un adattamento: valore base 1, senza affinità ambientale né vantaggio naturale; eventuali effetti mutazione sono indicati nei dettagli."
     if (input.meWon === null) return 'Entrambi i geni hanno prodotto lo stesso valore.'
     const winner = input.meWon ? input.myBreakdown : input.opponentBreakdown
     const loser = input.meWon ? input.opponentBreakdown : input.myBreakdown
@@ -42,8 +42,8 @@ export function getRoundExplanation(input: RoundExplanationInput): string {
             : 'Hai perso per il vantaggio naturale avversario.'
     if (winner.eventModifier > loser.eventModifier)
         return input.meWon
-            ? `Hai vinto grazie all affinita ideale con ${eventName}.`
-            : `Hai perso per un affinita ambientale meno adatta in ${eventName}.`
+            ? `Hai vinto grazie all'affinità migliore con ${eventName}.`
+            : `Hai perso per un'affinità più debole con ${eventName}.`
     if (winner.levelContribution > loser.levelContribution)
         return input.meWon
             ? 'Hai vinto grazie al livello effettivo superiore.'

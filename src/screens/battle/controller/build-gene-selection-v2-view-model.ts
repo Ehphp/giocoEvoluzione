@@ -26,6 +26,7 @@ import type {
     RoundEventEffectV2,
     GeneSelectionStatusV2,
     GeneSelectionViewModelV2,
+    OpponentGeneV2,
 } from './types'
 import { buildBattleParticipants } from './battle-participants'
 
@@ -292,6 +293,21 @@ function buildGenes(snapshot: GameSnapshot): GeneCardV2[] {
         .filter((gene): gene is GeneCardV2 => gene !== null)
 }
 
+function buildOpponentGenes(opponent: PlayerRecord | null | undefined): OpponentGeneV2[] {
+    const traits = opponent?.traits
+
+    if (!traits || !validateTraits(traits)) {
+        return []
+    }
+
+    return TRAITS.map((traitType) => ({
+        traitType,
+        name: TRAIT_LABELS[traitType],
+        level: traits[traitType].level,
+        exhausted: traits[traitType].exhausted,
+    }))
+}
+
 function resolveSelectedGene(genes: GeneCardV2[], selectedGeneId: string | null): GeneCardV2 | null {
     if (!genes.length) {
         return null
@@ -436,6 +452,7 @@ export function buildGeneSelectionV2ViewModel(input: BuildGeneSelectionV2ViewMod
             combatMutations: opponent
                 ? buildCombatMutationSlots(opponent.combat_mutation_loadout, opponent.combat_mutation_state, opponent.id, symbiosisLinks, fineDelMondoActivations)
                 : [],
+            genes: buildOpponentGenes(opponent),
             status: resolvePlayerStatus(opponentHasSubmitted, opponent?.connected ?? false),
         },
         round: {

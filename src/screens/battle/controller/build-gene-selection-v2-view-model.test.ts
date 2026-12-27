@@ -39,6 +39,10 @@ describe('buildRoundEventEffects', () => {
 
         const model = buildGeneSelectionV2ViewModel({ snapshot, myScore: 0, opponentScore: 0, selectedGeneId: 'ARMOR', selectedAction: null, isSubmitting: false, submitErrorMessage: null, hasLocalSubmittedAction: false, localSubmittedAction: null })
 
+        expect(model.opponent.genes?.map((gene) => gene.traitType)).toEqual(['FEROCITY', 'ARMOR', 'AGILITY', 'SENSES', 'CAMOUFLAGE'])
+        expect(model.opponent.genes?.every((gene) => gene.level === 0 && !gene.exhausted)).toBe(true)
+        // The player's exhausted genes must never be read as the opponent's.
+        expect(model.player.genes).toBeUndefined()
         expect(model.selectedGene?.mutationHints).toBeUndefined()
         expect(model.selectedGene?.evolvePrediction).toEqual({ score: 2, mutationBonus: 1 })
         expect(model.selectedGene?.evolveMutationHints).toEqual(['+1 Impulso di recupero'])
