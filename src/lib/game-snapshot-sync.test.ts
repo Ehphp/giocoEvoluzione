@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { GameSnapshot } from './game-api'
 import { GameSnapshotSync } from './game-snapshot-sync'
@@ -20,6 +20,10 @@ async function flush() {
 }
 
 describe('GameSnapshotSync', () => {
+    afterEach(() => {
+        vi.useRealTimers()
+    })
+
     it('collapses ten invalidations during one request into one follow-up', async () => {
         const first = deferred<GameSnapshot>()
         const second = deferred<GameSnapshot>()
@@ -122,5 +126,50 @@ describe('GameSnapshotSync', () => {
 
         expect(persistedCombatMutationState).toEqual({ elasticLimbsUsed: true, adaptiveCoreStatus: 'CONSUMED', armoredMemoryUsed: false, recoverySurgeUsed: false })
         expect(persistedCombatMutationLoadout).toEqual(['ARMORED_MEMORY', 'RECOVERY_SURGE'])
+    })
+
+    it('backs off after a failed read instead of retrying in a tight loop, then recovers', async () => {
+        vi.useFakeTimers()
+        let isOffline = true
+        let requests = 0
+        const applied: number[] = []
+        const sync = new GameSnapshotSync({
+            fetchSnapshot: async () => {
+                requests += 1
+                // The cap keeps a regression a failing assertion rather than a hung run.
+                if (isOffline && requests < 50) throw new Error('offline')
+                return snapshot(3)
+            },
+            onSnapshot: (next) => applied.push(next.stateRevision),
+        })
+
+        sync.invalidate(3)
+        await vi.advanceTimersByTimeAsync(500)
+        expect(requests).toBe(1)
+
+        isOffline = false
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(requests).toBe(2)
+        expect(applied).toEqual([3])
+        sync.dispose()
+    })
+
+    it('retries a forced reconcile that failed', async () => {
+        vi.useFakeTimers()
+        let requests = 0
+        const sync = new GameSnapshotSync({
+            fetchSnapshot: async () => {
+                requests += 1
+                if (requests === 1) throw new Error('offline')
+                return snapshot(0)
+            },
+            onSnapshot: () => undefined,
+        })
+        sync.seed(snapshot(0))
+
+        sync.reconcile()
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(requests).toBe(2)
+        sync.dispose()
     })
 })

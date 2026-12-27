@@ -71,10 +71,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [creature, setCreature] = useState<PlayerCreatureRecord | null>(null)
     const [error, setError] = useState<string | null>(null)
     const requestVersion = useRef(0)
+    const sessionRef = useRef<Session | null>(null)
+    /** The user whose account is loaded or loading; null once signed out or after a failure. */
+    const accountUserId = useRef<string | null>(null)
 
     const resolveSession = useCallback(async (nextSession: Session | null) => {
         const version = requestVersion.current + 1
         requestVersion.current = version
+        sessionRef.current = nextSession
+        accountUserId.current = nextSession?.user.id ?? null
         setSession(nextSession)
 
         if (!nextSession) {
@@ -111,6 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 return
             }
 
+            accountUserId.current = null
             setProfile(null)
             setLineages([])
             setActiveLineageState(null)
@@ -119,6 +125,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setStatus('error')
         }
     }, [])
+
+    /**
+     * Supabase announces the same user at startup (twice, counting `getSession`), on every token
+     * refresh and each time the page becomes visible again. Only the token changed: keep it, and do
+     * not download the account again.
+     */
+    const acceptSession = useCallback((nextSession: Session | null) => {
+        if (nextSession && nextSession.user.id === accountUserId.current) {
+            sessionRef.current = nextSession
+            setSession(nextSession)
+            return
+        }
+
+        void resolveSession(nextSession)
+    }, [resolveSession])
 
     useEffect(() => {
         if (!hasSupabaseConfig) {
@@ -139,26 +160,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 return
             }
 
-            void resolveSession(data.session)
+            acceptSession(data.session)
         })
 
         const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-            void resolveSession(nextSession)
+            acceptSession(nextSession)
         })
 
         return () => {
             active = false
             listener.subscription.unsubscribe()
         }
-    }, [resolveSession])
+    }, [acceptSession])
 
     const refreshProfile = useCallback(async () => {
-        if (!session) {
+        if (!sessionRef.current) {
             return
         }
 
-        await resolveSession(session)
-    }, [resolveSession, session])
+        await resolveSession(sessionRef.current)
+    }, [resolveSession])
 
     const signUp = useCallback(async ({ username, password }: { username: string; password: string }) => {
         const accountUsername = requireUsername(username)

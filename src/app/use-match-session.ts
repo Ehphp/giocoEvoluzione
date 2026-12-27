@@ -32,6 +32,28 @@ export type BattleSubmitAction =
 /** How long the round result stays on screen before the reveal is acknowledged. */
 const REVEAL_ACKNOWLEDGE_DELAY_MS = 1000
 
+/** Waits between attempts to resolve a round; the server side is idempotent, so repeating is safe. */
+const RESOLVE_RETRY_DELAYS_MS = [500, 1500]
+
+const SYNC_ERROR_MESSAGE = 'Impossibile aggiornare lo stato della partita.'
+const OFFLINE_ERROR_MESSAGE = 'Connessione persa. Riprovo a sincronizzare appena torna la rete.'
+
+/**
+ * Only the player whose action completed the round is told to resolve it, so a single dropped
+ * request would leave both sides waiting until somebody reloads.
+ */
+async function resolveRoundWithRetry(gameId: string, roundNumber: number) {
+    for (const delay of RESOLVE_RETRY_DELAYS_MS) {
+        try {
+            await maybeResolveRound(gameId, roundNumber)
+            return
+        } catch {
+            await new Promise((resolve) => window.setTimeout(resolve, delay))
+        }
+    }
+    await maybeResolveRound(gameId, roundNumber)
+}
+
 function participantFrom(profile: ProfileRecord, creature: PlayerCreatureRecord, playerId: string) {
     return {
         nickname: profile.nickname,
@@ -57,10 +79,9 @@ function participantFrom(profile: ProfileRecord, creature: PlayerCreatureRecord,
 export function useMatchSession(input: {
     profile: ProfileRecord | null
     activeCreature: PlayerCreatureRecord | null
-    authStatus: string
     profileNickname: string | undefined
 }) {
-    const { profile, activeCreature, authStatus, profileNickname } = input
+    const { profile, activeCreature, profileNickname } = input
 
     // --- state -----------------------------------------------------------------
     const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null)
@@ -79,8 +100,12 @@ export function useMatchSession(input: {
     const recoverRestoredRoundRef = useRef(false)
 
     // --- effects ---------------------------------------------------------------
+    /*
+     * Keyed on the profile, not on `authStatus`: a refresh passes through `initializing` while keeping
+     * the profile, and must not touch a running match. The live sync belongs to the effect below.
+     */
     useEffect(() => {
-        if (!hasSupabaseConfig || authStatus !== 'ready' || !profile?.id) {
+        if (!hasSupabaseConfig || !profile?.id || snapshotSyncRef.current) {
             setIsLoading(false)
             return
         }
@@ -98,7 +123,8 @@ export function useMatchSession(input: {
         void (async () => {
             try {
                 const restored = await restoreGameSession(session)
-                if (!active) return
+                // A match started while this was in flight wins over the stored one.
+                if (!active || snapshotSyncRef.current) return
 
                 if (!isGameSnapshotPlayable(restored) || restored.me?.profile_id !== profile.id) {
                     clearStoredSession()
@@ -113,7 +139,7 @@ export function useMatchSession(input: {
                 setSnapshot(restored)
                 setStatusMessage('Sessione ripristinata.')
             } catch (error) {
-                if (!active) return
+                if (!active || snapshotSyncRef.current) return
                 clearStoredSession()
                 setErrorMessage(error instanceof Error ? error.message : 'Impossibile ripristinare la sessione.')
             } finally {
@@ -123,10 +149,8 @@ export function useMatchSession(input: {
 
         return () => {
             active = false
-            snapshotSyncRef.current?.dispose()
-            snapshotSyncRef.current = null
         }
-    }, [authStatus, profile?.id])
+    }, [profile?.id])
 
     useEffect(() => {
         if (profileNickname) setNickname(profileNickname)
@@ -136,12 +160,13 @@ export function useMatchSession(input: {
         const handleOnline = () => {
             setIsOnline(true)
             setStatusMessage('Connessione ripristinata.')
+            setErrorMessage((current) => (current === OFFLINE_ERROR_MESSAGE ? null : current))
             snapshotSyncRef.current?.reconcile()
         }
 
         const handleOffline = () => {
             setIsOnline(false)
-            setErrorMessage('Connessione persa. Riprovo a sincronizzare appena torna la rete.')
+            setErrorMessage(OFFLINE_ERROR_MESSAGE)
         }
 
         window.addEventListener('online', handleOnline)
@@ -165,8 +190,9 @@ export function useMatchSession(input: {
                 setSnapshot((current) =>
                     current?.game.id === gameId && current.me?.id === playerId ? nextSnapshot : current,
                 )
+                setErrorMessage((current) => (current === SYNC_ERROR_MESSAGE ? null : current))
             },
-            onError: () => setErrorMessage('Impossibile aggiornare lo stato della partita.'),
+            onError: () => setErrorMessage(SYNC_ERROR_MESSAGE),
             onMetrics: (metrics) => {
                 if (import.meta.env.DEV) console.debug('[game-snapshot-sync]', metrics)
             },
@@ -222,7 +248,7 @@ export function useMatchSession(input: {
                 (snapshot.game.game_mode === 'VS_BOT' && Boolean(snapshot.myCurrentAction)))
 
         if (resolveNeeded) {
-            void maybeResolveRound(gameId, snapshot.game.current_round)
+            void resolveRoundWithRetry(gameId, snapshot.game.current_round)
                 .catch(() => undefined)
                 .finally(() => snapshotSyncRef.current?.reconcile())
         }
@@ -385,7 +411,7 @@ export function useMatchSession(input: {
                 snapshotSyncRef.current?.invalidate(mutation.stateRevision, 'mutation')
                 if (mutation.resolveRequired) {
                     try {
-                        await maybeResolveRound(snapshot.game.id, snapshot.game.current_round)
+                        await resolveRoundWithRetry(snapshot.game.id, snapshot.game.current_round)
                     } finally {
                         snapshotSyncRef.current?.reconcile()
                     }

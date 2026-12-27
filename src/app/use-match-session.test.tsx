@@ -17,6 +17,9 @@ const createGame = vi.fn(async (_input: Record<string, unknown>) => created)
 const createVsBotGame = vi.fn(async (_input: Record<string, unknown>) => created)
 const joinGame = vi.fn(async (_input: Record<string, unknown>) => created)
 const submitRoundAction = vi.fn(async (_input: Record<string, unknown>) => ({ stateRevision: 3, resolveRequired: false }))
+const restoreGameSession = vi.fn(async (_session: Record<string, unknown>): Promise<unknown> => created)
+const fetchGameSnapshot = vi.fn(async (): Promise<unknown> => ({ ...created, stateRevision: 9 }))
+const loadStoredSession = vi.fn((): unknown => null)
 const saveStoredSession = vi.fn((_session: Record<string, unknown>) => undefined)
 const clearStoredSession = vi.fn()
 
@@ -28,17 +31,17 @@ vi.mock('../lib/game-api', () => ({
     acknowledgeReveal: vi.fn(),
     advanceToNextRound: vi.fn(),
     chooseEvolutionDraftTarget: vi.fn(),
-    fetchGameSnapshot: vi.fn(),
+    fetchGameSnapshot: () => fetchGameSnapshot(),
     isGameSnapshotPlayable: () => true,
     maybeResolveRound: vi.fn(),
-    restoreGameSession: vi.fn(),
+    restoreGameSession: (...args: unknown[]) => restoreGameSession(...(args as [Record<string, unknown>])),
     subscribeToGame: vi.fn(async () => () => undefined),
 }))
 
 vi.mock('../lib/storage', () => ({
     clearStoredSession: () => clearStoredSession(),
     createPlayerId: () => 'player-local',
-    loadStoredSession: () => null,
+    loadStoredSession: () => loadStoredSession(),
     saveStoredSession: (...args: unknown[]) => saveStoredSession(...(args as [Record<string, unknown>])),
 }))
 
@@ -59,7 +62,7 @@ let root: Root
 let api: ReturnType<typeof useMatchSession>
 
 function Probe({ profile, creature }: { profile: ProfileRecord | null; creature: PlayerCreatureRecord | null }) {
-    api = useMatchSession({ profile, activeCreature: creature, authStatus: 'ready', profileNickname: 'Naturalista' })
+    api = useMatchSession({ profile, activeCreature: creature, profileNickname: 'Naturalista' })
     return null
 }
 
@@ -71,6 +74,7 @@ function render(profile: ProfileRecord | null = PROFILE, creature: PlayerCreatur
 
 beforeEach(() => {
     vi.clearAllMocks()
+    loadStoredSession.mockReturnValue(null)
     container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)
@@ -245,5 +249,52 @@ describe('useMatchSession', () => {
         act(() => api.reset())
         expect(clearStoredSession).toHaveBeenCalled()
         expect(api.errorMessage).toBeNull()
+    })
+
+    // Supabase re-emits SIGNED_IN whenever the page becomes visible again. The refresh it caused used
+    // to dispose the live sync, which nothing then rebuilt.
+    it('keeps the match in sync across a profile refresh', async () => {
+        render()
+        await act(async () => {
+            await api.createPvpGame()
+        })
+        loadStoredSession.mockReturnValue({ gameId: 'game-1', playerId: 'player-1', profileId: 'profile-1' })
+
+        render({ ...PROFILE }, { ...CREATURE })
+        await act(async () => undefined)
+        fetchGameSnapshot.mockClear()
+
+        await act(async () => {
+            await api.submitAction({ trait: 'FEROCITY', actionType: 'USE' })
+        })
+
+        expect(fetchGameSnapshot).toHaveBeenCalled()
+        expect(restoreGameSession).not.toHaveBeenCalled()
+    })
+
+    it('restores a stored match once the profile is available', async () => {
+        loadStoredSession.mockReturnValue({ gameId: 'game-1', playerId: 'player-1', profileId: 'profile-1' })
+        restoreGameSession.mockResolvedValueOnce({ ...created, me: { id: 'player-1', profile_id: 'profile-1' } })
+        render(null, null)
+        render()
+        await act(async () => undefined)
+
+        expect(restoreGameSession).toHaveBeenCalledTimes(1)
+        expect(api.snapshot?.game.id).toBe('game-1')
+    })
+
+    it('does not let a slow restore replace a match started meanwhile', async () => {
+        let finishRestore!: (value: unknown) => void
+        restoreGameSession.mockReturnValueOnce(new Promise((resolve) => { finishRestore = resolve }))
+        loadStoredSession.mockReturnValue({ gameId: 'old-game', playerId: 'player-1', profileId: 'profile-1' })
+        render()
+        await act(async () => {
+            await api.createPvpGame()
+        })
+        await act(async () => {
+            finishRestore({ game: { id: 'old-game' }, me: { id: 'player-1', profile_id: 'profile-1' } })
+        })
+
+        expect(api.snapshot?.game.id).toBe('game-1')
     })
 })

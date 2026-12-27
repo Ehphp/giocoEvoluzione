@@ -14,11 +14,15 @@ type GameSnapshotSyncOptions = {
     onMetrics?: (metrics: Readonly<GameSnapshotSyncMetrics>) => void
 }
 
+const INITIAL_RETRY_DELAY_MS = 1_000
+const MAXIMUM_RETRY_DELAY_MS = 15_000
+
 /**
  * Serializes canonical game reads. Realtime carries only a monotonic revision;
  * a completed read is accepted only when it is at least as fresh as the last
  * applied state. A burst therefore yields one read and, only when necessary,
- * one follow-up.
+ * one follow-up. A failed read is retried with a growing delay, never immediately:
+ * offline, a fetch fails at once and would otherwise spin.
  */
 export class GameSnapshotSync {
     private readonly fetchSnapshot: () => Promise<GameSnapshot>
@@ -30,6 +34,8 @@ export class GameSnapshotSync {
     private scheduled = false
     private forceReconcile = false
     private concurrentSnapshots = 0
+    private retryDelay = INITIAL_RETRY_DELAY_MS
+    private retryTimer: ReturnType<typeof setTimeout> | undefined
     private appliedRevision = -1
     private requiredRevision = -1
     private readonly metrics: GameSnapshotSyncMetrics = {
@@ -83,6 +89,14 @@ export class GameSnapshotSync {
 
     dispose() {
         this.disposed = true
+        clearTimeout(this.retryTimer)
+    }
+
+    private scheduleRetry() {
+        this.forceReconcile = true
+        clearTimeout(this.retryTimer)
+        this.retryTimer = setTimeout(() => this.request(), this.retryDelay)
+        this.retryDelay = Math.min(this.retryDelay * 2, MAXIMUM_RETRY_DELAY_MS)
     }
 
     private request() {
@@ -98,6 +112,8 @@ export class GameSnapshotSync {
         if (this.disposed || this.inFlight) return
         if (!this.forceReconcile && this.requiredRevision <= this.appliedRevision) return
 
+        clearTimeout(this.retryTimer)
+        let hasFailed = false
         this.inFlight = true
         this.concurrentSnapshots += 1
         this.metrics.snapshotRequests += 1
@@ -112,11 +128,13 @@ export class GameSnapshotSync {
             const snapshot = await this.fetchSnapshot()
             if (this.disposed) return
 
+            this.retryDelay = INITIAL_RETRY_DELAY_MS
             if (snapshot.stateRevision >= this.appliedRevision) {
                 this.appliedRevision = snapshot.stateRevision
                 this.onSnapshot(snapshot)
             }
         } catch (error) {
+            hasFailed = true
             if (!this.disposed) this.onError?.(error)
         } finally {
             this.inFlight = false
@@ -124,9 +142,9 @@ export class GameSnapshotSync {
             this.publishMetrics()
         }
 
-        if (!this.disposed && (this.forceReconcile || this.requiredRevision > this.appliedRevision)) {
-            this.request()
-        }
+        if (this.disposed) return
+        if (hasFailed) this.scheduleRetry()
+        else if (this.forceReconcile || this.requiredRevision > this.appliedRevision) this.request()
     }
 
     private publishMetrics() {

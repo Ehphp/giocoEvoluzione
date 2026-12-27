@@ -76,7 +76,7 @@ function App() {
   const profileId = auth.profile?.id
   const profileNickname = auth.profile?.nickname
   const refreshProfile = auth.refreshProfile
-  const session = useMatchSession({ profile: auth.profile, activeCreature, authStatus, profileNickname })
+  const session = useMatchSession({ profile: auth.profile, activeCreature, profileNickname })
   const {
     snapshot, isLoading, isBusy, busyAction, errorMessage, setErrorMessage, statusMessage,
     isOnline, nickname, setNickname, roomCode, setRoomCode, botDifficulty, setBotDifficulty,
