@@ -1378,6 +1378,44 @@
 }
 
 /*
+ * Sideways there is width to spare and no height: the mutations stand beside the genes instead of
+ * above them, which is what keeps the two actions on a 320px-tall screen.
+ */
+@media (max-height: 480px) and (orientation: landscape) {
+    .battle-screen {
+        --ev-gene-orb-size: var(--ev-gene-orb-size-landscape);
+    }
+
+    .battle-screen__decision {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .battle-screen__decision > * {
+        grid-column: 2;
+    }
+
+    .battle-screen__decision > .mutation-loadout {
+        grid-row: 1 / span 2;
+        grid-column: 1;
+    }
+
+    .mutation-loadout__items {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--ev-s-1);
+    }
+
+    .mutation-slot {
+        justify-self: start;
+    }
+
+    /* The title scales with the viewport width, but here the actions share theirs with the mutations. */
+    .battle-screen .ev-action-btn__title {
+        font-size: var(--ev-fs-lg);
+    }
+}
+
+/*
  * The next biome keeps its artwork and loses its name.
  *
  * Measured, not guessed: at 390px the preview's 56px title leaves the *active* biome 80px, and two of

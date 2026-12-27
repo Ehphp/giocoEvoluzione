@@ -260,6 +260,7 @@
      * neighbour or its score badge from being covered.
      */
     --ev-gene-orb-size: clamp(52px, calc((100vw - 70px) / 5), 68px);
+    --ev-gene-orb-size-landscape: 52px;
     --ev-gene-orb-gap: clamp(6px, calc((100vw - 294px) / 10), 11px);
     --ev-gene-orb-selected-scale: 1.06;
     --ev-gene-orb-selected-pressed-scale: 1.02;
