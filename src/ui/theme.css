@@ -315,6 +315,7 @@
     --ev-gene-matchup-ear-icon-size: .55;
     --ev-gene-matchup-expected-score-size: .56;
     /* Survival: the zone reaches past the ring so a thumb never has to look for it. */
+    --ev-survival-bar-height: 100px;
     --ev-style-portrait-size: 84px;
     --ev-action-pad-size: 64px;
     --ev-action-pad-resting-opacity: .45;

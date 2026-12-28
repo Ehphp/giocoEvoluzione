@@ -4,9 +4,9 @@ import { Application, Container } from 'pixi.js'
 
 import { shortestTurn } from '../../../shared/survival/geometry.ts'
 import type { Percept } from '../../../shared/survival/perception.ts'
-import type { CreatureState, SpeciesId, SurvivalEvent, SurvivalState, Vector, WorldMap } from '../../../shared/survival/types.ts'
+import type { CreatureState, MutationId, SurvivalEvent, SurvivalState, Vector, WorldMap } from '../../../shared/survival/types.ts'
 import { cameraZoom } from './camera.ts'
-import { CREATURE_DESIGNS, designFor } from './creature-design.ts'
+import { CREATURE_DESIGNS, evolveDesign } from './creature-design.ts'
 import { createCreatureFigure, type CreatureFigure } from './creature-figure.ts'
 import { createFoodFigure, type FoodFigure } from './food-figure.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
@@ -54,7 +54,6 @@ function interpolate(from: CreatureState, to: CreatureState, blend: number): Cre
 export async function createSurvivalScene(
     host: HTMLElement,
     map: WorldMap,
-    playerSpecies: SpeciesId,
     ticksPerSecond: number,
 ): Promise<SurvivalScene> {
     const app = new Application()
@@ -76,20 +75,28 @@ export async function createSurvivalScene(
     const foods = new Container()
     const creatures = new Container()
     const terrain = createTerrain(map)
-    const senses = createSenses(playerSpecies)
+    const senses = createSenses()
     const figures = new Map<string, CreatureFigure>()
+    const figureGenes = new Map<string, readonly MutationId[]>()
     const foodFigures = new Map<string, FoodFigure>()
     let seconds = 0
 
     world.addChild(terrain.ground, terrain.low, foods, creatures, terrain.high, senses.shade)
     app.stage.addChild(world, senses.noises)
 
-    function figureFor({ id, species }: CreatureState, playerId: string): CreatureFigure {
+    /** The figure of a creature, put together again when it has evolved: the parts are the genes. */
+    function figureFor({ id, archetype, genes }: CreatureState, playerId: string): CreatureFigure {
         const existing = figures.get(id)
 
-        if (existing) return existing
+        if (existing && figureGenes.get(id) === genes) return existing
 
-        const created = createCreatureFigure(CREATURE_DESIGNS[designFor(id, species, id === playerId)], id === playerId)
+        const created = createCreatureFigure(evolveDesign(CREATURE_DESIGNS[archetype], genes), id === playerId)
+
+        if (existing) {
+            created.view.alpha = existing.view.alpha
+            existing.view.destroy({ children: true })
+        }
+        figureGenes.set(id, genes)
         figures.set(id, created)
         creatures.addChild(created.view)
 
@@ -115,6 +122,7 @@ export async function createSurvivalScene(
             if (present.has(id)) continue
             figure.view.destroy({ children: true })
             figures.delete(id)
+            figureGenes.delete(id)
         }
 
         return shownPlayer

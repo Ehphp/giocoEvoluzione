@@ -1,5 +1,4 @@
 import { distanceBetween, headingTo, shortestTurn } from './geometry.ts'
-import { SPECIES } from './species.ts'
 import type { CreatureState, Vector } from './types.ts'
 
 /** At or under this a step makes no sound, and grass closes over whoever takes it. */
@@ -8,6 +7,8 @@ export const QUIET_SPEED = 100
 const TOUCH_RANGE = 85
 const WALK_NOISE = 210
 const SPRINT_NOISE = 640
+/** Share of the usual distance a still, camouflaged body is noticed from. */
+const CAMOUFLAGE_SIGHT = 0.4
 /** A head in the food sees less of what is coming. */
 const EATING_SIGHT = 0.55
 
@@ -17,20 +18,26 @@ export type Percept = Readonly<{
     heard: readonly Vector[]
 }>
 
+function isQuiet(creature: CreatureState): boolean {
+    return creature.speed <= QUIET_SPEED && !creature.action && creature.loudTicks === 0
+}
+
 export function isHidden(creature: CreatureState): boolean {
-    return creature.isInGrass && creature.speed <= QUIET_SPEED && !creature.action && creature.loudTicks === 0
+    return creature.isInGrass && isQuiet(creature)
 }
 
 export function noiseRange(creature: CreatureState): number {
-    if (creature.loudTicks > 0) return SPRINT_NOISE
+    if (creature.loudTicks > 0) return SPRINT_NOISE * creature.body.noise
 
-    return creature.speed > QUIET_SPEED && !creature.action ? WALK_NOISE : 0
+    return creature.speed > QUIET_SPEED && !creature.action ? WALK_NOISE * creature.body.noise : 0
 }
 
 /** Whether a creature is in the open and inside the observer's field of view. */
 export function isInView(observer: CreatureState, target: CreatureState): boolean {
-    const { fieldOfView, sightRange } = SPECIES[observer.species]
-    const range = observer.isEating ? sightRange * EATING_SIGHT : sightRange
+    const { fieldOfView, sightRange } = observer.body
+    const range = sightRange
+        * (observer.isEating ? EATING_SIGHT : 1)
+        * (target.body.isCamouflaged && isQuiet(target) ? CAMOUFLAGE_SIGHT : 1)
 
     return !isHidden(target)
         && distanceBetween(observer.position, target.position) <= range
@@ -38,7 +45,7 @@ export function isInView(observer: CreatureState, target: CreatureState): boolea
 }
 
 export function canHear(observer: CreatureState, target: CreatureState): boolean {
-    return distanceBetween(observer.position, target.position) <= noiseRange(target)
+    return distanceBetween(observer.position, target.position) <= noiseRange(target) * observer.body.hearing
 }
 
 /**

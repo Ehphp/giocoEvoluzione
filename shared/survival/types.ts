@@ -22,12 +22,22 @@ export type WorldMap = Readonly<{
     foodSites: readonly FoodSite[]
 }>
 
-/** Phase 1 has the two sides of the hunt. Diets and genes replace this in phase 3. */
-export type SpeciesId = 'GRAZER' | 'HUNTER'
+/** The three diets: plants, meat, and a bit of both. */
+export type SpeciesId = 'GRAZER' | 'HUNTER' | 'FORAGER'
+
+export type MutationId =
+    | 'LONG_LEGS' | 'BIG_LUNGS' | 'ARMOR' | 'HORNS' | 'STRONG_JAWS' | 'LARGE'
+    | 'SMALL' | 'FAT' | 'CAMOUFLAGE' | 'KEEN_EARS' | 'WIDE_EYES' | 'MIXED_STOMACH'
+
+/** A kind of animal: a diet and what it is born with. Its look is the scene's business. */
+export type ArchetypeId = 'VERDANT' | 'AMETHYST' | 'RUNNER' | 'ARMORED' | 'STALKER' | 'SCROUNGER'
+
+/** How a creature has been living, which leans on what it may evolve. */
+export type Habits = Readonly<{ running: number; hiding: number; wounds: number; hunger: number }>
 
 export type StrikeId = 'BITE' | 'CHARGE'
 
-/** How a body moves. Later phases derive this from the genome instead of a constant. */
+/** How a body moves. */
 export type LocomotionProfile = Readonly<{
     bodyRadius: number
     /** Units per second with the stick fully pushed. */
@@ -42,10 +52,14 @@ export type LocomotionProfile = Readonly<{
     turnRateAtSpeed: number
 }>
 
-export type SpeciesProfile = Readonly<{
-    id: SpeciesId
+/** What a body can do: its species as a start, then every gene on top. */
+export type BodyProfile = Readonly<{
     locomotion: LocomotionProfile
     health: number
+    /** Share of a blow that gets through. */
+    damageTaken: number
+    /** The size of the reserve. */
+    maxEnergy: number
     /** Energy spent per second just by being alive, and on top of it while sprinting. */
     restingCost: number
     sprintCost: number
@@ -54,7 +68,13 @@ export type SpeciesProfile = Readonly<{
     /** Full angle of the field of view, in radians. */
     fieldOfView: number
     sightRange: number
+    /** Multiplies how far it hears, and how far it is heard. */
+    hearing: number
+    noise: number
+    /** Quiet, it is noticed only from close by even in the open. */
+    isCamouflaged: boolean
     strike: StrikeId
+    strikePower: number
     canDodge: boolean
     /** Share of the energy in a food this species gets out of it. Zero means it cannot eat it. */
     plantEfficiency: number
@@ -77,13 +97,21 @@ export type CreatureAction = Readonly<{
 
 export type CreatureState = Readonly<{
     id: string
+    archetype: ArchetypeId
     species: SpeciesId
+    /** Evolved during the run, in order. What it was born with is in its archetype. */
+    genes: readonly MutationId[]
+    /** Derived from archetype and genes, kept here so nothing works it out twice. */
+    body: BodyProfile
+    /** The mutations it may pick from right now. */
+    offer: readonly MutationId[] | null
+    habits: Habits
     position: Vector
     /** Radians, 0 facing right, growing clockwise because y grows downwards. */
     heading: number
     speed: number
     isInGrass: boolean
-    /** Out of `SpeciesProfile.health`; energy and stamina are out of 100. */
+    /** Out of `body.health`, as energy is out of `body.maxEnergy`. Stamina is out of 100. */
     health: number
     /** The long-term reserve: hours of food. */
     energy: number
@@ -113,6 +141,8 @@ export type CreatureCommand = Readonly<{
     isSprinting: boolean
     wantsStrike: boolean
     wantsDodge: boolean
+    /** One of the mutations on offer, or null. */
+    evolve: MutationId | null
 }>
 
 export type FoodKind = FoodSite['kind'] | 'CARCASS'
@@ -134,7 +164,7 @@ export type SurvivalState = Readonly<{
     creatures: readonly CreatureState[]
     foods: readonly FoodState[]
     /** Newcomers on their way, so the forest never empties out. */
-    arrivals: readonly Readonly<{ species: SpeciesId; tick: number }>[]
+    arrivals: readonly Readonly<{ archetype: ArchetypeId; tick: number }>[]
     /** Grows with every body that ever entered, so an id is never used twice. */
     nextId: number
     /** What happened in this tick alone. */

@@ -1,4 +1,4 @@
-import type { FoodKind, SpeciesId, SpeciesProfile, StrikeId } from './types.ts'
+import type { BodyProfile, FoodKind, SpeciesId, StrikeId } from './types.ts'
 
 const DEGREES = Math.PI / 180
 
@@ -19,48 +19,82 @@ export type StrikeProfile = Readonly<{
 }>
 
 /**
- * The two sides of the hunt.
+ * The three ways of making a living, before any gene.
  *
  * The hunter is faster but runs out of breath first, so it has to start close: a chase that begins
- * far away is lost before it begins. The grazer sees almost all around and lasts longer. Every
+ * far away is lost before it begins. The grazer sees almost all around and lasts longer. The
+ * forager eats everything, none of it well, and is the best at nothing. Every
  * number here is balance, checked by `npm run audit:survival`.
  */
-export const SPECIES: Readonly<Record<SpeciesId, SpeciesProfile>> = Object.freeze({
+export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
     GRAZER: Object.freeze({
-        id: 'GRAZER',
         locomotion: Object.freeze({
             bodyRadius: 24, walkSpeed: 185, sprintSpeed: 300, acceleration: 640, braking: 900, turnRate: 9, turnRateAtSpeed: 0.62,
         }),
         health: 100,
+        damageTaken: 1,
+        maxEnergy: 100,
         restingCost: 0.5,
         sprintCost: 1,
         staminaDrain: 19,
         staminaRecovery: 13,
         fieldOfView: 300 * DEGREES,
         sightRange: 620,
+        hearing: 1,
+        noise: 1,
+        isCamouflaged: false,
         strike: 'CHARGE',
+        strikePower: 1,
         canDodge: true,
         plantEfficiency: 1,
         meatEfficiency: 0,
         carcassEnergy: 110,
     }),
     HUNTER: Object.freeze({
-        id: 'HUNTER',
         locomotion: Object.freeze({
             bodyRadius: 26, walkSpeed: 190, sprintSpeed: 350, acceleration: 700, braking: 900, turnRate: 8, turnRateAtSpeed: 0.4,
         }),
         health: 110,
+        damageTaken: 1,
+        maxEnergy: 100,
         restingCost: 0.5,
         sprintCost: 2,
         staminaDrain: 28,
         staminaRecovery: 12,
         fieldOfView: 150 * DEGREES,
         sightRange: 760,
+        hearing: 1,
+        noise: 1,
+        isCamouflaged: false,
         strike: 'BITE',
+        strikePower: 1,
         canDodge: false,
         plantEfficiency: 0,
         meatEfficiency: 1,
         carcassEnergy: 90,
+    }),
+    FORAGER: Object.freeze({
+        locomotion: Object.freeze({
+            bodyRadius: 25, walkSpeed: 188, sprintSpeed: 322, acceleration: 660, braking: 900, turnRate: 8.5, turnRateAtSpeed: 0.52,
+        }),
+        health: 115,
+        damageTaken: 1,
+        maxEnergy: 100,
+        restingCost: 0.5,
+        sprintCost: 1.4,
+        staminaDrain: 22,
+        staminaRecovery: 13,
+        fieldOfView: 220 * DEGREES,
+        sightRange: 680,
+        hearing: 1.2,
+        noise: 1,
+        isCamouflaged: false,
+        strike: 'BITE',
+        strikePower: 0.7,
+        canDodge: true,
+        plantEfficiency: 0.7,
+        meatEfficiency: 0.7,
+        carcassEnergy: 100,
     }),
 })
 
@@ -88,6 +122,6 @@ export const FOOD_CAPACITY: Readonly<Record<FoodKind, number>> = Object.freeze({
 /** How far from its centre a food can be eaten. */
 export const FOOD_REACH: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 62, BERRIES: 54, CARCASS: 58 })
 
-export function foodEfficiency(species: SpeciesProfile, food: FoodKind): number {
-    return food === 'CARCASS' ? species.meatEfficiency : species.plantEfficiency
+export function foodEfficiency(body: BodyProfile, food: FoodKind): number {
+    return food === 'CARCASS' ? body.meatEfficiency : body.plantEfficiency
 }

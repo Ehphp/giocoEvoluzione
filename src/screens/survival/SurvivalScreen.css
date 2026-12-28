@@ -36,9 +36,19 @@
 
 .survival-screen__frame-rate {
     position: absolute;
-    top: calc(var(--ev-s-3) + var(--ev-safe-top) + 72px);
+    top: calc(var(--ev-s-3) + var(--ev-safe-top) + var(--ev-survival-bar-height));
     right: calc(var(--ev-s-3) + env(safe-area-inset-right, 0px));
     pointer-events: none;
+}
+
+.survival-screen__evolve {
+    position: absolute;
+    top: calc(var(--ev-s-3) + var(--ev-safe-top) + var(--ev-survival-bar-height));
+    left: calc(var(--ev-s-3) + env(safe-area-inset-left, 0px));
+}
+
+.survival-screen__evolve > button {
+    min-height: var(--ev-touch-min);
 }
 
 .survival-screen__hint {

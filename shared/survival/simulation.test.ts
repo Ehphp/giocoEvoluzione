@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
+import { buildBody } from './archetypes.ts'
 import { shortestTurn } from './geometry.ts'
 import { createMatch, stepMatch } from './match.ts'
+import { EVOLUTION_COSTS, MUTATIONS, OFFER_SIZE, drawOffer } from './mutations.ts'
 import { isInView, perceive } from './perception.ts'
 import { createRandom } from './random.ts'
 import { IDLE_COMMAND, PLAYER_ID, createSurvivalState, stepSurvival } from './simulation.ts'
 import { SPECIES, STRIKES } from './species.ts'
-import type { CreatureCommand, CreatureState, SpeciesId, SurvivalState, Vector, WorldMap } from './types.ts'
+import type { CreatureCommand, CreatureState, MutationId, SpeciesId, SurvivalState, Vector, WorldMap } from './types.ts'
 import { createWorldMap } from './world-map.ts'
 
 const EMPTY_MAP: WorldMap = { seed: 0, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [] }
 const GRAZER = SPECIES.GRAZER.locomotion
-const NO_BOTS = { GRAZER: 0, HUNTER: 0 }
 
 function start(map: WorldMap, species: SpeciesId = 'GRAZER'): SurvivalState {
-    return createSurvivalState(map, species, NO_BOTS)
+    return createSurvivalState(map, species, [])
 }
 
 function run(map: WorldMap, move: Vector, ticks: number, from = start(map), isSprinting = false): SurvivalState {
@@ -138,7 +139,7 @@ describe('collisions', () => {
 
 /** Two bodies facing each other's way, close enough to act. */
 function duel(hunter: Partial<CreatureState>, grazer: Partial<CreatureState>): SurvivalState {
-    const state = createSurvivalState(EMPTY_MAP, 'HUNTER', { GRAZER: 1, HUNTER: 0 })
+    const state = createSurvivalState(EMPTY_MAP, 'HUNTER', ['AMETHYST'])
 
     return {
         ...state,
@@ -249,18 +250,94 @@ describe('perception', () => {
     })
 })
 
+describe('mutations', () => {
+    const ids = Object.keys(MUTATIONS) as MutationId[]
+    const grown = (eaten: number, extra: Partial<CreatureState> = {}) => {
+        const state = start(EMPTY_MAP)
+        return { ...state, creatures: [{ ...state.creatures[0]!, eaten, ...extra }] }
+    }
+
+    it.each(ids)('%s always costs something', (id) => {
+        const plain = buildBody('STALKER', [])
+        const body = MUTATIONS[id].species.includes('HUNTER') ? buildBody('STALKER', [id]) : buildBody('VERDANT', [id])
+        const from = MUTATIONS[id].species.includes('HUNTER') ? plain : buildBody('VERDANT', [])
+        const losses = [
+            body.locomotion.walkSpeed < from.locomotion.walkSpeed, body.locomotion.turnRate < from.locomotion.turnRate,
+            body.locomotion.acceleration < from.locomotion.acceleration, (body.health < from.health), (body.damageTaken > from.damageTaken),
+            (body.restingCost > from.restingCost), body.sightRange < from.sightRange,
+            body.meatEfficiency < from.meatEfficiency, body.plantEfficiency < from.plantEfficiency,
+        ]
+
+        expect(losses).toContain(true)
+    })
+
+    it('offers three different ones once enough was eaten, and not before', () => {
+        const [cost] = EVOLUTION_COSTS
+        expect(player(run(EMPTY_MAP, { x: 0, y: 0 }, 1, grown(cost! - 1))).offer).toBeNull()
+
+        const { offer } = player(run(EMPTY_MAP, { x: 0, y: 0 }, 1, grown(cost!)))
+        expect(new Set(offer).size).toBe(OFFER_SIZE)
+    })
+
+    it('changes the body, keeps wounds in proportion and refuses what was not offered', () => {
+        const state = grown(40, { offer: ['LARGE', 'FAT', 'ARMOR'], health: 50 })
+        const pick = (evolve: MutationId) => player(stepSurvival(state, new Map([[PLAYER_ID, { ...IDLE_COMMAND, evolve }]]), EMPTY_MAP))
+        const large = pick('LARGE')
+
+        expect(large).toMatchObject({ genes: ['LARGE'], offer: null })
+        expect(large.body.health).toBeCloseTo(150)
+        expect(large.health / large.body.health).toBeCloseTo(0.5, 1)
+        expect(pick('SMALL').genes).toEqual([])
+    })
+
+    it('leans towards how the creature has lived', () => {
+        const [plain] = start(EMPTY_MAP).creatures
+        const runner = { ...plain!, habits: { ...plain!.habits, running: 1000 } }
+        const count = (creature: CreatureState) => Array.from({ length: 400 }, (_, seed) => drawOffer(creature, [], createRandom(seed)))
+            .filter((offer) => offer.includes('LONG_LEGS')).length
+
+        expect(count(runner)).toBeGreaterThan(count(plain!) * 1.3)
+    })
+
+    it('makes the armoured one tougher and slower than the plain one', () => {
+        const [armored, plain] = [buildBody('ARMORED', []), buildBody('AMETHYST', [])]
+        expect(armored.damageTaken).toBeLessThan(plain.damageTaken)
+        expect(armored.locomotion.sprintSpeed).toBeLessThan(plain.locomotion.sprintSpeed)
+
+        const hit = (body: CreatureState['body']) => hitsOf(play(duel({}, { body }), 30, bite))[0] as { damage: number }
+        expect(hit(armored).damage).toBeLessThan(hit(plain).damage)
+    })
+
+    it('lets camouflage work in the open, but only while quiet', () => {
+        const [hunter, grazer] = duel({}, {}).creatures as [CreatureState, CreatureState]
+        const hidden = { ...grazer, body: buildBody('AMETHYST', ['CAMOUFLAGE']), position: { x: 2500, y: 2000 } }
+
+        expect(isInView(hunter, { ...hidden, speed: 0 })).toBe(false)
+        expect(isInView(hunter, { ...hidden, speed: 180 })).toBe(true)
+        expect(isInView(hunter, { ...hidden, position: { x: 2200, y: 2000 } })).toBe(true)
+    })
+
+    it('opens a new food to a mixed stomach', () => {
+        const foods = [{ id: 'food', kind: 'CARCASS' as const, position: { x: 2000, y: 2000 }, energy: 60 }]
+        const eats = (genes: MutationId[]) => player(run(EMPTY_MAP, { x: 0, y: 0 }, 20, { ...grown(0, { genes, body: buildBody('VERDANT', genes) }), foods })).eaten
+
+        expect(eats([])).toBe(0)
+        expect(eats(['MIXED_STOMACH'])).toBeGreaterThan(0)
+    })
+})
+
 describe('a match', () => {
-    it.each(['GRAZER', 'HUNTER'] as const)('stays sound and replays identically (%s)', (species) => {
+    it.each(['GRAZER', 'HUNTER', 'FORAGER'] as const)('stays sound and replays identically (%s)', (species) => {
         const playThrough = () => {
             let match = createMatch(createWorldMap(5), species)
             for (let tick = 0; tick < 1500 && !match.outcome; tick += 1) {
                 match = stepMatch(match, IDLE_COMMAND)
                 const ids = match.state.creatures.map(({ id }) => id)
                 expect(new Set(ids).size).toBe(ids.length)
-                for (const { position, energy, stamina, health } of match.state.creatures) {
+                for (const { position, energy, stamina, health, body } of match.state.creatures) {
                     expect(Number.isFinite(position.x + position.y)).toBe(true)
                     expect(Math.min(energy, stamina)).toBeGreaterThanOrEqual(0)
-                    expect(Math.max(energy, stamina)).toBeLessThanOrEqual(100)
+                    expect(Math.max(energy / body.maxEnergy, stamina / 100)).toBeLessThanOrEqual(1)
                     expect(health).toBeGreaterThan(0)
                 }
                 if (!match.outcome) expect(ids.length + match.state.arrivals.length).toBe(14)

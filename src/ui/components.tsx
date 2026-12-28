@@ -404,7 +404,7 @@ export function AvatarProgress({ name, src, size, level, current, total, label }
     )
 }
 
-export function ProgressBar({ current, total, tone = 'green', label }: { current: number; total: number; tone?: 'green' | 'gold' | 'red'; label?: string }) {
+export function ProgressBar({ current, total, tone = 'green', label }: { current: number; total: number; tone?: 'green' | 'gold' | 'red' | 'purple'; label?: string }) {
     const ratio = total > 0 ? Math.min(1, Math.max(0, current / total)) : 0
 
     return (

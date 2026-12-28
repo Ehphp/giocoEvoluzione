@@ -1,13 +1,17 @@
+import { ARCHETYPES, PLAYER_ARCHETYPES, buildBody } from './archetypes.ts'
 import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
 import { glide, moveBody, resolveCollisions, type Motion } from './locomotion.ts'
-import { canHear, isInView } from './perception.ts'
+import { drawOffer, hasEarnedEvolution } from './mutations.ts'
+import { canHear, isHidden, isInView } from './perception.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
-import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_GROWTH, FOOD_REACH, SPECIES, STRIKES, foodEfficiency } from './species.ts'
+import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_GROWTH, FOOD_REACH, STRIKES, foodEfficiency } from './species.ts'
 import type {
+    ArchetypeId,
     CreatureAction,
     CreatureCommand,
     CreatureState,
     FoodState,
+    MutationId,
     SpeciesId,
     SurvivalEvent,
     SurvivalState,
@@ -30,6 +34,7 @@ const WINDED_UNTIL = 25
 const HUNGER_DAMAGE = 2.5
 const HEALING = 1.4
 const HEALING_ENERGY = 45
+const HUNGRY_ENERGY = 30
 /** How far past its own body, and how far off its nose, a strike still connects. */
 const STRIKE_REACH = 16
 const STRIKE_ANGLE = Math.PI / 3
@@ -42,19 +47,25 @@ export const IDLE_COMMAND: CreatureCommand = Object.freeze({
     isSprinting: false,
     wantsStrike: false,
     wantsDodge: false,
+    evolve: null,
 })
 
-export type Population = Readonly<Record<SpeciesId, number>>
+function createCreature(id: string, archetype: ArchetypeId, position: Vector, heading: number, genes: readonly MutationId[] = []): CreatureState {
+    const body = buildBody(archetype, genes)
 
-function createCreature(id: string, species: SpeciesId, position: Vector, heading: number): CreatureState {
     return {
         id,
-        species,
+        archetype,
+        species: ARCHETYPES[archetype].species,
+        genes,
+        body,
+        offer: null,
+        habits: { running: 0, hiding: 0, wounds: 0, hunger: 0 },
         position,
         heading,
         speed: 0,
         isInGrass: false,
-        health: SPECIES[species].health,
+        health: body.health,
         energy: STARTING_ENERGY,
         stamina: FULL_METER,
         isWinded: false,
@@ -69,9 +80,40 @@ function createCreature(id: string, species: SpeciesId, position: Vector, headin
     }
 }
 
+/** Takes a mutation that was really on offer. The wounds stay in proportion to the new body. */
+function evolve(creature: CreatureState, mutation: MutationId | null): CreatureState {
+    if (!mutation || !creature.offer?.includes(mutation)) return creature
+
+    const genes = [...creature.genes, mutation]
+    const body = buildBody(creature.archetype, genes)
+
+    return { ...creature, genes, body, offer: null, health: creature.health / creature.body.health * body.health, energy: Math.min(creature.energy, body.maxEnergy) }
+}
+
+/** Notes how it lived this tick, and puts mutations on offer once enough has been eaten. */
+function growUp(creature: CreatureState, map: WorldMap, tick: number, isWounded: boolean): CreatureState {
+    const { habits } = creature
+    const lived = {
+        ...creature,
+        habits: {
+            running: habits.running + (creature.loudTicks === LOUD_TICKS ? 1 : 0),
+            hiding: habits.hiding + (isHidden(creature) ? 1 : 0),
+            wounds: habits.wounds + (isWounded ? 1 : 0),
+            hunger: habits.hunger + (creature.energy < HUNGRY_ENERGY ? 1 : 0),
+        },
+    }
+
+    if (creature.offer || !hasEarnedEvolution(creature)) return lived
+
+    const random = createRandom(map.seed ^ Math.imul(tick, 0x9e3779b1) ^ Math.imul(Math.round(creature.position.x), 0x85ebca6b))
+
+    return { ...lived, offer: drawOffer(lived, ARCHETYPES[creature.archetype].genes, random) }
+}
+
 /** A free spot away from everyone it should not land on. Falls back to the last try. */
-function findArrivalSpot(random: RandomSource, species: SpeciesId, map: WorldMap, creatures: readonly CreatureState[]): Vector {
-    const radius = SPECIES[species].locomotion.bodyRadius
+function findArrivalSpot(random: RandomSource, archetype: ArchetypeId, map: WorldMap, creatures: readonly CreatureState[]): Vector {
+    const { species } = ARCHETYPES[archetype]
+    const radius = buildBody(archetype, []).locomotion.bodyRadius
     let position = map.spawn
 
     for (let attempt = 0; attempt < PLACEMENT_ATTEMPTS; attempt += 1) {
@@ -90,21 +132,25 @@ function findArrivalSpot(random: RandomSource, species: SpeciesId, map: WorldMap
     return position
 }
 
-export function createSurvivalState(map: WorldMap, playerSpecies: SpeciesId, bots: Population): SurvivalState {
+/** `playerGenes` starts the player already evolved, which is how the audit weighs one mutation. */
+export function createSurvivalState(
+    map: WorldMap,
+    playerSpecies: SpeciesId,
+    bots: readonly ArchetypeId[],
+    playerGenes: readonly MutationId[] = [],
+): SurvivalState {
     const random = createRandom(map.seed ^ 0x2545f491)
-    const creatures = [createCreature(PLAYER_ID, playerSpecies, map.spawn, 0)]
+    const creatures = [createCreature(PLAYER_ID, PLAYER_ARCHETYPES[playerSpecies], map.spawn, 0, playerGenes)]
     let nextId = 1
 
-    for (const species of ['GRAZER', 'HUNTER'] as const) {
-        for (let index = 0; index < bots[species]; index += 1) {
-            creatures.push(createCreature(
-                `bot-${nextId}`,
-                species,
-                findArrivalSpot(random, species, map, creatures),
-                randomBetween(random, -Math.PI, Math.PI),
-            ))
-            nextId += 1
-        }
+    for (const archetype of bots) {
+        creatures.push(createCreature(
+            `bot-${nextId}`,
+            archetype,
+            findArrivalSpot(random, archetype, map, creatures),
+            randomBetween(random, -Math.PI, Math.PI),
+        ))
+        nextId += 1
     }
 
     return {
@@ -123,11 +169,11 @@ export function createSurvivalState(map: WorldMap, playerSpecies: SpeciesId, bot
 }
 
 function canStrike(creature: CreatureState): boolean {
-    return creature.strikeCooldown === 0 && creature.stamina >= STRIKES[SPECIES[creature.species].strike].staminaCost
+    return creature.strikeCooldown === 0 && creature.stamina >= STRIKES[creature.body.strike].staminaCost
 }
 
 function canDodge(creature: CreatureState): boolean {
-    return SPECIES[creature.species].canDodge && creature.dodgeCooldown === 0 && creature.stamina >= DODGE.staminaCost
+    return creature.body.canDodge && creature.dodgeCooldown === 0 && creature.stamina >= DODGE.staminaCost
 }
 
 /** What the player may do right now, for the buttons to say. */
@@ -164,7 +210,7 @@ function startAction(creature: CreatureState, command: CreatureCommand): Creatur
     }
 
     if (command.wantsStrike && can.strike) {
-        const kind = SPECIES[creature.species].strike
+        const kind = creature.body.strike
         const strike = STRIKES[kind]
 
         return {
@@ -191,13 +237,13 @@ function nextAction(action: CreatureAction): CreatureAction | null {
 
 /** Movement, breath and noise of one creature. Nothing here depends on the others. */
 function advanceBody(creature: CreatureState, command: CreatureCommand, map: WorldMap): CreatureState {
-    const profile = SPECIES[creature.species]
-    const acting = startAction(creature, command)
+    const acting = startAction(evolve(creature, command.evolve), command)
+    const { body } = acting
     const { action } = acting
     const isFree = !action && acting.stunTicks === 0
     const isPushing = Math.hypot(command.move.x, command.move.y) > STANDING_INPUT
     const isSprinting = isFree && command.isSprinting && isPushing && !acting.isWinded
-    const { locomotion } = profile
+    const { locomotion } = body
     let motion: Motion
 
     if (action?.phase === 'WINDUP') {
@@ -212,7 +258,7 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
 
     const aimed = action?.phase === 'WINDUP' ? { ...action, heading: motion.heading } : action
     const stamina = clamp(
-        acting.stamina + (isSprinting ? -profile.staminaDrain : action ? 0 : profile.staminaRecovery) * TICK_SECONDS,
+        acting.stamina + (isSprinting ? -body.staminaDrain : action ? 0 : body.staminaRecovery) * TICK_SECONDS,
         0,
         FULL_METER,
     )
@@ -223,7 +269,7 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
         action: aimed ? nextAction(aimed) : null,
         stamina,
         isWinded: stamina === 0 || (acting.isWinded && stamina < WINDED_UNTIL),
-        energy: Math.max(0, acting.energy - (profile.restingCost + (isSprinting ? profile.sprintCost : 0)) * TICK_SECONDS),
+        energy: Math.max(0, acting.energy - (body.restingCost + (isSprinting ? body.sprintCost : 0)) * TICK_SECONDS),
         isEating: false,
         strikeCooldown: Math.max(0, acting.strikeCooldown - 1),
         dodgeCooldown: Math.max(0, acting.dodgeCooldown - 1),
@@ -238,14 +284,14 @@ function separate(creatures: CreatureState[], map: WorldMap) {
         for (let second = first + 1; second < creatures.length; second += 1) {
             const a = creatures[first]!
             const b = creatures[second]!
-            const reach = SPECIES[a.species].locomotion.bodyRadius + SPECIES[b.species].locomotion.bodyRadius
+            const reach = a.body.locomotion.bodyRadius + b.body.locomotion.bodyRadius
             const distance = distanceBetween(a.position, b.position)
 
             if (distance >= reach) continue
 
             const push = fromHeading(distance === 0 ? 0 : headingTo(a.position, b.position), (reach - distance) / 2)
-            creatures[first] = { ...a, position: resolveCollisions({ x: a.position.x - push.x, y: a.position.y - push.y }, SPECIES[a.species].locomotion.bodyRadius, map) }
-            creatures[second] = { ...b, position: resolveCollisions({ x: b.position.x + push.x, y: b.position.y + push.y }, SPECIES[b.species].locomotion.bodyRadius, map) }
+            creatures[first] = { ...a, position: resolveCollisions({ x: a.position.x - push.x, y: a.position.y - push.y }, a.body.locomotion.bodyRadius, map) }
+            creatures[second] = { ...b, position: resolveCollisions({ x: b.position.x + push.x, y: b.position.y + push.y }, b.body.locomotion.bodyRadius, map) }
         }
     }
 }
@@ -257,7 +303,7 @@ function findTarget(attacker: CreatureState, heading: number, creatures: readonl
     for (const [index, target] of creatures.entries()) {
         if (target.species === attacker.species || target.health <= 0) continue
 
-        const reach = SPECIES[attacker.species].locomotion.bodyRadius + SPECIES[target.species].locomotion.bodyRadius + STRIKE_REACH
+        const reach = attacker.body.locomotion.bodyRadius + target.body.locomotion.bodyRadius + STRIKE_REACH
         const distance = distanceBetween(attacker.position, target.position)
         const angle = Math.abs(shortestTurn(heading, headingTo(attacker.position, target.position)))
 
@@ -287,7 +333,7 @@ function resolveStrikes(creatures: CreatureState[], before: readonly CreatureSta
         const targetBefore = before.find(({ id }) => id === target.id) ?? target
         const attackerBefore = before.find(({ id }) => id === attacker.id) ?? attacker
         const isAmbush = strike.ambushFactor > 1 && !isInView(targetBefore, attackerBefore) && !canHear(targetBefore, attackerBefore)
-        const damage = Math.round(strike.damage * (isAmbush ? strike.ambushFactor : 1))
+        const damage = Math.round(strike.damage * attacker.body.strikePower * target.body.damageTaken * (isAmbush ? strike.ambushFactor : 1))
 
         creatures[index] = { ...attacker, action: { ...action, hasLanded: true, ticksLeft: 1 } }
         creatures[targetIndex] = {
@@ -308,12 +354,11 @@ function feed(creatures: CreatureState[], foods: FoodState[], commands: Readonly
         const move = commands.get(creature.id)?.move ?? IDLE_COMMAND.move
         const isStanding = Math.hypot(move.x, move.y) <= STANDING_INPUT && creature.speed <= STANDING_SPEED
 
-        if (!isStanding || creature.action || creature.stunTicks > 0 || creature.health <= 0 || creature.energy >= FULL_METER) continue
+        if (!isStanding || creature.action || creature.stunTicks > 0 || creature.health <= 0 || creature.energy >= creature.body.maxEnergy) continue
 
-        const profile = SPECIES[creature.species]
         const foodIndex = foods.findIndex((food) => (
             food.energy > 0.5
-            && foodEfficiency(profile, food.kind) > 0
+            && foodEfficiency(creature.body, food.kind) > 0
             && distanceBetween(food.position, creature.position) <= FOOD_REACH[food.kind]
         ))
 
@@ -321,7 +366,7 @@ function feed(creatures: CreatureState[], foods: FoodState[], commands: Readonly
 
         const food = foods[foodIndex]!
         const bite = Math.min(food.energy, BITE_SIZE[food.kind] * TICK_SECONDS)
-        const gained = Math.min(FULL_METER - creature.energy, bite * foodEfficiency(profile, food.kind))
+        const gained = Math.min(creature.body.maxEnergy - creature.energy, bite * foodEfficiency(creature.body, food.kind))
 
         foods[foodIndex] = { ...food, energy: food.energy - bite }
         creatures[index] = { ...creature, isEating: true, energy: creature.energy + gained, eaten: creature.eaten + gained }
@@ -333,7 +378,7 @@ function applyHunger(creature: CreatureState): CreatureState {
 
     if (change === 0 || creature.health <= 0) return creature
 
-    return { ...creature, health: clamp(creature.health + change * TICK_SECONDS, 0, SPECIES[creature.species].health) }
+    return { ...creature, health: clamp(creature.health + change * TICK_SECONDS, 0, creature.body.health) }
 }
 
 function growFood(food: FoodState): FoodState {
@@ -371,12 +416,12 @@ export function stepSurvival(
     const alive: CreatureState[] = []
 
     for (const creature of creatures.map(applyHunger)) {
+        const wasHit = events.some((event) => event.type === 'HIT' && event.targetId === creature.id)
+
         if (creature.health > 0) {
-            alive.push(creature)
+            alive.push(growUp(creature, map, tick, wasHit))
             continue
         }
-
-        const wasHit = events.some((event) => event.type === 'HIT' && event.targetId === creature.id)
 
         events.push({
             type: 'DIED',
@@ -384,16 +429,16 @@ export function stepSurvival(
             position: creature.position,
             killedBy: wasHit && creature.lastHurtBy ? creature.lastHurtBy : 'HUNGER',
         })
-        foods.push({ id: `carcass-${creature.id}`, kind: 'CARCASS', position: creature.position, energy: SPECIES[creature.species].carcassEnergy })
-        if (creature.id !== PLAYER_ID) arrivals.push({ species: creature.species, tick: tick + ARRIVAL_TICKS })
+        foods.push({ id: `carcass-${creature.id}`, kind: 'CARCASS', position: creature.position, energy: creature.body.carcassEnergy })
+        if (creature.id !== PLAYER_ID) arrivals.push({ archetype: creature.archetype, tick: tick + ARRIVAL_TICKS })
     }
 
     for (const arrival of arrivals.filter((entry) => entry.tick <= tick)) {
         const random = createRandom(map.seed ^ Math.imul(nextId, 0x9e3779b1))
         alive.push(createCreature(
             `bot-${nextId}`,
-            arrival.species,
-            findArrivalSpot(random, arrival.species, map, alive),
+            arrival.archetype,
+            findArrivalSpot(random, arrival.archetype, map, alive),
             randomBetween(random, -Math.PI, Math.PI),
         ))
         nextId += 1

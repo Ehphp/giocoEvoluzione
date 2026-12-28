@@ -1,0 +1,54 @@
+.mutation-draft {
+    display: grid;
+    gap: var(--ev-s-3);
+}
+
+.mutation-draft__options {
+    display: grid;
+    gap: var(--ev-s-3);
+}
+
+.mutation-draft__option {
+    display: grid;
+    gap: var(--ev-s-1);
+    justify-items: start;
+    align-content: start;
+    width: 100%;
+    padding: var(--ev-s-3) var(--ev-s-4);
+    border: var(--ev-stroke-width) solid var(--ev-stroke-light);
+    border-radius: var(--ev-r-lg);
+    color: var(--ev-on-dark);
+    background: var(--ev-grad-evolve);
+    box-shadow: var(--ev-shadow-md), var(--ev-lip);
+    text-align: left;
+    font-size: var(--ev-fs-md);
+    font-weight: 700;
+    transition:
+        transform var(--ev-dur-release) var(--ev-ease-spring),
+        box-shadow var(--ev-dur-release) var(--ev-ease);
+}
+
+.mutation-draft__option:active {
+    transform: translateY(var(--ev-press-sink)) scale(var(--ev-press-scale));
+    box-shadow: var(--ev-shadow-sm), var(--ev-lip-pressed);
+    transition:
+        transform var(--ev-dur-press) var(--ev-ease),
+        box-shadow var(--ev-dur-press) var(--ev-ease);
+}
+
+.mutation-draft__option strong {
+    font-family: var(--ev-font-display);
+    font-size: var(--ev-fs-xl);
+}
+
+/* Sideways the three stand next to each other. */
+@media (max-height: 540px) {
+    .mutation-draft__options {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .mutation-draft__option {
+        padding: var(--ev-s-2) var(--ev-s-3);
+        font-size: var(--ev-fs-sm);
+    }
+}

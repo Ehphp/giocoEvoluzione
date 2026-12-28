@@ -1,4 +1,4 @@
-/** Prey or predator, and the three things worth knowing before the first run. */
+/** The three diets, and the few things worth knowing before the first run. */
 
 .role-choice {
     display: grid;
@@ -40,6 +40,10 @@
 
 .role-choice__role[data-species='HUNTER'] {
     background: var(--ev-grad-danger);
+}
+
+.role-choice__role[data-species='FORAGER'] {
+    background: var(--ev-grad-nav);
 }
 
 .role-choice__role:active {

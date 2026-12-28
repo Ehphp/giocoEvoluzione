@@ -55,7 +55,7 @@ function momentsOf(events: readonly SurvivalEvent[], state: SurvivalState): RunM
 export async function startSurvivalRun({ host, seed, species, input, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
     const map = createWorldMap(seed)
     let match = createMatch(map, species)
-    const scene = await createSurvivalScene(host, map, species, TICKS_PER_SECOND)
+    const scene = await createSurvivalScene(host, map, TICKS_PER_SECOND)
     let previous = match.state
     let percept = perceive(match.player, match.state.creatures)
     let shownHud: SurvivalHud | null = null

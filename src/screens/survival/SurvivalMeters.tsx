@@ -1,6 +1,6 @@
 import type { HudStatus, SurvivalHud } from '../../survival/hud'
 import { Pill, ProgressBar } from '../../ui/components'
-import { EnergyIcon, HealthIcon, StaminaIcon, TimeIcon } from '../../ui/icons'
+import { DnaIcon, EnergyIcon, HealthIcon, StaminaIcon, TimeIcon } from '../../ui/icons'
 
 import './SurvivalMeters.css'
 
@@ -23,9 +23,15 @@ export function SurvivalMeters({ hud }: { hud: SurvivalHud }) {
                 <HealthIcon aria-hidden="true" />
                 <ProgressBar current={hud.health} total={hud.maxHealth} tone="red" label="Salute" />
                 <EnergyIcon aria-hidden="true" />
-                <ProgressBar current={hud.energy} total={100} tone="gold" label="Energia" />
+                <ProgressBar current={hud.energy} total={hud.maxEnergy} tone="gold" label="Energia" />
                 <StaminaIcon aria-hidden="true" />
                 <ProgressBar current={hud.stamina} total={100} label="Fiato" />
+                {hud.growth === null ? null : (
+                    <>
+                        <DnaIcon aria-hidden="true" />
+                        <ProgressBar current={hud.growth} total={100} tone="purple" label="Prossima evoluzione" />
+                    </>
+                )}
             </div>
             <Pill icon={<TimeIcon aria-hidden="true" />}>{formatTime(hud.secondsLeft)}</Pill>
         </div>

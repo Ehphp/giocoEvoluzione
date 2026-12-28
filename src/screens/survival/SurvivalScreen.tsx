@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { SpeciesId } from '../../../shared/survival/types.ts'
 import type { SurvivalHud } from '../../survival/hud'
 import { createRunInput, listenToKeyboard, resetInput } from '../../survival/run-input'
 import type { RunMoment, SurvivalRun as RunHandle } from '../../survival/start-survival-run'
+import type { MutationId, SpeciesId } from '../../../shared/survival/types.ts'
 import { Button, ConfirmDialog, IconButton, Notice, Pill } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
-import { BackIcon } from '../../ui/icons'
+import { BackIcon, DnaIcon } from '../../ui/icons'
 import { ActionPad } from './ActionPad'
 import { MovementJoystick } from './MovementJoystick'
+import { MutationDraft } from './MutationDraft'
 import { RoleChoice } from './RoleChoice'
 import { SurvivalMeters, SurvivalStatus } from './SurvivalMeters'
 import { StyleTest } from './StyleTest'
@@ -54,6 +55,7 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
     const [hud, setHud] = useState<SurvivalHud | null>(null)
     const [hasMoved, setHasMoved] = useState(false)
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false)
+    const [isDraftOpen, setIsDraftOpen] = useState(false)
     const [frameRate, setFrameRate] = useState<number | null>(null)
 
     // --- derived ---------------------------------------------------------------
@@ -63,6 +65,7 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
     const handleMove = useCallback(() => setHasMoved(true), [])
     const outcome = hud?.outcome ?? null
     const isPlaying = loadState === 'ready' && !outcome
+    const isPaused = isLeaveConfirmOpen || isDraftOpen
 
     // --- effects ---------------------------------------------------------------
     useEffect(() => {
@@ -110,19 +113,24 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
     }, [attempt, input, seed, showsFrameRate, species])
 
     useEffect(() => {
-        isPausedRef.current = isLeaveConfirmOpen
-        runRef.current?.setPaused(isLeaveConfirmOpen)
+        isPausedRef.current = isPaused
+        runRef.current?.setPaused(isPaused)
         resetInput(input)
         // Behind a dialog the keys belong to the dialog.
-        if (isLeaveConfirmOpen || outcome) return
+        if (isPaused || outcome) return
 
         return listenToKeyboard(input, handleMove)
-    }, [handleMove, input, isLeaveConfirmOpen, outcome])
+    }, [handleMove, input, isPaused, outcome])
 
     // --- handlers --------------------------------------------------------------
     function handleReload() {
         setLoadState('loading')
         setAttempt((current) => current + 1)
+    }
+
+    function handleEvolve(mutation: MutationId) {
+        input.evolve = mutation
+        setIsDraftOpen(false)
     }
 
     // --- render ----------------------------------------------------------------
@@ -142,6 +150,19 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
             {frameRate === null ? null : <div className="survival-screen__frame-rate"><Pill>{frameRate} fps</Pill></div>}
 
             {isPlaying && hud && hasMoved ? <SurvivalStatus status={hud.status} /> : null}
+
+            {isPlaying && hud?.offer ? (
+                <div className="survival-screen__evolve">
+                    <Button tone="evolve" size="sm" onClick={() => setIsDraftOpen(true)}>
+                        <DnaIcon aria-hidden="true" />
+                        Evolvi
+                    </Button>
+                </div>
+            ) : null}
+
+            {isPlaying && hud?.offer && isDraftOpen ? (
+                <MutationDraft offer={hud.offer} onChoose={handleEvolve} onClose={() => setIsDraftOpen(false)} />
+            ) : null}
 
             {isPlaying && !hasMoved ? (
                 <p className="survival-screen__hint" role="status">

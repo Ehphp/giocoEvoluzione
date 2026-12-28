@@ -1,14 +1,15 @@
 import { NEW_MIND, decideBot, type BotMind } from './bot-mind.ts'
-import { PLAYER_ID, TICKS_PER_SECOND, createSurvivalState, stepSurvival, type Population } from './simulation.ts'
-import type { CreatureCommand, CreatureState, SpeciesId, SurvivalState, WorldMap } from './types.ts'
+import { PLAYER_ID, TICKS_PER_SECOND, createSurvivalState, stepSurvival } from './simulation.ts'
+import type { ArchetypeId, CreatureCommand, CreatureState, MutationId, SpeciesId, SurvivalState, WorldMap } from './types.ts'
 
-/** Long enough for hunger to matter twice, short enough to play again. */
-export const MATCH_TICKS = 6 * 60 * TICKS_PER_SECOND
+/** Long enough for three evolutions, short enough to play again. */
+export const MATCH_TICKS = 8 * 60 * TICKS_PER_SECOND
 
 /** Fourteen bodies either way, the player included. */
-const BOTS: Readonly<Record<SpeciesId, Population>> = Object.freeze({
-    GRAZER: Object.freeze({ GRAZER: 9, HUNTER: 4 }),
-    HUNTER: Object.freeze({ GRAZER: 10, HUNTER: 3 }),
+const BOTS: Readonly<Record<SpeciesId, readonly ArchetypeId[]>> = Object.freeze({
+    GRAZER: ['AMETHYST', 'AMETHYST', 'AMETHYST', 'RUNNER', 'RUNNER', 'RUNNER', 'ARMORED', 'SCROUNGER', 'SCROUNGER', 'STALKER', 'STALKER', 'STALKER', 'STALKER'],
+    HUNTER: ['AMETHYST', 'AMETHYST', 'AMETHYST', 'AMETHYST', 'RUNNER', 'RUNNER', 'RUNNER', 'ARMORED', 'SCROUNGER', 'SCROUNGER', 'STALKER', 'STALKER', 'STALKER'],
+    FORAGER: ['AMETHYST', 'AMETHYST', 'AMETHYST', 'AMETHYST', 'RUNNER', 'RUNNER', 'RUNNER', 'ARMORED', 'SCROUNGER', 'STALKER', 'STALKER', 'STALKER', 'STALKER'],
 })
 
 export type MatchOutcome = Readonly<{
@@ -17,6 +18,7 @@ export type MatchOutcome = Readonly<{
     seconds: number
     eaten: number
     kills: number
+    genes: readonly MutationId[]
 }>
 
 export type SurvivalMatch = Readonly<{
@@ -30,8 +32,8 @@ export type SurvivalMatch = Readonly<{
     outcome: MatchOutcome | null
 }>
 
-export function createMatch(map: WorldMap, playerSpecies: SpeciesId): SurvivalMatch {
-    const state = createSurvivalState(map, playerSpecies, BOTS[playerSpecies])
+export function createMatch(map: WorldMap, playerSpecies: SpeciesId, playerGenes: readonly MutationId[] = []): SurvivalMatch {
+    const state = createSurvivalState(map, playerSpecies, BOTS[playerSpecies], playerGenes)
 
     return { map, state, minds: new Map(), kills: 0, player: state.creatures[0]!, outcome: null }
 }
@@ -76,6 +78,7 @@ export function stepMatch(match: SurvivalMatch, playerCommand: CreatureCommand):
             seconds: Math.round(state.tick / TICKS_PER_SECOND),
             eaten: Math.round(player.eaten),
             kills,
+            genes: player.genes,
         } : null,
     }
 }

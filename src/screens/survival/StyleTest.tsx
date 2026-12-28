@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { CREATURE_DESIGNS, CREATURE_DESIGN_IDS, type CreatureDesignId } from '../../survival/scene/creature-design'
+import type { ArchetypeId } from '../../../shared/survival/types.ts'
+import { CREATURE_DESIGNS, CREATURE_DESIGN_IDS } from '../../survival/scene/creature-design'
 import type { StylePace, StyleStage, StyleView } from '../../survival/start-style-stage'
 import { ASSETS, srcSetFor } from '../../ui/assets'
 import { Button, IconButton, Notice } from '../../ui/components'
@@ -10,7 +11,7 @@ import './StyleTest.css'
 
 type StyleTestProps = { onLeave: () => void }
 
-const PORTRAITS: Partial<Record<CreatureDesignId, string>> = {
+const PORTRAITS: Partial<Record<ArchetypeId, string>> = {
     VERDANT: ASSETS.creatures.default,
     AMETHYST: ASSETS.creatures.opponent,
 }

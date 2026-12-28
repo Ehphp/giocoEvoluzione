@@ -2,7 +2,7 @@ import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './
 import { perceive, type Percept } from './perception.ts'
 import { createRandom, type RandomSource } from './random.ts'
 import { IDLE_COMMAND, TICKS_PER_SECOND } from './simulation.ts'
-import { FOOD_REACH, SPECIES, foodEfficiency } from './species.ts'
+import { FOOD_REACH, foodEfficiency } from './species.ts'
 import type { CreatureCommand, CreatureState, FoodState, SurvivalState, Vector, WorldMap } from './types.ts'
 
 /** What a bot remembers between ticks. Everything else it reads from what it perceives now. */
@@ -26,6 +26,8 @@ const SMELL_RANGE = 780
 const FORAGE_RANGE = 1100
 const FEAR_RANGE = 340
 const PANIC_RANGE = 230
+/** Inside this a creature that can afford a fight turns round. */
+const STAND_RANGE = 240
 const FEAR_TICKS = 3 * TICKS_PER_SECOND
 const REST_TICKS = 5 * TICKS_PER_SECOND
 const AVOIDANCE_RANGE = 92
@@ -56,7 +58,7 @@ function nearest<T extends { position: Vector }>(from: Vector, items: readonly T
 /** Bends a wanted direction around trunks and away from the edge of the map. */
 function steer(creature: CreatureState, heading: number, map: WorldMap): number {
     const wanted = fromHeading(heading)
-    const { bodyRadius } = SPECIES[creature.species].locomotion
+    const { bodyRadius } = creature.body.locomotion
     let { x, y } = wanted
 
     for (const obstacle of map.obstacles) {
@@ -96,17 +98,16 @@ function wander(creature: CreatureState, mind: BotMind, map: WorldMap, random: R
 }
 
 function bestFood(creature: CreatureState, foods: readonly FoodState[], range: number, shunned: Vector | null): FoodState | null {
-    const profile = SPECIES[creature.species]
     let best: FoodState | null = null
     let bestValue = 0
 
     for (const food of foods) {
         const distance = distanceBetween(creature.position, food.position)
 
-        if (distance > range || foodEfficiency(profile, food.kind) === 0 || food.energy < 5) continue
+        if (distance > range || foodEfficiency(creature.body, food.kind) === 0 || food.energy < 5) continue
         if (shunned && distanceBetween(shunned, food.position) < FEAR_RANGE) continue
 
-        const value = food.energy / (160 + distance)
+        const value = food.energy * foodEfficiency(creature.body, food.kind) / (160 + distance)
         if (value > bestValue) {
             best = food
             bestValue = value
@@ -122,93 +123,160 @@ function goEat(creature: CreatureState, food: FoodState, map: WorldMap): Creatur
         : head(creature, headingTo(creature.position, food.position), map, 0.85)
 }
 
-function decideGrazer(creature: CreatureState, mind: BotMind, percept: Percept, state: SurvivalState, map: WorldMap, random: RandomSource): BotDecision {
+/** Whether its body lets it stand its ground: thick skin or a hard blow, and the health for it. */
+function isBold({ body, health }: CreatureState): boolean {
+    return (body.damageTaken < 0.8 || body.strikePower > 1.3) && health > body.health * 0.4
+}
+
+/** Keeps away from hunters, or stands up to them. Null when there is nothing to fear. */
+function faceDanger(creature: CreatureState, mind: BotMind, percept: Percept, state: SurvivalState, map: WorldMap, random: RandomSource): BotDecision | null {
     const hunter = nearest(creature.position, percept.seen.filter(({ species }) => species === 'HUNTER'))
     const gap = hunter ? distanceBetween(creature.position, hunter.position) : Infinity
-    const isWorrying = hunter && (gap < FEAR_RANGE || (hunter.loudTicks > 0 && gap < FEAR_RANGE * 1.6))
-    const remembered = isWorrying
-        ? { ...mind, threat: hunter.position, threatUntil: state.tick + FEAR_TICKS }
-        : mind
 
-    if (hunter && isWorrying) {
-        const isFacing = Math.abs(shortestTurn(creature.heading, headingTo(creature.position, hunter.position))) < 0.6
-        // Reactions are a dice roll per tick: sometimes in time, sometimes not, like anyone's.
-        const wantsDodge = hunter.action?.phase === 'WINDUP' && gap < 170 && random() < 0.16
-        const wantsStrike = isFacing && gap < 150 && (hunter.stunTicks > 0 || hunter.action?.phase === 'RECOVERY') && random() < 0.2
-        const flight = headingTo(hunter.position, creature.position)
+    if (hunter && (gap < FEAR_RANGE || (hunter.loudTicks > 0 && gap < FEAR_RANGE * 1.6))) {
+        const remembered = { ...mind, threat: hunter.position, threatUntil: state.tick + FEAR_TICKS }
+        const toHunter = headingTo(creature.position, hunter.position)
+        const isFacing = Math.abs(shortestTurn(creature.heading, toHunter)) < 0.6
+
+        if (isBold(creature) && gap < STAND_RANGE && creature.strikeCooldown === 0 && creature.stamina > 40) {
+            return {
+                mind: remembered,
+                command: { ...head(creature, toHunter, map, 0.6), wantsStrike: isFacing && gap < 150 && random() < 0.3 },
+            }
+        }
+
+        const isOpen = hunter.stunTicks > 0 || hunter.action?.phase === 'RECOVERY'
 
         return {
             mind: remembered,
-            command: { ...head(creature, flight, map, 1, gap < PANIC_RANGE || hunter.loudTicks > 0), wantsDodge, wantsStrike },
+            command: {
+                ...head(creature, headingTo(hunter.position, creature.position), map, 1, gap < PANIC_RANGE || hunter.loudTicks > 0),
+                // Reactions are a dice roll per tick: sometimes in time, sometimes not, like anyone's.
+                wantsDodge: hunter.action?.phase === 'WINDUP' && gap < 170 && random() < 0.16,
+                wantsStrike: isFacing && gap < 150 && isOpen && random() < 0.2,
+            },
         }
     }
 
-    if (remembered.threat && state.tick < remembered.threatUntil) {
-        return { mind: remembered, command: head(creature, headingTo(remembered.threat, creature.position), map) }
+    return mind.threat && state.tick < mind.threatUntil
+        ? { mind, command: head(creature, headingTo(mind.threat, creature.position), map) }
+        : null
+}
+
+/** What a kill is worth against what it takes: a small animal is often not worth the run. */
+function bestPrey(creature: CreatureState, prey: readonly CreatureState[]): CreatureState | null {
+    let best: CreatureState | null = null
+    let bestValue = 0
+
+    for (const target of prey) {
+        const { carcassEnergy, damageTaken, strikePower } = target.body
+        const value = carcassEnergy * damageTaken / strikePower / ((target.health + 40) * (220 + distanceBetween(creature.position, target.position)))
+
+        if (value > bestValue) {
+            best = target
+            bestValue = value
+        }
     }
 
-    if (creature.energy < 92) {
-        const food = bestFood(creature, state.foods, FORAGE_RANGE, remembered.threat)
-        if (food) return { mind: { ...remembered, wander: null }, command: goEat(creature, food, map) }
+    return best
+}
+
+function chase(creature: CreatureState, prey: CreatureState, mind: BotMind, map: WorldMap, random: RandomSource): BotDecision {
+    const gap = distanceBetween(creature.position, prey.position)
+    // Aims ahead of a running animal, not at where it was.
+    const lead = clamp(gap / creature.body.locomotion.sprintSpeed, 0, 0.7)
+    const aim = {
+        x: prey.position.x + Math.cos(prey.heading) * prey.speed * lead,
+        y: prey.position.y + Math.sin(prey.heading) * prey.speed * lead,
+    }
+    const heading = headingTo(creature.position, aim)
+    const isFacing = Math.abs(shortestTurn(creature.heading, heading)) < 0.4
+    const isRushing = gap < RUSH_RANGE || prey.loudTicks > 0
+
+    return {
+        mind: { ...mind, wander: null },
+        command: isRushing
+            ? { ...head(creature, heading, map, 1, gap > 95), wantsStrike: gap < BITE_RANGE && isFacing && random() < 0.35 }
+            : head(creature, heading, map, STALKING_PACE),
+    }
+}
+
+/** Lets go for a while once out of breath. */
+function catchBreath(creature: CreatureState, mind: BotMind, tick: number): BotMind {
+    return (creature.isWinded || creature.stamina < 14) && tick >= mind.restUntil ? { ...mind, restUntil: tick + REST_TICKS } : mind
+}
+
+function decideGrazer(creature: CreatureState, mind: BotMind, percept: Percept, state: SurvivalState, map: WorldMap, random: RandomSource): BotDecision {
+    const danger = faceDanger(creature, mind, percept, state, map, random)
+
+    if (danger) return danger
+
+    if (creature.energy < creature.body.maxEnergy * 0.92) {
+        const food = bestFood(creature, state.foods, FORAGE_RANGE, mind.threat)
+        if (food) return { mind: { ...mind, wander: null }, command: goEat(creature, food, map) }
     }
 
     // Full and calm: drift towards the others. Nobody orders a herd, it just forms.
     const companion = nearest(creature.position, percept.seen.filter(({ species }) => species === 'GRAZER'))
     if (companion && distanceBetween(companion.position, creature.position) > 190) {
-        return { mind: remembered, command: head(creature, headingTo(creature.position, companion.position), map, 0.5) }
+        return { mind, command: head(creature, headingTo(creature.position, companion.position), map, 0.5) }
     }
 
-    return wander(creature, remembered, map, random, 0.5)
+    return wander(creature, mind, map, random, 0.5)
 }
 
 function decideHunter(creature: CreatureState, mind: BotMind, percept: Percept, state: SurvivalState, map: WorldMap, random: RandomSource): BotDecision {
-    const isSpent = creature.isWinded || creature.stamina < 14
-    const rested = isSpent && state.tick >= mind.restUntil ? { ...mind, restUntil: state.tick + REST_TICKS } : mind
-    const carcass = bestFood(creature, state.foods, SMELL_RANGE, null)
+    const rested = catchBreath(creature, mind, state.tick)
+    const { maxEnergy, health } = creature.body
+    const meal = bestFood(creature, state.foods, SMELL_RANGE, null)
 
-    if (carcass && creature.energy < 90) return { mind: rested, command: goEat(creature, carcass, map) }
+    if (meal && creature.energy < maxEnergy * 0.9) return { mind: rested, command: goEat(creature, meal, map) }
     if (state.tick < rested.restUntil) return wander(creature, rested, map, random, 0.35)
 
-    const prey = nearest(creature.position, percept.seen.filter(({ species }) => species === 'GRAZER'))
-    const isWounded = creature.health < SPECIES.HUNTER.health * 0.3
+    const isHunting = creature.energy < maxEnergy * 0.82 && creature.health >= health * 0.3
+    const prey = isHunting ? bestPrey(creature, percept.seen.filter(({ species }) => species !== 'HUNTER')) : null
 
-    if (prey && creature.energy < 82 && !isWounded) {
-        const gap = distanceBetween(creature.position, prey.position)
-        // Aims ahead of a running animal, not at where it was.
-        const lead = clamp(gap / SPECIES.HUNTER.locomotion.sprintSpeed, 0, 0.7)
-        const aim = {
-            x: prey.position.x + Math.cos(prey.heading) * prey.speed * lead,
-            y: prey.position.y + Math.sin(prey.heading) * prey.speed * lead,
-        }
-        const heading = headingTo(creature.position, aim)
-        const isFacing = Math.abs(shortestTurn(creature.heading, heading)) < 0.4
-
-        if (gap < RUSH_RANGE || prey.loudTicks > 0) {
-            return {
-                mind: { ...rested, wander: null },
-                command: { ...head(creature, heading, map, 1, gap > 95), wantsStrike: gap < BITE_RANGE && isFacing && random() < 0.35 },
-            }
-        }
-
-        return { mind: { ...rested, wander: null }, command: head(creature, heading, map, STALKING_PACE) }
-    }
+    if (prey) return chase(creature, prey, rested, map, random)
 
     const heard = percept.heard[0]
-    if (heard && creature.energy < 82 && !isWounded) {
-        return { mind: rested, command: head(creature, headingTo(creature.position, heard), map, 0.8) }
-    }
+    if (heard && isHunting) return { mind: rested, command: head(creature, headingTo(creature.position, heard), map, 0.8) }
 
     return wander(creature, rested, map, random, 0.6)
 }
+
+/** Eats whatever is there, steals what others killed, and only bites what cannot bite back. */
+function decideForager(creature: CreatureState, mind: BotMind, percept: Percept, state: SurvivalState, map: WorldMap, random: RandomSource): BotDecision {
+    const rested = catchBreath(creature, mind, state.tick)
+    const danger = faceDanger(creature, rested, percept, state, map, random)
+
+    if (danger) return danger
+
+    const { maxEnergy } = creature.body
+    const isRested = state.tick >= rested.restUntil
+    const weak = percept.seen.filter(({ species, health, position }) => (
+        species === 'GRAZER' && health < 50 && distanceBetween(position, creature.position) < FEAR_RANGE
+    ))
+    const prey = isRested && creature.energy < maxEnergy * 0.7 ? bestPrey(creature, weak) : null
+
+    if (prey) return chase(creature, prey, rested, map, random)
+
+    if (creature.energy < maxEnergy * 0.92) {
+        const food = bestFood(creature, state.foods, FORAGE_RANGE, rested.threat)
+        if (food) return { mind: { ...rested, wander: null }, command: goEat(creature, food, map) }
+    }
+
+    return wander(creature, rested, map, random, 0.5)
+}
+
+const DECISIONS = { GRAZER: decideGrazer, HUNTER: decideHunter, FORAGER: decideForager } as const
 
 /** Chooses what one creature does this tick, from what it perceives and what it remembers. */
 export function decideBot(creature: CreatureState, mind: BotMind, state: SurvivalState, map: WorldMap, seed: number): BotDecision {
     const random = createRandom(seed)
     const percept = perceive(creature, state.creatures)
-    const decision = creature.species === 'GRAZER'
-        ? decideGrazer(creature, mind, percept, state, map, random)
-        : decideHunter(creature, mind, percept, state, map, random)
-    const { command } = decision
+    const decision = DECISIONS[creature.species](creature, mind, percept, state, map, random)
+    const evolve = creature.offer?.[Math.floor(random() * creature.offer.length)] ?? null
+    const command = { ...decision.command, evolve }
     const isPushing = Math.hypot(command.move.x, command.move.y) > 0.2
     const isStuck = isPushing && creature.speed < 18 && !creature.action && creature.stunTicks === 0
     const stuckTicks = isStuck ? mind.stuckTicks + 1 : 0

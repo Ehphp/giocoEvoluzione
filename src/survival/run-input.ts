@@ -1,4 +1,4 @@
-import type { CreatureCommand, Vector } from '../../shared/survival/types.ts'
+import type { CreatureCommand, MutationId, Vector } from '../../shared/survival/types.ts'
 
 /** What the thumbs and the keyboard are asking for right now, read by the loop once per tick. */
 export type RunInput = {
@@ -10,6 +10,8 @@ export type RunInput = {
     /** Ticks a press is still remembered for, so one that lands a moment early is not lost. */
     strikeTicks: number
     dodgeTicks: number
+    /** The mutation picked from the offer, until a tick takes it. */
+    evolve: MutationId | null
 }
 
 const STILL: Vector = Object.freeze({ x: 0, y: 0 })
@@ -37,7 +39,7 @@ const PRESS_MEMORY_TICKS = 4
 const JOYSTICK_DEAD_ZONE = 0.14
 
 export function createRunInput(): RunInput {
-    return { joystick: STILL, keyboard: STILL, isSprintLatched: false, isSprintKeyHeld: false, strikeTicks: 0, dodgeTicks: 0 }
+    return { joystick: STILL, keyboard: STILL, isSprintLatched: false, isSprintKeyHeld: false, strikeTicks: 0, dodgeTicks: 0, evolve: null }
 }
 
 export function pressStrike(input: RunInput) {
@@ -92,15 +94,18 @@ export function takeCommand(input: RunInput, isWinded: boolean): CreatureCommand
         isSprinting: input.isSprintLatched || input.isSprintKeyHeld,
         wantsStrike: input.strikeTicks > 0,
         wantsDodge: input.dodgeTicks > 0,
+        evolve: input.evolve,
     }
+    input.evolve = null
     input.strikeTicks = Math.max(0, input.strikeTicks - 1)
     input.dodgeTicks = Math.max(0, input.dodgeTicks - 1)
 
     return command
 }
 
+/** Lets go of every control. A mutation already picked is a decision, not a held button: it stays. */
 export function resetInput(input: RunInput) {
-    Object.assign(input, createRunInput())
+    Object.assign(input, createRunInput(), { evolve: input.evolve })
 }
 
 /** Space on a focused button already presses that button. */

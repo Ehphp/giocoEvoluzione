@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { HomeScreen } from '../screens/home/HomeScreen'
 import { BattleScreen } from '../screens/battle/BattleScreen'
 import { SurvivalScreen } from '../screens/survival/SurvivalScreen'
+import { MutationDraft } from '../screens/survival/MutationDraft'
 import { StyleTest } from '../screens/survival/StyleTest'
 import { SurvivalResult } from '../screens/survival/SurvivalResult'
 import { ProfileScreen } from '../screens/profile/ProfileScreen'
@@ -292,6 +293,16 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
         )
     }
 
+    if (route === 'survival-evolve') {
+        return (
+            <MutationDraft
+                offer={[{ id: 'LONG_LEGS', reason: 'running' }, { id: 'MIXED_STOMACH', reason: null }, { id: 'ARMOR', reason: 'wounds' }]}
+                onChoose={noop}
+                onClose={noop}
+            />
+        )
+    }
+
     if (route === 'survival-style') {
         return <StyleTest onLeave={noop} />
     }
@@ -300,7 +311,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
         return (
             <SurvivalResult
                 species="GRAZER"
-                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, eaten: 132, kills: 0 }}
+                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, eaten: 132, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'] }}
                 onRetry={noop}
                 onChangeRole={noop}
                 onLeave={noop}

@@ -1,7 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
 
 import { shortestTurn } from '../../../shared/survival/geometry.ts'
-import { SPECIES } from '../../../shared/survival/species.ts'
 import type { CreatureState } from '../../../shared/survival/types.ts'
 import type { CreatureDesign } from './creature-design.ts'
 import { LIMB_UNIT, drawChest, drawFoot, drawHead, drawHips, drawLimb, drawTailLink, drawTailTip } from './creature-parts.ts'
@@ -209,7 +208,7 @@ export function createCreatureFigure(design: CreatureDesign, isPlayer: boolean):
     function update(creature: CreatureState, turnRate: number, isShown: boolean, frameSeconds: number) {
         const ease = (speed: number) => Math.min(1, frameSeconds * speed)
         const { action } = creature
-        const maxHealth = SPECIES[creature.species].health
+        const maxHealth = creature.body.health
         const isWindingUp = action?.phase === 'WINDUP'
         // Crouches before it springs, stretches while it flies.
         const wantedStretch = isWindingUp ? 0.84 : action?.phase === 'STRIKE' ? 1.14 : 1

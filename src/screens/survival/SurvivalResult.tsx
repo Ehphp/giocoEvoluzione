@@ -2,8 +2,10 @@ import { useEffect } from 'react'
 
 import type { MatchOutcome } from '../../../shared/survival/match.ts'
 import type { SpeciesId } from '../../../shared/survival/types.ts'
-import { Button, Overlay, Panel } from '../../ui/components'
+import { Button, Chip, Overlay, Panel } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
+
+import { MUTATION_COPY } from './mutation-copy'
 
 import './SurvivalResult.css'
 
@@ -21,7 +23,9 @@ function describe(species: SpeciesId, { result, killedBy }: MatchOutcome): { tit
     if (killedBy === 'HUNTER') return { title: 'Ti ha preso un predatore', advice: 'Un cerchio rosso dice che sta per mordere: schiva di lato, poi corri.' }
     if (killedBy === 'GRAZER') return { title: 'Ti ha abbattuto una preda', advice: 'La carica colpisce da davanti: attacca di lato o alle spalle.' }
 
-    return species === 'GRAZER'
+    if (killedBy === 'FORAGER') return { title: 'Ti ha morso un onnivoro', advice: 'Attacca chi è già ferito: allontanati e mangia per guarire.' }
+
+    return species !== 'HUNTER'
         ? { title: 'Sei morto di fame', advice: 'I cespugli con le bacche saziano più dell\u2019erba. Fermati sopra per mangiare.' }
         : { title: 'Sei morto di fame', advice: 'Avvicinati piano e da dietro: un morso a sorpresa fa quasi il doppio del danno.' }
 }
@@ -46,10 +50,15 @@ export function SurvivalResult({ species, outcome, onRetry, onChangeRole, onLeav
                         <dd>{outcome.eaten}</dd>
                     </div>
                     <div>
-                        <dt>{species === 'HUNTER' ? 'Prede' : 'Predatori abbattuti'}</dt>
+                        <dt>{species === 'HUNTER' ? 'Prede' : 'Abbattuti'}</dt>
                         <dd>{outcome.kills}</dd>
                     </div>
                 </dl>
+                {outcome.genes.length > 0 ? (
+                    <ul className="survival-result__genes" aria-label="Mutazioni">
+                        {outcome.genes.map((gene) => <li key={gene}><Chip>{MUTATION_COPY[gene].name}</Chip></li>)}
+                    </ul>
+                ) : null}
                 <p>{advice}</p>
                 <div className="survival-result__actions">
                     <Button tone="gold" block onClick={onRetry}>Gioca ancora</Button>

@@ -101,7 +101,7 @@ function drawCrown(target: Graphics, { crown, coat }: CreatureDesign) {
 
 /** The head, hanging from the neck. */
 export function drawHead(design: CreatureDesign): Container {
-    const { coat, ears, horns, snout } = design
+    const { coat, ears, eyes, horns, snout } = design
     const head = new Container()
     const under = new Graphics()
     const skull = new Graphics()
@@ -119,8 +119,8 @@ export function drawHead(design: CreatureDesign): Container {
     const brow = [-7, -5, 1, -7, 9, -4.5, 7 + nose, -1.5, 7 + nose, 1.5, 9, 4.5, 1, 7, -7, 5]
     skull.poly(outline).fill(coat.base).poly(brow).fill(coat.light)
     skull.circle(7 + nose, -1.8, 0.9).circle(7 + nose, 1.8, 0.9).fill(coat.dark)
-    skull.circle(7, -7.4, 3.3).circle(7, 7.4, 3.3).fill(coat.eye)
-    skull.circle(8, -7.8, 1.5).circle(8, 7.8, 1.5).fill(SCENE_PALETTE.eye)
+    skull.circle(7, -7.4, 3.3 * eyes).circle(7, 7.4, 3.3 * eyes).fill(coat.eye)
+    skull.circle(8, -7.8, 1.5 * eyes).circle(8, 7.8, 1.5 * eyes).fill(SCENE_PALETTE.eye)
 
     if (horns === 'CURVED') {
         const horn = [0, -5, -4, -13, 4, -22, 13, -24, 6, -18, 4, -12, 5, -6]

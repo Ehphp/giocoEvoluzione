@@ -5,6 +5,7 @@ import {
     ArrowUp,
     Backpack,
     Bone,
+    Cherry,
     ChevronRight,
     ChevronsRight,
     CornerUpRight,
@@ -278,6 +279,7 @@ export const EnergyIcon = Drumstick
 export const StaminaIcon = Wind
 export const TimeIcon = Hourglass
 export const SprintIcon = Zap
+export const BerryIcon = Cherry
 export const BiteIcon = Bone
 export const ChargeIcon = ChevronsRight
 export const DodgeIcon = CornerUpRight

@@ -57,7 +57,7 @@ export function ActionPad({ hud, input }: ActionPadProps) {
 
     return (
         <div className="survival-pad" role="group" aria-label="Azioni">
-            {isGrazer ? <PadButton label="Schiva" icon={DodgeIcon} isReady={hud.canDodge} onPress={() => pressDodge(input)} /> : null}
+            {hud.hasDodge ? <PadButton label="Schiva" icon={DodgeIcon} isReady={hud.canDodge} onPress={() => pressDodge(input)} /> : null}
             <PadButton
                 label="Scatto"
                 icon={SprintIcon}

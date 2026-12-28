@@ -3,10 +3,11 @@ import 'pixi.js/graphics'
 import { Application, Container, Graphics } from 'pixi.js'
 
 import { shortestTurn } from '../../shared/survival/geometry.ts'
+import { buildBody } from '../../shared/survival/archetypes.ts'
 import { SPECIES } from '../../shared/survival/species.ts'
-import type { CreatureState } from '../../shared/survival/types.ts'
+import type { ArchetypeId, CreatureState } from '../../shared/survival/types.ts'
 import { cameraZoom } from './scene/camera.ts'
-import { CREATURE_DESIGNS, CREATURE_DESIGN_IDS, type CreatureDesignId } from './scene/creature-design.ts'
+import { CREATURE_DESIGNS, CREATURE_DESIGN_IDS } from './scene/creature-design.ts'
 import { createCreatureFigure, type CreatureFigure } from './scene/creature-figure.ts'
 import { SCENE_PALETTE } from './scene/scene-palette.ts'
 
@@ -20,13 +21,13 @@ export type StylePace = 'STILL' | 'WALK' | 'RUN'
 /** What the stage shows, changed freely while it runs. */
 export type StyleView = Readonly<{
     /** One creature, real size and close up, or all of them together at real size. */
-    focus: CreatureDesignId | null
+    focus: ArchetypeId | null
     pace: StylePace
 }>
 
 export type StyleStage = Readonly<{ show: (view: StyleView) => void; destroy: () => void }>
 
-type Walker = Readonly<{ id: CreatureDesignId; figure: CreatureFigure; phase: number }> & { angle: number; heading: number }
+type Walker = Readonly<{ id: ArchetypeId; figure: CreatureFigure; phase: number }> & { angle: number; heading: number }
 
 const PACE_SPEED: Readonly<Record<StylePace, number>> = {
     STILL: 0,
@@ -34,9 +35,9 @@ const PACE_SPEED: Readonly<Record<StylePace, number>> = {
     RUN: SPECIES.GRAZER.locomotion.sprintSpeed,
 }
 
-function posed(id: string, position: CreatureState['position'], heading: number, speed: number): CreatureState {
+function posed(id: ArchetypeId, position: CreatureState['position'], heading: number, speed: number): CreatureState {
     return {
-        id, species: 'GRAZER', position, heading, speed, isInGrass: false, health: SPECIES.GRAZER.health, energy: 100, stamina: 100,
+        id, archetype: id, species: 'GRAZER', genes: [], body: buildBody(id, []), offer: null, habits: { running: 0, hiding: 0, wounds: 0, hunger: 0 }, position, heading, speed, isInGrass: false, health: buildBody(id, []).health, energy: 100, stamina: 100,
         isWinded: false, isEating: false, action: null, strikeCooldown: 0, dodgeCooldown: 0, loudTicks: 0, stunTicks: 0, eaten: 0, lastHurtBy: null,
     }
 }

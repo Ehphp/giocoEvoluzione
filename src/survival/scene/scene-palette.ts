@@ -40,5 +40,8 @@ export const COATS = {
     AMETHYST: { base: 0x66508a, light: 0x8a72ad, dark: 0x493a66, accent: 0xa765b0, accentLight: 0xd3a6dc, eye: 0xc9a4e6 },
     FAWN: { base: 0xb98a5c, light: 0xdcb98a, dark: 0x8a6240, accent: 0xf0e2c4, accentLight: 0xfff6e0, eye: 0x2a211b },
     SLATE: { base: 0x7c8078, light: 0xa3a698, dark: 0x5a5e58, accent: 0xb7a888, accentLight: 0xd9cdb0, eye: 0x2a211b },
+    RUSSET: { base: 0x8f6f6a, light: 0xb59689, dark: 0x5f4745, accent: 0xe0c9a6, accentLight: 0xf2e3c8, eye: 0x2a211b },
+    /** What camouflage dyes a body with: close to the ground, without disappearing for its owner. */
+    MOSS: { base: 0x6c7a55, light: 0x8a9668, dark: 0x4f5c42, accent: 0x9aa56f, accentLight: 0xb9c18c, eye: 0x2a211b },
     EMBER: { base: 0x5a4a48, light: 0x7d6660, dark: 0x3b3032, accent: 0xb5583c, accentLight: 0xd98a5e, eye: 0xf0b04a },
 } as const satisfies Record<string, Coat>

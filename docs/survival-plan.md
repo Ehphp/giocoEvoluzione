@@ -29,15 +29,15 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 |---|---|---|
 | 0. Movimento | flag, mappa, telecamera, joystick, forme grigie | fatta |
 | 1. Caccia e fuga | energia, cibo, predazione, difesa, primi bot | fatta |
-| 2. Prova di stile | quadrupede modulare, tre creature a confronto | in prova |
-| 3. MVP | diete, mutazioni, 5 bot, HUD, bilanciamento | |
+| 2. Prova di stile | quadrupede modulare, tre creature a confronto | fatta |
+| 3. MVP | diete, mutazioni, 5 bot, HUD, bilanciamento | in prova |
 | Decisione | si prosegue solo se la preda diverte | |
 | 4. Online piccolo | server autoritativo Node, 8-12 giocatori più bot | |
 | 5. Progressione | risultati e crediti evoluzione, tabelle solo aggiuntive | |
 
 ## Regole della fase 1
 
-- **Partita:** 6 minuti, 14 creature. L'MVP punta a 10-12 minuti; per ora conta poter riprovare spesso.
+- **Partita:** 14 creature. Durava 6 minuti, dalla fase 3 ne dura 8.
 - **Preda:** vede a 300°, dura di più nella corsa, schiva e carica. **Predatore:** vede a 150°, è più
   veloce ma resta senza fiato in meno di 4 secondi, quindi deve partire vicino.
 - **Rumore:** chi scatta si sente da lontano, chi cammina da vicino, chi va piano non si sente.
@@ -48,15 +48,31 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 - I numeri stanno in `shared/survival/species.ts`; `npm run audit:survival` gioca partite intere senza
   grafica e dice come finiscono. Un bot al posto del giocatore non misura il divertimento.
 
-## Aspetto delle creature (fase 2, in prova)
+## Aspetto delle creature (fase 2)
 
 - Una creatura è una riga di `src/survival/scene/creature-design.ts`: proporzioni, orecchie, corna,
   corona, dorso, coda e palette. I pezzi sono disegnati in codice in `creature-parts.ts`.
 - Lo scheletro è uno solo (`creature-figure.ts`) e non usa file di animazione: le zampe restano
   piantate a terra e fanno il passo quando il corpo le supera, la coda segue.
-- È solo aspetto: le regole conoscono ancora due specie. Il genoma riempirà le righe nella fase 3.
+- Una mutazione cambia la riga (`evolveDesign`): ogni gene si vede sul corpo.
 - "Guarda le creature da vicino", nella scelta del ruolo, le mostra a dimensione di gioco, da vicino
   e accanto ai ritratti. Serve alla prova: si toglie quando lo stile è deciso.
+
+## Diete e mutazioni (fase 3, in prova)
+
+- **Tre diete:** preda, predatore e onnivoro, che mangia tutto ma ne ricava il 70%.
+- **Corpo = specie + geni.** `buildBody` parte da `species.ts` e applica le mutazioni di
+  `mutations.ts`. Regole, percezione e bot leggono solo il corpo, mai il nome della specie.
+- **Evoluzione:** mangiando se ne guadagnano fino a tre per partita. Se ne sceglie una fra tre.
+- **Ogni mutazione ha un costo.** Un test lo impone.
+- **Le abitudini pesano, non decidono:** correre, nascondersi, essere feriti o patire la fame
+  triplica la probabilità delle mutazioni collegate, e la scelta dice perché.
+- **La scelta mette in pausa.** Vale solo finché si gioca in locale: online servirà un'altra forma.
+- **Bot:** sei tipi (`archetypes.ts`). Il comportamento nasce dal corpo: chi è corazzato affronta il
+  predatore, chi è piccolo rende poco e spesso viene ignorato. Anche i bot si evolvono.
+- Rimandati: veleno, radici da scavare, legame con la stirpe del giocatore.
+- `npm run audit:survival -- 16 1 GRAZER genes` prova ogni mutazione su una dieta. Conviene un
+  processo per dieta, in parallelo.
 
 ## Quando proseguire dopo la fase 3
 

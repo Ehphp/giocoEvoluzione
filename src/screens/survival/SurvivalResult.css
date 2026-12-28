@@ -29,6 +29,13 @@
     font-weight: 800;
 }
 
+.survival-result__genes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ev-s-2);
+    justify-content: center;
+}
+
 .survival-result__actions {
     display: grid;
     gap: var(--ev-s-2);

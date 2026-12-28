@@ -11,8 +11,8 @@ vi.mock('../../survival/start-style-stage', () => ({ startStyleStage: async () =
 vi.mock('../../survival/start-survival-run', () => ({ startSurvivalRun: run.start }))
 
 const HUD: SurvivalHud = {
-    species: 'GRAZER', health: 80, maxHealth: 100, energy: 60, stamina: 100, secondsLeft: 200, status: null,
-    canStrike: true, canDodge: true, canSprint: true, isSprinting: false, outcome: null,
+    species: 'GRAZER', health: 80, maxHealth: 100, energy: 60, maxEnergy: 100, stamina: 100, secondsLeft: 200, status: null,
+    canStrike: true, hasDodge: true, canDodge: true, canSprint: true, isSprinting: false, growth: 40, genes: [], offer: null, outcome: null,
 }
 
 describe('SurvivalScreen', () => {
@@ -82,13 +82,30 @@ describe('SurvivalScreen', () => {
         expect(onLeave).not.toHaveBeenCalled()
     })
 
+    it('waits while a mutation is chosen, then sends it to the run', async () => {
+        await choose('Onnivoro')
+        expect(lastRun().species).toBe('FORAGER')
+        await vi.waitFor(() => expect(button('Schiva')).toBeDefined())
+        expect(button('Evolvi')).toBeUndefined()
+        await act(async () => lastRun().onHud({ ...HUD, offer: [{ id: 'SMALL', reason: 'hunger' }, { id: 'FAT', reason: null }] }))
+        await act(async () => button('Evolvi')!.click())
+        expect(run.setPaused).toHaveBeenLastCalledWith(true)
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Perché hai patito la fame')
+
+        await act(async () => button('Taglia piccola')!.click())
+        expect(lastRun().input.evolve).toBe('SMALL')
+        expect(run.setPaused).toHaveBeenLastCalledWith(false)
+        expect(document.querySelector('[role="dialog"]')).toBeNull()
+    })
+
     it('explains the end and starts a fresh run in another forest', async () => {
         await choose('Preda')
         const { seed } = lastRun()
         await act(async () => lastRun().onHud({
-            ...HUD, health: 0, outcome: { result: 'DIED', killedBy: 'HUNTER', seconds: 90, eaten: 20, kills: 0 },
+            ...HUD, health: 0, outcome: { result: 'DIED', killedBy: 'HUNTER', seconds: 90, eaten: 20, kills: 0, genes: ['LARGE'] },
         }))
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ti ha preso un predatore')
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Grande mole')
 
         await act(async () => button('Gioca ancora')!.click())
         await vi.waitFor(() => expect(run.start).toHaveBeenCalledTimes(2))
