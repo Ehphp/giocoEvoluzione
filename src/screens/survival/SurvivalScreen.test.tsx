@@ -13,7 +13,7 @@ vi.mock('../../survival/start-survival-run', () => ({ startSurvivalRun: run.star
 
 const HUD: SurvivalHud = {
     species: 'GRAZER', health: 80, maxHealth: 100, energy: 60, maxEnergy: 100, harvest: 60, seconds: 40, status: null,
-    tap: null, growth: 40, genes: [], offer: null, outcome: null,
+    growth: 40, genes: [], offer: null, outcome: null,
 }
 
 /** Node's own `localStorage` shadows jsdom's and is switched off: a map does the job. */
@@ -43,6 +43,7 @@ describe('SurvivalScreen', () => {
 
     afterEach(() => {
         vi.unstubAllGlobals()
+        vi.restoreAllMocks()
         act(() => root.unmount())
         container.remove()
     })
@@ -78,41 +79,23 @@ describe('SurvivalScreen', () => {
         expect(onLeave).not.toHaveBeenCalled()
     })
 
-    /** jsdom has no PointerEvent of its own with an id and a clock. */
-    function touch(type: string, x: number, at: number, pointerId = 1) {
-        const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 300 })
-        Object.defineProperties(event, { pointerId: { value: pointerId }, pointerType: { value: 'touch' }, timeStamp: { value: at } })
-        act(() => { document.querySelector('[data-testid="survival-joystick"]')!.dispatchEvent(event) })
-    }
-
-    it('steers with a drag and acts with a tap, never both', async () => {
+    it('steers with one thumb and stops the moment it lifts', async () => {
         HTMLElement.prototype.setPointerCapture = vi.fn()
+        vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100)
         await choose('Preda')
         const { input } = lastRun()
         await vi.waitFor(() => expect(document.querySelector('[data-testid="survival-joystick"]')).not.toBeNull())
+        const touch = (type: string, x: number) => {
+            const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 300 })
+            Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: 'touch' } })
+            act(() => { document.querySelector('[data-testid="survival-joystick"]')!.dispatchEvent(event) })
+        }
 
-        touch('pointerdown', 200, 0)
-        touch('pointermove', 205, 30)
-        touch('pointerup', 205, 90)
-        expect(input.tapTicks).toBeGreaterThan(0)
-        expect(input.joystick).toEqual({ x: 0, y: 0 })
-
-        input.tapTicks = 0
-        touch('pointerdown', 200, 1000)
-        touch('pointermove', 260, 1050)
-        touch('pointerdown', 300, 1080, 2)
-        expect(input.tapTicks).toBeGreaterThan(0)
-        input.tapTicks = 0
-        touch('pointerup', 260, 1100)
-        expect(input.tapTicks).toBe(0)
-    })
-
-    it('says what a tap does when it matters', async () => {
-        await choose('Onnivoro')
-        await vi.waitFor(() => expect(document.querySelector('[data-testid="survival-joystick"]')).not.toBeNull())
-        expect(document.body.textContent).not.toContain('Tocca: schiva')
-        await act(async () => lastRun().onHud({ ...HUD, tap: 'DODGE' }))
-        expect(document.body.textContent).toContain('Tocca: schiva')
+        touch('pointerdown', 200)
+        touch('pointermove', 260)
+        expect(input.joystick.x).toBeGreaterThan(0)
+        touch('pointerup', 260)
+        expect(input).toMatchObject({ joystick: { x: 0, y: 0 }, isSprintPushed: false })
     })
 
     it('pauses behind the leave question and resumes on staying', async () => {

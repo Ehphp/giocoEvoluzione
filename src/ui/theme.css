@@ -319,9 +319,6 @@
     /* The bars on one side, the clock on the other: what lies between them sideways. */
     --ev-survival-clear-side: 250px;
     --ev-style-portrait-size: 84px;
-    /* Where the creature stands on an upright screen, as in `camera.ts`. */
-    --ev-survival-focus: 40%;
-    --ev-survival-prompt-gap: 58px;
     --ev-survival-meters-width: 168px;
     --ev-joystick-size: 104px;
     --ev-joystick-knob-size: 50px;

@@ -1,6 +1,6 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react'
 
-import { holdCoast, isPushedToSprint, isTap, joystickVector, pressTap, releaseThumb, steer, trailingBase, type RunInput } from '../../survival/run-input'
+import { isPushedToSprint, joystickVector, trailingBase, type RunInput } from '../../survival/run-input'
 
 import './MovementJoystick.css'
 
@@ -10,17 +10,7 @@ type MovementJoystickProps = {
     onSprint: () => void
 }
 
-type Drag = {
-    pointerId: number
-    x: number
-    y: number
-    radius: number
-    /** Where and when the touch began, and the furthest it has been from there. */
-    startX: number
-    startY: number
-    startedAt: number
-    travel: number
-}
+type Drag = { pointerId: number; x: number; y: number; radius: number }
 
 /** Share of the radius kept free around a landing ring, so there is room to push past it. */
 const LANDING_MARGIN = 1.3
@@ -30,8 +20,8 @@ const LANDING_MARGIN = 1.3
  *
  * Dragging moves: the ring comes to wherever the touch lands, a small push walks and past the ring is
  * a sprint. It trails a thumb that wanders off, so turning back is always a short movement. Lifting
- * stops, which is how a creature eats and goes home. A tap acts; so does a second finger, for whoever
- * plays with two hands.
+ * stops, which is how a creature eats and goes home. There is no other gesture: striking and dodging
+ * follow from where the creature is steered.
  *
  * It writes to the shared input and to style properties, never to React state — a drag reports up to
  * 120 times a second and nothing on this screen needs to re-render for it.
@@ -50,11 +40,7 @@ export function MovementJoystick({ input, onMove, onSprint }: MovementJoystickPr
     function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
         const base = baseRef.current
 
-        if (dragRef.current) {
-            pressTap(input)
-            return
-        }
-        if (!base || (event.pointerType === 'mouse' && event.button !== 0)) return
+        if (dragRef.current || !base || (event.pointerType === 'mouse' && event.button !== 0)) return
 
         const zone = event.currentTarget.getBoundingClientRect()
         const radius = base.offsetWidth / 2
@@ -63,19 +49,9 @@ export function MovementJoystick({ input, onMove, onSprint }: MovementJoystickPr
         const y = Math.min(event.clientY - zone.top, zone.height - margin)
 
         event.currentTarget.setPointerCapture(event.pointerId)
-        dragRef.current = {
-            pointerId: event.pointerId,
-            x: zone.left + x,
-            y: zone.top + y,
-            radius,
-            startX: event.clientX,
-            startY: event.clientY,
-            startedAt: event.timeStamp,
-            travel: 0,
-        }
+        dragRef.current = { pointerId: event.pointerId, x: zone.left + x, y: zone.top + y, radius }
         base.dataset.active = 'true'
-        holdCoast(input)
-        place('joystick', x - base.offsetLeft - radius, y - base.offsetTop - radius)
+        handlePointerMove(event)
     }
 
     function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
@@ -84,17 +60,14 @@ export function MovementJoystick({ input, onMove, onSprint }: MovementJoystickPr
 
         if (!drag || !base || drag.pointerId !== event.pointerId) return
 
-        drag.travel = Math.max(drag.travel, Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY))
-        // Until it has really moved it may still be a tap, and a tap must not steer.
-        if (isTap(0, drag.travel)) return
-
         const zone = event.currentTarget.getBoundingClientRect()
         Object.assign(drag, trailingBase(drag, { x: event.clientX, y: event.clientY }, drag.radius))
         const dx = event.clientX - drag.x
         const dy = event.clientY - drag.y
         const wasSprinting = input.isSprintPushed
 
-        steer(input, joystickVector(dx, dy, drag.radius), isPushedToSprint(Math.hypot(dx, dy) / drag.radius, wasSprinting))
+        input.joystick = joystickVector(dx, dy, drag.radius)
+        input.isSprintPushed = isPushedToSprint(Math.hypot(dx, dy) / drag.radius, wasSprinting)
         place('joystick', drag.x - zone.left - base.offsetLeft - drag.radius, drag.y - zone.top - base.offsetTop - drag.radius)
         place('joystick-knob', dx, dy)
         base.toggleAttribute('data-sprinting', input.isSprintPushed)
@@ -103,13 +76,10 @@ export function MovementJoystick({ input, onMove, onSprint }: MovementJoystickPr
     }
 
     function handlePointerEnd(event: ReactPointerEvent<HTMLDivElement>) {
-        const drag = dragRef.current
-
-        if (drag?.pointerId !== event.pointerId) return
+        if (dragRef.current?.pointerId !== event.pointerId) return
         dragRef.current = null
-        releaseThumb(input)
-        // Only a finger that lifted can have tapped: a cancelled touch belongs to the system.
-        if (event.type === 'pointerup' && isTap(event.timeStamp - drag.startedAt, drag.travel)) pressTap(input)
+        input.joystick = { x: 0, y: 0 }
+        input.isSprintPushed = false
         baseRef.current?.removeAttribute('data-active')
         baseRef.current?.removeAttribute('data-sprinting')
         place('joystick', 0, 0)

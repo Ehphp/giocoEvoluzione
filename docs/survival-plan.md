@@ -89,11 +89,13 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 ## Comandi a una mano
 
 - Telefono verticale, un pollice, destro o sinistro. In orizzontale funziona allo stesso modo.
-- **Trascina** muove, **oltre l'anello** corre, **alza** ferma, **tocca** agisce.
-- **Tocco:** la preda schiva, il predatore morde, l'onnivoro schiva se un predatore è vicino e morde
-  altrimenti. La preda carica correndo addosso a un predatore.
-- Dopo aver alzato il dito la creatura prosegue per un quarto di secondo, così si tocca senza fermarsi.
-- Sul computer restano WASD, Maiusc, Spazio ed E.
+- **Trascina** muove, **oltre l'anello** corre, **alza** ferma. Non ci sono altri gesti: il tocco per
+  agire è stato provato e in fuga non riusciva.
+- **Attacco automatico:** predatore e onnivoro mordono chi hanno davanti se gli vanno addosso, la preda
+  carica correndo contro un predatore.
+- **Schivata automatica:** solo se il morso si vede arrivare e resta fiato. Il fiato diventa la difesa.
+- Con un bot al posto del giocatore (60 partite) la preda rientra con 60 di energia il 67% delle volte.
+- Sul computer: WASD e Maiusc. Spazio ed E restano per chi vuole agire a mano.
 
 ## Quando proseguire dopo la fase 3
 

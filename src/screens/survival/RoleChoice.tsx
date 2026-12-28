@@ -17,13 +17,14 @@ type RoleChoiceProps = {
 type Role = { species: SpeciesId; name: string; summary: string; icon: ComponentType<SVGProps<SVGSVGElement>> }
 
 const ROLES: readonly Role[] = [
-    { species: 'GRAZER', name: 'Preda', summary: 'Vedi quasi tutto intorno a te. Tocca per schivare, corri addosso a un predatore per caricarlo.', icon: NatureIcon },
-    { species: 'HUNTER', name: 'Predatore', summary: 'Sei più veloce, ma resti presto senza fiato. Avvicinati piano, poi tocca per mordere.', icon: BiteIcon },
-    { species: 'FORAGER', name: 'Onnivoro', summary: 'Mangi piante e carcasse, ma ti saziano meno. Tocca per schivare un predatore vicino, o per mordere gli altri.', icon: BerryIcon },
+    { species: 'GRAZER', name: 'Preda', summary: 'Vedi quasi tutto intorno a te. Se hai fiato schivi da solo. Corri addosso a un predatore per caricarlo.', icon: NatureIcon },
+    { species: 'HUNTER', name: 'Predatore', summary: 'Sei più veloce, ma resti presto senza fiato. Avvicinati piano, poi vai addosso alla preda: mordi da solo.', icon: BiteIcon },
+    { species: 'FORAGER', name: 'Onnivoro', summary: 'Mangi piante e carcasse, ma ti saziano meno. Schivi da solo se hai fiato, e mordi le prede a cui vai addosso.', icon: BerryIcon },
 ]
 
 const RULES = [
-    'Basta un pollice: trascina per muoverti, alzalo per fermarti.',
+    'Basta un pollice: trascina per muoverti, alzalo per fermarti. Attacchi e schivi da solo.',
+    'Schivi solo i morsi che vedi arrivare, e solo se ti resta fiato: non sprecarlo correndo.',
     'Raccogli energia: fermati sul cibo per mangiare.',
     'Torna alla tana, freccia dorata, e fermati: l\u2019energia è al sicuro. Se muori ne salvi un terzo.',
     'Più resti fuori, più predatori arrivano.',

@@ -13,7 +13,6 @@ import {
     Lock,
     Rocket,
     Plus,
-    Pointer,
     Flame,
     Leaf,
     LogOut,
@@ -270,7 +269,6 @@ export const RankingIcon = Trophy
 export const CreatureIcon = PawPrint
 export const SurvivalIcon = PawPrint
 export const BerryIcon = Cherry
-export const TapIcon = Pointer
 export const BiteIcon = Bone
 export const ProfileIcon = User
 export const TrophyIcon = Trophy

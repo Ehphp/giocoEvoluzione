@@ -289,11 +289,11 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **Nothing per-frame goes through React state.** The joystick writes to a shared input object; the
   bars arrive through `hud.ts`, a few times a second and only when a visible number changed.
 - **One thumb plays the whole game**, either one, on an upright phone. Drag moves, past the ring is a
-  sprint, lifting stops (that is how a creature eats and goes home), a tap acts. No action buttons: a
-  new action needs a gesture or a situation that means it, like a prey charging by sprinting at a hunter.
-- **A tap means one thing at a time**, decided in `player-aids.ts` and written under the creature when it
-  matters. With nobody near it does nothing, so touching down again never costs breath.
-- **Lifting keeps a quarter of a second of momentum** (`COAST_TICKS`), or no tap could happen on the run.
+  sprint, lifting stops (that is how a creature eats and goes home). There is no other gesture: a tap
+  was tried and nobody could do it on the run.
+- **Striking and dodging are instinct** (`actOnInstinct` in `player-aids.ts`): whoever the creature is
+  steered into gets struck, and a blow it sees coming is dodged if it has the breath. The player's skill
+  is where to go, what to see and when to spend breath. Never dodge what the player could not perceive.
 - **A second finger never makes a `click`** while the first is steering, and a touch that opens a sheet
   makes one *on the sheet*. A control used during a run opens on `touchend` and prevents the default;
   a test that calls `.click()` will notice neither.

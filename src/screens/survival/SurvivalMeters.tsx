@@ -12,6 +12,7 @@ const STATUS_LABELS: Readonly<Record<NonNullable<HudStatus>, string>> = {
     OVER_FOOD: 'Fermati per mangiare',
     HIDDEN: 'Nascosto nell\u2019erba',
     WINDED: 'Senza fiato',
+    EXPOSED: 'Senza fiato: non riesci a schivare',
     HUNGRY: 'Hai fame',
     STARVING: 'Stai morendo di fame',
 }

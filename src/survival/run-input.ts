@@ -4,17 +4,12 @@ import type { CreatureCommand, MutationId, Vector } from '../../shared/survival/
 export type RunInput = {
     joystick: Vector
     keyboard: Vector
-    /** Where a lifted thumb was steering, and the ticks its creature still goes there. */
-    coast: Vector
-    coastTicks: number
     /** The thumb is past the ring. Running is part of steering, so the other thumb is free to act. */
     isSprintPushed: boolean
     isSprintKeyHeld: boolean
     /** Ticks a press is still remembered for, so one that lands a moment early is not lost. */
     strikeTicks: number
     dodgeTicks: number
-    /** A tap: the one thing worth doing right now, which depends on who is near. */
-    tapTicks: number
     /** The mutation picked from the offer, until a tick takes it. */
     evolve: MutationId | null
 }
@@ -40,16 +35,6 @@ const DODGE_KEY = 'KeyE'
 /** A sixth of a second or so of forgiveness. */
 const PRESS_MEMORY_TICKS = 4
 
-/**
- * A quarter of a second of momentum after the thumb lifts: long enough to tap and take hold again
- * without breaking a run, short enough that lifting still means stopping.
- */
-const COAST_TICKS = 5
-
-/** Quicker and stiller than this and a touch was a tap, not a push. */
-const TAP_MILLISECONDS = 220
-const TAP_TRAVEL = 12
-
 /** Travel under this share of the radius is a thumb resting, not steering. */
 const JOYSTICK_DEAD_ZONE = 0.14
 
@@ -60,7 +45,7 @@ const SPRINT_ENDS_AT = 1.08
 const JOYSTICK_LEASH = 1.6
 
 export function createRunInput(): RunInput {
-    return { joystick: STILL, keyboard: STILL, coast: STILL, coastTicks: 0, isSprintPushed: false, isSprintKeyHeld: false, strikeTicks: 0, dodgeTicks: 0, tapTicks: 0, evolve: null }
+    return { joystick: STILL, keyboard: STILL, isSprintPushed: false, isSprintKeyHeld: false, strikeTicks: 0, dodgeTicks: 0, evolve: null }
 }
 
 export function pressStrike(input: RunInput) {
@@ -69,35 +54,6 @@ export function pressStrike(input: RunInput) {
 
 export function pressDodge(input: RunInput) {
     input.dodgeTicks = PRESS_MEMORY_TICKS
-}
-
-export function isTap(milliseconds: number, travel: number): boolean {
-    return milliseconds <= TAP_MILLISECONDS && travel <= TAP_TRAVEL
-}
-
-/** A tap never costs the run it interrupts: the coasting starts over. */
-export function pressTap(input: RunInput) {
-    input.tapTicks = PRESS_MEMORY_TICKS
-    if (input.coastTicks > 0) input.coastTicks = COAST_TICKS
-}
-
-/** The thumb takes hold again while the creature is still coasting. */
-export function holdCoast(input: RunInput) {
-    if (input.coastTicks > 0) input.coastTicks = COAST_TICKS
-}
-
-export function steer(input: RunInput, move: Vector, isSprintPushed: boolean) {
-    input.joystick = move
-    input.isSprintPushed = isSprintPushed
-    input.coastTicks = 0
-}
-
-export function releaseThumb(input: RunInput) {
-    if (input.joystick.x !== 0 || input.joystick.y !== 0) {
-        input.coast = input.joystick
-        input.coastTicks = COAST_TICKS
-    }
-    input.joystick = STILL
 }
 
 /** Turns a drag into a direction of length 0 to 1, growing smoothly from the edge of the dead zone. */
@@ -140,11 +96,9 @@ export function keyboardVector(pressed: ReadonlySet<string>): Vector {
     return length === 0 ? STILL : { x: Math.sign(x) / length, y: Math.sign(y) / length }
 }
 
-/** The thumb wins while it is steering and just after; the keyboard covers the rest. */
+/** The thumb wins while it is steering; the keyboard covers the rest. */
 export function readMovement(input: RunInput): Vector {
-    if (input.joystick.x !== 0 || input.joystick.y !== 0) return input.joystick
-
-    return input.coastTicks > 0 ? input.coast : input.keyboard
+    return input.joystick.x !== 0 || input.joystick.y !== 0 ? input.joystick : input.keyboard
 }
 
 /** The command for one tick. Reading it uses up a little of every remembered press. */
@@ -157,9 +111,6 @@ export function takeCommand(input: RunInput): CreatureCommand {
         evolve: input.evolve,
     }
     input.evolve = null
-    input.coastTicks = Math.max(0, input.coastTicks - 1)
-    if (input.coastTicks === 0 && input.joystick.x === 0 && input.joystick.y === 0) input.isSprintPushed = false
-    input.tapTicks = Math.max(0, input.tapTicks - 1)
     input.strikeTicks = Math.max(0, input.strikeTicks - 1)
     input.dodgeTicks = Math.max(0, input.dodgeTicks - 1)
 
