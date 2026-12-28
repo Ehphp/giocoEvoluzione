@@ -1,11 +1,11 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react'
 
-import { joystickVector, type MovementInput } from '../../survival/movement-input'
+import { joystickVector, type RunInput } from '../../survival/run-input'
 
 import './MovementJoystick.css'
 
 type MovementJoystickProps = {
-    input: MovementInput
+    input: RunInput
     onMove: () => void
 }
 

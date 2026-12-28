@@ -1,16 +1,19 @@
-import {
-    PLAYER_ID,
-    TICKS_PER_SECOND,
-    TICK_SECONDS,
-    createSurvivalState,
-    stepSurvival,
-} from '../../shared/survival/simulation.ts'
+import { createMatch, stepMatch } from '../../shared/survival/match.ts'
+import { perceive } from '../../shared/survival/perception.ts'
+import { PLAYER_ID, TICKS_PER_SECOND, TICK_SECONDS } from '../../shared/survival/simulation.ts'
+import type { SpeciesId, SurvivalEvent, SurvivalState } from '../../shared/survival/types.ts'
 import { createWorldMap } from '../../shared/survival/world-map.ts'
 import { advanceClock } from './fixed-clock.ts'
-import { readMovement, type MovementInput } from './movement-input.ts'
+import { buildHud, isSameHud, type SurvivalHud } from './hud.ts'
+import { takeCommand, type RunInput } from './run-input.ts'
 import { createSurvivalScene } from './scene/survival-scene.ts'
 
 const FRAME_RATE_WINDOW_SECONDS = 1
+/** The bars move six times a second: smooth enough to read, rare enough to leave React alone. */
+const HUD_EVERY_TICKS = 3
+
+/** What a run reports besides its numbers, for the interface to turn into sound and vibration. */
+export type RunMoment = 'HIT' | 'DANGER'
 
 export type SurvivalRun = Readonly<{
     setPaused: (isPaused: boolean) => void
@@ -20,9 +23,28 @@ export type SurvivalRun = Readonly<{
 type SurvivalRunOptions = Readonly<{
     host: HTMLElement
     seed: number
-    input: MovementInput
+    species: SpeciesId
+    input: RunInput
+    onHud: (hud: SurvivalHud) => void
+    onMoment: (moment: RunMoment) => void
     onFrameRate?: (framesPerSecond: number) => void
 }>
+
+function momentsOf(events: readonly SurvivalEvent[], state: SurvivalState): RunMoment[] {
+    return events.flatMap((event): RunMoment[] => {
+        if (event.type === 'HIT') return event.attackerId === PLAYER_ID || event.targetId === PLAYER_ID ? ['HIT'] : []
+        if (event.type !== 'STRIKE_STARTED' || event.creatureId === PLAYER_ID) return []
+
+        const player = state.creatures.find(({ id }) => id === PLAYER_ID)
+        const attacker = state.creatures.find(({ id }) => id === event.creatureId)
+        const isSeen = player && attacker && attacker.species !== player.species
+            && perceive(player, [attacker]).seen.length > 0
+            && Math.hypot(player.position.x - attacker.position.x, player.position.y - attacker.position.y) < 220
+
+        // Only what the player can see is announced: a surprise has to stay one.
+        return isSeen ? ['DANGER'] : []
+    })
+}
 
 /**
  * Joins the three independent parts — input, rules, picture — into a running game.
@@ -30,16 +52,36 @@ type SurvivalRunOptions = Readonly<{
  * This module is the only one that pulls PixiJS in, and it is loaded on demand: nobody who stays on
  * the home screen downloads the renderer.
  */
-export async function startSurvivalRun({ host, seed, input, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
+export async function startSurvivalRun({ host, seed, species, input, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
     const map = createWorldMap(seed)
-    const scene = await createSurvivalScene(host, map, PLAYER_ID, TICKS_PER_SECOND)
-    let current = createSurvivalState(map)
-    let previous = current
+    let match = createMatch(map, species)
+    const scene = await createSurvivalScene(host, map, species, TICKS_PER_SECOND)
+    let previous = match.state
+    let percept = perceive(match.player, match.state.creatures)
+    let shownHud: SurvivalHud | null = null
     let remainder = 0
     let isPaused = false
     let countedFrames = 0
     let countedSeconds = 0
 
+    function reportHud() {
+        const hud = buildHud(match, input.isSprintLatched || input.isSprintKeyHeld)
+
+        if (isSameHud(shownHud, hud)) return
+        shownHud = hud
+        onHud(hud)
+    }
+
+    function runTick() {
+        previous = match.state
+        match = stepMatch(match, takeCommand(input, match.player.isWinded))
+        percept = perceive(match.player, match.state.creatures)
+        scene.react(match.state.events)
+        for (const moment of momentsOf(match.state.events, match.state)) onMoment(moment)
+        if (match.outcome || match.state.tick % HUD_EVERY_TICKS === 0) reportHud()
+    }
+
+    reportHud()
     scene.onFrame((frameSeconds) => {
         countedFrames += 1
         countedSeconds += frameSeconds
@@ -54,12 +96,11 @@ export async function startSurvivalRun({ host, seed, input, onFrameRate }: Survi
         const clock = advanceClock(remainder, frameSeconds, TICK_SECONDS)
         remainder = clock.remainder
 
-        for (let tick = 0; tick < clock.ticks; tick += 1) {
-            previous = current
-            current = stepSurvival(current, new Map([[PLAYER_ID, { move: readMovement(input) }]]), map)
-        }
+        for (let tick = 0; tick < clock.ticks && !match.outcome; tick += 1) runTick()
 
-        scene.draw(previous, current, clock.blend, frameSeconds)
+        // Once it is over the last picture holds still behind the result.
+        if (match.outcome) previous = match.state
+        scene.draw({ previous, current: match.state, player: match.player, percept, blend: clock.blend, frameSeconds })
     })
 
     host.append(scene.canvas)

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { HomeScreen } from '../screens/home/HomeScreen'
 import { BattleScreen } from '../screens/battle/BattleScreen'
 import { SurvivalScreen } from '../screens/survival/SurvivalScreen'
+import { SurvivalResult } from '../screens/survival/SurvivalResult'
 import { ProfileScreen } from '../screens/profile/ProfileScreen'
 import { CollectionScreen } from '../screens/collection/CollectionScreen'
 import { LeaderboardScreen } from '../screens/ranking/LeaderboardScreen'
@@ -277,6 +278,29 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
 
     if (route === 'survival') {
         return <SurvivalScreen seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onLeave={noop} />
+    }
+
+    if (route === 'survival-run' || route === 'survival-hunt') {
+        return (
+            <SurvivalScreen
+                seed={PREVIEW_SURVIVAL_SEED}
+                initialSpecies={route === 'survival-run' ? 'GRAZER' : 'HUNTER'}
+                showsFrameRate
+                onLeave={noop}
+            />
+        )
+    }
+
+    if (route === 'survival-result') {
+        return (
+            <SurvivalResult
+                species="GRAZER"
+                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, eaten: 132, kills: 0 }}
+                onRetry={noop}
+                onChangeRole={noop}
+                onLeave={noop}
+            />
+        )
     }
 
     if (route === 'transitions') {

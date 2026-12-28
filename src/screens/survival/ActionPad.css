@@ -1,0 +1,31 @@
+/** The right thumb: the strike in the corner, where it rests, and the rest in an arc around it. */
+
+.survival-pad {
+    position: absolute;
+    right: calc(var(--ev-s-4) + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--ev-s-4) + var(--ev-safe-bottom));
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: var(--ev-s-2) var(--ev-s-3);
+    justify-items: center;
+    align-items: end;
+    touch-action: none;
+}
+
+.survival-pad__slot {
+    display: grid;
+    gap: var(--ev-s-1);
+    justify-items: center;
+    font-size: var(--ev-fs-sm);
+    font-weight: 800;
+    text-shadow: var(--ev-shadow-text-on-scene);
+}
+
+.survival-pad__slot button {
+    touch-action: none;
+}
+
+/* The dodge sits above the strike; without one the sprint and the strike share a row. */
+.survival-pad__slot:first-child:nth-last-child(3) {
+    grid-column: 2;
+}

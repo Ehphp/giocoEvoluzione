@@ -1,0 +1,69 @@
+/** Prey or predator, and the three things worth knowing before the first run. */
+
+.role-choice {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    gap: var(--ev-s-4);
+}
+
+.role-choice__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--ev-s-3);
+    text-shadow: var(--ev-shadow-text-on-scene);
+}
+
+.role-choice__roles {
+    display: grid;
+    gap: var(--ev-s-3);
+}
+
+.role-choice__role {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ev-s-3);
+    width: 100%;
+    padding: var(--ev-s-4);
+    border: var(--ev-stroke-width) solid var(--ev-stroke-light);
+    border-radius: var(--ev-r-lg);
+    color: var(--ev-on-dark);
+    background: var(--ev-grad-player);
+    box-shadow: var(--ev-shadow-md), var(--ev-lip);
+    text-align: left;
+    font-size: var(--ev-fs-2xl);
+    transition:
+        transform var(--ev-dur-release) var(--ev-ease-spring),
+        box-shadow var(--ev-dur-release) var(--ev-ease);
+}
+
+.role-choice__role[data-species='HUNTER'] {
+    background: var(--ev-grad-danger);
+}
+
+.role-choice__role:active {
+    transform: translateY(var(--ev-press-sink)) scale(var(--ev-press-scale));
+    box-shadow: var(--ev-shadow-sm), var(--ev-lip-pressed);
+    transition:
+        transform var(--ev-dur-press) var(--ev-ease),
+        box-shadow var(--ev-dur-press) var(--ev-ease);
+}
+
+.role-choice__role strong {
+    display: block;
+    font-family: var(--ev-font-display);
+    font-size: var(--ev-fs-xl);
+}
+
+.role-choice__role small {
+    display: block;
+    font-size: var(--ev-fs-md);
+    font-weight: 700;
+}
+
+.role-choice__rules {
+    display: grid;
+    gap: var(--ev-s-2);
+    font-size: var(--ev-fs-md);
+}

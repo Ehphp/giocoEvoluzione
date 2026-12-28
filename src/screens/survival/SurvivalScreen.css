@@ -26,12 +26,19 @@
     left: calc(var(--ev-s-3) + env(safe-area-inset-left, 0px));
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: var(--ev-s-2);
     pointer-events: none;
 }
 
 .survival-screen__bar > button {
     pointer-events: auto;
+}
+
+.survival-screen__frame-rate {
+    position: absolute;
+    top: calc(var(--ev-s-3) + var(--ev-safe-top) + 72px);
+    right: calc(var(--ev-s-3) + env(safe-area-inset-right, 0px));
+    pointer-events: none;
 }
 
 .survival-screen__hint {

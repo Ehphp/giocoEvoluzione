@@ -27,13 +27,26 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 
 | Fase | Contenuto | Stato |
 |---|---|---|
-| 0. Movimento | flag, mappa, telecamera, joystick, forme grigie | in prova |
-| 1. Caccia e fuga | energia, cibo, predazione, difesa, primi bot | |
+| 0. Movimento | flag, mappa, telecamera, joystick, forme grigie | fatta |
+| 1. Caccia e fuga | energia, cibo, predazione, difesa, primi bot | in prova |
 | 2. Prova di stile | quadrupede modulare, tre creature a confronto | |
 | 3. MVP | diete, mutazioni, 5 bot, HUD, bilanciamento | |
 | Decisione | si prosegue solo se la preda diverte | |
 | 4. Online piccolo | server autoritativo Node, 8-12 giocatori più bot | |
 | 5. Progressione | risultati e crediti evoluzione, tabelle solo aggiuntive | |
+
+## Regole della fase 1
+
+- **Partita:** 6 minuti, 14 creature. L'MVP punta a 10-12 minuti; per ora conta poter riprovare spesso.
+- **Preda:** vede a 300°, dura di più nella corsa, schiva e carica. **Predatore:** vede a 150°, è più
+  veloce ma resta senza fiato in meno di 4 secondi, quindi deve partire vicino.
+- **Rumore:** chi scatta si sente da lontano, chi cammina da vicino, chi va piano non si sente.
+  Fermo o lento nell'erba alta non si vede.
+- **Agguato:** un morso che la preda non ha né visto né sentito arrivare fa quasi il doppio del danno.
+- **Mangiare** avviene da fermi sul cibo e accorcia la vista.
+- **Bot** e giocatore passano dalla stessa percezione e dagli stessi comandi.
+- I numeri stanno in `shared/survival/species.ts`; `npm run audit:survival` gioca partite intere senza
+  grafica e dice come finiscono. Un bot al posto del giocatore non misura il divertimento.
 
 ## Quando proseguire dopo la fase 3
 

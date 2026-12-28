@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { advanceClock } from './fixed-clock'
-import { createMovementInput, joystickVector, keyboardVector, listenToKeyboard, readMovement } from './movement-input'
+import { createRunInput, joystickVector, keyboardVector, listenToKeyboard, pressStrike, readMovement, takeCommand } from './run-input'
 import { cameraZoom } from './scene/camera'
 
 describe('fixed clock', () => {
@@ -51,7 +51,7 @@ describe('movement input', () => {
     })
 
     it('stops when the window loses the focus with a key held', () => {
-        const input = createMovementInput()
+        const input = createRunInput()
         const onMove = vi.fn()
         stop = listenToKeyboard(input, onMove)
 
@@ -64,10 +64,31 @@ describe('movement input', () => {
     })
 
     it('lets the thumb win over the keyboard', () => {
-        const input = createMovementInput()
+        const input = createRunInput()
         input.keyboard = { x: 1, y: 0 }
         input.joystick = { x: 0, y: 0.5 }
         expect(readMovement(input)).toEqual({ x: 0, y: 0.5 })
+    })
+})
+
+describe('commands', () => {
+    it('remembers a press for a moment, then forgets it', () => {
+        const input = createRunInput()
+        pressStrike(input)
+        expect(takeCommand(input, false).wantsStrike).toBe(true)
+        for (let tick = 0; tick < 6; tick += 1) takeCommand(input, false)
+        expect(takeCommand(input, false).wantsStrike).toBe(false)
+    })
+
+    it('keeps a tapped sprint on while moving and drops it when stopping or winded', () => {
+        const input = createRunInput()
+        input.joystick = { x: 1, y: 0 }
+        input.isSprintLatched = true
+        expect(takeCommand(input, false).isSprinting).toBe(true)
+        expect(takeCommand(input, true).isSprinting).toBe(false)
+        input.isSprintLatched = true
+        input.joystick = { x: 0, y: 0 }
+        expect(takeCommand(input, false).isSprinting).toBe(false)
     })
 })
 

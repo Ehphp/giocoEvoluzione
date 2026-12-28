@@ -1,0 +1,33 @@
+/** Three bars and a clock: the only numbers of a run worth a corner of the screen. */
+
+.survival-meters {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ev-s-3);
+    min-width: 0;
+}
+
+.survival-meters__bars {
+    display: grid;
+    flex: 0 1 var(--ev-survival-meters-width);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--ev-s-1) var(--ev-s-2);
+    align-items: center;
+    min-width: 0;
+    padding: var(--ev-s-2) var(--ev-s-3);
+    border-radius: var(--ev-r-md);
+    background: var(--ev-glass);
+    font-size: var(--ev-fs-md);
+}
+
+.survival-status {
+    position: absolute;
+    top: 30%;
+    right: var(--ev-s-4);
+    left: var(--ev-s-4);
+    display: grid;
+    justify-items: center;
+    pointer-events: none;
+}

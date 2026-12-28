@@ -1,8 +1,8 @@
 /**
  * The colours of the game world, the counterpart of `theme.css` for what WebGL draws.
  *
- * Muted and natural by design. The creature is grey on purpose while the movement is being judged:
- * its real colours arrive with the modular sprites.
+ * Muted and natural by design. The creatures are grey on purpose while the hunt is being judged:
+ * their real colours arrive with the modular sprites.
  */
 export const SCENE_PALETTE = {
     beyond: 0x26302b,
@@ -16,8 +16,22 @@ export const SCENE_PALETTE = {
     trunk: 0x5a4a3a,
     canopy: 0x3f5540,
     canopyFacet: 0x506a4c,
-    body: 0x9a9c9e,
-    bodyFacet: 0xb5b7b8,
-    limb: 0x77797c,
     eye: 0x232628,
+    pasture: 0x9db36a,
+    pastureFlower: 0xd9d6b0,
+    bush: 0x4a5c3a,
+    berry: 0xa8483f,
+    flesh: 0x8c4a40,
+    bone: 0xd8d2c0,
+    marker: 0xf3ead2,
+    danger: 0xc4503f,
+    hurt: 0xe0705c,
+    healthBack: 0x1d2620,
+    health: 0xc4503f,
+} as const
+
+/** One grey per side of the hunt: pale for who is eaten, dark for who eats. */
+export const CREATURE_PALETTE = {
+    GRAZER: { body: 0xb3b4ae, facet: 0xcbccc6, limb: 0x8e908b },
+    HUNTER: { body: 0x5d5a5e, facet: 0x767278, limb: 0x474449 },
 } as const

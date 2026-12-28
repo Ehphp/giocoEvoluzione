@@ -1,0 +1,66 @@
+import { Container, Graphics } from 'pixi.js'
+
+import { createRandom } from '../../../shared/survival/random.ts'
+import { FOOD_CAPACITY } from '../../../shared/survival/species.ts'
+import type { FoodState } from '../../../shared/survival/types.ts'
+import { SCENE_PALETTE } from './scene-palette.ts'
+
+export type FoodFigure = Readonly<{ view: Container; update: (food: FoodState) => void }>
+
+const PIECES = 12
+
+/** The pieces of one food, drawn so that taking them away one by one shows how much is left. */
+function drawPieces(food: FoodState): Graphics[] {
+    const random = createRandom(Math.round(food.position.x * 31 + food.position.y))
+
+    return Array.from({ length: food.kind === 'CARCASS' ? 5 : PIECES }, (_, index) => {
+        const piece = new Graphics()
+
+        if (food.kind === 'CARCASS') {
+            const x = -20 + index * 9
+            return piece.roundRect(x, -12 + Math.abs(index - 2) * 2, 4, 24 - Math.abs(index - 2) * 4, 2).fill(SCENE_PALETTE.bone)
+        }
+
+        const angle = random() * Math.PI * 2
+        const distance = Math.sqrt(random()) * (food.kind === 'BERRIES' ? 25 : 44)
+        const x = Math.cos(angle) * distance
+        const y = Math.sin(angle) * distance
+
+        if (food.kind === 'BERRIES') return piece.circle(x, y, 4.6).fill(SCENE_PALETTE.berry)
+
+        piece.poly([x - 8, y + 6, x - 5, y - 8, x, y + 1, x + 5, y - 10, x + 8, y + 6]).fill(SCENE_PALETTE.pasture)
+        if (index % 3 === 0) piece.circle(x, y - 6, 2.6).fill(SCENE_PALETTE.pastureFlower)
+
+        return piece
+    })
+}
+
+function drawBase(food: FoodState): Graphics | null {
+    if (food.kind === 'PASTURE') return null
+    if (food.kind === 'CARCASS') return new Graphics().ellipse(0, 0, 31, 18).fill(SCENE_PALETTE.flesh)
+
+    return new Graphics()
+        .ellipse(7, 9, 37, 34).fill({ color: SCENE_PALETTE.shadow, alpha: 0.3 })
+        .poly([-34, -8, -18, -31, 10, -34, 33, -14, 32, 14, 12, 33, -16, 31, -33, 13]).fill(SCENE_PALETTE.bush)
+}
+
+export function createFoodFigure(food: FoodState): FoodFigure {
+    const view = new Container()
+    const base = drawBase(food)
+    const pieces = drawPieces(food)
+
+    if (base) view.addChild(base)
+    view.addChild(...pieces)
+    view.position.set(food.position.x, food.position.y)
+
+    return {
+        view,
+        update({ kind, energy }) {
+            const share = energy / FOOD_CAPACITY[kind]
+
+            // Bones stay; what goes is the meat under them.
+            if (kind === 'CARCASS') base?.scale.set(0.35 + share * 0.75)
+            else pieces.forEach((piece, index) => { piece.visible = index < Math.ceil(share * pieces.length) })
+        },
+    }
+}

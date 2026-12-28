@@ -19,6 +19,7 @@
     "audit:mobile": "node artifacts/mobile-overflow-audit.mjs",
     "preview:shots": "node tools/preview-screenshots.mjs",
     "audit:secrets": "node tools/scan-secrets.mjs",
+    "audit:survival": "node --experimental-strip-types tools/audit-survival.ts",
     "audit:core": "node --experimental-strip-types tools/audit-core-check.ts",
     "audit:exact": "node --experimental-strip-types tools/audit-exact.ts",
     "audit:report": "node --experimental-strip-types tools/audit-report.ts",

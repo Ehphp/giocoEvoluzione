@@ -2,21 +2,37 @@ import 'pixi.js/app'
 import 'pixi.js/graphics'
 import { Application, Container } from 'pixi.js'
 
-import { shortestTurn } from '../../../shared/survival/locomotion.ts'
-import type { CreatureState, SurvivalState, WorldMap } from '../../../shared/survival/types.ts'
+import { shortestTurn } from '../../../shared/survival/geometry.ts'
+import type { Percept } from '../../../shared/survival/perception.ts'
+import type { CreatureState, SpeciesId, SurvivalEvent, SurvivalState, Vector, WorldMap } from '../../../shared/survival/types.ts'
 import { cameraZoom } from './camera.ts'
 import { createCreatureFigure, type CreatureFigure } from './creature-figure.ts'
+import { createFoodFigure, type FoodFigure } from './food-figure.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
+import { createSenses } from './senses.ts'
 import { createTerrain } from './terrain.ts'
 
 /** Past 2 the extra pixels cost heat and nobody sees them on a phone. */
 const MAX_RESOLUTION = 2
 const HIDDEN_CANOPY_ALPHA = 0.34
+const FOOD_REACH_ON_SCREEN = 60
+
+export type SceneFrame = Readonly<{
+    previous: SurvivalState
+    current: SurvivalState
+    /** Kept apart from the state, which no longer holds the player once it is dead. */
+    player: CreatureState
+    percept: Percept
+    /** How far between the two states this frame falls, 0 to 1. */
+    blend: number
+    frameSeconds: number
+}>
 
 export type SurvivalScene = Readonly<{
     canvas: HTMLCanvasElement
-    /** Draws the moment `blend` of the way from one tick to the next. */
-    draw: (previous: SurvivalState, current: SurvivalState, blend: number, frameSeconds: number) => void
+    draw: (frame: SceneFrame) => void
+    /** Called once per tick with what just happened. */
+    react: (events: readonly SurvivalEvent[]) => void
     onFrame: (listener: (frameSeconds: number) => void) => void
     destroy: () => void
 }>
@@ -37,7 +53,7 @@ function interpolate(from: CreatureState, to: CreatureState, blend: number): Cre
 export async function createSurvivalScene(
     host: HTMLElement,
     map: WorldMap,
-    followedId: string,
+    playerSpecies: SpeciesId,
     ticksPerSecond: number,
 ): Promise<SurvivalScene> {
     const app = new Application()
@@ -56,58 +72,115 @@ export async function createSurvivalScene(
     })
 
     const world = new Container()
+    const foods = new Container()
     const creatures = new Container()
     const terrain = createTerrain(map)
+    const senses = createSenses(playerSpecies)
     const figures = new Map<string, CreatureFigure>()
+    const foodFigures = new Map<string, FoodFigure>()
+    let seconds = 0
 
-    world.addChild(terrain.ground, terrain.low, creatures, terrain.high)
-    app.stage.addChild(world)
+    world.addChild(terrain.ground, terrain.low, foods, creatures, terrain.high, senses.shade)
+    app.stage.addChild(world, senses.noises)
 
-    function figureFor(id: string): CreatureFigure {
+    function figureFor({ id, species }: CreatureState, playerId: string): CreatureFigure {
         const existing = figures.get(id)
 
         if (existing) return existing
 
-        const created = createCreatureFigure()
+        const created = createCreatureFigure(species, id === playerId)
         figures.set(id, created)
         creatures.addChild(created.view)
 
         return created
     }
 
-    function follow(target: CreatureState, frameSeconds: number) {
+    function drawCreatures({ previous, current, player, percept, blend, frameSeconds }: SceneFrame): CreatureState {
+        const seenIds = new Set(percept.seen.map(({ id }) => id))
+        const before = new Map(previous.creatures.map((creature) => [creature.id, creature]))
+        const present = new Set(current.creatures.map(({ id }) => id))
+        let shownPlayer = player
+
+        for (const creature of current.creatures) {
+            const from = before.get(creature.id) ?? creature
+            const shown = interpolate(from, creature, blend)
+            const turnRate = shortestTurn(from.heading, creature.heading) * ticksPerSecond
+
+            figureFor(creature, player.id).update(shown, turnRate, creature.id === player.id || seenIds.has(creature.id), frameSeconds)
+            if (creature.id === player.id) shownPlayer = shown
+        }
+
+        for (const [id, figure] of figures) {
+            if (present.has(id)) continue
+            figure.view.destroy({ children: true })
+            figures.delete(id)
+        }
+
+        return shownPlayer
+    }
+
+    function drawFoods(current: SurvivalState, isOnScreen: (position: Vector, reach: number) => boolean) {
+        const present = new Set<string>()
+
+        for (const food of current.foods) {
+            present.add(food.id)
+            const existing = foodFigures.get(food.id)
+            const figure = existing ?? createFoodFigure(food)
+
+            if (!existing) {
+                foodFigures.set(food.id, figure)
+                foods.addChild(figure.view)
+            }
+
+            figure.view.visible = isOnScreen(food.position, FOOD_REACH_ON_SCREEN)
+            if (figure.view.visible) figure.update(food)
+        }
+
+        for (const [id, figure] of foodFigures) {
+            if (present.has(id)) continue
+            figure.view.destroy({ children: true })
+            foodFigures.delete(id)
+        }
+    }
+
+    function draw(frame: SceneFrame) {
         const { width, height } = app.screen
         const zoom = cameraZoom(width, height)
-        const halfWidth = width / zoom / 2
-        const halfHeight = height / zoom / 2
-        const { x, y } = target.position
+        const player = drawCreatures(frame)
+        const { x, y } = player.position
+        const isOnScreen = (position: Vector, reach: number) => (
+            Math.abs(position.x - x) < width / zoom / 2 + reach && Math.abs(position.y - y) < height / zoom / 2 + reach
+        )
 
+        seconds += frame.frameSeconds
         world.scale.set(zoom)
         world.position.set(width / 2 - x * zoom, height / 2 - y * zoom)
-
-        for (const prop of terrain.props) {
-            prop.view.visible = Math.abs(prop.position.x - x) < halfWidth + prop.reach
-                && Math.abs(prop.position.y - y) < halfHeight + prop.reach
-        }
+        drawFoods(frame.current, isOnScreen)
+        for (const prop of terrain.props) prop.view.visible = isOnScreen(prop.position, prop.reach)
 
         // A crown fades while the player is under it: losing sight of yourself is not a challenge.
         for (const canopy of terrain.canopies) {
             if (!canopy.view.visible) continue
             const isCovering = Math.hypot(canopy.position.x - x, canopy.position.y - y) < canopy.radius + 20
-            canopy.view.alpha += ((isCovering ? HIDDEN_CANOPY_ALPHA : 1) - canopy.view.alpha) * Math.min(1, frameSeconds * 9)
+            canopy.view.alpha += ((isCovering ? HIDDEN_CANOPY_ALPHA : 1) - canopy.view.alpha) * Math.min(1, frame.frameSeconds * 9)
         }
+
+        senses.updateShade(player, frame.frameSeconds)
+        senses.updateNoises(
+            frame.percept.heard,
+            (position) => ({ x: width / 2 + (position.x - x) * zoom, y: height / 2 + (position.y - y) * zoom }),
+            width,
+            height,
+            seconds,
+        )
     }
 
     return {
         canvas: app.canvas,
-        draw(previous, current, blend, frameSeconds) {
-            for (const [index, creature] of current.creatures.entries()) {
-                const before = previous.creatures[index] ?? creature
-                const shown = interpolate(before, creature, blend)
-                const turnRate = shortestTurn(before.heading, creature.heading) * ticksPerSecond
-
-                figureFor(creature.id).update(shown, turnRate, frameSeconds)
-                if (creature.id === followedId) follow(shown, frameSeconds)
+        draw,
+        react(events) {
+            for (const event of events) {
+                if (event.type === 'HIT') figures.get(event.targetId)?.flash()
             }
         },
         onFrame(listener) {

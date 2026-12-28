@@ -197,7 +197,7 @@ export function ActionButton({ tone, title, hint, value, glyph, className = '', 
 type IconButtonProps = {
     label: string
     variant?: 'glass' | 'cream' | 'danger'
-    size?: 'md' | 'lg'
+    size?: 'md' | 'lg' | 'xl'
     className?: string
     cue?: Cue | null
 } & ButtonHTMLAttributes<HTMLButtonElement>
@@ -211,7 +211,7 @@ export function IconButton({ label, variant = 'glass', size = 'md', className = 
     return (
         <button
             type="button"
-            className={`ev-icon-btn ${variant === 'glass' ? '' : `ev-icon-btn--${variant}`} ${size === 'lg' ? 'ev-icon-btn--lg' : ''} ${className}`}
+            className={`ev-icon-btn ${variant === 'glass' ? '' : `ev-icon-btn--${variant}`} ${size === 'md' ? '' : `ev-icon-btn--${size}`} ${className}`}
             aria-label={label}
             title={label}
             onClick={(event) => {
@@ -404,12 +404,12 @@ export function AvatarProgress({ name, src, size, level, current, total, label }
     )
 }
 
-export function ProgressBar({ current, total, tone = 'green', label }: { current: number; total: number; tone?: 'green' | 'gold'; label?: string }) {
+export function ProgressBar({ current, total, tone = 'green', label }: { current: number; total: number; tone?: 'green' | 'gold' | 'red'; label?: string }) {
     const ratio = total > 0 ? Math.min(1, Math.max(0, current / total)) : 0
 
     return (
         <div
-            className={`ev-progress ${tone === 'gold' ? 'ev-progress--gold' : ''}`}
+            className={`ev-progress ${tone === 'green' ? '' : `ev-progress--${tone}`}`}
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={total}

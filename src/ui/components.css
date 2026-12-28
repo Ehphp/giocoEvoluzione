@@ -374,6 +374,22 @@
     font-size: 21px;
 }
 
+/* The controls of a real-time run, pressed without looking. */
+.ev-icon-btn--xl {
+    width: var(--ev-action-pad-size);
+    height: var(--ev-action-pad-size);
+    font-size: 28px;
+}
+
+.ev-icon-btn--xl[aria-disabled='true'] {
+    opacity: var(--ev-action-pad-resting-opacity);
+}
+
+.ev-icon-btn[aria-pressed='true'] {
+    color: var(--ev-ink);
+    background: var(--ev-grad-gold);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Popover menu                                                                */
 /* -------------------------------------------------------------------------- */
@@ -658,6 +674,10 @@
 
 .ev-progress--gold .ev-progress__fill {
     background: var(--ev-grad-gold);
+}
+
+.ev-progress--red .ev-progress__fill {
+    background: var(--ev-grad-danger);
 }
 
 /** Row of small round markers, e.g. rounds played or slots filled. */

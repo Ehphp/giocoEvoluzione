@@ -1,0 +1,46 @@
+.survival-result {
+    display: grid;
+    gap: var(--ev-s-4);
+    text-align: center;
+}
+
+.survival-result__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ev-s-2);
+    margin: 0;
+}
+
+.survival-result__stats > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+}
+
+.survival-result__stats dt {
+    color: var(--ev-ink-muted);
+    font-size: var(--ev-fs-sm);
+}
+
+.survival-result__stats dd {
+    margin: 0;
+    font-family: var(--ev-font-display);
+    font-size: var(--ev-fs-2xl);
+    font-weight: 800;
+}
+
+.survival-result__actions {
+    display: grid;
+    gap: var(--ev-s-2);
+}
+
+/* Sideways there is no height for three stacked buttons. */
+@media (max-height: 540px) {
+    .survival-result {
+        gap: var(--ev-s-2);
+    }
+
+    .survival-result__actions {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
