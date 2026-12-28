@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { HomeScreen } from '../screens/home/HomeScreen'
 import { BattleScreen } from '../screens/battle/BattleScreen'
 import { SurvivalScreen } from '../screens/survival/SurvivalScreen'
+import { StyleTest } from '../screens/survival/StyleTest'
 import { SurvivalResult } from '../screens/survival/SurvivalResult'
 import { ProfileScreen } from '../screens/profile/ProfileScreen'
 import { CollectionScreen } from '../screens/collection/CollectionScreen'
@@ -289,6 +290,10 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
                 onLeave={noop}
             />
         )
+    }
+
+    if (route === 'survival-style') {
+        return <StyleTest onLeave={noop} />
     }
 
     if (route === 'survival-result') {

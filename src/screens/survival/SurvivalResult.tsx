@@ -19,7 +19,7 @@ type SurvivalResultProps = {
 function describe(species: SpeciesId, { result, killedBy }: MatchOutcome): { title: string; advice: string } {
     if (result === 'SURVIVED') return { title: 'Sei sopravvissuto', advice: 'Prova a rifarlo mangiando di più, o dall\u2019altra parte della caccia.' }
     if (killedBy === 'HUNTER') return { title: 'Ti ha preso un predatore', advice: 'Un cerchio rosso dice che sta per mordere: schiva di lato, poi corri.' }
-    if (killedBy === 'GRAZER') return { title: 'Ti ha abbattuto una preda', advice: 'Le corna fanno male da davanti: attacca di lato o alle spalle.' }
+    if (killedBy === 'GRAZER') return { title: 'Ti ha abbattuto una preda', advice: 'La carica colpisce da davanti: attacca di lato o alle spalle.' }
 
     return species === 'GRAZER'
         ? { title: 'Sei morto di fame', advice: 'I cespugli con le bacche saziano più dell\u2019erba. Fermati sopra per mangiare.' }

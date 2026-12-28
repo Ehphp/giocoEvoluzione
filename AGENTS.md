@@ -293,6 +293,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **Run controls act on touch down** and stay silent: the world answers them. A cue here belongs to
   what happens to the player's own creature, the one exception to "nothing plays unprompted".
 - **Balance is `species.ts`**, checked with `npm run audit:survival` before and after a change.
+- **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one
+  shared skeleton. A new creature is a new row, never a new drawing, and never changes a rule.
 - **World colours live in `scene-palette.ts`**, the counterpart of `theme.css` for WebGL. It is the one
   place outside the theme where a hex is allowed; the interface above it still uses tokens.
 - **Frame rate is judged on a phone.** Headless Chromium draws in software and reports single digits.
@@ -470,6 +472,7 @@ npm run audit:mobile -- survival         # choosing a side
 npm run audit:mobile -- survival-run     # the prey's interface; the canvas itself is not audited
 npm run audit:mobile -- survival-hunt    # the hunter's
 npm run audit:mobile -- survival-result
+npm run audit:mobile -- survival-style   # the creatures compared
 ```
 
 Routes: `/` (auth), `home`, `battle`, `profile`, `evolution`.
@@ -479,7 +482,7 @@ Modes: *(none)* · `safe-area` · `landscape` · `sheet:<css-selector>`.
 modes, plus any overlay it can open.**
 
 Inspect screens without a backend session with
-`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|transitions` (development only,
+`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|transitions` (development only,
 fixtures in `src/dev/ui-preview-fixtures.ts`). `draft` is the battle-start overlay over a live
 battle screen; `round-result` is the clash, and continuing plays the next of its three endings;
 `transitions` is the motion layer of §5, and the only way to watch a screen change

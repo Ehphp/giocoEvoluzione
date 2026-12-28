@@ -1,29 +1,44 @@
 import { Container, Graphics } from 'pixi.js'
 
+import { shortestTurn } from '../../../shared/survival/geometry.ts'
 import { SPECIES } from '../../../shared/survival/species.ts'
-import type { CreatureState, SpeciesId } from '../../../shared/survival/types.ts'
-import { CREATURE_PALETTE, SCENE_PALETTE } from './scene-palette.ts'
+import type { CreatureState } from '../../../shared/survival/types.ts'
+import type { CreatureDesign } from './creature-design.ts'
+import { LIMB_UNIT, drawChest, drawFoot, drawHead, drawHips, drawLimb, drawTailLink, drawTailTip } from './creature-parts.ts'
+import { SCENE_PALETTE } from './scene-palette.ts'
 
-const HIP_X = 15
-const HIP_Y = 12
-/** Ground covered by one full step cycle. Tying the legs to distance is what keeps feet from skating. */
-const STRIDE = 74
-const STEP_LENGTH = 9
-const TAIL_SEGMENTS = 4
-const TAIL_SEGMENT_LENGTH = 9
-const SHADOW_OFFSET = { x: 7, y: 9 }
 const NO_TINT = 0xffffff
 const FLASH_SECONDS = 0.16
 const HEALTH_BAR_WIDTH = 44
 const HIDDEN_ALPHA = 0.6
+const SHADOW_OFFSET = { x: 8, y: 10 }
+const TAIL_LINKS = 5
+const TAIL_LINK_LENGTH = 8
+const MAX_TAIL_BEND = 0.38
+/** How far a foot may trail behind its place before it is picked up. */
+const STEP_DISTANCE = 15
+const STEP_SECONDS = 0.13
+/** Further than this and the body did not walk there: the feet follow without stepping. */
+const TELEPORT_DISTANCE = 140
 
-/** Diagonal pairs move together: a trot. */
-const LEGS = [
-    { x: HIP_X, y: -HIP_Y, phase: 0 },
-    { x: -HIP_X, y: HIP_Y, phase: 0 },
-    { x: HIP_X, y: HIP_Y, phase: Math.PI },
-    { x: -HIP_X, y: -HIP_Y, phase: Math.PI },
-]
+type Point = { x: number; y: number }
+
+type Leg = Readonly<{
+    upper: Graphics
+    lower: Graphics
+    foot: Graphics
+    /** Where it leaves the body, and where its foot stands at rest, from the centre of the body. */
+    hip: Point
+    rest: Point
+    isFront: boolean
+    /** Diagonal pairs step together: a trot. */
+    pair: 0 | 1
+}> & {
+    planted: Point | null
+    from: Point
+    /** 1 when the foot is on the ground. */
+    progress: number
+}
 
 export type CreatureFigure = Readonly<{
     view: Container
@@ -32,78 +47,164 @@ export type CreatureFigure = Readonly<{
     flash: () => void
 }>
 
-function drawTorso(species: SpeciesId): Graphics {
-    const { body, facet } = CREATURE_PALETTE[species]
+function createLegs(design: CreatureDesign): Leg[] {
+    const spread = 9 * design.bulk + 14 * design.legs
 
-    return species === 'GRAZER'
-        ? new Graphics().ellipse(0, 0, 27, 17).fill(body).poly([-22, -5, 4, -12, 24, -5, 4, -2]).fill(facet)
-        : new Graphics().poly([-27, -9, 6, -15, 26, -10, 26, 10, 6, 15, -27, 9]).fill(body).poly([-24, -6, 6, -12, 24, -7, 4, -2]).fill(facet)
+    return ([[1, -1, 0], [-1, 1, 0], [1, 1, 1], [-1, -1, 1]] as const).map(([along, side, pair]) => ({
+        upper: drawLimb(design, true),
+        lower: drawLimb(design, false),
+        foot: drawFoot(design),
+        hip: { x: along * 14 * design.length, y: side * 9 * design.bulk },
+        rest: { x: along * 17 * design.length + 3, y: side * spread },
+        isFront: along > 0,
+        pair,
+        planted: null,
+        from: { x: 0, y: 0 },
+        progress: 1,
+    }))
 }
 
-function drawHead(species: SpeciesId): Graphics {
-    const { body, facet, limb } = CREATURE_PALETTE[species]
-
-    if (species === 'GRAZER') {
-        return new Graphics()
-            // Horns first: they are what tells the two sides apart at a glance.
-            .poly([2, -8, 4, -20, 16, -24, 9, -16, 9, -8]).fill(SCENE_PALETTE.bone)
-            .poly([2, 8, 4, 20, 16, 24, 9, 16, 9, 8]).fill(SCENE_PALETTE.bone)
-            .poly([-9, -9, 6, -10, 17, -6, 17, 6, 6, 10, -9, 9]).fill(body)
-            .poly([-6, -7, 6, -8, 15, -4, 4, -1]).fill(facet)
-            .circle(6, -8, 2.2).circle(6, 8, 2.2).fill(SCENE_PALETTE.eye)
-    }
-
-    return new Graphics()
-        .poly([-6, -9, -13, -17, 1, -12]).fill(limb)
-        .poly([-6, 9, -13, 17, 1, 12]).fill(limb)
-        .poly([-10, -10, 5, -11, 26, -4, 26, 4, 5, 11, -10, 10]).fill(body)
-        .poly([-7, -8, 5, -9, 23, -3, 4, -1]).fill(facet)
-        .circle(9, -6, 2.2).circle(9, 6, 2.2).fill(SCENE_PALETTE.danger)
+function stretchLimb(limb: Graphics, from: Point, to: Point) {
+    limb.position.set(from.x, from.y)
+    limb.rotation = Math.atan2(to.y - from.y, to.x - from.x)
+    limb.scale.x = Math.hypot(to.x - from.x, to.y - from.y) / LIMB_UNIT
 }
 
-/** A placeholder quadruped in plain shapes: enough to read its side, its heading and its next move. */
-export function createCreatureFigure(species: SpeciesId, isPlayer: boolean): CreatureFigure {
-    const { limb } = CREATURE_PALETTE[species]
+/**
+ * A quadruped put together from its design and moved by code.
+ *
+ * There are no animation files. Feet are planted on the ground and picked up when the body has left
+ * them behind, the chest leads the hips into a turn and the tail follows both, so every speed and
+ * every curve gets its own gait for free.
+ */
+export function createCreatureFigure(design: CreatureDesign, isPlayer: boolean): CreatureFigure {
     const view = new Container()
-    const shadow = new Graphics().ellipse(0, 0, 34, 18).fill({ color: SCENE_PALETTE.shadow, alpha: 0.34 })
+    const rig = new Container()
+    const reach = 27 * design.length * design.scale
+    const shadow = new Graphics()
+        .ellipse(0, 0, reach + 2, 17 * design.bulk * design.scale)
+        .ellipse(reach + 6 * design.scale, 0, 13 * design.head * design.scale, 10 * design.head * design.scale)
+        .fill({ color: SCENE_PALETTE.shadow, alpha: 0.34 })
     // The one signal a dodge depends on: bright and round, readable over any body and any ground.
     const warning = new Graphics()
-        .circle(0, 0, 48).fill({ color: SCENE_PALETTE.danger, alpha: 0.42 })
-        .circle(0, 0, 48).stroke({ color: SCENE_PALETTE.hurt, width: 4 })
-    const body = new Container()
-    const legs = LEGS.map(() => new Graphics().roundRect(-6, -4.5, 14, 9, 4).fill(limb))
-    const tail: Container[] = []
-    const head = new Container()
+        .circle(0, 0, 50).fill({ color: SCENE_PALETTE.danger, alpha: 0.42 })
+        .circle(0, 0, 50).stroke({ color: SCENE_PALETTE.hurt, width: 4 })
+    const hips = new Container()
+    const chest = new Container()
+    const head = drawHead(design)
+    const legs = createLegs(design)
+    const tail: { link: Container; heading: number }[] = []
     const healthBar = new Container()
     const healthFill = new Graphics().rect(0, 0, HEALTH_BAR_WIDTH, 5).fill(SCENE_PALETTE.health)
-    let stride = 0
     let bend = 0
     let stretch = 1
+    let breath = Math.random() * 6
     let flashLeft = 0
+    let isSettled = false
 
-    if (isPlayer) view.addChild(new Graphics().circle(0, 0, 40).stroke({ color: SCENE_PALETTE.marker, width: 2.5, alpha: 0.6 }))
-    body.addChild(...legs)
+    if (isPlayer) view.addChild(new Graphics().circle(0, 0, 44).stroke({ color: SCENE_PALETTE.marker, width: 2.5, alpha: 0.6 }))
 
-    let anchor: Container = body
-    for (let index = 0; index < TAIL_SEGMENTS; index += 1) {
-        const segment = new Container()
-        const width = 10 - index * 2
-        segment.position.set(index === 0 ? -23 : -TAIL_SEGMENT_LENGTH, 0)
-        segment.addChild(new Graphics().roundRect(-TAIL_SEGMENT_LENGTH - 2, -width / 2, TAIL_SEGMENT_LENGTH + 4, width, width / 2).fill(limb))
-        // A grazer's tail is a stub.
-        if (species === 'HUNTER' || index === 0) anchor.addChild(segment)
-        tail.push(segment)
-        anchor = segment
+    for (const { upper, lower, foot } of legs) rig.addChild(lower, foot, upper)
+
+    let anchor = hips
+    const linkLength = TAIL_LINK_LENGTH * design.tail
+    for (let index = 0; index < TAIL_LINKS; index += 1) {
+        const link = new Container()
+        link.position.set(index === 0 ? -25 * design.length : -linkLength, 0)
+        link.addChild(drawTailLink(design, index / TAIL_LINKS, linkLength))
+        anchor.addChildAt(link, 0)
+        tail.push({ link, heading: 0 })
+        anchor = link
+    }
+    const tip = drawTailTip(design)
+    if (tip) {
+        tip.position.set(-linkLength, 0)
+        anchor.addChild(tip)
     }
 
-    head.position.set(27, 0)
-    head.addChild(drawHead(species))
-    body.addChild(drawTorso(species), head)
-    healthBar.position.set(-HEALTH_BAR_WIDTH / 2, -46)
+    hips.addChild(drawHips(design))
+    head.position.set(27 * design.length, 0)
+    chest.addChild(drawChest(design), head)
+    rig.addChild(hips, chest)
+    rig.scale.set(design.scale)
+    healthBar.position.set(-HEALTH_BAR_WIDTH / 2, -52)
     healthBar.addChild(new Graphics().roundRect(-2, -2, HEALTH_BAR_WIDTH + 4, 9, 4).fill({ color: SCENE_PALETTE.healthBack, alpha: 0.7 }), healthFill)
     warning.visible = false
-    view.addChild(shadow, warning, body, healthBar)
+    view.addChild(shadow, warning, rig, healthBar)
     view.alpha = isPlayer ? 1 : 0
+
+    /** Steps are worked out on the ground and drawn on the body, so a planted foot never slides. */
+    function moveLegs(creature: CreatureState, frameSeconds: number) {
+        const { x, y } = creature.position
+        const cos = Math.cos(creature.heading)
+        const sin = Math.sin(creature.heading)
+        const toGround = (point: Point): Point => ({
+            x: x + (point.x * cos - point.y * sin) * design.scale,
+            y: y + (point.x * sin + point.y * cos) * design.scale,
+        })
+        const toBody = (point: Point): Point => ({
+            x: ((point.x - x) * cos + (point.y - y) * sin) / design.scale,
+            y: (-(point.x - x) * sin + (point.y - y) * cos) / design.scale,
+        })
+        // Lands ahead of its place, or a running body would already have left it behind.
+        const lead = Math.min(16, creature.speed * 0.07) / design.scale
+        const stepSeconds = STEP_SECONDS / (1 + creature.speed / 260)
+        const isPairMoving = [0, 1].map((pair) => legs.some((leg) => leg.pair === pair && leg.progress < 1))
+
+        for (const leg of legs) {
+            const home = toGround({ x: leg.rest.x + lead, y: leg.rest.y })
+
+            if (!leg.planted || Math.hypot(leg.planted.x - home.x, leg.planted.y - home.y) > TELEPORT_DISTANCE) {
+                leg.planted = home
+                leg.progress = 1
+            } else if (
+                leg.progress >= 1
+                && !isPairMoving[1 - leg.pair]
+                && Math.hypot(leg.planted.x - home.x, leg.planted.y - home.y) > (creature.speed > 20 ? STEP_DISTANCE : STEP_DISTANCE * 1.4)
+            ) {
+                leg.from = leg.planted
+                leg.progress = 0
+                isPairMoving[leg.pair] = true
+            }
+
+            if (leg.progress < 1) {
+                leg.progress = Math.min(1, leg.progress + frameSeconds / stepSeconds)
+                leg.planted = {
+                    x: leg.from.x + (home.x - leg.from.x) * leg.progress,
+                    y: leg.from.y + (home.y - leg.from.y) * leg.progress,
+                }
+            }
+
+            const foot = toBody(leg.planted)
+            const lift = Math.sin(leg.progress * Math.PI)
+            // Elbows point back and knees forward, which is most of what reads as an animal's leg.
+            const knee = {
+                x: (leg.hip.x + foot.x) / 2 + (leg.isFront ? -4 : 5),
+                y: (leg.hip.y + foot.y) / 2 + Math.sign(leg.hip.y) * 2,
+            }
+
+            stretchLimb(leg.upper, leg.hip, knee)
+            stretchLimb(leg.lower, knee, foot)
+            leg.foot.position.set(foot.x, foot.y)
+            leg.foot.scale.set(1 + lift * 0.18)
+        }
+    }
+
+    function moveTail(creature: CreatureState, hipsHeading: number, frameSeconds: number) {
+        const sway = Math.min(1, creature.speed / 160) * 0.16 + 0.05
+        let leading = hipsHeading
+
+        tail.forEach((joint, index) => {
+            if (!isSettled) joint.heading = leading
+            const wanted = leading + Math.sin(breath * (1.6 + creature.speed / 60) - index * 0.75) * sway
+            joint.heading += shortestTurn(joint.heading, wanted) * Math.min(1, frameSeconds * (15 - index * 1.6))
+            // A tail has bones: past this a tight circle would curl it into the body.
+            const jointBend = Math.max(-MAX_TAIL_BEND, Math.min(MAX_TAIL_BEND, shortestTurn(leading, joint.heading)))
+            joint.heading = leading + jointBend
+            joint.link.rotation = jointBend
+            leading = joint.heading
+        })
+    }
 
     function update(creature: CreatureState, turnRate: number, isShown: boolean, frameSeconds: number) {
         const ease = (speed: number) => Math.min(1, frameSeconds * speed)
@@ -111,36 +212,38 @@ export function createCreatureFigure(species: SpeciesId, isPlayer: boolean): Cre
         const maxHealth = SPECIES[creature.species].health
         const isWindingUp = action?.phase === 'WINDUP'
         // Crouches before it springs, stretches while it flies.
-        const wantedStretch = isWindingUp ? 0.82 : action?.phase === 'STRIKE' ? 1.18 : 1
+        const wantedStretch = isWindingUp ? 0.84 : action?.phase === 'STRIKE' ? 1.14 : 1
 
         // The spine follows the turn a moment late, or a flick of the thumb would snap it.
         bend += (Math.max(-1, Math.min(1, turnRate / 6)) - bend) * ease(10)
         stretch += (wantedStretch - stretch) * ease(22)
-        stride += (creature.speed * frameSeconds / STRIDE) * Math.PI * 2
+        breath += frameSeconds * 2
         flashLeft = Math.max(0, flashLeft - frameSeconds)
 
-        const effort = Math.min(1, creature.speed / 120)
         const isCovered = creature.isInGrass && creature.speed < 105
+        const hipsBend = -bend * 0.3
 
         view.position.set(creature.position.x, creature.position.y)
         view.alpha += ((isShown ? (isCovered ? HIDDEN_ALPHA : 1) : 0) - view.alpha) * ease(12)
         view.visible = view.alpha > 0.02
-        body.rotation = creature.heading
-        body.scale.set(stretch, 2 - stretch)
-        body.tint = flashLeft > 0 ? SCENE_PALETTE.hurt : NO_TINT
+        rig.rotation = creature.heading
+        rig.tint = flashLeft > 0 ? SCENE_PALETTE.hurt : NO_TINT
         warning.visible = isWindingUp
         shadow.rotation = creature.heading
-        shadow.position.set(SHADOW_OFFSET.x, SHADOW_OFFSET.y)
-        head.rotation = creature.isEating ? Math.sin(stride + performance.now() / 110) * 0.12 : bend * 0.4
+        shadow.position.set(SHADOW_OFFSET.x * design.scale, SHADOW_OFFSET.y * design.scale)
+
+        chest.rotation = bend * 0.12
+        hips.rotation = hipsBend
+        chest.scale.set(stretch, (2 - stretch) * (1 + Math.sin(breath) * 0.012))
+        hips.scale.set(stretch, (2 - stretch) * (1 - Math.sin(breath) * 0.012))
+        head.rotation = bend * 0.42 + (creature.isEating ? Math.sin(breath * 5) * 0.12 : 0)
+        head.position.x = 27 * design.length + (creature.isEating ? Math.sin(breath * 5) * 1.5 : 0)
+        moveLegs(creature, frameSeconds)
+        moveTail(creature, creature.heading + hipsBend, frameSeconds)
+        isSettled = true
+
         healthBar.visible = !isPlayer && creature.health < maxHealth
         healthFill.scale.x = creature.health / maxHealth
-        legs.forEach((leg, index) => {
-            const { x, y, phase } = LEGS[index]!
-            leg.position.set(x + Math.sin(stride + phase) * STEP_LENGTH * effort, y)
-        })
-        tail.forEach((segment, index) => {
-            segment.rotation = bend * 0.28 + Math.sin(stride * 0.5 - index * 0.7) * 0.1 * effort
-        })
     }
 
     return {

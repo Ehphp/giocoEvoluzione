@@ -11,6 +11,7 @@ import { ActionPad } from './ActionPad'
 import { MovementJoystick } from './MovementJoystick'
 import { RoleChoice } from './RoleChoice'
 import { SurvivalMeters, SurvivalStatus } from './SurvivalMeters'
+import { StyleTest } from './StyleTest'
 import { SurvivalResult } from './SurvivalResult'
 
 import './SurvivalScreen.css'
@@ -181,9 +182,11 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
 
 export function SurvivalScreen({ seed, initialSpecies, showsFrameRate = false, onLeave }: SurvivalScreenProps) {
     const [species, setSpecies] = useState<SpeciesId | null>(initialSpecies ?? null)
+    const [isStyleTestOpen, setIsStyleTestOpen] = useState(false)
     const [runSeed, setRunSeed] = useState(() => seed ?? drawSeed())
 
-    if (!species) return <RoleChoice onChoose={setSpecies} onLeave={onLeave} />
+    if (isStyleTestOpen) return <StyleTest onLeave={() => setIsStyleTestOpen(false)} />
+    if (!species) return <RoleChoice onChoose={setSpecies} onOpenStyleTest={() => setIsStyleTestOpen(true)} onLeave={onLeave} />
 
     return (
         <SurvivalRun

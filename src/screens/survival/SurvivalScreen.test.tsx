@@ -7,6 +7,7 @@ import { SurvivalScreen } from './SurvivalScreen'
 
 const run = vi.hoisted(() => ({ start: vi.fn(), setPaused: vi.fn(), destroy: vi.fn() }))
 
+vi.mock('../../survival/start-style-stage', () => ({ startStyleStage: async () => ({ show: vi.fn(), destroy: vi.fn() }) }))
 vi.mock('../../survival/start-survival-run', () => ({ startSurvivalRun: run.start }))
 
 const HUD: SurvivalHud = {
@@ -49,6 +50,18 @@ describe('SurvivalScreen', () => {
         await act(async () => button('Predatore')!.click())
         await vi.waitFor(() => expect(run.start).toHaveBeenCalled())
         expect(lastRun().species).toBe('HUNTER')
+    })
+
+    it('opens the creatures from the choice and comes back to it', async () => {
+        await act(async () => root.render(<SurvivalScreen onLeave={onLeave} />))
+        await act(async () => button('Guarda le creature')!.click())
+        await act(async () => button('Ametista')!.click())
+        expect(button('Ametista')!.getAttribute('aria-pressed')).toBe('true')
+        expect(document.querySelector('img[alt="Ritratto di Ametista"]')).not.toBeNull()
+        await act(async () => button('Torna alla scelta')!.click())
+        expect(button('Predatore')).toBeDefined()
+        expect(run.start).not.toHaveBeenCalled()
+        expect(onLeave).not.toHaveBeenCalled()
     })
 
     it('offers a dodge only to the prey, and acts on touch down', async () => {

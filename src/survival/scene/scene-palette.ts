@@ -1,8 +1,7 @@
 /**
  * The colours of the game world, the counterpart of `theme.css` for what WebGL draws.
  *
- * Muted and natural by design. The creatures are grey on purpose while the hunt is being judged:
- * their real colours arrive with the modular sprites.
+ * Muted and natural by design.
  */
 export const SCENE_PALETTE = {
     beyond: 0x26302b,
@@ -30,8 +29,16 @@ export const SCENE_PALETTE = {
     health: 0xc4503f,
 } as const
 
-/** One grey per side of the hunt: pale for who is eaten, dark for who eats. */
-export const CREATURE_PALETTE = {
-    GRAZER: { body: 0xb3b4ae, facet: 0xcbccc6, limb: 0x8e908b },
-    HUNTER: { body: 0x5d5a5e, facet: 0x767278, limb: 0x474449 },
-} as const
+/**
+ * One coat per creature: `base` is the flank, `light` the back the sun reaches, `dark` the limbs and
+ * `accent` what makes it itself. Natural and muted, with the accent allowed to be brighter.
+ */
+export type Coat = Readonly<{ base: number; light: number; dark: number; accent: number; accentLight: number; eye: number }>
+
+export const COATS = {
+    VERDANT: { base: 0x5f8f4a, light: 0x8db866, dark: 0x44693a, accent: 0xa9b943, accentLight: 0xd6d772, eye: 0xd9962f },
+    AMETHYST: { base: 0x66508a, light: 0x8a72ad, dark: 0x493a66, accent: 0xa765b0, accentLight: 0xd3a6dc, eye: 0xc9a4e6 },
+    FAWN: { base: 0xb98a5c, light: 0xdcb98a, dark: 0x8a6240, accent: 0xf0e2c4, accentLight: 0xfff6e0, eye: 0x2a211b },
+    SLATE: { base: 0x7c8078, light: 0xa3a698, dark: 0x5a5e58, accent: 0xb7a888, accentLight: 0xd9cdb0, eye: 0x2a211b },
+    EMBER: { base: 0x5a4a48, light: 0x7d6660, dark: 0x3b3032, accent: 0xb5583c, accentLight: 0xd98a5e, eye: 0xf0b04a },
+} as const satisfies Record<string, Coat>

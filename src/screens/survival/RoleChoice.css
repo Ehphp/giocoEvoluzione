@@ -62,6 +62,11 @@
     font-weight: 700;
 }
 
+.role-choice__style {
+    justify-self: center;
+    min-height: var(--ev-touch-min);
+}
+
 .role-choice__rules {
     display: grid;
     gap: var(--ev-s-2);

@@ -1,0 +1,100 @@
+/** The style test: the scene takes what the panel leaves. */
+
+.style-test {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--ev-slate-deep);
+}
+
+.style-test__stage {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.style-test__canvas {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.style-test__canvas canvas {
+    display: block;
+}
+
+.style-test__bar {
+    position: absolute;
+    top: calc(var(--ev-s-3) + var(--ev-safe-top));
+    left: calc(var(--ev-s-3) + env(safe-area-inset-left, 0px));
+    display: flex;
+    align-items: center;
+    gap: var(--ev-s-3);
+    text-shadow: var(--ev-shadow-text-on-scene);
+}
+
+.style-test__failure {
+    position: absolute;
+    top: 50%;
+    right: var(--ev-s-5);
+    left: var(--ev-s-5);
+}
+
+.style-test__panel {
+    display: grid;
+    flex: 0 0 auto;
+    gap: var(--ev-s-3);
+    padding: var(--ev-s-3) var(--ev-s-3) calc(var(--ev-s-3) + var(--ev-safe-bottom));
+    color: var(--ev-ink);
+    background: var(--ev-grad-cream);
+}
+
+.style-test__about {
+    display: flex;
+    align-items: center;
+    gap: var(--ev-s-3);
+    min-height: var(--ev-style-portrait-size);
+}
+
+.style-test__about img {
+    display: block;
+    width: var(--ev-style-portrait-size);
+    height: var(--ev-style-portrait-size);
+    object-fit: contain;
+}
+
+.style-test__about strong,
+.style-test__about span {
+    display: block;
+}
+
+.style-test__about strong {
+    font-family: var(--ev-font-display);
+    font-size: var(--ev-fs-xl);
+}
+
+.style-test__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ev-s-2);
+}
+
+.style-test__choices > button {
+    min-height: var(--ev-touch-min);
+}
+
+/* Sideways the panel stands beside the scene instead of taking its height. */
+@media (max-height: 540px) {
+    .style-test {
+        flex-direction: row;
+    }
+
+    .style-test__panel {
+        align-content: center;
+        width: 46%;
+        padding-right: calc(var(--ev-s-3) + env(safe-area-inset-right, 0px));
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+    }
+}

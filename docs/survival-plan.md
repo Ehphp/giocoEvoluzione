@@ -28,8 +28,8 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 | Fase | Contenuto | Stato |
 |---|---|---|
 | 0. Movimento | flag, mappa, telecamera, joystick, forme grigie | fatta |
-| 1. Caccia e fuga | energia, cibo, predazione, difesa, primi bot | in prova |
-| 2. Prova di stile | quadrupede modulare, tre creature a confronto | |
+| 1. Caccia e fuga | energia, cibo, predazione, difesa, primi bot | fatta |
+| 2. Prova di stile | quadrupede modulare, tre creature a confronto | in prova |
 | 3. MVP | diete, mutazioni, 5 bot, HUD, bilanciamento | |
 | Decisione | si prosegue solo se la preda diverte | |
 | 4. Online piccolo | server autoritativo Node, 8-12 giocatori più bot | |
@@ -47,6 +47,16 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 - **Bot** e giocatore passano dalla stessa percezione e dagli stessi comandi.
 - I numeri stanno in `shared/survival/species.ts`; `npm run audit:survival` gioca partite intere senza
   grafica e dice come finiscono. Un bot al posto del giocatore non misura il divertimento.
+
+## Aspetto delle creature (fase 2, in prova)
+
+- Una creatura è una riga di `src/survival/scene/creature-design.ts`: proporzioni, orecchie, corna,
+  corona, dorso, coda e palette. I pezzi sono disegnati in codice in `creature-parts.ts`.
+- Lo scheletro è uno solo (`creature-figure.ts`) e non usa file di animazione: le zampe restano
+  piantate a terra e fanno il passo quando il corpo le supera, la coda segue.
+- È solo aspetto: le regole conoscono ancora due specie. Il genoma riempirà le righe nella fase 3.
+- "Guarda le creature da vicino", nella scelta del ruolo, le mostra a dimensione di gioco, da vicino
+  e accanto ai ritratti. Serve alla prova: si toglie quando lo stile è deciso.
 
 ## Quando proseguire dopo la fase 3
 

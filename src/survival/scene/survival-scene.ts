@@ -6,6 +6,7 @@ import { shortestTurn } from '../../../shared/survival/geometry.ts'
 import type { Percept } from '../../../shared/survival/perception.ts'
 import type { CreatureState, SpeciesId, SurvivalEvent, SurvivalState, Vector, WorldMap } from '../../../shared/survival/types.ts'
 import { cameraZoom } from './camera.ts'
+import { CREATURE_DESIGNS, designFor } from './creature-design.ts'
 import { createCreatureFigure, type CreatureFigure } from './creature-figure.ts'
 import { createFoodFigure, type FoodFigure } from './food-figure.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
@@ -88,7 +89,7 @@ export async function createSurvivalScene(
 
         if (existing) return existing
 
-        const created = createCreatureFigure(species, id === playerId)
+        const created = createCreatureFigure(CREATURE_DESIGNS[designFor(id, species, id === playerId)], id === playerId)
         figures.set(id, created)
         creatures.addChild(created.view)
 
