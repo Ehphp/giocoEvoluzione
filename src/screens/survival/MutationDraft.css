@@ -48,7 +48,13 @@
     }
 
     .mutation-draft__option {
+        min-width: 0;
         padding: var(--ev-s-2) var(--ev-s-3);
         font-size: var(--ev-fs-sm);
+    }
+
+    .mutation-draft__option .ev-chip {
+        max-width: 100%;
+        white-space: normal;
     }
 }

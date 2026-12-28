@@ -14,8 +14,8 @@
 
 .survival-joystick__base {
     position: absolute;
-    left: calc(var(--ev-s-5) + env(safe-area-inset-left, 0px));
-    bottom: calc(var(--ev-s-5) + var(--ev-safe-bottom));
+    left: calc(var(--ev-s-6) + env(safe-area-inset-left, 0px));
+    bottom: calc(var(--ev-s-6) + var(--ev-safe-bottom));
     display: grid;
     place-items: center;
     width: var(--ev-joystick-size);
@@ -30,6 +30,20 @@
 
 .survival-joystick__base[data-active] {
     opacity: 1;
+}
+
+/* The line to push past for a sprint. */
+.survival-joystick__base::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--ev-joystick-size) * -.15);
+    border: var(--ev-stroke-width) dashed var(--ev-stroke-light-soft);
+    border-radius: 50%;
+}
+
+.survival-joystick__base[data-sprinting]::before {
+    border-color: var(--ev-gold);
+    border-style: solid;
 }
 
 .survival-joystick__knob {

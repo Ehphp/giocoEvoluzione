@@ -1,22 +1,18 @@
-/** The right thumb: the strike in the corner, where it rests, and the rest in an arc around it. */
+/** The right thumb: the strike in the corner, where it rests, and the dodge a short slide away. */
 
 .survival-pad {
-    position: absolute;
-    right: calc(var(--ev-s-4) + env(safe-area-inset-right, 0px));
-    bottom: calc(var(--ev-s-4) + var(--ev-safe-bottom));
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    gap: var(--ev-s-2) var(--ev-s-3);
-    justify-items: center;
-    align-items: end;
+    display: flex;
+    align-items: flex-end;
+    gap: var(--ev-s-4);
     touch-action: none;
 }
 
 .survival-pad__slot {
+    position: relative;
     display: grid;
     gap: var(--ev-s-1);
     justify-items: center;
-    font-size: var(--ev-fs-sm);
+    font-size: var(--ev-fs-md);
     font-weight: 800;
     text-shadow: var(--ev-shadow-text-on-scene);
 }
@@ -25,7 +21,19 @@
     touch-action: none;
 }
 
-/* The dodge sits above the strike; without one the sprint and the strike share a row. */
-.survival-pad__slot:first-child:nth-last-child(3) {
-    grid-column: 2;
+/* Someone is within reach: a ring around the button, so its own look stays the primitive's. */
+.survival-pad__slot[data-armed]::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--ev-s-1) * -1);
+    left: 50%;
+    width: calc(var(--ev-action-pad-size-primary) + var(--ev-s-1) * 2);
+    height: calc(var(--ev-action-pad-size-primary) + var(--ev-s-1) * 2);
+    border-radius: 50%;
+    background: var(--ev-grad-gold);
+    transform: translateX(-50%);
+}
+
+.survival-pad__slot[data-armed] button {
+    position: relative;
 }

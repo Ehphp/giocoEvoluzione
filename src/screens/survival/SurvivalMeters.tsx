@@ -1,11 +1,12 @@
 import type { HudStatus, SurvivalHud } from '../../survival/hud'
 import { Pill, ProgressBar } from '../../ui/components'
-import { DnaIcon, EnergyIcon, HealthIcon, StaminaIcon, TimeIcon } from '../../ui/icons'
+import { TimeIcon } from '../../ui/icons'
 
 import './SurvivalMeters.css'
 
 const STATUS_LABELS: Readonly<Record<NonNullable<HudStatus>, string>> = {
     EATING: 'Stai mangiando: vedi meno lontano',
+    OVER_FOOD: 'Fermati per mangiare',
     HIDDEN: 'Nascosto nell\u2019erba',
     WINDED: 'Senza fiato',
     HUNGRY: 'Hai fame',
@@ -16,19 +17,18 @@ function formatTime(seconds: number): string {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+/** What changes slowly. Breath changes fast, so it is drawn around the creature, where the eyes are. */
 export function SurvivalMeters({ hud }: { hud: SurvivalHud }) {
     return (
         <div className="survival-meters">
             <div className="survival-meters__bars">
-                <HealthIcon aria-hidden="true" />
-                <ProgressBar current={hud.health} total={hud.maxHealth} tone="red" label="Salute" />
-                <EnergyIcon aria-hidden="true" />
-                <ProgressBar current={hud.energy} total={hud.maxEnergy} tone="gold" label="Energia" />
-                <StaminaIcon aria-hidden="true" />
-                <ProgressBar current={hud.stamina} total={100} label="Fiato" />
+                <span aria-hidden="true">Vita</span>
+                <ProgressBar current={hud.health} total={hud.maxHealth} tone="red" label="Vita" />
+                <span aria-hidden="true">Cibo</span>
+                <ProgressBar current={hud.energy} total={hud.maxEnergy} tone="gold" label="Cibo" />
                 {hud.growth === null ? null : (
                     <>
-                        <DnaIcon aria-hidden="true" />
+                        <span aria-hidden="true">DNA</span>
                         <ProgressBar current={hud.growth} total={100} tone="purple" label="Prossima evoluzione" />
                     </>
                 )}
@@ -39,9 +39,5 @@ export function SurvivalMeters({ hud }: { hud: SurvivalHud }) {
 }
 
 export function SurvivalStatus({ status }: { status: HudStatus }) {
-    return (
-        <p className="survival-status" role="status">
-            {status ? <Pill>{STATUS_LABELS[status]}</Pill> : null}
-        </p>
-    )
+    return status ? <Pill>{STATUS_LABELS[status]}</Pill> : null
 }

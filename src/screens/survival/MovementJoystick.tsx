@@ -1,36 +1,37 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react'
 
-import { joystickVector, type RunInput } from '../../survival/run-input'
+import { isPushedToSprint, joystickVector, trailingBase, type RunInput } from '../../survival/run-input'
 
 import './MovementJoystick.css'
 
 type MovementJoystickProps = {
     input: RunInput
     onMove: () => void
+    onSprint: () => void
 }
 
 type Drag = { pointerId: number; x: number; y: number; radius: number }
 
+/** Share of the radius kept free around a landing ring, so there is room to push past it. */
+const LANDING_MARGIN = 1.3
+
 /**
- * A joystick that comes to the thumb: the ring moves to wherever the touch lands in its zone.
+ * One thumb for the whole of moving: the ring comes to wherever the touch lands, a small push walks,
+ * a full one runs and past the ring is a sprint. It trails a thumb that wanders off, so turning back
+ * is always a short movement.
  *
- * It writes to the shared input and to two style properties, never to React state — a drag reports
- * up to 120 times a second and nothing on this screen needs to re-render for it.
+ * It writes to the shared input and to style properties, never to React state — a drag reports up to
+ * 120 times a second and nothing on this screen needs to re-render for it.
  */
-export function MovementJoystick({ input, onMove }: MovementJoystickProps) {
+export function MovementJoystick({ input, onMove, onSprint }: MovementJoystickProps) {
     // --- derived ---------------------------------------------------------------
     const baseRef = useRef<HTMLSpanElement>(null)
     const dragRef = useRef<Drag | null>(null)
 
     // --- handlers --------------------------------------------------------------
-    function place(baseX: number, baseY: number, knobX: number, knobY: number) {
-        const base = baseRef.current
-
-        if (!base) return
-        base.style.setProperty('--joystick-x', `${baseX}px`)
-        base.style.setProperty('--joystick-y', `${baseY}px`)
-        base.style.setProperty('--joystick-knob-x', `${knobX}px`)
-        base.style.setProperty('--joystick-knob-y', `${knobY}px`)
+    function place(name: 'joystick' | 'joystick-knob', x: number, y: number) {
+        baseRef.current?.style.setProperty(`--${name}-x`, `${x}px`)
+        baseRef.current?.style.setProperty(`--${name}-y`, `${y}px`)
     }
 
     function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -40,14 +41,13 @@ export function MovementJoystick({ input, onMove }: MovementJoystickProps) {
 
         const zone = event.currentTarget.getBoundingClientRect()
         const radius = base.offsetWidth / 2
-        // Kept inside the zone, so a touch by the edge still has the whole ring to push against.
-        const x = Math.min(Math.max(event.clientX - zone.left, radius), zone.width - radius)
-        const y = Math.min(Math.max(event.clientY - zone.top, radius), zone.height - radius)
+        const margin = radius * LANDING_MARGIN
+        const x = Math.max(event.clientX - zone.left, margin)
+        const y = Math.min(event.clientY - zone.top, zone.height - margin)
 
         event.currentTarget.setPointerCapture(event.pointerId)
         dragRef.current = { pointerId: event.pointerId, x: zone.left + x, y: zone.top + y, radius }
         base.dataset.active = 'true'
-        place(x - base.offsetLeft - radius, y - base.offsetTop - radius, 0, 0)
         handlePointerMove(event)
     }
 
@@ -57,22 +57,30 @@ export function MovementJoystick({ input, onMove }: MovementJoystickProps) {
 
         if (!drag || !base || drag.pointerId !== event.pointerId) return
 
+        const zone = event.currentTarget.getBoundingClientRect()
+        Object.assign(drag, trailingBase(drag, { x: event.clientX, y: event.clientY }, drag.radius))
         const dx = event.clientX - drag.x
         const dy = event.clientY - drag.y
-        const reach = Math.min(1, drag.radius / Math.max(1, Math.hypot(dx, dy)))
+        const wasSprinting = input.isSprintPushed
 
         input.joystick = joystickVector(dx, dy, drag.radius)
-        base.style.setProperty('--joystick-knob-x', `${dx * reach}px`)
-        base.style.setProperty('--joystick-knob-y', `${dy * reach}px`)
+        input.isSprintPushed = isPushedToSprint(Math.hypot(dx, dy) / drag.radius, wasSprinting)
+        place('joystick', drag.x - zone.left - base.offsetLeft - drag.radius, drag.y - zone.top - base.offsetTop - drag.radius)
+        place('joystick-knob', dx, dy)
+        base.toggleAttribute('data-sprinting', input.isSprintPushed)
         if (input.joystick.x !== 0 || input.joystick.y !== 0) onMove()
+        if (input.isSprintPushed && !wasSprinting) onSprint()
     }
 
     function handlePointerEnd(event: ReactPointerEvent<HTMLDivElement>) {
         if (dragRef.current?.pointerId !== event.pointerId) return
         dragRef.current = null
         input.joystick = { x: 0, y: 0 }
-        if (baseRef.current) delete baseRef.current.dataset.active
-        place(0, 0, 0, 0)
+        input.isSprintPushed = false
+        baseRef.current?.removeAttribute('data-active')
+        baseRef.current?.removeAttribute('data-sprinting')
+        place('joystick', 0, 0)
+        place('joystick-knob', 0, 0)
     }
 
     // --- render ----------------------------------------------------------------

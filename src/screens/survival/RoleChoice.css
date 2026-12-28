@@ -76,3 +76,25 @@
     gap: var(--ev-s-2);
     font-size: var(--ev-fs-md);
 }
+
+/* Sideways the three stand next to each other, so none hides below the fold. */
+@media (max-height: 540px) {
+    .role-choice {
+        gap: var(--ev-s-2);
+    }
+
+    .role-choice__roles {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .role-choice__role {
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        gap: var(--ev-s-1);
+        padding: var(--ev-s-3);
+    }
+
+    .role-choice__role > :last-child {
+        display: none;
+    }
+}

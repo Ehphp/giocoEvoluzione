@@ -11,8 +11,8 @@ vi.mock('../../survival/start-style-stage', () => ({ startStyleStage: async () =
 vi.mock('../../survival/start-survival-run', () => ({ startSurvivalRun: run.start }))
 
 const HUD: SurvivalHud = {
-    species: 'GRAZER', health: 80, maxHealth: 100, energy: 60, maxEnergy: 100, stamina: 100, secondsLeft: 200, status: null,
-    canStrike: true, hasDodge: true, canDodge: true, canSprint: true, isSprinting: false, growth: 40, genes: [], offer: null, outcome: null,
+    species: 'GRAZER', health: 80, maxHealth: 100, energy: 60, maxEnergy: 100, secondsLeft: 200, status: null,
+    canStrike: true, hasTarget: false, hasDodge: true, canDodge: true, growth: 40, genes: [], offer: null, outcome: null,
 }
 
 describe('SurvivalScreen', () => {
@@ -69,8 +69,8 @@ describe('SurvivalScreen', () => {
         await vi.waitFor(() => expect(button('Schiva')).toBeDefined())
         act(() => { button('Carica')!.dispatchEvent(new Event('pointerdown', { bubbles: true })) })
         expect(lastRun().input.strikeTicks).toBeGreaterThan(0)
-        act(() => { button('Scatto')!.dispatchEvent(new Event('pointerdown', { bubbles: true })) })
-        expect(lastRun().input.isSprintLatched).toBe(true)
+        act(() => { button('Schiva')!.dispatchEvent(new Event('pointerdown', { bubbles: true })) })
+        expect(lastRun().input.dodgeTicks).toBeGreaterThan(0)
     })
 
     it('pauses behind the leave question and resumes on staying', async () => {
@@ -96,6 +96,14 @@ describe('SurvivalScreen', () => {
         expect(lastRun().input.evolve).toBe('SMALL')
         expect(run.setPaused).toHaveBeenLastCalledWith(false)
         expect(document.querySelector('[role="dialog"]')).toBeNull()
+    })
+
+    it('opens the evolution on release: a second finger never makes a click', async () => {
+        await choose('Preda')
+        await act(async () => lastRun().onHud({ ...HUD, offer: [{ id: 'SMALL', reason: null }] }))
+        await vi.waitFor(() => expect(button('Evolvi')).toBeDefined())
+        await act(async () => { button('Evolvi')!.dispatchEvent(new Event('pointerup', { bubbles: true })) })
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull()
     })
 
     it('explains the end and starts a fresh run in another forest', async () => {

@@ -197,7 +197,7 @@ export function ActionButton({ tone, title, hint, value, glyph, className = '', 
 type IconButtonProps = {
     label: string
     variant?: 'glass' | 'cream' | 'danger'
-    size?: 'md' | 'lg' | 'xl'
+    size?: 'md' | 'lg' | 'xl' | '2xl'
     className?: string
     cue?: Cue | null
 } & ButtonHTMLAttributes<HTMLButtonElement>

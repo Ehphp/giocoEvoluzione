@@ -3,7 +3,7 @@ import type { ComponentType, KeyboardEvent as ReactKeyboardEvent, SVGProps } fro
 import type { SurvivalHud } from '../../survival/hud'
 import { pressDodge, pressStrike, type RunInput } from '../../survival/run-input'
 import { IconButton } from '../../ui/components'
-import { BiteIcon, ChargeIcon, DodgeIcon, SprintIcon } from '../../ui/icons'
+import { BiteIcon, ChargeIcon, DodgeIcon } from '../../ui/icons'
 
 import './ActionPad.css'
 
@@ -16,7 +16,8 @@ type PadButtonProps = {
     label: string
     icon: ComponentType<SVGProps<SVGSVGElement>>
     isReady: boolean
-    isPressed?: boolean
+    /** Pressing it now would hit someone. */
+    isArmed?: boolean
     isPrimary?: boolean
     onPress: () => void
 }
@@ -25,7 +26,7 @@ type PadButtonProps = {
  * Fires on touch down, not on release: a tenth of a second is the difference between a dodge and a
  * bite. The keyboard path stays, for whoever tabs to it.
  */
-function PadButton({ label, icon: Icon, isReady, isPressed, isPrimary = false, onPress }: PadButtonProps) {
+function PadButton({ label, icon: Icon, isReady, isArmed = false, isPrimary = false, onPress }: PadButtonProps) {
     function handleKeyDown(event: ReactKeyboardEvent) {
         if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return
         event.preventDefault()
@@ -33,14 +34,13 @@ function PadButton({ label, icon: Icon, isReady, isPressed, isPrimary = false, o
     }
 
     return (
-        <div className={`survival-pad__slot ${isPrimary ? 'survival-pad__slot--primary' : ''}`}>
+        <div className="survival-pad__slot" data-armed={isArmed || undefined}>
             <IconButton
                 label={label}
-                size="xl"
+                size={isPrimary ? '2xl' : 'xl'}
                 variant={isPrimary ? 'cream' : 'glass'}
                 cue={null}
                 aria-disabled={!isReady}
-                aria-pressed={isPressed}
                 onPointerDown={onPress}
                 onKeyDown={handleKeyDown}
                 onContextMenu={(event) => event.preventDefault()}
@@ -52,6 +52,7 @@ function PadButton({ label, icon: Icon, isReady, isPressed, isPrimary = false, o
     )
 }
 
+/** Two buttons at most: running belongs to the other thumb. */
 export function ActionPad({ hud, input }: ActionPadProps) {
     const isGrazer = hud.species === 'GRAZER'
 
@@ -59,17 +60,11 @@ export function ActionPad({ hud, input }: ActionPadProps) {
         <div className="survival-pad" role="group" aria-label="Azioni">
             {hud.hasDodge ? <PadButton label="Schiva" icon={DodgeIcon} isReady={hud.canDodge} onPress={() => pressDodge(input)} /> : null}
             <PadButton
-                label="Scatto"
-                icon={SprintIcon}
-                isReady={hud.canSprint}
-                isPressed={hud.isSprinting}
-                onPress={() => { input.isSprintLatched = !input.isSprintLatched }}
-            />
-            <PadButton
                 isPrimary
                 label={isGrazer ? 'Carica' : 'Mordi'}
                 icon={isGrazer ? ChargeIcon : BiteIcon}
                 isReady={hud.canStrike}
+                isArmed={hud.canStrike && hud.hasTarget}
                 onPress={() => pressStrike(input)}
             />
         </div>

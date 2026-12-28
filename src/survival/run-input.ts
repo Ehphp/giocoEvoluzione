@@ -4,8 +4,8 @@ import type { CreatureCommand, MutationId, Vector } from '../../shared/survival/
 export type RunInput = {
     joystick: Vector
     keyboard: Vector
-    /** The sprint button stays on once tapped: that thumb is needed for the strike. */
-    isSprintLatched: boolean
+    /** The thumb is past the ring. Running is part of steering, so the other thumb is free to act. */
+    isSprintPushed: boolean
     isSprintKeyHeld: boolean
     /** Ticks a press is still remembered for, so one that lands a moment early is not lost. */
     strikeTicks: number
@@ -38,8 +38,14 @@ const PRESS_MEMORY_TICKS = 4
 /** Travel under this share of the radius is a thumb resting, not steering. */
 const JOYSTICK_DEAD_ZONE = 0.14
 
+/** Shares of the radius. Two thresholds, so a thumb on the line does not flicker in and out. */
+const SPRINT_STARTS_AT = 1.3
+const SPRINT_ENDS_AT = 1.08
+/** Past this the ring follows the thumb. */
+const JOYSTICK_LEASH = 1.6
+
 export function createRunInput(): RunInput {
-    return { joystick: STILL, keyboard: STILL, isSprintLatched: false, isSprintKeyHeld: false, strikeTicks: 0, dodgeTicks: 0, evolve: null }
+    return { joystick: STILL, keyboard: STILL, isSprintPushed: false, isSprintKeyHeld: false, strikeTicks: 0, dodgeTicks: 0, evolve: null }
 }
 
 export function pressStrike(input: RunInput) {
@@ -60,6 +66,19 @@ export function joystickVector(dx: number, dy: number, radius: number): Vector {
     const angle = Math.atan2(dy, dx)
 
     return { x: Math.cos(angle) * length, y: Math.sin(angle) * length }
+}
+
+export function isPushedToSprint(travel: number, wasSprinting: boolean): boolean {
+    return travel >= (wasSprinting ? SPRINT_ENDS_AT : SPRINT_STARTS_AT)
+}
+
+/** The centre of the ring, dragged along once the thumb is at the end of its leash. */
+export function trailingBase(base: Vector, thumb: Vector, radius: number): Vector {
+    const dx = thumb.x - base.x
+    const dy = thumb.y - base.y
+    const slack = Math.max(0, 1 - radius * JOYSTICK_LEASH / Math.max(1, Math.hypot(dx, dy)))
+
+    return { x: base.x + dx * slack, y: base.y + dy * slack }
 }
 
 export function keyboardVector(pressed: ReadonlySet<string>): Vector {
@@ -83,15 +102,10 @@ export function readMovement(input: RunInput): Vector {
 }
 
 /** The command for one tick. Reading it uses up a little of every remembered press. */
-export function takeCommand(input: RunInput, isWinded: boolean): CreatureCommand {
-    const move = readMovement(input)
-
-    // Stopping or running out of breath switches the button off: it should not fire up again later.
-    if (isWinded || (move.x === 0 && move.y === 0)) input.isSprintLatched = false
-
+export function takeCommand(input: RunInput): CreatureCommand {
     const command = {
-        move,
-        isSprinting: input.isSprintLatched || input.isSprintKeyHeld,
+        move: readMovement(input),
+        isSprinting: input.isSprintPushed || input.isSprintKeyHeld,
         wantsStrike: input.strikeTicks > 0,
         wantsDodge: input.dodgeTicks > 0,
         evolve: input.evolve,

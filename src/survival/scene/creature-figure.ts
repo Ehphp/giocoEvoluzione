@@ -10,6 +10,9 @@ const NO_TINT = 0xffffff
 const FLASH_SECONDS = 0.16
 const HEALTH_BAR_WIDTH = 44
 const HIDDEN_ALPHA = 0.6
+const RING_RADIUS = 46
+/** The breath ring is redrawn in steps this wide, not for every hundredth of a point. */
+const BREATH_STEP = 2
 const SHADOW_OFFSET = { x: 8, y: 10 }
 const TAIL_LINKS = 5
 const TAIL_LINK_LENGTH = 8
@@ -100,8 +103,10 @@ export function createCreatureFigure(design: CreatureDesign, isPlayer: boolean):
     let breath = Math.random() * 6
     let flashLeft = 0
     let isSettled = false
+    let drawnBreath = ''
+    const breathRing = new Graphics()
 
-    if (isPlayer) view.addChild(new Graphics().circle(0, 0, 44).stroke({ color: SCENE_PALETTE.marker, width: 2.5, alpha: 0.6 }))
+    if (isPlayer) view.addChild(breathRing)
 
     for (const { upper, lower, foot } of legs) rig.addChild(lower, foot, upper)
 
@@ -205,6 +210,21 @@ export function createCreatureFigure(design: CreatureDesign, isPlayer: boolean):
         })
     }
 
+    /** Breath, where the eyes already are during a chase. */
+    function drawBreath({ stamina, isWinded }: CreatureState) {
+        const share = Math.round(stamina / BREATH_STEP) * BREATH_STEP / 100
+        const wanted = `${share}${isWinded}`
+
+        if (wanted === drawnBreath) return
+        drawnBreath = wanted
+        breathRing.clear().circle(0, 0, RING_RADIUS).stroke({ color: SCENE_PALETTE.shadow, width: 7, alpha: 0.4 })
+        if (share === 0) return
+        breathRing
+            .moveTo(0, -RING_RADIUS)
+            .arc(0, 0, RING_RADIUS, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(share, 0.9999))
+            .stroke({ color: isWinded ? SCENE_PALETTE.hurt : SCENE_PALETTE.breath, width: 5, alpha: 0.95 })
+    }
+
     function update(creature: CreatureState, turnRate: number, isShown: boolean, frameSeconds: number) {
         const ease = (speed: number) => Math.min(1, frameSeconds * speed)
         const { action } = creature
@@ -241,6 +261,7 @@ export function createCreatureFigure(design: CreatureDesign, isPlayer: boolean):
         moveTail(creature, creature.heading + hipsBend, frameSeconds)
         isSettled = true
 
+        if (isPlayer) drawBreath(creature)
         healthBar.visible = !isPlayer && creature.health < maxHealth
         healthFill.scale.x = creature.health / maxHealth
     }

@@ -5,7 +5,8 @@ import type { SpeciesId, SurvivalEvent, SurvivalState } from '../../shared/survi
 import { createWorldMap } from '../../shared/survival/world-map.ts'
 import { advanceClock } from './fixed-clock.ts'
 import { buildHud, isSameHud, type SurvivalHud } from './hud.ts'
-import { takeCommand, type RunInput } from './run-input.ts'
+import { aimStrike, findPointers } from './player-aids.ts'
+import { readMovement, takeCommand, type RunInput } from './run-input.ts'
 import { createSurvivalScene } from './scene/survival-scene.ts'
 
 const FRAME_RATE_WINDOW_SECONDS = 1
@@ -61,11 +62,13 @@ export async function startSurvivalRun({ host, seed, species, input, onHud, onMo
     let shownHud: SurvivalHud | null = null
     let remainder = 0
     let isPaused = false
+    // The forest holds still until the first touch: nobody is hunted while reading how to move.
+    let hasStarted = false
     let countedFrames = 0
     let countedSeconds = 0
 
     function reportHud() {
-        const hud = buildHud(match, input.isSprintLatched || input.isSprintKeyHeld)
+        const hud = buildHud(match, percept)
 
         if (isSameHud(shownHud, hud)) return
         shownHud = hud
@@ -74,7 +77,7 @@ export async function startSurvivalRun({ host, seed, species, input, onHud, onMo
 
     function runTick() {
         previous = match.state
-        match = stepMatch(match, takeCommand(input, match.player.isWinded))
+        match = stepMatch(match, aimStrike(takeCommand(input), match.player, percept))
         percept = perceive(match.player, match.state.creatures)
         scene.react(match.state.events)
         for (const moment of momentsOf(match.state.events, match.state)) onMoment(moment)
@@ -93,14 +96,18 @@ export async function startSurvivalRun({ host, seed, species, input, onHud, onMo
 
         if (isPaused) return
 
-        const clock = advanceClock(remainder, frameSeconds, TICK_SECONDS)
+        const { x, y } = readMovement(input)
+        hasStarted ||= x !== 0 || y !== 0 || input.strikeTicks > 0 || input.dodgeTicks > 0
+
+        const clock = advanceClock(remainder, hasStarted ? frameSeconds : 0, TICK_SECONDS)
         remainder = clock.remainder
 
         for (let tick = 0; tick < clock.ticks && !match.outcome; tick += 1) runTick()
 
         // Once it is over the last picture holds still behind the result.
         if (match.outcome) previous = match.state
-        scene.draw({ previous, current: match.state, player: match.player, percept, blend: clock.blend, frameSeconds })
+        const pointers = match.outcome ? [] : findPointers(match.player, percept, match.state.foods)
+        scene.draw({ previous, current: match.state, player: match.player, percept, pointers, blend: clock.blend, frameSeconds })
     })
 
     host.append(scene.canvas)

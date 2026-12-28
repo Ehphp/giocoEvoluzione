@@ -1,4 +1,4 @@
-/** Three bars and a clock: the only numbers of a run worth a corner of the screen. */
+/** The slow bars and a clock: the only numbers of a run worth a corner of the screen. */
 
 .survival-meters {
     display: flex;
@@ -19,15 +19,6 @@
     padding: var(--ev-s-2) var(--ev-s-3);
     border-radius: var(--ev-r-md);
     background: var(--ev-glass);
-    font-size: var(--ev-fs-md);
-}
-
-.survival-status {
-    position: absolute;
-    top: 30%;
-    right: var(--ev-s-4);
-    left: var(--ev-s-4);
-    display: grid;
-    justify-items: center;
-    pointer-events: none;
+    font-size: var(--ev-fs-sm);
+    font-weight: 800;
 }

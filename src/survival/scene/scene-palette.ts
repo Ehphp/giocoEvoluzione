@@ -27,6 +27,7 @@ export const SCENE_PALETTE = {
     hurt: 0xe0705c,
     healthBack: 0x1d2620,
     health: 0xc4503f,
+    breath: 0xa9d46a,
 } as const
 
 /**

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SurvivalHud } from '../../survival/hud'
 import { createRunInput, listenToKeyboard, resetInput } from '../../survival/run-input'
 import type { RunMoment, SurvivalRun as RunHandle } from '../../survival/start-survival-run'
+import { MATCH_TICKS } from '../../../shared/survival/match.ts'
+import { TICKS_PER_SECOND } from '../../../shared/survival/simulation.ts'
 import type { MutationId, SpeciesId } from '../../../shared/survival/types.ts'
 import { Button, ConfirmDialog, IconButton, Notice, Pill } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
@@ -38,6 +40,9 @@ type SurvivalRunProps = {
 
 type LoadState = 'loading' | 'ready' | 'failed'
 
+/** How long into a run the way to sprint is still suggested. */
+const SPRINT_HINT_SECONDS = 15
+
 function drawSeed(): number {
     return Math.floor(Math.random() * 0xffffffff)
 }
@@ -54,6 +59,7 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
     const [attempt, setAttempt] = useState(0)
     const [hud, setHud] = useState<SurvivalHud | null>(null)
     const [hasMoved, setHasMoved] = useState(false)
+    const [hasSprinted, setHasSprinted] = useState(false)
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false)
     const [isDraftOpen, setIsDraftOpen] = useState(false)
     const [frameRate, setFrameRate] = useState<number | null>(null)
@@ -63,8 +69,10 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
     const runRef = useRef<RunHandle | null>(null)
     const isPausedRef = useRef(false)
     const handleMove = useCallback(() => setHasMoved(true), [])
+    const handleSprint = useCallback(() => setHasSprinted(true), [])
     const outcome = hud?.outcome ?? null
     const isPlaying = loadState === 'ready' && !outcome
+    const isSprintHintShown = !hasSprinted && hud !== null && hud.secondsLeft > MATCH_TICKS / TICKS_PER_SECOND - SPRINT_HINT_SECONDS
     const isPaused = isLeaveConfirmOpen || isDraftOpen
 
     // --- effects ---------------------------------------------------------------
@@ -128,6 +136,10 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
         setAttempt((current) => current + 1)
     }
 
+    function handleDraftOpen() {
+        setIsDraftOpen(true)
+    }
+
     function handleEvolve(mutation: MutationId) {
         input.evolve = mutation
         setIsDraftOpen(false)
@@ -138,8 +150,19 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
         <main className="survival-screen" aria-label="Sopravvivenza" aria-busy={loadState === 'loading'}>
             <div ref={hostRef} className="survival-screen__world" aria-hidden="true" data-testid="survival-world" />
 
-            {isPlaying ? <MovementJoystick input={input} onMove={handleMove} /> : null}
-            {isPlaying && hud ? <ActionPad hud={hud} input={input} /> : null}
+            {isPlaying ? <MovementJoystick input={input} onMove={handleMove} onSprint={handleSprint} /> : null}
+            {isPlaying && hud ? (
+                <div className="survival-screen__thumb">
+                    {hud.offer ? (
+                        // A second finger never makes a click while the first one is steering, so the release counts too.
+                        <Button tone="evolve" onPointerUp={handleDraftOpen} onClick={handleDraftOpen}>
+                            <DnaIcon aria-hidden="true" />
+                            Evolvi
+                        </Button>
+                    ) : null}
+                    <ActionPad hud={hud} input={input} />
+                </div>
+            ) : null}
 
             <header className="survival-screen__bar">
                 <IconButton label="Esci dalla partita" onClick={() => setIsLeaveConfirmOpen(true)}>
@@ -149,14 +172,14 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
             </header>
             {frameRate === null ? null : <div className="survival-screen__frame-rate"><Pill>{frameRate} fps</Pill></div>}
 
-            {isPlaying && hud && hasMoved ? <SurvivalStatus status={hud.status} /> : null}
-
-            {isPlaying && hud?.offer ? (
-                <div className="survival-screen__evolve">
-                    <Button tone="evolve" size="sm" onClick={() => setIsDraftOpen(true)}>
-                        <DnaIcon aria-hidden="true" />
-                        Evolvi
-                    </Button>
+            {isPlaying && hud && hasMoved ? (
+                <div className="survival-screen__status" role="status">
+                    {hud.status || !isSprintHintShown ? <SurvivalStatus status={hud.status} /> : (
+                        <Pill>
+                            <span className="survival-screen__hint-touch">Spingi oltre l&rsquo;anello per correre</span>
+                            <span className="survival-screen__hint-keys">Tieni premuto Maiusc per correre</span>
+                        </Pill>
+                    )}
                 </div>
             ) : null}
 
@@ -166,7 +189,7 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
 
             {isPlaying && !hasMoved ? (
                 <p className="survival-screen__hint" role="status">
-                    <span className="survival-screen__hint-touch">Trascina il pollice in basso a sinistra per muoverti</span>
+                    <span className="survival-screen__hint-touch">Trascina il pollice qui sotto a sinistra per iniziare</span>
                     <span className="survival-screen__hint-keys">
                         {`WASD per muoverti, Maiusc per scattare, Spazio per ${species === 'GRAZER' ? 'caricare, E per schivare' : 'mordere'}`}
                     </span>

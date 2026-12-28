@@ -6,6 +6,7 @@
     height: 100dvh;
     overflow: hidden;
     background: var(--ev-slate-deep);
+    touch-action: none;
     user-select: none;
     -webkit-user-select: none;
 }
@@ -36,24 +37,38 @@
 
 .survival-screen__frame-rate {
     position: absolute;
-    top: calc(var(--ev-s-3) + var(--ev-safe-top) + var(--ev-survival-bar-height));
+    top: calc(var(--ev-s-3) + var(--ev-safe-top) + var(--ev-survival-bar-height) + var(--ev-touch-min));
     right: calc(var(--ev-s-3) + env(safe-area-inset-right, 0px));
     pointer-events: none;
 }
 
-.survival-screen__evolve {
+.survival-screen__thumb {
     position: absolute;
-    top: calc(var(--ev-s-3) + var(--ev-safe-top) + var(--ev-survival-bar-height));
-    left: calc(var(--ev-s-3) + env(safe-area-inset-left, 0px));
+    right: calc(var(--ev-s-5) + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--ev-s-5) + var(--ev-safe-bottom));
+    display: grid;
+    gap: var(--ev-s-4);
+    justify-items: end;
+    pointer-events: none;
 }
 
-.survival-screen__evolve > button {
-    min-height: var(--ev-touch-min);
+.survival-screen__thumb > * {
+    pointer-events: auto;
+}
+
+.survival-screen__status {
+    position: absolute;
+    top: calc(var(--ev-s-3) + var(--ev-safe-top) + var(--ev-survival-bar-height));
+    right: var(--ev-s-4);
+    left: var(--ev-s-4);
+    display: grid;
+    justify-items: center;
+    pointer-events: none;
 }
 
 .survival-screen__hint {
     position: absolute;
-    top: 24%;
+    top: calc(var(--ev-s-3) + var(--ev-safe-top) + var(--ev-survival-bar-height));
     right: var(--ev-s-5);
     left: var(--ev-s-5);
     text-align: center;
@@ -86,5 +101,15 @@
 
     .survival-screen__hint-keys {
         display: inline;
+    }
+}
+
+/* Sideways there is room between the bars and the clock, and none to spare below them. */
+@media (max-height: 540px) {
+    .survival-screen__status,
+    .survival-screen__hint {
+        top: calc(var(--ev-s-4) + var(--ev-safe-top));
+        right: var(--ev-survival-clear-side);
+        left: var(--ev-survival-clear-side);
     }
 }

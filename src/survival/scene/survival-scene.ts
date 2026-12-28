@@ -5,7 +5,8 @@ import { Application, Container } from 'pixi.js'
 import { shortestTurn } from '../../../shared/survival/geometry.ts'
 import type { Percept } from '../../../shared/survival/perception.ts'
 import type { CreatureState, MutationId, SurvivalEvent, SurvivalState, Vector, WorldMap } from '../../../shared/survival/types.ts'
-import { cameraZoom } from './camera.ts'
+import type { WorldPointer } from '../player-aids.ts'
+import { cameraFocus, cameraZoom } from './camera.ts'
 import { CREATURE_DESIGNS, evolveDesign } from './creature-design.ts'
 import { createCreatureFigure, type CreatureFigure } from './creature-figure.ts'
 import { createFoodFigure, type FoodFigure } from './food-figure.ts'
@@ -24,6 +25,7 @@ export type SceneFrame = Readonly<{
     /** Kept apart from the state, which no longer holds the player once it is dead. */
     player: CreatureState
     percept: Percept
+    pointers: readonly WorldPointer[]
     /** How far between the two states this frame falls, 0 to 1. */
     blend: number
     frameSeconds: number
@@ -82,7 +84,7 @@ export async function createSurvivalScene(
     let seconds = 0
 
     world.addChild(terrain.ground, terrain.low, foods, creatures, terrain.high, senses.shade)
-    app.stage.addChild(world, senses.noises)
+    app.stage.addChild(world, senses.noises, senses.pointers)
 
     /** The figure of a creature, put together again when it has evolved: the parts are the genes. */
     function figureFor({ id, archetype, genes }: CreatureState, playerId: string): CreatureFigure {
@@ -155,15 +157,17 @@ export async function createSurvivalScene(
     function draw(frame: SceneFrame) {
         const { width, height } = app.screen
         const zoom = cameraZoom(width, height)
+        const focus = cameraFocus(width, height)
+        const farthestY = Math.max(focus.y, height - focus.y)
         const player = drawCreatures(frame)
         const { x, y } = player.position
         const isOnScreen = (position: Vector, reach: number) => (
-            Math.abs(position.x - x) < width / zoom / 2 + reach && Math.abs(position.y - y) < height / zoom / 2 + reach
+            Math.abs(position.x - x) < width / zoom / 2 + reach && Math.abs(position.y - y) < farthestY / zoom + reach
         )
 
         seconds += frame.frameSeconds
         world.scale.set(zoom)
-        world.position.set(width / 2 - x * zoom, height / 2 - y * zoom)
+        world.position.set(focus.x - x * zoom, focus.y - y * zoom)
         drawFoods(frame.current, isOnScreen)
         for (const prop of terrain.props) prop.view.visible = isOnScreen(prop.position, prop.reach)
 
@@ -175,13 +179,14 @@ export async function createSurvivalScene(
         }
 
         senses.updateShade(player, frame.frameSeconds)
-        senses.updateNoises(
-            frame.percept.heard,
-            (position) => ({ x: width / 2 + (position.x - x) * zoom, y: height / 2 + (position.y - y) * zoom }),
+        const view = {
             width,
             height,
-            seconds,
-        )
+            focus,
+            toScreen: (position: Vector) => ({ x: focus.x + (position.x - x) * zoom, y: focus.y + (position.y - y) * zoom }),
+        }
+        senses.updateNoises(frame.percept.heard, view, seconds)
+        senses.updatePointers(frame.pointers, view, seconds)
     }
 
     return {

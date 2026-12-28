@@ -288,6 +288,15 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **Bots and players send the same command.** A rule that only works for one of them is a bug.
 - **Nothing per-frame goes through React state.** The joystick writes to a shared input object; the
   bars arrive through `hud.ts`, a few times a second and only when a visible number changed.
+- **One thumb moves, the other acts.** Sprinting is a push past the joystick ring, so the right thumb
+  never holds more than a strike and a dodge. Anything else it needs goes above them, never at the top.
+- **A second finger never makes a `click`** while the first is steering. A control used during a run
+  answers to pointer events; a test that calls `.click()` will not notice.
+- **What the player perceives past the edge of the screen gets an arrow** (`player-aids.ts`): a tall
+  phone shows less to the sides than a creature sees. The same file turns a strike to its target; it
+  changes the direction only, never reach, timing or damage.
+- **Breath is drawn around the creature**; the slow bars stay at the top. The forest waits for the
+  first touch.
 - **Never draw what the player cannot perceive.** `perceive()` decides for the screen and for the bots
   alike. An unseen creature is not faint, it is absent; one that is only heard is a marker.
 - **Run controls act on touch down** and stay silent: the world answers them. A cue here belongs to

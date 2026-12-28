@@ -1,10 +1,11 @@
 import { MATCH_TICKS, type MatchOutcome, type SurvivalMatch } from '../../shared/survival/match.ts'
-import { isHidden } from '../../shared/survival/perception.ts'
+import { isHidden, type Percept } from '../../shared/survival/perception.ts'
 import { TICKS_PER_SECOND, availableActions } from '../../shared/survival/simulation.ts'
 import { EVOLUTION_COSTS, habitBehind } from '../../shared/survival/mutations.ts'
 import type { Habits, MutationId, SpeciesId } from '../../shared/survival/types.ts'
+import { hasStrikeTarget, isOverFood } from './player-aids.ts'
 
-export type HudStatus = 'EATING' | 'HIDDEN' | 'WINDED' | 'STARVING' | 'HUNGRY' | null
+export type HudStatus = 'EATING' | 'OVER_FOOD' | 'HIDDEN' | 'WINDED' | 'STARVING' | 'HUNGRY' | null
 
 export type MutationOffer = Readonly<{ id: MutationId; reason: keyof Habits | null }>
 
@@ -15,15 +16,14 @@ export type SurvivalHud = Readonly<{
     maxHealth: number
     energy: number
     maxEnergy: number
-    stamina: number
     secondsLeft: number
     status: HudStatus
     canStrike: boolean
+    /** Someone is close enough for a strike to land. */
+    hasTarget: boolean
     /** Whether this body has a dodge at all, and whether it is ready. */
     hasDodge: boolean
     canDodge: boolean
-    canSprint: boolean
-    isSprinting: boolean
     /** Progress to the next evolution, 0 to 100. Null once there are none left. */
     growth: number | null
     genes: readonly MutationId[]
@@ -43,14 +43,15 @@ function growthOf(eaten: number, evolutions: number): number | null {
     return Math.min(100, Math.max(0, Math.floor((eaten - from) / (cost - from) * 100)))
 }
 
-export function buildHud({ player, state, outcome }: SurvivalMatch, isSprintOn: boolean): SurvivalHud {
+export function buildHud({ player, state, outcome }: SurvivalMatch, percept: Percept): SurvivalHud {
     const can = availableActions(player)
     const energy = Math.ceil(player.energy)
     const status = energy === 0 ? 'STARVING'
         : player.isEating ? 'EATING'
             : player.isWinded ? 'WINDED'
-                : isHidden(player) ? 'HIDDEN'
-                    : energy <= HUNGRY_AT ? 'HUNGRY' : null
+                : isOverFood(player, state.foods) ? 'OVER_FOOD'
+                    : isHidden(player) ? 'HIDDEN'
+                        : energy <= HUNGRY_AT ? 'HUNGRY' : null
 
     return {
         species: player.species,
@@ -58,14 +59,12 @@ export function buildHud({ player, state, outcome }: SurvivalMatch, isSprintOn: 
         maxHealth: Math.ceil(player.body.health),
         energy,
         maxEnergy: Math.round(player.body.maxEnergy),
-        stamina: Math.round(player.stamina),
         secondsLeft: Math.max(0, Math.ceil((MATCH_TICKS - state.tick) / TICKS_PER_SECOND)),
         status,
         canStrike: can.strike,
+        hasTarget: hasStrikeTarget(player, percept),
         hasDodge: player.body.canDodge,
         canDodge: can.dodge,
-        canSprint: can.sprint,
-        isSprinting: isSprintOn,
         growth: growthOf(player.eaten, player.genes.length),
         genes: player.genes,
         offer: player.offer?.map((id) => ({ id, reason: habitBehind(id, player.habits) })) ?? null,

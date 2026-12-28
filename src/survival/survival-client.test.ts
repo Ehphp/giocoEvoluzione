@@ -1,8 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { createMatch } from '../../shared/survival/match'
+import { IDLE_COMMAND } from '../../shared/survival/simulation'
+import { createWorldMap } from '../../shared/survival/world-map'
 import { advanceClock } from './fixed-clock'
-import { createRunInput, joystickVector, keyboardVector, listenToKeyboard, pressStrike, readMovement, takeCommand } from './run-input'
-import { cameraZoom } from './scene/camera'
+import { aimStrike, findPointers, hasStrikeTarget } from './player-aids'
+import { createRunInput, isPushedToSprint, joystickVector, keyboardVector, listenToKeyboard, pressStrike, readMovement, takeCommand, trailingBase } from './run-input'
+import { cameraFocus, cameraZoom } from './scene/camera'
+import { placeOnEdge } from './scene/edge'
 
 describe('fixed clock', () => {
     it.each([30, 60, 90, 120])('runs twenty ticks a second at %i frames', (framesPerSecond) => {
@@ -75,20 +80,71 @@ describe('commands', () => {
     it('remembers a press for a moment, then forgets it', () => {
         const input = createRunInput()
         pressStrike(input)
-        expect(takeCommand(input, false).wantsStrike).toBe(true)
-        for (let tick = 0; tick < 6; tick += 1) takeCommand(input, false)
-        expect(takeCommand(input, false).wantsStrike).toBe(false)
+        expect(takeCommand(input).wantsStrike).toBe(true)
+        for (let tick = 0; tick < 6; tick += 1) takeCommand(input)
+        expect(takeCommand(input).wantsStrike).toBe(false)
     })
 
-    it('keeps a tapped sprint on while moving and drops it when stopping or winded', () => {
-        const input = createRunInput()
-        input.joystick = { x: 1, y: 0 }
-        input.isSprintLatched = true
-        expect(takeCommand(input, false).isSprinting).toBe(true)
-        expect(takeCommand(input, true).isSprinting).toBe(false)
-        input.isSprintLatched = true
-        input.joystick = { x: 0, y: 0 }
-        expect(takeCommand(input, false).isSprinting).toBe(false)
+    it('sprints past the ring, without flickering on the line', () => {
+        expect(isPushedToSprint(1.2, false)).toBe(false)
+        expect(isPushedToSprint(1.3, false)).toBe(true)
+        expect(isPushedToSprint(1.2, true)).toBe(true)
+        expect(isPushedToSprint(1, true)).toBe(false)
+    })
+
+    it('drags the ring along with a thumb that wanders off', () => {
+        expect(trailingBase({ x: 100, y: 100 }, { x: 160, y: 100 }, 50)).toEqual({ x: 100, y: 100 })
+        const base = trailingBase({ x: 100, y: 100 }, { x: 300, y: 100 }, 50)
+        expect(300 - base.x).toBeCloseTo(80)
+    })
+})
+
+describe('player aids', () => {
+    const { state } = createMatch(createWorldMap(7), 'GRAZER')
+    const player = { ...state.creatures[0]!, position: { x: 1000, y: 1000 }, heading: 0 }
+    const hunter = { ...state.creatures.find(({ species }) => species === 'HUNTER')!, position: { x: 900, y: 1000 } }
+    const percept = { seen: [hunter], heard: [] }
+    const fleeing = { ...IDLE_COMMAND, move: { x: 1, y: 0 }, wantsStrike: true }
+
+    it('turns a strike to who is behind, and leaves any other movement alone', () => {
+        expect(aimStrike(fleeing, player, percept).move.x).toBeCloseTo(-1)
+        expect(aimStrike({ ...fleeing, wantsStrike: false }, player, percept).move.x).toBe(1)
+        expect(aimStrike(fleeing, { ...player, strikeCooldown: 20 }, percept).move.x).toBe(1)
+    })
+
+    it('never aims at or points to someone who is not perceived', () => {
+        const blind = { seen: [], heard: [hunter.position] }
+        expect(aimStrike(fleeing, player, blind).move.x).toBe(1)
+        expect(hasStrikeTarget(player, blind)).toBe(false)
+        expect(findPointers(player, blind, []).length).toBe(0)
+    })
+
+    it('warns a prey of hunters and shows a hunter its prey', () => {
+        expect(findPointers(player, percept, [])).toEqual([{ kind: 'DANGER', position: hunter.position }])
+        expect(findPointers(hunter, { seen: [player], heard: [] }, [])).toEqual([{ kind: 'PREY', position: player.position }])
+    })
+
+    it('points to food it can eat only', () => {
+        const foods = [
+            { id: 'a', kind: 'CARCASS' as const, position: { x: 1050, y: 1000 }, energy: 50 },
+            { id: 'b', kind: 'BERRIES' as const, position: { x: 1300, y: 1000 }, energy: 30 },
+        ]
+        expect(findPointers(player, { seen: [], heard: [] }, foods)).toEqual([{ kind: 'FOOD', position: foods[1]!.position }])
+    })
+})
+
+describe('screen edge', () => {
+    it.each([[412, 760], [820, 360]])('keeps arrows clear of the bars and the thumbs on %i by %i', (width, height) => {
+        const focus = cameraFocus(width, height)
+
+        for (let turn = 0; turn < 16; turn += 1) {
+            const angle = turn / 8 * Math.PI
+            const place = placeOnEdge({ x: focus.x + Math.cos(angle) * 2000, y: focus.y + Math.sin(angle) * 2000 }, focus, width, height)
+            expect(place.x).toBeGreaterThanOrEqual(29.9)
+            expect(place.x).toBeLessThanOrEqual(width - 29.9)
+            expect(place.y).toBeGreaterThanOrEqual(height * 0.15)
+            expect(place.y).toBeLessThanOrEqual(height * 0.74)
+        }
     })
 })
 

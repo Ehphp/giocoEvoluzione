@@ -27,6 +27,7 @@ const ROLES: readonly Role[] = [
 const RULES = [
     'Fermati sul cibo per mangiare.',
     'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
+    'Le frecce ai bordi indicano ciò che non vedi: verde il cibo, rossa un predatore, chiara una preda.',
     'Mangiando ti evolvi: scegli una mutazione, ogni pregio ha un costo.',
     `Resta in vita per ${MATCH_TICKS / TICKS_PER_SECOND / 60} minuti.`,
 ]

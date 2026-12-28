@@ -381,6 +381,13 @@
     font-size: 28px;
 }
 
+.ev-icon-btn--2xl {
+    width: var(--ev-action-pad-size-primary);
+    height: var(--ev-action-pad-size-primary);
+    font-size: 38px;
+}
+
+.ev-icon-btn--2xl[aria-disabled='true'],
 .ev-icon-btn--xl[aria-disabled='true'] {
     opacity: var(--ev-action-pad-resting-opacity);
 }
