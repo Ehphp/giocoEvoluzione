@@ -307,6 +307,12 @@
     letter-spacing: .06em;
 }
 
+.home-cta__duel {
+    flex: 0 0 auto;
+    align-self: center;
+    min-height: var(--ev-touch-min);
+}
+
 .home-cta__play svg {
     font-size: 24px;
 }

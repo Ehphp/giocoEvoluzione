@@ -16,6 +16,7 @@ import { buildRoundClashViewModel } from './screens/battle/controller/build-roun
 import { useRoundResultView } from './app/use-round-result-view'
 import { useGeneSelectionV2Controller } from './screens/battle/controller/use-gene-selection-v2-controller'
 import { useGameCreatureVisualResource } from './screens/battle/controller/use-game-creature-visual-resource'
+import { SurvivalScreen } from './screens/survival/SurvivalScreen'
 import { ProfileScreen } from './screens/profile/ProfileScreen'
 import { CollectionScreen } from './screens/collection/CollectionScreen'
 import { LeaderboardScreen } from './screens/ranking/LeaderboardScreen'
@@ -31,6 +32,7 @@ import {
   type CreatureVisualSource,
 } from './screens/battle/controller/gene-selection-assets'
 import { isCreatureVisualProgressionEnabled, useEvolutionRoute } from './app/use-evolution-route'
+import { PLAY_MODES } from './app/play-modes'
 import { useCreatureVisuals } from './app/use-creature-visuals'
 import { useProfileActivity } from './app/use-profile-activity'
 import { useMatchSession, type BattleSubmitAction } from './app/use-match-session'
@@ -128,6 +130,7 @@ function App() {
       statusMessage,
       isBusy,
       busyAction,
+      play: PLAY_MODES,
     }
 
     return auth.profile && activeCreature
@@ -279,6 +282,13 @@ function App() {
       }
     }
 
+    if (!snapshot && currentScreen === 'survival' && PLAY_MODES.primary === 'survival') {
+      return {
+        id: 'survival',
+        node: <SurvivalScreen showsFrameRate={import.meta.env.DEV} onLeave={() => setCurrentScreen('home')} />,
+      }
+    }
+
     if (!snapshot && currentScreen === 'ranking' && auth.profile) {
       return {
         id: 'ranking',
@@ -298,6 +308,7 @@ function App() {
               onNicknameChange: setNickname,
               onRoomCodeChange: (value) => setRoomCode(value.toUpperCase()),
               onBotDifficultyChange: setBotDifficulty,
+              onPlaySurvival: () => setCurrentScreen('survival'),
               onCreateGame: () => void session.createPvpGame(),
               onCreateBotGame: () => void session.createBotGame(),
               onJoinGame: () => void session.joinRoom(),

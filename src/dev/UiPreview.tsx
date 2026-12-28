@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { HomeScreen } from '../screens/home/HomeScreen'
 import { BattleScreen } from '../screens/battle/BattleScreen'
+import { SurvivalScreen } from '../screens/survival/SurvivalScreen'
 import { ProfileScreen } from '../screens/profile/ProfileScreen'
 import { CollectionScreen } from '../screens/collection/CollectionScreen'
 import { LeaderboardScreen } from '../screens/ranking/LeaderboardScreen'
@@ -25,6 +26,9 @@ import {
     buildPreviewBattleViewModel,
     buildPreviewHomeViewModel,
 } from './ui-preview-fixtures'
+
+/** One fixed forest, so two captures of it can be compared. */
+const PREVIEW_SURVIVAL_SEED = 7
 
 const noop = () => undefined
 const asyncNoop = async () => undefined
@@ -57,6 +61,7 @@ function HomePreview() {
                 onNicknameChange: noop,
                 onRoomCodeChange: noop,
                 onBotDifficultyChange: noop,
+                onPlaySurvival: noop,
                 onCreateGame: noop,
                 onCreateBotGame: noop,
                 onJoinGame: noop,
@@ -268,6 +273,10 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
 
     if (route === 'round-result') {
         return <RoundResultPreview />
+    }
+
+    if (route === 'survival') {
+        return <SurvivalScreen seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onLeave={noop} />
     }
 
     if (route === 'transitions') {

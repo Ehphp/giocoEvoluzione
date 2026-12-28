@@ -69,6 +69,11 @@ export type HomeViewModel = {
         isBusy: boolean
         busyAction: HomeBusyAction
     }
+    /** What the main button opens, and whether the duel keeps a link of its own under it. */
+    play: {
+        primary: 'survival' | 'duel'
+        hasDuelLink: boolean
+    }
     notices: HomeNotice[]
     capabilities: {
         profile: boolean
@@ -83,6 +88,7 @@ export type HomeActions = {
     onNicknameChange: (value: string) => void
     onRoomCodeChange: (value: string) => void
     onBotDifficultyChange: (value: 'EASY' | 'NORMAL' | 'HARD') => void
+    onPlaySurvival: () => void
     onCreateGame: () => void
     onCreateBotGame: () => void
     onJoinGame: () => void

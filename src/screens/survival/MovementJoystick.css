@@ -1,0 +1,42 @@
+/** The movement zone: the lower left of the screen, with the ring resting where a thumb falls. */
+
+.survival-joystick {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: var(--ev-joystick-zone-width);
+    height: var(--ev-joystick-zone-height);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.survival-joystick__base {
+    position: absolute;
+    left: calc(var(--ev-s-5) + env(safe-area-inset-left, 0px));
+    bottom: calc(var(--ev-s-5) + var(--ev-safe-bottom));
+    display: grid;
+    place-items: center;
+    width: var(--ev-joystick-size);
+    height: var(--ev-joystick-size);
+    border: var(--ev-stroke-width) solid var(--ev-stroke-light-soft);
+    border-radius: 50%;
+    background: var(--ev-glass);
+    opacity: var(--ev-joystick-rest-opacity);
+    transform: translate(var(--joystick-x, 0), var(--joystick-y, 0));
+    transition: opacity var(--ev-dur-fast) var(--ev-ease);
+}
+
+.survival-joystick__base[data-active] {
+    opacity: 1;
+}
+
+.survival-joystick__knob {
+    width: var(--ev-joystick-knob-size);
+    height: var(--ev-joystick-knob-size);
+    border-radius: 50%;
+    background: var(--ev-grad-cream);
+    box-shadow: var(--ev-shadow-sm), var(--ev-lip-cream);
+    transform: translate(var(--joystick-knob-x, 0), var(--joystick-knob-y, 0));
+}

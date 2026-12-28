@@ -1,0 +1,73 @@
+/** The survival run: the world fills the screen and the interface floats over it. */
+
+.survival-screen {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--ev-slate-deep);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.survival-screen__world {
+    position: absolute;
+    inset: 0;
+}
+
+.survival-screen__world canvas {
+    display: block;
+}
+
+.survival-screen__bar {
+    position: absolute;
+    top: calc(var(--ev-s-3) + var(--ev-safe-top));
+    right: calc(var(--ev-s-3) + env(safe-area-inset-right, 0px));
+    left: calc(var(--ev-s-3) + env(safe-area-inset-left, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+.survival-screen__bar > button {
+    pointer-events: auto;
+}
+
+.survival-screen__hint {
+    position: absolute;
+    top: 24%;
+    right: var(--ev-s-5);
+    left: var(--ev-s-5);
+    text-align: center;
+    font-family: var(--ev-font-display);
+    font-size: var(--ev-fs-xl);
+    font-weight: 700;
+    text-shadow: var(--ev-shadow-text-on-scene);
+    pointer-events: none;
+}
+
+.survival-screen__hint-keys {
+    display: none;
+}
+
+.survival-screen__failure {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    gap: var(--ev-s-3);
+    width: min(var(--ev-sheet-width-narrow), calc(100% - var(--ev-s-5) * 2));
+    transform: translate(-50%, -50%);
+}
+
+/* A mouse means a keyboard is there too. */
+@media (hover: hover) and (pointer: fine) {
+    .survival-screen__hint-touch {
+        display: none;
+    }
+
+    .survival-screen__hint-keys {
+        display: inline;
+    }
+}

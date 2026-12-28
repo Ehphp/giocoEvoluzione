@@ -24,6 +24,7 @@ function createActions(): HomeActions {
         onNicknameChange: vi.fn(),
         onRoomCodeChange: vi.fn(),
         onBotDifficultyChange: vi.fn(),
+        onPlaySurvival: vi.fn(),
         onCreateGame: vi.fn(),
         onCreateBotGame: vi.fn(),
         onJoinGame: vi.fn(),
@@ -123,6 +124,27 @@ describe('HomeScreen', () => {
         expect(container.querySelectorAll('.home-stage__creature')).toHaveLength(1)
         expect(container.querySelector('.home-cta__play')?.textContent).toContain('GIOCA')
         expect(container.querySelector('#player-name')).toBeNull()
+    })
+
+    it('sends GIOCA to the survival and keeps the duels one link away', () => {
+        const viewModel = { ...createViewModel(), play: { primary: 'survival', hasDuelLink: true } as const }
+        const actions = render(viewModel)
+
+        openPlayModes()
+        expect(actions.onPlaySurvival).toHaveBeenCalledTimes(1)
+        expect(document.querySelector('.play-modes')).toBeNull()
+
+        act(() => container.querySelector<HTMLButtonElement>('.home-cta__duel')!.click())
+        expect(document.querySelector('.play-modes')).not.toBeNull()
+    })
+
+    it('opens the duels from GIOCA, with no second link, while the survival is off', () => {
+        const actions = render()
+
+        openPlayModes()
+        expect(actions.onPlaySurvival).not.toHaveBeenCalled()
+        expect(document.querySelector('.play-modes')).not.toBeNull()
+        expect(container.querySelector('.home-cta__duel')).toBeNull()
     })
 
     it('keeps the account settings behind the player row instead of on the top bar', () => {

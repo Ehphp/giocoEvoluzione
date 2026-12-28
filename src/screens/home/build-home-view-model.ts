@@ -13,6 +13,8 @@ export type BuildGuestHomeViewModelInput = {
     statusMessage: string | null
     isBusy: boolean
     busyAction: HomeBusyAction
+    /** Defaults to the duel, the mode that needs no flag. */
+    play?: HomeViewModel['play']
 }
 
 const HOME_BACKGROUND_FALLBACK = ASSETS.scenery.fallback
@@ -27,6 +29,7 @@ export function buildGuestHomeViewModel({
     statusMessage,
     isBusy,
     busyAction,
+    play = { primary: 'duel', hasDuelLink: false },
 }: BuildGuestHomeViewModelInput): HomeViewModel {
     const notices: HomeNotice[] = []
 
@@ -91,6 +94,7 @@ export function buildGuestHomeViewModel({
             isBusy,
             busyAction,
         },
+        play,
         notices,
         capabilities: {
             profile: false,
@@ -120,6 +124,7 @@ export function buildAuthenticatedHomeViewModel(input: BuildGuestHomeViewModelIn
         statusMessage: input.statusMessage,
         isBusy: input.isBusy,
         busyAction: input.busyAction,
+        play: input.play,
     })
     const experience = getExperienceProgress(input.creature.experience)
     const visualVersions = buildCreatureVisualVersions({

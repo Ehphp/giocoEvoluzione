@@ -25,6 +25,8 @@ The refactor rewired the presentation; it did not change the game. **Keep it tha
 | Dev preview | `src/dev/**` | edit freely |
 | App shell state | `src/app/**` — one hook per concern: route, match session, creature visuals, profile activity | **read and re-wire, do not re-derive** |
 | View models / controllers | `src/screens/battle/controller/**`, `src/screens/<screen>/build-*-view-model.ts` and its `types.ts` | **read and re-wire, do not re-derive** |
+| Survival rules | `shared/survival/**` | pure TypeScript: no React, Pixi, Supabase, clock or `Math.random` — see §5 |
+| Survival client | `src/survival/**` | input, clock and PixiJS scene; draws states, never decides them |
 | Presentation config | `src/screens/battle/controller/{gene-selection-assets,creature-orientation}.ts` | tune sizing/paths only |
 | Game rules & data | `shared/**`, `src/game/**`, `src/lib/**`, `src/auth/**`, `supabase/**`, `tools/**` | **do not touch for UI work** |
 | Evolution screen (flag-gated) | `src/components/creature-visual-progression/**` | keep functional; it wears the design system too (see §4) |
@@ -274,6 +276,21 @@ Two things this taught, both worth keeping:
   from the size and scale tokens rather than typed as a number, or the two drift and the orb ends up
   inside the strip above.
 
+### The survival run is a scene, not a page
+
+`src/screens/survival` is React over a PixiJS canvas. The plan behind it, and what each phase has to
+prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
+
+- **Three parts that do not know each other.** `shared/survival` is the rules: state and commands in,
+  next state out, twenty ticks a second. `src/survival/scene` draws states. React is the interface.
+  `start-survival-run.ts` is the only place they meet, and the only one that imports Pixi: it is
+  loaded on demand, so keep it out of any static import.
+- **Bots and players send the same command.** A rule that only works for one of them is a bug.
+- **Nothing per-frame goes through React state.** The joystick writes to a shared input object.
+- **World colours live in `scene-palette.ts`**, the counterpart of `theme.css` for WebGL. It is the one
+  place outside the theme where a hex is allowed; the interface above it still uses tokens.
+- **Frame rate is judged on a phone.** Headless Chromium draws in software and reports single digits.
+
 ### Presses and lists
 
 **A control is a fixed-size surface.** `--ev-action-btn-height` is a `height`, not a `min-height`,
@@ -443,6 +460,7 @@ npm run audit:mobile -- battle landscape
 npm run audit:mobile -- battle "sheet:.environment-row__main"
 npm run audit:mobile -- draft            # the battle-start overlay
 npm run audit:mobile -- round-result     # the clash that closes a round
+npm run audit:mobile -- survival         # the run's interface; the canvas itself is not audited
 ```
 
 Routes: `/` (auth), `home`, `battle`, `profile`, `evolution`.
@@ -452,7 +470,7 @@ Modes: *(none)* · `safe-area` · `landscape` · `sheet:<css-selector>`.
 modes, plus any overlay it can open.**
 
 Inspect screens without a backend session with
-`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|transitions` (development only,
+`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|transitions` (development only,
 fixtures in `src/dev/ui-preview-fixtures.ts`). `draft` is the battle-start overlay over a live
 battle screen; `round-result` is the clash, and continuing plays the next of its three endings;
 `transitions` is the motion layer of §5, and the only way to watch a screen change

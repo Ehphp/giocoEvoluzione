@@ -1,3 +1,4 @@
+import { PLAY_MODES } from '../app/play-modes'
 import type { CompetitiveLeaderboardEntry, PlayerCreatureRecord, ProfileMatchHistoryItem, ProfileRecord } from '../lib/profile-api'
 import type { GeneCardV2, GeneSelectionViewModelV2 } from '../screens/battle/controller/types'
 import { getEventAssetByArtKey, getGeneAssetByTrait } from '../screens/battle/controller/gene-selection-assets'
@@ -74,6 +75,7 @@ export function buildPreviewHomeViewModel(): HomeViewModel {
         statusMessage: null,
         isBusy: false,
         busyAction: null,
+        play: PLAY_MODES,
         profile: PREVIEW_PROFILE,
         creature: PREVIEW_CREATURE,
         visualVersionNumber: 3,

@@ -41,6 +41,10 @@ const NAVIGATION: ReadonlyArray<readonly [ScreenId, ScreenId, 'push' | 'pop' | '
     ['waiting', 'battle', 'push', 'opponent joined'],
     ['waiting', 'home', 'pop', 'left the room'],
 
+    // The survival run.
+    ['home', 'survival', 'push', 'started a run'],
+    ['survival', 'home', 'pop', 'left the run'],
+
     // Finishing one.
     ['battle', 'result', 'fade', 'the duel resolving, not a deeper place'],
     ['battle', 'home', 'pop', 'abandoned the match'],
@@ -65,6 +69,7 @@ describe('screen depth', () => {
         const entering: ReadonlyArray<readonly [ScreenId, ScreenId]> = [
             ['home', 'waiting'],
             ['home', 'battle'],
+            ['home', 'survival'],
             ['waiting', 'battle'],
             ['result', 'battle'],
         ]

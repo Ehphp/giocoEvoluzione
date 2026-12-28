@@ -23,6 +23,7 @@ export const SCREEN_DEPTH = {
     'creature-evolution': 2,
     waiting: 2,
     battle: 3,
+    survival: 3,
     /*
      * Same depth as the battle, not deeper. The result is the duel resolving, not a further place
      * inside it — and "nuova partita" restarts from here without passing through the home screen

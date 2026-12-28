@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { AppShell, AvatarProgress, Button, Notice, PopoverMenu } from '../../ui/components'
-import { BattleIcon, ChevronIcon, ExitIcon, FeedbackOffIcon, FeedbackOnIcon, RankingIcon } from '../../ui/icons'
+import { BattleIcon, ChevronIcon, ExitIcon, FeedbackOffIcon, FeedbackOnIcon, RankingIcon, SurvivalIcon } from '../../ui/icons'
 import { ASSETS, srcSetFor } from '../../ui/assets'
 import { playCue } from '../../ui/feedback/feedback'
 import { useFeedbackPreference } from '../../ui/feedback/use-feedback'
@@ -122,6 +122,7 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
     const openPlayModes = useCallback(() => setIsPlayModesOpen(true), [])
     const closePlayModes = useCallback(() => setIsPlayModesOpen(false), [])
     const { isEnabled: isFeedbackEnabled, toggle: toggleFeedback } = useFeedbackPreference()
+    const PlayIcon = viewModel.play.primary === 'survival' ? SurvivalIcon : BattleIcon
     const displayName = viewModel.player.displayName ?? 'Allenatore locale'
     const experience = viewModel.player.experience
     const selectedVisual = visualVersions.find((version) => version.id === selectedVisualId)
@@ -372,10 +373,20 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                 ) : null}
 
                 {/* The sheet behind it names the three ways to play, so the button does not have to. */}
-                <Button tone="gold" block className="home-cta__play" onClick={openPlayModes}>
-                    <BattleIcon aria-hidden="true" />
+                <Button
+                    tone="gold"
+                    block
+                    className="home-cta__play"
+                    onClick={viewModel.play.primary === 'survival' ? actions.onPlaySurvival : openPlayModes}
+                >
+                    <PlayIcon aria-hidden="true" />
                     GIOCA
                 </Button>
+                {viewModel.play.hasDuelLink ? (
+                    <Button tone="ghost" size="sm" className="home-cta__duel" onClick={openPlayModes}>
+                        Duelli
+                    </Button>
+                ) : null}
             </div>
 
             {isPlayModesOpen ? (
