@@ -303,6 +303,10 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   what happens to the player's own creature, the one exception to "nothing plays unprompted".
 - **Rules read `creature.body`, never the species name.** The body is the species plus its genes; a new
   ability is a field of `BodyProfile` that a mutation changes, and every mutation has a cost.
+- **A run is a trip, not a countdown.** Gather, go back to the den, keep it all; die and keep a third.
+  Nothing may make dying the quicker way home. `match.ts` decides what is saved, the screen stores it.
+- **Stored energy buys nothing yet** (`src/lib/survival-energy.ts`): it lives on the phone and can be
+  forged. Spending it needs the server first.
 - **Balance is `species.ts` and `mutations.ts`**, checked with `npm run audit:survival` before and after a
   change. Add `genes` to weigh each mutation.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one

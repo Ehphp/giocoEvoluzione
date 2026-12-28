@@ -20,7 +20,8 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 - **La stirpe** redistribuisce un budget fisso di punti: non aggiunge potenza.
 - **Corpi non quadrupedi**: all'inizio giocano come quadrupedi.
 - **Immagini AI**: restano per home e collezione, mai durante la partita.
-- **Obiettivo**: arrivare vivi alla fine; la biomassa fa il punteggio.
+- **Obiettivo** (cambiato il 28 dicembre 2026): raccogliere energia e riportarla alla tana. Prima era
+  restare vivi 8 minuti.
 - **Le partite locali non assegnano nulla**: si possono falsificare.
 
 ## Fasi
@@ -74,9 +75,21 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 - `npm run audit:survival -- 16 1 GRAZER genes` prova ogni mutazione su una dieta. Conviene un
   processo per dieta, in parallelo.
 
+## Tana ed energia (in prova)
+
+- **Raccolta:** ogni boccone conta, anche a stomaco pieno. La tana è il punto di partenza.
+- **Rientro:** fermi nella tana per 2 secondi, si tiene tutto. **Morte:** si salva un terzo.
+- **Pressione:** un predatore in più ogni 75 secondi, fino a 8. Non c'è più un limite di tempo.
+- **Traguardo:** 300 di energia, cioè 4-5 partite discrete. Per ora si accumula sul telefono e non si
+  spende: serve a capire se il giro diverte.
+- **Dopo la prova:** l'energia sostituisce le 3 vittorie nei duelli come prezzo di un'evoluzione. Serve
+  il server, con un tetto per partita e per giorno, perché ogni evoluzione costa denaro vero.
+- `npm run audit:survival -- 32 1 GRAZER none 120` misura quante volte si rientra con 120.
+
 ## Quando proseguire dopo la fase 3
 
 - Provano 5-8 persone, e almeno metà sceglie di rigiocare la preda.
 - Chi muore sa spiegare perché.
-- In centinaia di partite simulate nessuna build domina e ogni dieta sopravvive fra il 35% e il 65%.
+- In centinaia di partite simulate nessuna build domina e ogni dieta rientra con 60 di energia fra il
+  45% e il 75% delle volte.
 - 60 fps sul Pixel 9, senza cali per surriscaldamento.

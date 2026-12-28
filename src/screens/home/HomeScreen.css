@@ -472,3 +472,32 @@
         --home-slide-pad: .5rem;
     }
 }
+
+/* What the forest brought home, right above the button that goes back for more. */
+.home-resource {
+    display: grid;
+    flex: 0 0 auto;
+    gap: var(--ev-s-1);
+    padding: var(--ev-s-2) var(--ev-s-3);
+    border-radius: var(--ev-r-md);
+    background: var(--ev-glass);
+    color: var(--ev-on-dark);
+    font-size: var(--ev-fs-md);
+}
+
+.home-resource p {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--ev-s-2);
+    margin: 0;
+}
+
+.home-resource small {
+    font-size: var(--ev-fs-sm);
+}
+
+@media (max-height: 540px) {
+    .home-resource small {
+        display: none;
+    }
+}

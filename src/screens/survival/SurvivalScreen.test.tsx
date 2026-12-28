@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { readSurvivalEnergy } from '../../lib/survival-energy'
 import type { SurvivalHud } from '../../survival/hud'
 import { SurvivalScreen } from './SurvivalScreen'
 
@@ -11,8 +12,19 @@ vi.mock('../../survival/start-style-stage', () => ({ startStyleStage: async () =
 vi.mock('../../survival/start-survival-run', () => ({ startSurvivalRun: run.start }))
 
 const HUD: SurvivalHud = {
-    species: 'GRAZER', health: 80, maxHealth: 100, energy: 60, maxEnergy: 100, secondsLeft: 200, status: null,
+    species: 'GRAZER', health: 80, maxHealth: 100, energy: 60, maxEnergy: 100, harvest: 60, seconds: 40, status: null,
     canStrike: true, hasTarget: false, hasDodge: true, canDodge: true, growth: 40, genes: [], offer: null, outcome: null,
+}
+
+/** Node's own `localStorage` shadows jsdom's and is switched off: a map does the job. */
+function stubStorage() {
+    const values = new Map<string, string>()
+
+    vi.stubGlobal('localStorage', {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => { values.set(key, value) },
+        removeItem: (key: string) => { values.delete(key) },
+    })
 }
 
 describe('SurvivalScreen', () => {
@@ -22,6 +34,7 @@ describe('SurvivalScreen', () => {
 
     beforeEach(() => {
         vi.clearAllMocks()
+        stubStorage()
         run.start.mockResolvedValue({ setPaused: run.setPaused, destroy: run.destroy })
         container = document.createElement('div')
         document.body.append(container)
@@ -29,6 +42,7 @@ describe('SurvivalScreen', () => {
     })
 
     afterEach(() => {
+        vi.unstubAllGlobals()
         act(() => root.unmount())
         container.remove()
     })
@@ -106,14 +120,25 @@ describe('SurvivalScreen', () => {
         expect(document.querySelector('[role="dialog"]')).not.toBeNull()
     })
 
+    it('keeps the harvest once, however often the end is reported', async () => {
+        await choose('Preda')
+        const end = { ...HUD, outcome: { result: 'RETURNED' as const, killedBy: null, seconds: 90, harvest: 61, saved: 61, kills: 0, genes: [] } }
+        await act(async () => lastRun().onHud(end))
+        await act(async () => lastRun().onHud({ ...end }))
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Sei tornato alla tana')
+        expect(readSurvivalEnergy()).toBe(61)
+    })
+
     it('explains the end and starts a fresh run in another forest', async () => {
         await choose('Preda')
         const { seed } = lastRun()
         await act(async () => lastRun().onHud({
-            ...HUD, health: 0, outcome: { result: 'DIED', killedBy: 'HUNTER', seconds: 90, eaten: 20, kills: 0, genes: ['LARGE'] },
+            ...HUD, health: 0, outcome: { result: 'DIED', killedBy: 'HUNTER', seconds: 90, harvest: 61, saved: 20, kills: 0, genes: ['LARGE'] },
         }))
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ti ha preso un predatore')
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Grande mole')
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ne hai persa 41')
+        expect(readSurvivalEnergy()).toBe(20)
 
         await act(async () => button('Gioca ancora')!.click())
         await vi.waitFor(() => expect(run.start).toHaveBeenCalledTimes(2))

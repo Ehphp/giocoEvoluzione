@@ -4,7 +4,7 @@ import { availableActions } from '../../shared/survival/simulation.ts'
 import { FOOD_REACH, foodEfficiency } from '../../shared/survival/species.ts'
 import type { CreatureCommand, CreatureState, FoodState, Vector } from '../../shared/survival/types.ts'
 
-export type PointerKind = 'DANGER' | 'PREY' | 'FOOD'
+export type PointerKind = 'DANGER' | 'PREY' | 'FOOD' | 'DEN'
 
 /** Something worth knowing about that may lie past the edge of the screen. */
 export type WorldPointer = Readonly<{ kind: PointerKind; position: Vector }>
@@ -69,12 +69,11 @@ export function aimStrike(command: CreatureCommand, player: CreatureState, perce
 /** Standing over a meal without eating it: moving, most likely. */
 export function isOverFood(player: CreatureState, foods: readonly FoodState[]): boolean {
     return !player.isEating
-        && player.energy < player.body.maxEnergy - 1
         && foods.some((food) => isEdible(player, food) && distanceBetween(food.position, player.position) <= FOOD_REACH[food.kind])
 }
 
-/** What the player perceives and a narrow screen may cut off, plus the closest meal. */
-export function findPointers(player: CreatureState, percept: Percept, foods: readonly FoodState[]): WorldPointer[] {
+/** What the player perceives and a narrow screen may cut off, plus the closest meal and the way home. */
+export function findPointers(player: CreatureState, percept: Percept, foods: readonly FoodState[], den: Vector): WorldPointer[] {
     const isHunter = player.species === 'HUNTER'
     const pointers = percept.seen.flatMap(({ species, position }): WorldPointer[] => {
         if (isHunter) return species === 'HUNTER' ? [] : [{ kind: 'PREY', position }]
@@ -93,6 +92,7 @@ export function findPointers(player: CreatureState, percept: Percept, foods: rea
     }
 
     if (meal) pointers.push({ kind: 'FOOD', position: meal.position })
+    pointers.push({ kind: 'DEN', position: den })
 
     return pointers
 }

@@ -1,6 +1,7 @@
 import type { HomeBusyAction, HomeNotice, HomeViewModel } from './types'
 import type { PlayerCreatureRecord, ProfileRecord } from '../../lib/profile-api'
 import { getExperienceProgress } from '../../lib/progression'
+import { EVOLUTION_ENERGY } from '../../lib/survival-energy'
 import { ASSETS } from '../../ui/assets'
 import { buildCreatureVisualVersions, type CreatureVisualVersionSource } from '../../components/creature-visual-progression/visual-versions'
 
@@ -15,6 +16,8 @@ export type BuildGuestHomeViewModelInput = {
     busyAction: HomeBusyAction
     /** Defaults to the duel, the mode that needs no flag. */
     play?: HomeViewModel['play']
+    /** Energy brought home from the survival. Not given while the survival is off. */
+    survivalEnergy?: number
 }
 
 const HOME_BACKGROUND_FALLBACK = ASSETS.scenery.fallback
@@ -30,6 +33,7 @@ export function buildGuestHomeViewModel({
     isBusy,
     busyAction,
     play = { primary: 'duel', hasDuelLink: false },
+    survivalEnergy,
 }: BuildGuestHomeViewModelInput): HomeViewModel {
     const notices: HomeNotice[] = []
 
@@ -79,7 +83,13 @@ export function buildGuestHomeViewModel({
             backgroundSrc: ASSETS.scenery.forest,
             backgroundFallbackSrc: HOME_BACKGROUND_FALLBACK,
         },
-        resources: [],
+        resources: survivalEnergy === undefined ? [] : [{
+            id: 'survival-energy',
+            label: 'Energia per evolvere',
+            value: survivalEnergy,
+            target: EVOLUTION_ENERGY,
+            note: 'In prova: si raccoglie, ma non si può ancora spendere',
+        }],
         shortcuts: [],
         navigation: [
             { id: 'play', label: 'Gioca', available: true },
@@ -125,6 +135,7 @@ export function buildAuthenticatedHomeViewModel(input: BuildGuestHomeViewModelIn
         isBusy: input.isBusy,
         busyAction: input.busyAction,
         play: input.play,
+        survivalEnergy: input.survivalEnergy,
     })
     const experience = getExperienceProgress(input.creature.experience)
     const visualVersions = buildCreatureVisualVersions({

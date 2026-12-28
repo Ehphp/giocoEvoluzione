@@ -16,6 +16,7 @@ export type WorldMap = Readonly<{
     seed: number
     width: number
     height: number
+    /** Where the player starts, and the den it brings its harvest back to. */
     spawn: Vector
     obstacles: readonly Obstacle[]
     grass: readonly GrassPatch[]
@@ -128,7 +129,7 @@ export type CreatureState = Readonly<{
     loudTicks: number
     /** Ticks of being knocked about, unable to act. */
     stunTicks: number
-    /** Energy eaten since the start: the score. */
+    /** Energy eaten since the start, full stomach or not: the harvest it brings home. */
     eaten: number
     /** Who hurt it last, so a slow death still has an author. */
     lastHurtBy: SpeciesId | null

@@ -1,7 +1,5 @@
 import type { ComponentType, SVGProps } from 'react'
 
-import { MATCH_TICKS } from '../../../shared/survival/match.ts'
-import { TICKS_PER_SECOND } from '../../../shared/survival/simulation.ts'
 import type { SpeciesId } from '../../../shared/survival/types.ts'
 import { ASSETS } from '../../ui/assets'
 import { AppShell, Button, IconButton, Panel } from '../../ui/components'
@@ -25,11 +23,12 @@ const ROLES: readonly Role[] = [
 ]
 
 const RULES = [
-    'Fermati sul cibo per mangiare.',
+    'Raccogli energia: fermati sul cibo per mangiare.',
+    'Torna alla tana, freccia dorata, e fermati: l\u2019energia è al sicuro. Se muori ne salvi un terzo.',
+    'Più resti fuori, più predatori arrivano.',
     'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
-    'Le frecce ai bordi indicano ciò che non vedi: verde il cibo, rossa un predatore, chiara una preda.',
-    'Mangiando ti evolvi: scegli una mutazione, ogni pregio ha un costo.',
-    `Resta in vita per ${MATCH_TICKS / TICKS_PER_SECOND / 60} minuti.`,
+    'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',
+    'Mangiando ti evolvi per questa partita: ogni pregio ha un costo.',
 ]
 
 export function RoleChoice({ onChoose, onOpenStyleTest, onLeave }: RoleChoiceProps) {

@@ -1,11 +1,11 @@
-import { MATCH_TICKS, type MatchOutcome, type SurvivalMatch } from '../../shared/survival/match.ts'
+import { harvestOf, isInDen, type MatchOutcome, type SurvivalMatch } from '../../shared/survival/match.ts'
 import { isHidden, type Percept } from '../../shared/survival/perception.ts'
-import { TICKS_PER_SECOND, availableActions } from '../../shared/survival/simulation.ts'
+import { PRESSURE_TICKS, TICKS_PER_SECOND, availableActions, isPressureTick } from '../../shared/survival/simulation.ts'
 import { EVOLUTION_COSTS, habitBehind } from '../../shared/survival/mutations.ts'
 import type { Habits, MutationId, SpeciesId } from '../../shared/survival/types.ts'
 import { hasStrikeTarget, isOverFood } from './player-aids.ts'
 
-export type HudStatus = 'EATING' | 'OVER_FOOD' | 'HIDDEN' | 'WINDED' | 'STARVING' | 'HUNGRY' | null
+export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'STARVING' | 'HUNGRY' | null
 
 export type MutationOffer = Readonly<{ id: MutationId; reason: keyof Habits | null }>
 
@@ -16,7 +16,9 @@ export type SurvivalHud = Readonly<{
     maxHealth: number
     energy: number
     maxEnergy: number
-    secondsLeft: number
+    /** Energy gathered so far: what is at stake. */
+    harvest: number
+    seconds: number
     status: HudStatus
     canStrike: boolean
     /** Someone is close enough for a strike to land. */
@@ -32,6 +34,7 @@ export type SurvivalHud = Readonly<{
 }>
 
 const HUNGRY_AT = 25
+const NEWS_TICKS = 4 * TICKS_PER_SECOND
 
 /** Food eaten since the last evolution, as a share of what the next one asks for. */
 function growthOf(eaten: number, evolutions: number): number | null {
@@ -43,15 +46,24 @@ function growthOf(eaten: number, evolutions: number): number | null {
     return Math.min(100, Math.max(0, Math.floor((eaten - from) / (cost - from) * 100)))
 }
 
-export function buildHud({ player, state, outcome }: SurvivalMatch, percept: Percept): SurvivalHud {
+/** The most urgent thing to say, one at a time. */
+function statusOf({ player, state, map, returnTicks }: SurvivalMatch): HudStatus {
+    if (returnTicks > 0) return 'RETURNING'
+    if (player.energy === 0) return 'STARVING'
+    if (harvestOf(player) > 0 && isInDen(player, map)) return 'AT_DEN'
+    if (state.tick >= PRESSURE_TICKS && state.tick % PRESSURE_TICKS < NEWS_TICKS && isPressureTick(state.tick - state.tick % PRESSURE_TICKS)) return 'NEW_HUNTER'
+    if (player.isEating) return 'EATING'
+    if (player.isWinded) return 'WINDED'
+    if (isOverFood(player, state.foods)) return 'OVER_FOOD'
+    if (isHidden(player)) return 'HIDDEN'
+
+    return player.energy <= HUNGRY_AT ? 'HUNGRY' : null
+}
+
+export function buildHud(match: SurvivalMatch, percept: Percept): SurvivalHud {
+    const { player, state, outcome } = match
     const can = availableActions(player)
     const energy = Math.ceil(player.energy)
-    const status = energy === 0 ? 'STARVING'
-        : player.isEating ? 'EATING'
-            : player.isWinded ? 'WINDED'
-                : isOverFood(player, state.foods) ? 'OVER_FOOD'
-                    : isHidden(player) ? 'HIDDEN'
-                        : energy <= HUNGRY_AT ? 'HUNGRY' : null
 
     return {
         species: player.species,
@@ -59,8 +71,9 @@ export function buildHud({ player, state, outcome }: SurvivalMatch, percept: Per
         maxHealth: Math.ceil(player.body.health),
         energy,
         maxEnergy: Math.round(player.body.maxEnergy),
-        secondsLeft: Math.max(0, Math.ceil((MATCH_TICKS - state.tick) / TICKS_PER_SECOND)),
-        status,
+        harvest: harvestOf(player),
+        seconds: Math.floor(state.tick / TICKS_PER_SECOND),
+        status: statusOf(match),
         canStrike: can.strike,
         hasTarget: hasStrikeTarget(player, percept),
         hasDodge: player.body.canDodge,

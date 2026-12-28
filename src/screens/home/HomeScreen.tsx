@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
-import { AppShell, AvatarProgress, Button, Notice, PopoverMenu } from '../../ui/components'
+import { AppShell, AvatarProgress, Button, Notice, PopoverMenu, ProgressBar } from '../../ui/components'
 import { BattleIcon, ChevronIcon, ExitIcon, FeedbackOffIcon, FeedbackOnIcon, RankingIcon, SurvivalIcon } from '../../ui/icons'
 import { ASSETS, srcSetFor } from '../../ui/assets'
 import { playCue } from '../../ui/feedback/feedback'
@@ -371,6 +371,17 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                         </div>
                     </section>
                 ) : null}
+
+                {viewModel.resources.map(({ id, label, value, target, note }) => (
+                    <div key={id} className="home-resource">
+                        <p>
+                            <strong>{label}</strong>
+                            <span>{target === undefined ? value : `${value} / ${target}`}</span>
+                        </p>
+                        {target === undefined ? null : <ProgressBar current={Math.min(value, target)} total={target} tone="gold" label={label} />}
+                        {note ? <small>{note}</small> : null}
+                    </div>
+                ))}
 
                 {/* The sheet behind it names the three ways to play, so the button does not have to. */}
                 <Button

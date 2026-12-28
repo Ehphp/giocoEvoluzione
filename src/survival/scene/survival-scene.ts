@@ -8,6 +8,7 @@ import type { CreatureState, MutationId, SurvivalEvent, SurvivalState, Vector, W
 import type { WorldPointer } from '../player-aids.ts'
 import { cameraFocus, cameraZoom } from './camera.ts'
 import { CREATURE_DESIGNS, evolveDesign } from './creature-design.ts'
+import { createDen } from './den.ts'
 import { createCreatureFigure, type CreatureFigure } from './creature-figure.ts'
 import { createFoodFigure, type FoodFigure } from './food-figure.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
@@ -26,6 +27,8 @@ export type SceneFrame = Readonly<{
     player: CreatureState
     percept: Percept
     pointers: readonly WorldPointer[]
+    /** How far the return to the den has come, 0 to 1. */
+    returnShare: number
     /** How far between the two states this frame falls, 0 to 1. */
     blend: number
     frameSeconds: number
@@ -77,13 +80,14 @@ export async function createSurvivalScene(
     const foods = new Container()
     const creatures = new Container()
     const terrain = createTerrain(map)
+    const den = createDen(map.spawn)
     const senses = createSenses()
     const figures = new Map<string, CreatureFigure>()
     const figureGenes = new Map<string, readonly MutationId[]>()
     const foodFigures = new Map<string, FoodFigure>()
     let seconds = 0
 
-    world.addChild(terrain.ground, terrain.low, foods, creatures, terrain.high, senses.shade)
+    world.addChild(terrain.ground, terrain.low, den.view, foods, creatures, terrain.high, senses.shade)
     app.stage.addChild(world, senses.noises, senses.pointers)
 
     /** The figure of a creature, put together again when it has evolved: the parts are the genes. */
@@ -168,6 +172,7 @@ export async function createSurvivalScene(
         seconds += frame.frameSeconds
         world.scale.set(zoom)
         world.position.set(focus.x - x * zoom, focus.y - y * zoom)
+        den.update(frame.returnShare)
         drawFoods(frame.current, isOnScreen)
         for (const prop of terrain.props) prop.view.visible = isOnScreen(prop.position, prop.reach)
 

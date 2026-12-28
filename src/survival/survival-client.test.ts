@@ -100,6 +100,8 @@ describe('commands', () => {
 })
 
 describe('player aids', () => {
+    const DEN = { x: 500, y: 500 }
+    const HOME = { kind: 'DEN', position: DEN }
     const { state } = createMatch(createWorldMap(7), 'GRAZER')
     const player = { ...state.creatures[0]!, position: { x: 1000, y: 1000 }, heading: 0 }
     const hunter = { ...state.creatures.find(({ species }) => species === 'HUNTER')!, position: { x: 900, y: 1000 } }
@@ -116,12 +118,12 @@ describe('player aids', () => {
         const blind = { seen: [], heard: [hunter.position] }
         expect(aimStrike(fleeing, player, blind).move.x).toBe(1)
         expect(hasStrikeTarget(player, blind)).toBe(false)
-        expect(findPointers(player, blind, []).length).toBe(0)
+        expect(findPointers(player, blind, [], DEN)).toEqual([HOME])
     })
 
     it('warns a prey of hunters and shows a hunter its prey', () => {
-        expect(findPointers(player, percept, [])).toEqual([{ kind: 'DANGER', position: hunter.position }])
-        expect(findPointers(hunter, { seen: [player], heard: [] }, [])).toEqual([{ kind: 'PREY', position: player.position }])
+        expect(findPointers(player, percept, [], DEN)).toEqual([{ kind: 'DANGER', position: hunter.position }, HOME])
+        expect(findPointers(hunter, { seen: [player], heard: [] }, [], DEN)).toEqual([{ kind: 'PREY', position: player.position }, HOME])
     })
 
     it('points to food it can eat only', () => {
@@ -129,7 +131,7 @@ describe('player aids', () => {
             { id: 'a', kind: 'CARCASS' as const, position: { x: 1050, y: 1000 }, energy: 50 },
             { id: 'b', kind: 'BERRIES' as const, position: { x: 1300, y: 1000 }, energy: 30 },
         ]
-        expect(findPointers(player, { seen: [], heard: [] }, foods)).toEqual([{ kind: 'FOOD', position: foods[1]!.position }])
+        expect(findPointers(player, { seen: [], heard: [] }, foods, DEN)).toEqual([{ kind: 'FOOD', position: foods[1]!.position }, HOME])
     })
 })
 

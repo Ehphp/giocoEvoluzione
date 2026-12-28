@@ -311,7 +311,8 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
         return (
             <SurvivalResult
                 species="GRAZER"
-                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, eaten: 132, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'] }}
+                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, harvest: 132, saved: 44, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'] }}
+                storedEnergy={184}
                 onRetry={noop}
                 onChangeRole={noop}
                 onLeave={noop}

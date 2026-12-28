@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { saveSurvivalEnergy } from '../../lib/survival-energy'
 import type { SurvivalHud } from '../../survival/hud'
 import { createRunInput, listenToKeyboard, resetInput } from '../../survival/run-input'
 import type { RunMoment, SurvivalRun as RunHandle } from '../../survival/start-survival-run'
-import { MATCH_TICKS } from '../../../shared/survival/match.ts'
-import { TICKS_PER_SECOND } from '../../../shared/survival/simulation.ts'
 import type { MutationId, SpeciesId } from '../../../shared/survival/types.ts'
 import { Button, ConfirmDialog, IconButton, Notice, Pill } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
@@ -62,17 +61,19 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
     const [hasSprinted, setHasSprinted] = useState(false)
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false)
     const [isDraftOpen, setIsDraftOpen] = useState(false)
+    const [storedEnergy, setStoredEnergy] = useState(0)
     const [frameRate, setFrameRate] = useState<number | null>(null)
 
     // --- derived ---------------------------------------------------------------
     const hostRef = useRef<HTMLDivElement>(null)
     const runRef = useRef<RunHandle | null>(null)
     const isPausedRef = useRef(false)
+    const isSavedRef = useRef(false)
     const handleMove = useCallback(() => setHasMoved(true), [])
     const handleSprint = useCallback(() => setHasSprinted(true), [])
     const outcome = hud?.outcome ?? null
     const isPlaying = loadState === 'ready' && !outcome
-    const isSprintHintShown = !hasSprinted && hud !== null && hud.secondsLeft > MATCH_TICKS / TICKS_PER_SECOND - SPRINT_HINT_SECONDS
+    const isSprintHintShown = !hasSprinted && hud !== null && hud.seconds < SPRINT_HINT_SECONDS
     const isPaused = isLeaveConfirmOpen || isDraftOpen
 
     // --- effects ---------------------------------------------------------------
@@ -91,7 +92,13 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
                     seed,
                     species,
                     input,
-                    onHud: (next) => { if (isCurrent) setHud(next) },
+                    onHud: (next) => {
+                        if (!isCurrent) return
+                        setHud(next)
+                        if (!next.outcome || isSavedRef.current) return
+                        isSavedRef.current = true
+                        setStoredEnergy(saveSurvivalEnergy(next.outcome.saved))
+                    },
                     onMoment: announce,
                     onFrameRate: showsFrameRate ? setFrameRate : undefined,
                 })
@@ -206,14 +213,14 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
             ) : null}
 
             {outcome && !isLeaveConfirmOpen ? (
-                <SurvivalResult species={species} outcome={outcome} onRetry={onRetry} onChangeRole={onChangeRole} onLeave={onLeave} />
+                <SurvivalResult species={species} outcome={outcome} storedEnergy={storedEnergy} onRetry={onRetry} onChangeRole={onChangeRole} onLeave={onLeave} />
             ) : null}
 
             {isLeaveConfirmOpen ? (
                 <ConfirmDialog
                     label="Conferma uscita dalla partita"
                     title="Uscire dalla partita?"
-                    description="La partita in corso finisce qui. La tua creatura non perde nulla."
+                    description="Perdi l’energia raccolta in questa partita. Quella già in tana resta."
                     confirmLabel="Esci"
                     cancelLabel="Resta"
                     onConfirm={onLeave}

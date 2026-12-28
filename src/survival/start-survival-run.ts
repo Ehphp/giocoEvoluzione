@@ -1,4 +1,4 @@
-import { createMatch, stepMatch } from '../../shared/survival/match.ts'
+import { RETURN_TICKS, createMatch, stepMatch } from '../../shared/survival/match.ts'
 import { perceive } from '../../shared/survival/perception.ts'
 import { PLAYER_ID, TICKS_PER_SECOND, TICK_SECONDS } from '../../shared/survival/simulation.ts'
 import type { SpeciesId, SurvivalEvent, SurvivalState } from '../../shared/survival/types.ts'
@@ -106,8 +106,8 @@ export async function startSurvivalRun({ host, seed, species, input, onHud, onMo
 
         // Once it is over the last picture holds still behind the result.
         if (match.outcome) previous = match.state
-        const pointers = match.outcome ? [] : findPointers(match.player, percept, match.state.foods)
-        scene.draw({ previous, current: match.state, player: match.player, percept, pointers, blend: clock.blend, frameSeconds })
+        const pointers = match.outcome ? [] : findPointers(match.player, percept, match.state.foods, map.spawn)
+        scene.draw({ previous, current: match.state, player: match.player, percept, pointers, returnShare: match.returnTicks / RETURN_TICKS, blend: clock.blend, frameSeconds })
     })
 
     host.append(scene.canvas)

@@ -1,4 +1,4 @@
-import { NEW_MIND, decideBot } from '../shared/survival/bot-mind.ts'
+import { NEW_MIND, decideBot, goTo } from '../shared/survival/bot-mind.ts'
 import { createMatch, stepMatch } from '../shared/survival/match.ts'
 import { MUTATIONS } from '../shared/survival/mutations.ts'
 import { TICKS_PER_SECOND } from '../shared/survival/simulation.ts'
@@ -8,7 +8,9 @@ import { createWorldMap } from '../shared/survival/world-map.ts'
 /**
  * Plays whole matches without graphics, with a bot in the player's place, and prints how they end.
  *
- *   npm run audit:survival -- [matches] [first seed] [GRAZER|HUNTER|FORAGER] [genes|ID,ID]
+ *   npm run audit:survival -- [matches] [first seed] [GRAZER|HUNTER|FORAGER] [genes|ID,ID] [harvest]
+ *
+ * The player goes home once it has gathered `harvest`, 120 unless given.
  *
  * With `genes`, or a list of mutations, it also plays each one from the start, on the same seeds as the plain body, so
  * the difference is the mutation. One species per process runs well in parallel.
@@ -20,6 +22,9 @@ const matches = Number(process.argv[2] ?? 40)
 const firstSeed = Number(process.argv[3] ?? 1)
 const only = process.argv[4] as SpeciesId | undefined
 const weighed = process.argv[5]?.split(',') ?? []
+const wantedHarvest = Number(process.argv[6] ?? 120)
+/** A player that finds nothing more would otherwise wander for ever. */
+const LONGEST_TICKS = 15 * 60 * TICKS_PER_SECOND
 
 function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[]) {
     let match = createMatch(createWorldMap(seed), species, genes)
@@ -28,11 +33,12 @@ function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[
     let hits = 0
     let ambushes = 0
 
-    while (!match.outcome) {
+    while (!match.outcome && match.state.tick < LONGEST_TICKS) {
         const player = match.state.creatures.find(({ id }) => id === 'player')!
         const decision = decideBot(player, mind, match.state, match.map, seed ^ Math.imul(match.state.tick + 7, 0x27d4eb2f))
         mind = decision.mind
-        match = stepMatch(match, decision.command)
+        const isGoingHome = player.eaten >= wantedHarvest && !(mind.threat && match.state.tick < mind.threatUntil)
+        match = stepMatch(match, isGoingHome ? { ...goTo(player, match.map.spawn, match.map), evolve: decision.command.evolve } : decision.command)
 
         for (const event of match.state.events) {
             if (event.type === 'HIT') {
@@ -43,14 +49,16 @@ function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[
         }
     }
 
-    return { outcome: match.outcome, deaths, hits, ambushes, minutes: match.state.tick / TICKS_PER_SECOND / 60 }
+    const outcome = match.outcome ?? { result: 'LOST' as const, killedBy: null, harvest: Math.floor(match.player.eaten), saved: 0, kills: match.kills, genes: match.player.genes }
+
+    return { outcome, deaths, hits, ambushes, minutes: match.state.tick / TICKS_PER_SECOND / 60 }
 }
 
 function audit(species: SpeciesId, genes: readonly MutationId[]) {
     const results = Array.from({ length: matches }, (_, index) => playMatch(species, firstSeed + index, genes))
     const total = (pick: (result: (typeof results)[number]) => number) => results.reduce((sum, result) => sum + pick(result), 0)
 
-    return { results, total, survived: total(({ outcome }) => Number(outcome.result === 'SURVIVED')) / matches }
+    return { results, total, survived: total(({ outcome }) => Number(outcome.result === 'RETURNED')) / matches }
 }
 
 function percent(share: number): string {
@@ -64,19 +72,19 @@ for (const species of ['GRAZER', 'HUNTER', 'FORAGER'] as const) {
     const { results, total, survived } = audit(species, [])
     const minutes = total(({ minutes: value }) => value)
     const cost = (performance.now() - startedAt) / (minutes * 60 * TICKS_PER_SECOND)
-    const ends = Object.groupBy(results, ({ outcome }) => outcome.killedBy ?? 'SURVIVED')
+    const ends = Object.groupBy(results, ({ outcome }) => outcome.killedBy ?? outcome.result)
     const perMinute = (pick: Parameters<typeof total>[0]) => (total(pick) / minutes).toFixed(2)
     const average = (pick: Parameters<typeof total>[0]) => (total(pick) / matches).toFixed(1)
 
-    console.log(`\n${species}: ${percent(survived)} of ${matches} survive`)
+    console.log(`\n${species}: ${percent(survived)} of ${matches} bring ${wantedHarvest} home`)
     console.log(`  ends      ${Object.entries(ends).map(([end, list]) => `${end} ${list!.length}`).join(', ')}`)
-    console.log(`  average   ${(minutes / matches * 60).toFixed(0)}s, eaten ${average(({ outcome }) => outcome.eaten)}, kills ${average(({ outcome }) => outcome.kills)}, evolutions ${average(({ outcome }) => outcome.genes.length)}`)
+    console.log(`  average   ${(minutes / matches * 60).toFixed(0)}s, gathered ${average(({ outcome }) => outcome.harvest)}, saved ${average(({ outcome }) => outcome.saved)}, kills ${average(({ outcome }) => outcome.kills)}, evolutions ${average(({ outcome }) => outcome.genes.length)}`)
     console.log(`  per minute, whole forest: hits ${perMinute(({ hits }) => hits)}, ambushes ${perMinute(({ ambushes }) => ambushes)}, killed by ${(['HUNTER', 'GRAZER', 'FORAGER', 'HUNGER'] as const).map((by) => `${by} ${perMinute(({ deaths }) => deaths[by] ?? 0)}`).join(', ')}`)
     console.log(`  cost      ${cost.toFixed(3)} ms per tick`)
 
     for (const [id, { species: growers }] of Object.entries(MUTATIONS)) {
         if (!growers.includes(species) || !(weighed.includes('genes') || weighed.includes(id))) continue
         const result = audit(species, [id as MutationId])
-        console.log(`  ${id.padEnd(14)} ${percent(result.survived).padStart(4)}  eaten ${(result.total(({ outcome }) => outcome.eaten) / matches).toFixed(0)}`)
+        console.log(`  ${id.padEnd(14)} ${percent(result.survived).padStart(4)}  saved ${(result.total(({ outcome }) => outcome.saved) / matches).toFixed(0)}`)
     }
 }

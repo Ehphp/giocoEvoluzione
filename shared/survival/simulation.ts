@@ -40,6 +40,8 @@ const STRIKE_REACH = 16
 const STRIKE_ANGLE = Math.PI / 3
 const ARRIVAL_TICKS = 12 * TICKS_PER_SECOND
 const ARRIVAL_DISTANCE = 850
+export const PRESSURE_TICKS = 75 * TICKS_PER_SECOND
+const MAX_PRESSURE = 8
 const PLACEMENT_ATTEMPTS = 40
 
 export const IDLE_COMMAND: CreatureCommand = Object.freeze({
@@ -354,7 +356,7 @@ function feed(creatures: CreatureState[], foods: FoodState[], commands: Readonly
         const move = commands.get(creature.id)?.move ?? IDLE_COMMAND.move
         const isStanding = Math.hypot(move.x, move.y) <= STANDING_INPUT && creature.speed <= STANDING_SPEED
 
-        if (!isStanding || creature.action || creature.stunTicks > 0 || creature.health <= 0 || creature.energy >= creature.body.maxEnergy) continue
+        if (!isStanding || creature.action || creature.stunTicks > 0 || creature.health <= 0) continue
 
         const foodIndex = foods.findIndex((food) => (
             food.energy > 0.5
@@ -366,10 +368,10 @@ function feed(creatures: CreatureState[], foods: FoodState[], commands: Readonly
 
         const food = foods[foodIndex]!
         const bite = Math.min(food.energy, BITE_SIZE[food.kind] * TICK_SECONDS)
-        const gained = Math.min(creature.body.maxEnergy - creature.energy, bite * foodEfficiency(creature.body, food.kind))
+        const gained = bite * foodEfficiency(creature.body, food.kind)
 
         foods[foodIndex] = { ...food, energy: food.energy - bite }
-        creatures[index] = { ...creature, isEating: true, energy: creature.energy + gained, eaten: creature.eaten + gained }
+        creatures[index] = { ...creature, isEating: true, energy: Math.min(creature.body.maxEnergy, creature.energy + gained), eaten: creature.eaten + gained }
     }
 }
 
@@ -379,6 +381,11 @@ function applyHunger(creature: CreatureState): CreatureState {
     if (change === 0 || creature.health <= 0) return creature
 
     return { ...creature, health: clamp(creature.health + change * TICK_SECONDS, 0, creature.body.health) }
+}
+
+/** Whether one more hunter walks in: staying out longer has to get harder. */
+export function isPressureTick(tick: number): boolean {
+    return tick > 0 && tick % PRESSURE_TICKS === 0 && tick <= PRESSURE_TICKS * MAX_PRESSURE
 }
 
 function growFood(food: FoodState): FoodState {
@@ -401,6 +408,7 @@ export function stepSurvival(
     const creatures = state.creatures.map((creature) => advanceBody(creature, commands.get(creature.id) ?? IDLE_COMMAND, map))
     const foods = state.foods.map(growFood).filter((food) => food.kind !== 'CARCASS' || food.energy > 0.5)
     const arrivals = [...state.arrivals]
+    if (isPressureTick(tick)) arrivals.push({ archetype: 'STALKER', tick })
     let { nextId } = state
 
     for (const [index, creature] of creatures.entries()) {

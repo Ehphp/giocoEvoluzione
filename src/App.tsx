@@ -5,6 +5,7 @@ import { hasSupabaseConfig } from './lib/supabase'
 import { useAuth } from './auth/AuthProvider'
 import { AuthScreen } from './screens/auth/AuthScreen'
 import { HomeScreen } from './screens/home/HomeScreen'
+import { readSurvivalEnergy } from './lib/survival-energy'
 import { buildAuthenticatedHomeViewModel, buildGuestHomeViewModel } from './screens/home/build-home-view-model'
 import { buildMatchResultViewModel } from './screens/results/build-match-result-view-model'
 import { MatchResultScreen } from './screens/results/MatchResultScreen'
@@ -120,6 +121,8 @@ function App() {
     () => snapshot ? buildMatchResultViewModel(snapshot, myScore, opponentScore) : null,
     [myScore, opponentScore, snapshot],
   )
+  // Read on every render: it changes while the survival screen is open, and nothing here hears it.
+  const survivalEnergy = PLAY_MODES.primary === 'survival' ? readSurvivalEnergy() : undefined
   const homeViewModel = useMemo(() => {
     const input = {
       nickname,
@@ -131,6 +134,7 @@ function App() {
       isBusy,
       busyAction,
       play: PLAY_MODES,
+      survivalEnergy,
     }
 
     return auth.profile && activeCreature
@@ -145,7 +149,7 @@ function App() {
         currentVisualVersionId: visualProgress?.currentVersion.id ?? officialVisual?.versionId,
       })
       : buildGuestHomeViewModel(input)
-  }, [activeCreature, auth.profile, botDifficulty, busyAction, errorMessage, isBusy, isOnline, nickname, officialVisual?.signedUrl, officialVisual?.versionId, officialVisual?.versionNumber, officialVisual?.visualTraitId, roomCode, statusMessage, visualProgress])
+  }, [activeCreature, auth.profile, botDifficulty, busyAction, errorMessage, isBusy, isOnline, nickname, officialVisual?.signedUrl, officialVisual?.versionId, officialVisual?.versionNumber, officialVisual?.visualTraitId, roomCode, statusMessage, survivalEnergy, visualProgress])
 
   function handleOpenCreatureEvolution(lineageId: string) {
     const target = auth.lineages.find((lineage) => lineage.id === lineageId)

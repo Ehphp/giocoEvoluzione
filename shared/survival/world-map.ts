@@ -21,6 +21,8 @@ const PASTURE_COUNT = 34
 const BERRIES_COUNT = 18
 const FOOD_SPACING = 190
 const FOOD_CLEARANCE = 46
+/** Nothing to eat on the doorstep of the den: every harvest starts with leaving it. */
+const FOOD_DEN_DISTANCE = 340
 
 function placeAnywhere(random: RandomSource, margin: number): Vector {
     return {
@@ -76,7 +78,7 @@ function berrySpot(random: RandomSource, grass: readonly GrassPatch[]): Vector {
     return { x: patch.position.x + Math.cos(angle) * distance, y: patch.position.y + Math.sin(angle) * distance }
 }
 
-function createFoodSites(random: RandomSource, obstacles: readonly Obstacle[], grass: readonly GrassPatch[]): FoodSite[] {
+function createFoodSites(random: RandomSource, spawn: Vector, obstacles: readonly Obstacle[], grass: readonly GrassPatch[]): FoodSite[] {
     const sites: FoodSite[] = []
 
     function place(kind: FoodSite['kind'], count: number, pick: () => Vector) {
@@ -88,6 +90,7 @@ function createFoodSites(random: RandomSource, obstacles: readonly Obstacle[], g
 
                 if (
                     isInside
+                    && distanceBetween(position, spawn) >= FOOD_DEN_DISTANCE
                     && sites.every((site) => distanceBetween(site.position, position) >= FOOD_SPACING)
                     && obstacles.every((obstacle) => distanceBetween(obstacle.position, position) >= obstacle.radius + FOOD_CLEARANCE)
                 ) {
@@ -118,6 +121,6 @@ export function createWorldMap(seed: number): WorldMap {
         spawn,
         obstacles,
         grass,
-        foodSites: createFoodSites(random, obstacles, grass),
+        foodSites: createFoodSites(random, spawn, obstacles, grass),
     }
 }

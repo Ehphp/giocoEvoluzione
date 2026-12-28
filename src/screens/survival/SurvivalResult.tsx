@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 
 import type { MatchOutcome } from '../../../shared/survival/match.ts'
 import type { SpeciesId } from '../../../shared/survival/types.ts'
-import { Button, Chip, Overlay, Panel } from '../../ui/components'
+import { EVOLUTION_ENERGY } from '../../lib/survival-energy'
+import { Button, Chip, Overlay, Panel, ProgressBar } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
 
 import { MUTATION_COPY } from './mutation-copy'
@@ -12,6 +13,8 @@ import './SurvivalResult.css'
 type SurvivalResultProps = {
     species: SpeciesId
     outcome: MatchOutcome
+    /** Everything brought home so far, this run included. */
+    storedEnergy: number
     onRetry: () => void
     onChangeRole: () => void
     onLeave: () => void
@@ -19,7 +22,7 @@ type SurvivalResultProps = {
 
 /** What ended the run, and the one thing to try differently: nobody should die without knowing why. */
 function describe(species: SpeciesId, { result, killedBy }: MatchOutcome): { title: string; advice: string } {
-    if (result === 'SURVIVED') return { title: 'Sei sopravvissuto', advice: 'Prova a rifarlo mangiando di più, o dall\u2019altra parte della caccia.' }
+    if (result === 'RETURNED') return { title: 'Sei tornato alla tana', advice: 'Tutta l\u2019energia è al sicuro. Più resti fuori più ne raccogli, ma i predatori aumentano.' }
     if (killedBy === 'HUNTER') return { title: 'Ti ha preso un predatore', advice: 'Un cerchio rosso dice che sta per mordere: schiva di lato, poi corri.' }
     if (killedBy === 'GRAZER') return { title: 'Ti ha abbattuto una preda', advice: 'La carica colpisce da davanti: attacca di lato o alle spalle.' }
 
@@ -30,9 +33,10 @@ function describe(species: SpeciesId, { result, killedBy }: MatchOutcome): { tit
         : { title: 'Sei morto di fame', advice: 'Avvicinati piano e da dietro: un morso a sorpresa fa quasi il doppio del danno.' }
 }
 
-export function SurvivalResult({ species, outcome, onRetry, onChangeRole, onLeave }: SurvivalResultProps) {
+export function SurvivalResult({ species, outcome, storedEnergy, onRetry, onChangeRole, onLeave }: SurvivalResultProps) {
     const { title, advice } = describe(species, outcome)
-    const cue = outcome.result === 'SURVIVED' ? 'win' : 'lose'
+    const lost = outcome.harvest - outcome.saved
+    const cue = outcome.result === 'RETURNED' ? 'win' : 'lose'
 
     useEffect(() => playCue(cue), [cue])
 
@@ -40,14 +44,25 @@ export function SurvivalResult({ species, outcome, onRetry, onChangeRole, onLeav
         <Overlay label="Fine della partita" align="center" closeOnBackdrop={false}>
             <Panel className="survival-result">
                 <h2>{title}</h2>
+                <div className="survival-result__energy">
+                    <strong>+{outcome.saved} energia</strong>
+                    {lost > 0 ? <span>Ne hai persa {lost}: da morto ne salvi un terzo</span> : null}
+                    <ProgressBar
+                        current={Math.min(storedEnergy, EVOLUTION_ENERGY)}
+                        total={EVOLUTION_ENERGY}
+                        tone="gold"
+                        label="Energia per evolvere"
+                    />
+                    <span>In tana: {storedEnergy} / {EVOLUTION_ENERGY}</span>
+                </div>
                 <dl className="survival-result__stats">
                     <div>
                         <dt>In vita</dt>
                         <dd>{Math.floor(outcome.seconds / 60)}:{String(outcome.seconds % 60).padStart(2, '0')}</dd>
                     </div>
                     <div>
-                        <dt>Energia mangiata</dt>
-                        <dd>{outcome.eaten}</dd>
+                        <dt>Raccolta</dt>
+                        <dd>{outcome.harvest}</dd>
                     </div>
                     <div>
                         <dt>{species === 'HUNTER' ? 'Prede' : 'Abbattuti'}</dt>

@@ -76,6 +76,7 @@ export function buildPreviewHomeViewModel(): HomeViewModel {
         isBusy: false,
         busyAction: null,
         play: PLAY_MODES,
+        survivalEnergy: 184,
         profile: PREVIEW_PROFILE,
         creature: PREVIEW_CREATURE,
         visualVersionNumber: 3,

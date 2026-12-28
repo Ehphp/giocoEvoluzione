@@ -4,6 +4,18 @@
     text-align: center;
 }
 
+.survival-result__energy {
+    display: grid;
+    gap: var(--ev-s-1);
+    font-size: var(--ev-fs-md);
+    font-weight: 700;
+}
+
+.survival-result__energy strong {
+    font-family: var(--ev-font-display);
+    font-size: var(--ev-fs-2xl);
+}
+
 .survival-result__stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

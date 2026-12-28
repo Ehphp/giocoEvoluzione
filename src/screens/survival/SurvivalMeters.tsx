@@ -1,10 +1,13 @@
 import type { HudStatus, SurvivalHud } from '../../survival/hud'
 import { Pill, ProgressBar } from '../../ui/components'
-import { TimeIcon } from '../../ui/icons'
+import { BoltIcon } from '../../ui/icons'
 
 import './SurvivalMeters.css'
 
 const STATUS_LABELS: Readonly<Record<NonNullable<HudStatus>, string>> = {
+    RETURNING: 'Resta fermo: stai rientrando',
+    AT_DEN: 'Fermati per mettere al sicuro l\u2019energia',
+    NEW_HUNTER: 'Un altro predatore entra nel bosco',
     EATING: 'Stai mangiando: vedi meno lontano',
     OVER_FOOD: 'Fermati per mangiare',
     HIDDEN: 'Nascosto nell\u2019erba',
@@ -13,11 +16,7 @@ const STATUS_LABELS: Readonly<Record<NonNullable<HudStatus>, string>> = {
     STARVING: 'Stai morendo di fame',
 }
 
-function formatTime(seconds: number): string {
-    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
-
-/** What changes slowly. Breath changes fast, so it is drawn around the creature, where the eyes are. */
+/** What changes slowly, and what is at stake. Breath changes fast, so it is drawn around the creature, where the eyes are. */
 export function SurvivalMeters({ hud }: { hud: SurvivalHud }) {
     return (
         <div className="survival-meters">
@@ -33,7 +32,9 @@ export function SurvivalMeters({ hud }: { hud: SurvivalHud }) {
                     </>
                 )}
             </div>
-            <Pill icon={<TimeIcon aria-hidden="true" />}>{formatTime(hud.secondsLeft)}</Pill>
+            <Pill icon={<BoltIcon aria-hidden="true" />}>
+                <span aria-label={`Energia raccolta: ${hud.harvest}`}>{hud.harvest}</span>
+            </Pill>
         </div>
     )
 }

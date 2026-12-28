@@ -117,6 +117,11 @@ function bestFood(creature: CreatureState, foods: readonly FoodState[], range: n
     return best
 }
 
+/** Walks somewhere and stops there. The audit takes its player home with it. */
+export function goTo(creature: CreatureState, position: Vector, map: WorldMap): CreatureCommand {
+    return distanceBetween(creature.position, position) < 40 ? IDLE_COMMAND : head(creature, headingTo(creature.position, position), map)
+}
+
 function goEat(creature: CreatureState, food: FoodState, map: WorldMap): CreatureCommand {
     return distanceBetween(creature.position, food.position) < FOOD_REACH[food.kind] * 0.6
         ? IDLE_COMMAND

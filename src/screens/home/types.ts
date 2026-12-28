@@ -50,6 +50,9 @@ export type HomeViewModel = {
         id: string
         label: string
         value: number
+        /** What it is being saved up for, when there is one. */
+        target?: number
+        note?: string
     }>
     shortcuts: Array<{
         id: 'missions' | 'rewards' | 'evolution'

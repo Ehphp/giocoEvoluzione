@@ -1,9 +1,14 @@
 import { NEW_MIND, decideBot, type BotMind } from './bot-mind.ts'
+import { distanceBetween } from './geometry.ts'
 import { PLAYER_ID, TICKS_PER_SECOND, createSurvivalState, stepSurvival } from './simulation.ts'
 import type { ArchetypeId, CreatureCommand, CreatureState, MutationId, SpeciesId, SurvivalState, WorldMap } from './types.ts'
 
-/** Long enough for three evolutions, short enough to play again. */
-export const MATCH_TICKS = 8 * 60 * TICKS_PER_SECOND
+export const DEN_RADIUS = 92
+/** How long the player has to stand in the den for the harvest to be safe. */
+export const RETURN_TICKS = 2 * TICKS_PER_SECOND
+/** What is left of the harvest after dying: enough for a run never to be wasted. */
+const SAVED_SHARE = 1 / 3
+const STANDING_SPEED = 40
 
 /** Fourteen bodies either way, the player included. */
 const BOTS: Readonly<Record<SpeciesId, readonly ArchetypeId[]>> = Object.freeze({
@@ -13,10 +18,12 @@ const BOTS: Readonly<Record<SpeciesId, readonly ArchetypeId[]>> = Object.freeze(
 })
 
 export type MatchOutcome = Readonly<{
-    result: 'SURVIVED' | 'DIED'
+    result: 'RETURNED' | 'DIED'
     killedBy: SpeciesId | 'HUNGER' | null
     seconds: number
-    eaten: number
+    /** Energy gathered, and the part of it that made it home. */
+    harvest: number
+    saved: number
     kills: number
     genes: readonly MutationId[]
 }>
@@ -29,19 +36,30 @@ export type SurvivalMatch = Readonly<{
     kills: number
     /** The player's last known body: once it dies it is no longer in the state. */
     player: CreatureState
+    /** Ticks spent standing in the den, up to `RETURN_TICKS`. */
+    returnTicks: number
     outcome: MatchOutcome | null
 }>
 
 export function createMatch(map: WorldMap, playerSpecies: SpeciesId, playerGenes: readonly MutationId[] = []): SurvivalMatch {
     const state = createSurvivalState(map, playerSpecies, BOTS[playerSpecies], playerGenes)
 
-    return { map, state, minds: new Map(), kills: 0, player: state.creatures[0]!, outcome: null }
+    return { map, state, minds: new Map(), kills: 0, player: state.creatures[0]!, returnTicks: 0, outcome: null }
 }
 
 function countKills({ events }: SurvivalState): number {
     return events.filter((event) => event.type === 'DIED' && events.some((hit) => (
         hit.type === 'HIT' && hit.attackerId === PLAYER_ID && hit.targetId === event.creatureId
     ))).length
+}
+
+export function isInDen({ position }: CreatureState, map: WorldMap): boolean {
+    return distanceBetween(position, map.spawn) <= DEN_RADIUS
+}
+
+/** Energy gathered so far, as the whole number the player reads. */
+export function harvestOf({ eaten }: CreatureState): number {
+    return Math.floor(eaten)
 }
 
 /** One tick of a whole match: bots decide, the world moves, and the end is noticed. */
@@ -64,7 +82,9 @@ export function stepMatch(match: SurvivalMatch, playerCommand: CreatureCommand):
     const player = state.creatures.find(({ id }) => id === PLAYER_ID) ?? match.player
     const kills = match.kills + countKills(state)
     const death = state.events.find((event) => event.type === 'DIED' && event.creatureId === PLAYER_ID)
-    const isOver = Boolean(death) || state.tick >= MATCH_TICKS
+    const isReturning = !death && harvestOf(player) > 0 && player.speed <= STANDING_SPEED && isInDen(player, match.map)
+    const returnTicks = isReturning ? match.returnTicks + 1 : 0
+    const harvest = harvestOf(player)
 
     return {
         map: match.map,
@@ -72,11 +92,13 @@ export function stepMatch(match: SurvivalMatch, playerCommand: CreatureCommand):
         minds,
         kills,
         player,
-        outcome: isOver ? {
-            result: death ? 'DIED' : 'SURVIVED',
+        returnTicks,
+        outcome: death || returnTicks >= RETURN_TICKS ? {
+            result: death ? 'DIED' : 'RETURNED',
             killedBy: death?.type === 'DIED' ? death.killedBy : null,
             seconds: Math.round(state.tick / TICKS_PER_SECOND),
-            eaten: Math.round(player.eaten),
+            harvest,
+            saved: death ? Math.floor(harvest * SAVED_SHARE) : harvest,
             kills,
             genes: player.genes,
         } : null,

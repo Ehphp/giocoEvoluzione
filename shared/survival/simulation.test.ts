@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { buildBody } from './archetypes.ts'
 import { shortestTurn } from './geometry.ts'
-import { createMatch, stepMatch } from './match.ts'
+import { DEN_RADIUS, RETURN_TICKS, createMatch, stepMatch, type SurvivalMatch } from './match.ts'
 import { EVOLUTION_COSTS, MUTATIONS, OFFER_SIZE, drawOffer } from './mutations.ts'
 import { isInView, perceive } from './perception.ts'
 import { createRandom } from './random.ts'
-import { IDLE_COMMAND, PLAYER_ID, createSurvivalState, stepSurvival } from './simulation.ts'
+import { IDLE_COMMAND, PLAYER_ID, PRESSURE_TICKS, createSurvivalState, isPressureTick, stepSurvival } from './simulation.ts'
 import { SPECIES, STRIKES } from './species.ts'
 import type { CreatureCommand, CreatureState, MutationId, SpeciesId, SurvivalState, Vector, WorldMap } from './types.ts'
 import { createWorldMap } from './world-map.ts'
@@ -330,7 +330,7 @@ describe('a match', () => {
     it.each(['GRAZER', 'HUNTER', 'FORAGER'] as const)('stays sound and replays identically (%s)', (species) => {
         const playThrough = () => {
             let match = createMatch(createWorldMap(5), species)
-            for (let tick = 0; tick < 1500 && !match.outcome; tick += 1) {
+            for (let tick = 0; tick < PRESSURE_TICKS - 1 && !match.outcome; tick += 1) {
                 match = stepMatch(match, IDLE_COMMAND)
                 const ids = match.state.creatures.map(({ id }) => id)
                 expect(new Set(ids).size).toBe(ids.length)
@@ -345,5 +345,55 @@ describe('a match', () => {
             return match
         }
         expect(playThrough().state).toEqual(playThrough().state)
+    })
+})
+
+describe('the den', () => {
+    /** The player alone in an empty land, with something already gathered. */
+    function carrying(eaten: number, extra: Partial<CreatureState> = {}): SurvivalMatch {
+        const match = createMatch(EMPTY_MAP, 'GRAZER')
+        const creature = { ...match.player, eaten, ...extra }
+
+        return { ...match, player: creature, state: { ...match.state, creatures: [creature] } }
+    }
+
+    function wait(match: SurvivalMatch, ticks: number, move: Vector = { x: 0, y: 0 }): SurvivalMatch {
+        let next = match
+        for (let tick = 0; tick < ticks; tick += 1) next = stepMatch(next, { ...IDLE_COMMAND, move })
+
+        return next
+    }
+
+    it('takes everything home from whoever stands still in it long enough', () => {
+        expect(wait(carrying(61), RETURN_TICKS - 1).outcome).toBeNull()
+        expect(wait(carrying(61), RETURN_TICKS).outcome).toMatchObject({ result: 'RETURNED', harvest: 61, saved: 61 })
+    })
+
+    it('does not end a run that has gathered nothing, passes through or stops outside', () => {
+        const outside = { x: EMPTY_MAP.spawn.x + DEN_RADIUS + 5, y: EMPTY_MAP.spawn.y }
+        expect(wait(carrying(0), RETURN_TICKS * 2).outcome).toBeNull()
+        expect(wait(carrying(61), 10, { x: 1, y: 0 }).returnTicks).toBe(0)
+        expect(wait(carrying(61, { position: outside }), RETURN_TICKS * 2).outcome).toBeNull()
+    })
+
+    it('saves a third of the harvest from a death', () => {
+        const dying = carrying(61, { health: 0.01, energy: 0 })
+        expect(wait(dying, 2).outcome).toMatchObject({ result: 'DIED', harvest: 61, saved: 20 })
+    })
+
+    it('goes on gathering on a full stomach', () => {
+        const state = start(EMPTY_MAP)
+        const full = { ...state, creatures: [{ ...state.creatures[0]!, energy: 100 }], foods: [{ id: 'food', kind: 'PASTURE' as const, position: EMPTY_MAP.spawn, energy: 30 }] }
+        const after = player(run(EMPTY_MAP, { x: 0, y: 0 }, 40, full))
+        expect(after.eaten).toBeGreaterThan(5)
+        expect(after.energy).toBeLessThanOrEqual(100)
+    })
+
+    it('lets one more hunter in as time goes by, up to a point', () => {
+        const before = { ...start(EMPTY_MAP), tick: PRESSURE_TICKS - 1 }
+        const after = run(EMPTY_MAP, { x: 0, y: 0 }, 1, before)
+        expect(after.creatures.filter(({ species }) => species === 'HUNTER')).toHaveLength(1)
+        expect(isPressureTick(PRESSURE_TICKS + 1)).toBe(false)
+        expect(isPressureTick(PRESSURE_TICKS * 40)).toBe(false)
     })
 })
