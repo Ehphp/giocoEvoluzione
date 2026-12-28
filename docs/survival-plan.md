@@ -86,6 +86,15 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
   il server, con un tetto per partita e per giorno, perché ogni evoluzione costa denaro vero.
 - `npm run audit:survival -- 32 1 GRAZER none 120` misura quante volte si rientra con 120.
 
+## Comandi a una mano
+
+- Telefono verticale, un pollice, destro o sinistro. In orizzontale funziona allo stesso modo.
+- **Trascina** muove, **oltre l'anello** corre, **alza** ferma, **tocca** agisce.
+- **Tocco:** la preda schiva, il predatore morde, l'onnivoro schiva se un predatore è vicino e morde
+  altrimenti. La preda carica correndo addosso a un predatore.
+- Dopo aver alzato il dito la creatura prosegue per un quarto di secondo, così si tocca senza fermarsi.
+- Sul computer restano WASD, Maiusc, Spazio ed E.
+
 ## Quando proseguire dopo la fase 3
 
 - Provano 5-8 persone, e almeno metà sceglie di rigiocare la preda.

@@ -1,9 +1,9 @@
 import { harvestOf, isInDen, type MatchOutcome, type SurvivalMatch } from '../../shared/survival/match.ts'
 import { isHidden, type Percept } from '../../shared/survival/perception.ts'
-import { PRESSURE_TICKS, TICKS_PER_SECOND, availableActions, isPressureTick } from '../../shared/survival/simulation.ts'
+import { PRESSURE_TICKS, TICKS_PER_SECOND, isPressureTick } from '../../shared/survival/simulation.ts'
 import { EVOLUTION_COSTS, habitBehind } from '../../shared/survival/mutations.ts'
 import type { Habits, MutationId, SpeciesId } from '../../shared/survival/types.ts'
-import { hasStrikeTarget, isOverFood } from './player-aids.ts'
+import { isOverFood, suggestTap, type TapAction } from './player-aids.ts'
 
 export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'STARVING' | 'HUNGRY' | null
 
@@ -20,12 +20,8 @@ export type SurvivalHud = Readonly<{
     harvest: number
     seconds: number
     status: HudStatus
-    canStrike: boolean
-    /** Someone is close enough for a strike to land. */
-    hasTarget: boolean
-    /** Whether this body has a dodge at all, and whether it is ready. */
-    hasDodge: boolean
-    canDodge: boolean
+    /** What a tap would do right now, when it is worth saying. */
+    tap: TapAction | null
     /** Progress to the next evolution, 0 to 100. Null once there are none left. */
     growth: number | null
     genes: readonly MutationId[]
@@ -62,7 +58,6 @@ function statusOf({ player, state, map, returnTicks }: SurvivalMatch): HudStatus
 
 export function buildHud(match: SurvivalMatch, percept: Percept): SurvivalHud {
     const { player, state, outcome } = match
-    const can = availableActions(player)
     const energy = Math.ceil(player.energy)
 
     return {
@@ -74,10 +69,7 @@ export function buildHud(match: SurvivalMatch, percept: Percept): SurvivalHud {
         harvest: harvestOf(player),
         seconds: Math.floor(state.tick / TICKS_PER_SECOND),
         status: statusOf(match),
-        canStrike: can.strike,
-        hasTarget: hasStrikeTarget(player, percept),
-        hasDodge: player.body.canDodge,
-        canDodge: can.dodge,
+        tap: suggestTap(player, percept),
         growth: growthOf(player.eaten, player.genes.length),
         genes: player.genes,
         offer: player.offer?.map((id) => ({ id, reason: habitBehind(id, player.habits) })) ?? null,

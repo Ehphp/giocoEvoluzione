@@ -17,12 +17,13 @@ type RoleChoiceProps = {
 type Role = { species: SpeciesId; name: string; summary: string; icon: ComponentType<SVGProps<SVGSVGElement>> }
 
 const ROLES: readonly Role[] = [
-    { species: 'GRAZER', name: 'Preda', summary: 'Vedi quasi tutto intorno a te. Mangia piante, schiva i morsi e carica chi ti attacca.', icon: NatureIcon },
-    { species: 'HUNTER', name: 'Predatore', summary: 'Sei più veloce, ma resti presto senza fiato. Avvicinati piano, poi mordi.', icon: BiteIcon },
-    { species: 'FORAGER', name: 'Onnivoro', summary: 'Mangi piante e carcasse, ma ti saziano meno. Ruba i pasti agli altri e resta lontano dai predatori.', icon: BerryIcon },
+    { species: 'GRAZER', name: 'Preda', summary: 'Vedi quasi tutto intorno a te. Tocca per schivare, corri addosso a un predatore per caricarlo.', icon: NatureIcon },
+    { species: 'HUNTER', name: 'Predatore', summary: 'Sei più veloce, ma resti presto senza fiato. Avvicinati piano, poi tocca per mordere.', icon: BiteIcon },
+    { species: 'FORAGER', name: 'Onnivoro', summary: 'Mangi piante e carcasse, ma ti saziano meno. Tocca per schivare un predatore vicino, o per mordere gli altri.', icon: BerryIcon },
 ]
 
 const RULES = [
+    'Basta un pollice: trascina per muoverti, alzalo per fermarti.',
     'Raccogli energia: fermati sul cibo per mangiare.',
     'Torna alla tana, freccia dorata, e fermati: l\u2019energia è al sicuro. Se muori ne salvi un terzo.',
     'Più resti fuori, più predatori arrivano.',

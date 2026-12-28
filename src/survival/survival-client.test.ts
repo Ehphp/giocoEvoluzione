@@ -4,8 +4,8 @@ import { createMatch } from '../../shared/survival/match'
 import { IDLE_COMMAND } from '../../shared/survival/simulation'
 import { createWorldMap } from '../../shared/survival/world-map'
 import { advanceClock } from './fixed-clock'
-import { aimStrike, findPointers, hasStrikeTarget } from './player-aids'
-import { createRunInput, isPushedToSprint, joystickVector, keyboardVector, listenToKeyboard, pressStrike, readMovement, takeCommand, trailingBase } from './run-input'
+import { aimStrike, chargeAhead, findPointers, resolveTap, suggestTap } from './player-aids'
+import { createRunInput, isPushedToSprint, joystickVector, keyboardVector, listenToKeyboard, pressStrike, pressTap, readMovement, releaseThumb, steer, takeCommand, trailingBase } from './run-input'
 import { cameraFocus, cameraZoom } from './scene/camera'
 import { placeOnEdge } from './scene/edge'
 
@@ -85,6 +85,17 @@ describe('commands', () => {
         expect(takeCommand(input).wantsStrike).toBe(false)
     })
 
+    it('keeps a run going through a lifted thumb and a tap, then stops', () => {
+        const input = createRunInput()
+        steer(input, { x: 1, y: 0 }, true)
+        releaseThumb(input)
+        expect(takeCommand(input)).toMatchObject({ move: { x: 1, y: 0 }, isSprinting: true })
+        takeCommand(input)
+        pressTap(input)
+        for (let tick = 0; tick < 5; tick += 1) expect(takeCommand(input).move.x).toBe(1)
+        expect(takeCommand(input)).toMatchObject({ move: { x: 0, y: 0 }, isSprinting: false })
+    })
+
     it('sprints past the ring, without flickering on the line', () => {
         expect(isPushedToSprint(1.2, false)).toBe(false)
         expect(isPushedToSprint(1.3, false)).toBe(true)
@@ -117,8 +128,32 @@ describe('player aids', () => {
     it('never aims at or points to someone who is not perceived', () => {
         const blind = { seen: [], heard: [hunter.position] }
         expect(aimStrike(fleeing, player, blind).move.x).toBe(1)
-        expect(hasStrikeTarget(player, blind)).toBe(false)
+        expect(suggestTap(player, blind)).toBeNull()
         expect(findPointers(player, blind, [], DEN)).toEqual([HOME])
+    })
+
+    it('dodges across the line of a hunter, and leaves a tap with nobody near alone', () => {
+        const calm = { ...IDLE_COMMAND, move: { x: 1, y: 0 } }
+        const dodge = resolveTap(calm, player, percept)
+        expect(dodge.wantsDodge).toBe(true)
+        expect(Math.abs(dodge.move.y)).toBeCloseTo(1)
+        expect(resolveTap(calm, player, { seen: [], heard: [] })).toBe(calm)
+        expect(suggestTap(player, percept)).toBe('DODGE')
+        expect(suggestTap({ ...player, dodgeCooldown: 10 }, percept)).toBeNull()
+    })
+
+    it('bites with a hunter\'s tap', () => {
+        const near = { seen: [player], heard: [] }
+        expect(resolveTap(IDLE_COMMAND, hunter, near)).toMatchObject({ wantsStrike: true, wantsDodge: false })
+        expect(suggestTap(hunter, near)).toBe('STRIKE')
+    })
+
+    it('charges a hunter by sprinting at it, not away from it nor walking', () => {
+        const facing = { ...player, heading: Math.PI }
+        const towards = { ...IDLE_COMMAND, move: { x: -1, y: 0 }, isSprinting: true }
+        expect(chargeAhead(towards, facing, percept).wantsStrike).toBe(true)
+        expect(chargeAhead({ ...towards, isSprinting: false }, facing, percept).wantsStrike).toBe(false)
+        expect(chargeAhead({ ...towards, move: { x: 1, y: 0 } }, player, percept).wantsStrike).toBe(false)
     })
 
     it('warns a prey of hunters and shows a hunter its prey', () => {

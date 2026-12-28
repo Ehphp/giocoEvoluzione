@@ -314,19 +314,17 @@
     --ev-gene-matchup-ear-scale: .74;
     --ev-gene-matchup-ear-icon-size: .55;
     --ev-gene-matchup-expected-score-size: .56;
-    /* Survival: the zone reaches past the ring so a thumb never has to look for it. */
+    /* Survival. */
     --ev-survival-bar-height: 84px;
     /* The bars on one side, the clock on the other: what lies between them sideways. */
     --ev-survival-clear-side: 250px;
     --ev-style-portrait-size: 84px;
-    --ev-action-pad-size: 68px;
-    --ev-action-pad-size-primary: 88px;
-    --ev-action-pad-resting-opacity: .45;
+    /* Where the creature stands on an upright screen, as in `camera.ts`. */
+    --ev-survival-focus: 40%;
+    --ev-survival-prompt-gap: 58px;
     --ev-survival-meters-width: 168px;
     --ev-joystick-size: 104px;
     --ev-joystick-knob-size: 50px;
-    --ev-joystick-zone-width: 55%;
-    --ev-joystick-zone-height: 78%;
     --ev-joystick-rest-opacity: .6;
     --ev-z-overlay: 10;
     --ev-z-debug: 2147483647;

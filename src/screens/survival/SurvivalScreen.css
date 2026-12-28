@@ -42,18 +42,21 @@
     pointer-events: none;
 }
 
-.survival-screen__thumb {
+.survival-screen__evolve {
     position: absolute;
-    right: calc(var(--ev-s-5) + env(safe-area-inset-right, 0px));
-    bottom: calc(var(--ev-s-5) + var(--ev-safe-bottom));
-    display: grid;
-    gap: var(--ev-s-4);
-    justify-items: end;
-    pointer-events: none;
+    bottom: calc(var(--ev-joystick-size) * 2 + var(--ev-safe-bottom));
+    left: 50%;
+    transform: translateX(-50%);
 }
 
-.survival-screen__thumb > * {
-    pointer-events: auto;
+/* Right under the creature: the eyes are there when it matters. */
+.survival-screen__prompt {
+    position: absolute;
+    top: calc(var(--ev-survival-focus) + var(--ev-survival-prompt-gap));
+    left: 50%;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(-50%);
 }
 
 .survival-screen__status {
@@ -111,5 +114,18 @@
         top: calc(var(--ev-s-4) + var(--ev-safe-top));
         right: var(--ev-survival-clear-side);
         left: var(--ev-survival-clear-side);
+    }
+}
+
+@media (orientation: landscape) {
+    .survival-screen__prompt {
+        top: calc(50% + var(--ev-survival-prompt-gap));
+    }
+
+    .survival-screen__evolve {
+        right: calc(var(--ev-s-5) + env(safe-area-inset-right, 0px));
+        bottom: calc(var(--ev-s-5) + var(--ev-safe-bottom));
+        left: auto;
+        transform: none;
     }
 }

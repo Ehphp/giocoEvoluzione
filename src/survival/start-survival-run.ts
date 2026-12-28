@@ -5,7 +5,7 @@ import type { SpeciesId, SurvivalEvent, SurvivalState } from '../../shared/survi
 import { createWorldMap } from '../../shared/survival/world-map.ts'
 import { advanceClock } from './fixed-clock.ts'
 import { buildHud, isSameHud, type SurvivalHud } from './hud.ts'
-import { aimStrike, findPointers } from './player-aids.ts'
+import { aimStrike, chargeAhead, findPointers, resolveTap, suggestTap } from './player-aids.ts'
 import { readMovement, takeCommand, type RunInput } from './run-input.ts'
 import { createSurvivalScene } from './scene/survival-scene.ts'
 
@@ -77,11 +77,18 @@ export async function startSurvivalRun({ host, seed, species, input, onHud, onMo
 
     function runTick() {
         previous = match.state
-        match = stepMatch(match, aimStrike(takeCommand(input), match.player, percept))
+        const isTapped = input.tapTicks > 0
+        const wanted = takeCommand(input)
+        const command = isTapped ? resolveTap(wanted, match.player, percept) : chargeAhead(wanted, match.player, percept)
+        match = stepMatch(match, aimStrike(command, match.player, percept))
+        // One tap, one action: what is left of its memory must not become a second one.
+        if (isTapped && match.player.action) input.tapTicks = 0
         percept = perceive(match.player, match.state.creatures)
         scene.react(match.state.events)
         for (const moment of momentsOf(match.state.events, match.state)) onMoment(moment)
-        if (match.outcome || match.state.tick % HUD_EVERY_TICKS === 0) reportHud()
+        // The suggestion is about the next half second: it cannot wait for its turn.
+        const isUrgent = suggestTap(match.player, percept) !== shownHud?.tap
+        if (match.outcome || isUrgent || match.state.tick % HUD_EVERY_TICKS === 0) reportHud()
     }
 
     reportHud()

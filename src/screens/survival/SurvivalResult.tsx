@@ -23,7 +23,7 @@ type SurvivalResultProps = {
 /** What ended the run, and the one thing to try differently: nobody should die without knowing why. */
 function describe(species: SpeciesId, { result, killedBy }: MatchOutcome): { title: string; advice: string } {
     if (result === 'RETURNED') return { title: 'Sei tornato alla tana', advice: 'Tutta l\u2019energia è al sicuro. Più resti fuori più ne raccogli, ma i predatori aumentano.' }
-    if (killedBy === 'HUNTER') return { title: 'Ti ha preso un predatore', advice: 'Un cerchio rosso dice che sta per mordere: schiva di lato, poi corri.' }
+    if (killedBy === 'HUNTER') return { title: 'Ti ha preso un predatore', advice: 'Un cerchio rosso dice che sta per mordere: tocca per schivare, poi corri.' }
     if (killedBy === 'GRAZER') return { title: 'Ti ha abbattuto una preda', advice: 'La carica colpisce da davanti: attacca di lato o alle spalle.' }
 
     if (killedBy === 'FORAGER') return { title: 'Ti ha morso un onnivoro', advice: 'Attacca chi è già ferito: allontanati e mangia per guarire.' }

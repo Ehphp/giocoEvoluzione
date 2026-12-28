@@ -288,10 +288,15 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **Bots and players send the same command.** A rule that only works for one of them is a bug.
 - **Nothing per-frame goes through React state.** The joystick writes to a shared input object; the
   bars arrive through `hud.ts`, a few times a second and only when a visible number changed.
-- **One thumb moves, the other acts.** Sprinting is a push past the joystick ring, so the right thumb
-  never holds more than a strike and a dodge. Anything else it needs goes above them, never at the top.
-- **A second finger never makes a `click`** while the first is steering. A control used during a run
-  answers to pointer events; a test that calls `.click()` will not notice.
+- **One thumb plays the whole game**, either one, on an upright phone. Drag moves, past the ring is a
+  sprint, lifting stops (that is how a creature eats and goes home), a tap acts. No action buttons: a
+  new action needs a gesture or a situation that means it, like a prey charging by sprinting at a hunter.
+- **A tap means one thing at a time**, decided in `player-aids.ts` and written under the creature when it
+  matters. With nobody near it does nothing, so touching down again never costs breath.
+- **Lifting keeps a quarter of a second of momentum** (`COAST_TICKS`), or no tap could happen on the run.
+- **A second finger never makes a `click`** while the first is steering, and a touch that opens a sheet
+  makes one *on the sheet*. A control used during a run opens on `touchend` and prevents the default;
+  a test that calls `.click()` will notice neither.
 - **What the player perceives past the edge of the screen gets an arrow** (`player-aids.ts`): a tall
   phone shows less to the sides than a creature sees. The same file turns a strike to its target; it
   changes the direction only, never reach, timing or damage.

@@ -7,18 +7,13 @@ import {
     Bone,
     Cherry,
     ChevronRight,
-    ChevronsRight,
-    CornerUpRight,
     Dna,
-    Drumstick,
-    Heart,
-    Hourglass,
-    Wind,
     Eye,
     Info,
     Lock,
     Rocket,
     Plus,
+    Pointer,
     Flame,
     Leaf,
     LogOut,
@@ -274,15 +269,9 @@ export const RankingIcon = Trophy
 /* The dock destination is the creature, not the account — a paw reads as one without picking a species. */
 export const CreatureIcon = PawPrint
 export const SurvivalIcon = PawPrint
-export const HealthIcon = Heart
-export const EnergyIcon = Drumstick
-export const StaminaIcon = Wind
-export const TimeIcon = Hourglass
-export const SprintIcon = Zap
 export const BerryIcon = Cherry
+export const TapIcon = Pointer
 export const BiteIcon = Bone
-export const ChargeIcon = ChevronsRight
-export const DodgeIcon = CornerUpRight
 export const ProfileIcon = User
 export const TrophyIcon = Trophy
 export const DnaIcon = Dna

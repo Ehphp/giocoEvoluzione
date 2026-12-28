@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react'
 
 import { saveSurvivalEnergy } from '../../lib/survival-energy'
 import type { SurvivalHud } from '../../survival/hud'
 import { createRunInput, listenToKeyboard, resetInput } from '../../survival/run-input'
+import type { TapAction } from '../../survival/player-aids'
 import type { RunMoment, SurvivalRun as RunHandle } from '../../survival/start-survival-run'
 import type { MutationId, SpeciesId } from '../../../shared/survival/types.ts'
 import { Button, ConfirmDialog, IconButton, Notice, Pill } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
-import { BackIcon, DnaIcon } from '../../ui/icons'
-import { ActionPad } from './ActionPad'
+import { BackIcon, DnaIcon, TapIcon } from '../../ui/icons'
 import { MovementJoystick } from './MovementJoystick'
 import { MutationDraft } from './MutationDraft'
 import { RoleChoice } from './RoleChoice'
@@ -41,6 +41,9 @@ type LoadState = 'loading' | 'ready' | 'failed'
 
 /** How long into a run the way to sprint is still suggested. */
 const SPRINT_HINT_SECONDS = 15
+
+const TAP_LABELS: Readonly<Record<TapAction, string>> = { DODGE: 'Tocca: schiva', STRIKE: 'Tocca: mordi' }
+const KEY_LABELS: Readonly<Record<TapAction, string>> = { DODGE: 'E: schiva', STRIKE: 'Spazio: mordi' }
 
 function drawSeed(): number {
     return Math.floor(Math.random() * 0xffffffff)
@@ -147,6 +150,15 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
         setIsDraftOpen(true)
     }
 
+    /**
+     * A second finger never makes a click while the first one is steering, so the touch itself opens.
+     * It must not make one afterwards either: the choices open right under it, and one would be picked.
+     */
+    function handleDraftTouch(event: ReactTouchEvent) {
+        event.preventDefault()
+        handleDraftOpen()
+    }
+
     function handleEvolve(mutation: MutationId) {
         input.evolve = mutation
         setIsDraftOpen(false)
@@ -158,16 +170,20 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
             <div ref={hostRef} className="survival-screen__world" aria-hidden="true" data-testid="survival-world" />
 
             {isPlaying ? <MovementJoystick input={input} onMove={handleMove} onSprint={handleSprint} /> : null}
-            {isPlaying && hud ? (
-                <div className="survival-screen__thumb">
-                    {hud.offer ? (
-                        // A second finger never makes a click while the first one is steering, so the release counts too.
-                        <Button tone="evolve" onPointerUp={handleDraftOpen} onClick={handleDraftOpen}>
-                            <DnaIcon aria-hidden="true" />
-                            Evolvi
-                        </Button>
-                    ) : null}
-                    <ActionPad hud={hud} input={input} />
+            {isPlaying && hud?.tap ? (
+                <div className="survival-screen__prompt">
+                    <Pill icon={<TapIcon aria-hidden="true" />}>
+                        <span className="survival-screen__hint-touch">{TAP_LABELS[hud.tap]}</span>
+                        <span className="survival-screen__hint-keys">{KEY_LABELS[hud.tap]}</span>
+                    </Pill>
+                </div>
+            ) : null}
+            {isPlaying && hud?.offer ? (
+                <div className="survival-screen__evolve">
+                    <Button tone="evolve" onTouchEnd={handleDraftTouch} onClick={handleDraftOpen}>
+                        <DnaIcon aria-hidden="true" />
+                        Evolvi
+                    </Button>
                 </div>
             ) : null}
 
@@ -196,7 +212,7 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
 
             {isPlaying && !hasMoved ? (
                 <p className="survival-screen__hint" role="status">
-                    <span className="survival-screen__hint-touch">Trascina il pollice qui sotto a sinistra per iniziare</span>
+                    <span className="survival-screen__hint-touch">Trascina il pollice per muoverti, alzalo per fermarti</span>
                     <span className="survival-screen__hint-keys">
                         {`WASD per muoverti, Maiusc per scattare, Spazio per ${species === 'GRAZER' ? 'caricare, E per schivare' : 'mordere'}`}
                     </span>

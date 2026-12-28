@@ -13,7 +13,7 @@ vi.mock('../../survival/start-survival-run', () => ({ startSurvivalRun: run.star
 
 const HUD: SurvivalHud = {
     species: 'GRAZER', health: 80, maxHealth: 100, energy: 60, maxEnergy: 100, harvest: 60, seconds: 40, status: null,
-    canStrike: true, hasTarget: false, hasDodge: true, canDodge: true, growth: 40, genes: [], offer: null, outcome: null,
+    tap: null, growth: 40, genes: [], offer: null, outcome: null,
 }
 
 /** Node's own `localStorage` shadows jsdom's and is switched off: a map does the job. */
@@ -78,13 +78,41 @@ describe('SurvivalScreen', () => {
         expect(onLeave).not.toHaveBeenCalled()
     })
 
-    it('offers a dodge only to the prey, and acts on touch down', async () => {
+    /** jsdom has no PointerEvent of its own with an id and a clock. */
+    function touch(type: string, x: number, at: number, pointerId = 1) {
+        const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 300 })
+        Object.defineProperties(event, { pointerId: { value: pointerId }, pointerType: { value: 'touch' }, timeStamp: { value: at } })
+        act(() => { document.querySelector('[data-testid="survival-joystick"]')!.dispatchEvent(event) })
+    }
+
+    it('steers with a drag and acts with a tap, never both', async () => {
+        HTMLElement.prototype.setPointerCapture = vi.fn()
         await choose('Preda')
-        await vi.waitFor(() => expect(button('Schiva')).toBeDefined())
-        act(() => { button('Carica')!.dispatchEvent(new Event('pointerdown', { bubbles: true })) })
-        expect(lastRun().input.strikeTicks).toBeGreaterThan(0)
-        act(() => { button('Schiva')!.dispatchEvent(new Event('pointerdown', { bubbles: true })) })
-        expect(lastRun().input.dodgeTicks).toBeGreaterThan(0)
+        const { input } = lastRun()
+        await vi.waitFor(() => expect(document.querySelector('[data-testid="survival-joystick"]')).not.toBeNull())
+
+        touch('pointerdown', 200, 0)
+        touch('pointermove', 205, 30)
+        touch('pointerup', 205, 90)
+        expect(input.tapTicks).toBeGreaterThan(0)
+        expect(input.joystick).toEqual({ x: 0, y: 0 })
+
+        input.tapTicks = 0
+        touch('pointerdown', 200, 1000)
+        touch('pointermove', 260, 1050)
+        touch('pointerdown', 300, 1080, 2)
+        expect(input.tapTicks).toBeGreaterThan(0)
+        input.tapTicks = 0
+        touch('pointerup', 260, 1100)
+        expect(input.tapTicks).toBe(0)
+    })
+
+    it('says what a tap does when it matters', async () => {
+        await choose('Onnivoro')
+        await vi.waitFor(() => expect(document.querySelector('[data-testid="survival-joystick"]')).not.toBeNull())
+        expect(document.body.textContent).not.toContain('Tocca: schiva')
+        await act(async () => lastRun().onHud({ ...HUD, tap: 'DODGE' }))
+        expect(document.body.textContent).toContain('Tocca: schiva')
     })
 
     it('pauses behind the leave question and resumes on staying', async () => {
@@ -99,7 +127,6 @@ describe('SurvivalScreen', () => {
     it('waits while a mutation is chosen, then sends it to the run', async () => {
         await choose('Onnivoro')
         expect(lastRun().species).toBe('FORAGER')
-        await vi.waitFor(() => expect(button('Schiva')).toBeDefined())
         expect(button('Evolvi')).toBeUndefined()
         await act(async () => lastRun().onHud({ ...HUD, offer: [{ id: 'SMALL', reason: 'hunger' }, { id: 'FAT', reason: null }] }))
         await act(async () => button('Evolvi')!.click())
@@ -112,11 +139,13 @@ describe('SurvivalScreen', () => {
         expect(document.querySelector('[role="dialog"]')).toBeNull()
     })
 
-    it('opens the evolution on release: a second finger never makes a click', async () => {
+    it('opens the evolution on touch, and lets no click through to the choices under it', async () => {
         await choose('Preda')
         await act(async () => lastRun().onHud({ ...HUD, offer: [{ id: 'SMALL', reason: null }] }))
         await vi.waitFor(() => expect(button('Evolvi')).toBeDefined())
-        await act(async () => { button('Evolvi')!.dispatchEvent(new Event('pointerup', { bubbles: true })) })
+        const lift = new Event('touchend', { bubbles: true, cancelable: true })
+        await act(async () => { button('Evolvi')!.dispatchEvent(lift) })
+        expect(lift.defaultPrevented).toBe(true)
         expect(document.querySelector('[role="dialog"]')).not.toBeNull()
     })
 
