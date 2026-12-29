@@ -77,6 +77,16 @@
     font-size: var(--ev-fs-md);
 }
 
+.role-choice__traits {
+    display: grid;
+    gap: var(--ev-s-2);
+    font-size: var(--ev-fs-md);
+}
+
+.role-choice__traits h2 {
+    font-size: var(--ev-fs-lg);
+}
+
 /* Sideways the three stand next to each other, so none hides below the fold. */
 @media (max-height: 540px) {
     .role-choice {

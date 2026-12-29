@@ -1,8 +1,10 @@
+import { isEvolutionTargetId } from '../shared/creature-transformations/evolution-targets.ts'
 import { NEW_MIND, decideBot, goTo } from '../shared/survival/bot-mind.ts'
 import { createMatch, stepMatch } from '../shared/survival/match.ts'
+import { INNATE_COST_IDS, INNATE_GAIN_IDS, innateTraitFor } from '../shared/survival/innate-traits.ts'
 import { MUTATIONS } from '../shared/survival/mutations.ts'
 import { TICKS_PER_SECOND } from '../shared/survival/simulation.ts'
-import type { MutationId, SpeciesId } from '../shared/survival/types.ts'
+import type { InnateTrait, MutationId, SpeciesId } from '../shared/survival/types.ts'
 import { createWorldMap } from '../shared/survival/world-map.ts'
 
 /**
@@ -15,6 +17,9 @@ import { createWorldMap } from '../shared/survival/world-map.ts'
  * With `genes`, or a list of mutations, it also plays each one from the start, on the same seeds as the plain body, so
  * the difference is the mutation. One species per process runs well in parallel.
  *
+ * Instead of genes, traits of real evolutions can be weighed together, by body part: `TAIL+BODY_SHAPE`, or
+ * `TAIL:STRONG:SLOW` for a pair that is not the usual one.
+ *
  * A bot is not a person: this finds broken numbers, it does not say whether the game is fun.
  */
 
@@ -26,8 +31,8 @@ const wantedHarvest = Number(process.argv[6] ?? 120)
 /** A player that finds nothing more would otherwise wander for ever. */
 const LONGEST_TICKS = 15 * 60 * TICKS_PER_SECOND
 
-function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[]) {
-    let match = createMatch(createWorldMap(seed), species, genes)
+function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[], traits: readonly InnateTrait[]) {
+    let match = createMatch(createWorldMap(seed), species, genes, traits)
     let mind = NEW_MIND
     const deaths: Record<string, number> = {}
     let hits = 0
@@ -54,11 +59,22 @@ function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[
     return { outcome, deaths, hits, ambushes, minutes: match.state.tick / TICKS_PER_SECOND / 60 }
 }
 
-function audit(species: SpeciesId, genes: readonly MutationId[]) {
-    const results = Array.from({ length: matches }, (_, index) => playMatch(species, firstSeed + index, genes))
+function audit(species: SpeciesId, genes: readonly MutationId[], traits: readonly InnateTrait[] = []) {
+    const results = Array.from({ length: matches }, (_, index) => playMatch(species, firstSeed + index, genes, traits))
     const total = (pick: (result: (typeof results)[number]) => number) => results.reduce((sum, result) => sum + pick(result), 0)
 
     return { results, total, survived: total(({ outcome }) => Number(outcome.result === 'RETURNED')) / matches }
+}
+
+/** `TAIL+BODY_SHAPE:STRONG:SLOW`, or nothing when the word names a mutation. */
+function parseTraits(words: string): readonly InnateTrait[] {
+    return words.split('+').flatMap((word) => {
+        const [target, gain, cost] = word.split(':')
+        if (!isEvolutionTargetId(target)) return []
+        if (gain && !(INNATE_GAIN_IDS.some((id) => id === gain) && INNATE_COST_IDS.some((id) => id === cost))) throw new Error(`Unknown pair: ${word}`)
+
+        return [innateTraitFor(target, { gain, cost })]
+    })
 }
 
 function percent(share: number): string {
@@ -86,5 +102,12 @@ for (const species of ['GRAZER', 'HUNTER', 'FORAGER'] as const) {
         if (!growers.includes(species) || !(weighed.includes('genes') || weighed.includes(id))) continue
         const result = audit(species, [id as MutationId])
         console.log(`  ${id.padEnd(14)} ${percent(result.survived).padStart(4)}  saved ${(result.total(({ outcome }) => outcome.saved) / matches).toFixed(0)}`)
+    }
+
+    for (const words of weighed) {
+        const traits = parseTraits(words)
+        if (!traits.length) continue
+        const result = audit(species, [], traits)
+        console.log(`  ${words.padEnd(14)} ${percent(result.survived).padStart(4)}  saved ${(result.total(({ outcome }) => outcome.saved) / matches).toFixed(0)}`)
     }
 }

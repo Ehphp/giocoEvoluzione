@@ -1,7 +1,7 @@
 import { RETURN_TICKS, createMatch, stepMatch } from '../../shared/survival/match.ts'
 import { perceive } from '../../shared/survival/perception.ts'
 import { PLAYER_ID, TICKS_PER_SECOND, TICK_SECONDS } from '../../shared/survival/simulation.ts'
-import type { SpeciesId, SurvivalEvent, SurvivalState } from '../../shared/survival/types.ts'
+import type { InnateTrait, SpeciesId, SurvivalEvent, SurvivalState } from '../../shared/survival/types.ts'
 import { createWorldMap } from '../../shared/survival/world-map.ts'
 import { advanceClock } from './fixed-clock.ts'
 import { buildHud, isSameHud, type SurvivalHud } from './hud.ts'
@@ -25,6 +25,8 @@ type SurvivalRunOptions = Readonly<{
     host: HTMLElement
     seed: number
     species: SpeciesId
+    /** What the creature's real evolutions give it. */
+    traits: readonly InnateTrait[]
     input: RunInput
     onHud: (hud: SurvivalHud) => void
     onMoment: (moment: RunMoment) => void
@@ -53,9 +55,9 @@ function momentsOf(events: readonly SurvivalEvent[], state: SurvivalState): RunM
  * This module is the only one that pulls PixiJS in, and it is loaded on demand: nobody who stays on
  * the home screen downloads the renderer.
  */
-export async function startSurvivalRun({ host, seed, species, input, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
+export async function startSurvivalRun({ host, seed, species, traits, input, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
     const map = createWorldMap(seed)
-    let match = createMatch(map, species)
+    let match = createMatch(map, species, [], traits)
     const scene = await createSurvivalScene(host, map, TICKS_PER_SECOND)
     let previous = match.state
     let percept = perceive(match.player, match.state.creatures)

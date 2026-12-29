@@ -1,6 +1,7 @@
+import { applyInnateTraits } from './innate-traits.ts'
 import { MUTATIONS } from './mutations.ts'
 import { SPECIES } from './species.ts'
-import type { ArchetypeId, BodyProfile, MutationId, SpeciesId } from './types.ts'
+import type { ArchetypeId, BodyProfile, InnateTrait, MutationId, SpeciesId } from './types.ts'
 
 export type Archetype = Readonly<{
     species: SpeciesId
@@ -21,13 +22,13 @@ export const ARCHETYPES: Readonly<Record<ArchetypeId, Archetype>> = Object.freez
     SCROUNGER: { species: 'FORAGER', genes: [] },
 })
 
-/** The player is born plain: everything special about it is chosen during the run. */
+/** The player starts from the plain animal of its diet, plus the traits its real evolutions gave it. */
 export const PLAYER_ARCHETYPES: Readonly<Record<SpeciesId, ArchetypeId>> = Object.freeze({
     GRAZER: 'VERDANT', HUNTER: 'STALKER', FORAGER: 'SCROUNGER',
 })
 
-export function buildBody(archetype: ArchetypeId, genes: readonly MutationId[]): BodyProfile {
+export function buildBody(archetype: ArchetypeId, genes: readonly MutationId[], traits: readonly InnateTrait[] = []): BodyProfile {
     const { species, genes: innate } = ARCHETYPES[archetype]
 
-    return [...innate, ...genes].reduce<BodyProfile>((body, gene) => MUTATIONS[gene].apply(body), SPECIES[species])
+    return [...innate, ...genes].reduce<BodyProfile>((body, gene) => MUTATIONS[gene].apply(body), applyInnateTraits(SPECIES[species], traits))
 }

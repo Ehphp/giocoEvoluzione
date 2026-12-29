@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { VISUAL_TRAITS, type VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
 import { EVOLUTION_TARGETS, type EvolutionTargetId } from '../../../shared/creature-transformations/evolution-targets.ts'
 import { EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
+import { MAX_INNATE_TRAITS, innateTraitFor, innateTraitsOf } from '../../../shared/survival/innate-traits.ts'
 import type { PlayerCreatureRecord } from '../../lib/profile-api'
 import { CreatureTransformationApiError, adoptCreatureTransformation, createVisualTransformationIdempotencyKey, discardCreatureTransformation, generateUnlockedCreatureTransformation, getCreatureTransformationRequestStatus, getCreatureVisualProgress, getCurrentCreatureVisual, submitBackgroundRemovalCandidate } from '../../lib/creature-transformations-api'
 import { removeCreatureBackground } from '../../lib/remove-creature-background'
@@ -14,6 +15,7 @@ import { ASSETS, fallbackToDefaultCreatureImage, withResolvedCreatureImage } fro
 import { fetchEvolutionTargetProgress, openEvolutionTrackFromReadyTarget, openEvolutionTrackWithEnergy, type EvolutionTargetProgressRecord } from '../../lib/evolution-progress-api'
 import { isEvolutionTargetReady } from '../../../shared/creature-transformations/evolution-draft.ts'
 import { AppShell, Button, Chip, ConfirmDialog, Notice, Panel, ProgressBar, ScreenHeader, SectionLabel } from '../../ui/components'
+import { describeInnateTrait } from '../../ui/innate-trait-copy'
 import { ChevronIcon, DnaIcon, EvolutionTargetIcon, SparkIcon } from '../../ui/icons'
 
 import './CreatureVisualProgressionScreen.css'
@@ -133,6 +135,8 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
         return available?.length ? (targetProgress ?? []).filter((entry) => available.includes(entry.evolutionTargetId)) : targetProgress ?? []
     }, [progress?.bodyPlan, targetProgress])
     const currentTarget = useMemo(() => progress?.track?.evolutionTargetId ? targetLabel(progress.track.evolutionTargetId) : progress?.track?.visualTraitId ? traitLabel(progress.track.visualTraitId) : null, [progress?.track])
+    /** The parts whose advantage the creature already takes into the forest. */
+    const activeTraits = useMemo(() => progress ? innateTraitsOf(progress.history, progress.currentVersion.versionNumber) : [], [progress])
     // L'adozione numera la nuova versione come max(versionNumber) + 1, non come corrente + 1: dopo
     // un ritorno a una forma precedente le due divergono e il badge annuncerebbe un numero sbagliato.
     const proposedVersionNumber = useMemo(() => {
@@ -248,7 +252,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                         <SectionLabel>Tratti da evolvere</SectionLabel>
                         <p className="evolution-screen__hint">
                             {energy
-                                ? `Scegli cosa evolvere. Costa ${EVOLUTION_ENERGY} energia, raccolta nel bosco e riportata alla tana.`
+                                ? `Scegli cosa evolvere. Costa ${EVOLUTION_ENERGY} energia, raccolta nel bosco e riportata alla tana. Nel bosco contano gli ultimi ${MAX_INNATE_TRAITS} tratti diversi.`
                                 : 'Scegli un tratto pronto. Le vittorie si accumulano durante le partite.'}
                         </p>
                         {energy ? (
@@ -295,6 +299,13 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                                                         />
                                                     )}
                                                     <small>{progressLabel}</small>
+                                                    {energy ? (
+                                                        <span className="evolution-counter__trait">
+                                                            {activeTraits.some(({ target }) => target === entry.evolutionTargetId)
+                                                                ? 'Vantaggio gia attivo: cambia solo l aspetto'
+                                                                : `Nel bosco ${describeInnateTrait(innateTraitFor(entry.evolutionTargetId))}`}
+                                                        </span>
+                                                    ) : null}
                                                 </div>
                                                 {canChoose ? (
                                                     <Button tone="evolve" size="sm" disabled={busy} aria-label={`Scegli ${targetLabel(entry.evolutionTargetId)}`} onClick={() => void spendOn(entry)}>
@@ -421,6 +432,9 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                             <div className="evolution-preview__copy">
                                 <h2>{preview.conceptName}</h2>
                                 <p className="evolution-card__copy">{preview.evolutionaryFunction}</p>
+                                {energy && track?.evolutionTargetId ? (
+                                    <p className="evolution-card__copy">Nel bosco {describeInnateTrait(innateTraitFor(track.evolutionTargetId))}.</p>
+                                ) : null}
                                 {preview.warnings.length ? (
                                     <Notice tone="warning">Verifica: {preview.warnings.map(validationLabel).join(' ')}</Notice>
                                 ) : null}

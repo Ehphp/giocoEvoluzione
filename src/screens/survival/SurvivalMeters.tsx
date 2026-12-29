@@ -29,7 +29,7 @@ export function SurvivalMeters({ hud }: { hud: SurvivalHud }) {
                 {hud.growth === null ? null : (
                     <>
                         <span aria-hidden="true">DNA</span>
-                        <ProgressBar current={hud.growth} total={100} tone="purple" label="Prossima evoluzione" />
+                        <ProgressBar current={hud.growth} total={100} tone="purple" label="Prossimo adattamento" />
                     </>
                 )}
             </div>

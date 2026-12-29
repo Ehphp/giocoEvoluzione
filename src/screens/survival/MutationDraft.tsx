@@ -15,9 +15,9 @@ type MutationDraftProps = {
 /** Three mutations, one choice. The run waits: this is the only moment that asks to be read. */
 export function MutationDraft({ offer, onChoose, onClose }: MutationDraftProps) {
     return (
-        <Overlay label="Scegli una mutazione" onClose={onClose}>
+        <Overlay label="Scegli un adattamento" onClose={onClose}>
             <Panel className="mutation-draft">
-                <SheetHeader title="Come ti evolvi?" onClose={onClose} />
+                <SheetHeader title="Come ti adatti?" onClose={onClose} />
                 <div className="mutation-draft__options ev-stagger">
                     {offer.map(({ id, reason }) => (
                         <button

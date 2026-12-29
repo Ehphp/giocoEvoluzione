@@ -93,7 +93,7 @@ export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, on
                     </div>
                 </dl>
                 {outcome.genes.length > 0 ? (
-                    <ul className="survival-result__genes" aria-label="Mutazioni">
+                    <ul className="survival-result__genes" aria-label="Adattamenti">
                         {outcome.genes.map((gene) => <li key={gene}><Chip>{MUTATION_COPY[gene].name}</Chip></li>)}
                     </ul>
                 ) : null}

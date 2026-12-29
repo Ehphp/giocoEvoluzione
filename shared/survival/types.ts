@@ -1,3 +1,5 @@
+import type { EvolutionTargetId } from '../creature-transformations/evolution-targets.ts'
+
 /** World units. One creature body is about 60 long, so 1 unit reads as a couple of centimetres. */
 export type Vector = Readonly<{ x: number; y: number }>
 
@@ -29,6 +31,12 @@ export type SpeciesId = 'GRAZER' | 'HUNTER' | 'FORAGER'
 export type MutationId =
     | 'LONG_LEGS' | 'BIG_LUNGS' | 'ARMOR' | 'HORNS' | 'STRONG_JAWS' | 'LARGE'
     | 'SMALL' | 'FAT' | 'CAMOUFLAGE' | 'KEEN_EARS' | 'WIDE_EYES' | 'MIXED_STOMACH'
+
+export type InnateGainId = 'SWIFT' | 'NIMBLE' | 'TIRELESS' | 'STRONG' | 'ROBUST' | 'TOUGH' | 'THRIFTY' | 'ALERT' | 'SILENT'
+export type InnateCostId = 'SLOW' | 'CLUMSY' | 'BREATHLESS' | 'FRAGILE' | 'HUNGRY' | 'SHORT_SIGHTED' | 'LOUD'
+
+/** What one real evolution of the player's creature is worth in the forest: a gain and its cost. */
+export type InnateTrait = Readonly<{ target: EvolutionTargetId; gain: InnateGainId; cost: InnateCostId }>
 
 /** A kind of animal: a diet and what it is born with. Its look is the scene's business. */
 export type ArchetypeId = 'VERDANT' | 'AMETHYST' | 'RUNNER' | 'ARMORED' | 'STALKER' | 'SCROUNGER'
@@ -102,7 +110,9 @@ export type CreatureState = Readonly<{
     species: SpeciesId
     /** Evolved during the run, in order. What it was born with is in its archetype. */
     genes: readonly MutationId[]
-    /** Derived from archetype and genes, kept here so nothing works it out twice. */
+    /** Brought from outside: the player's real evolutions. Bots have none. */
+    traits: readonly InnateTrait[]
+    /** Derived from archetype, traits and genes, kept here so nothing works it out twice. */
     body: BodyProfile
     /** The mutations it may pick from right now. */
     offer: readonly MutationId[] | null

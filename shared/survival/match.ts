@@ -1,7 +1,7 @@
 import { NEW_MIND, decideBot, type BotMind } from './bot-mind.ts'
 import { distanceBetween } from './geometry.ts'
 import { PLAYER_ID, TICKS_PER_SECOND, createSurvivalState, stepSurvival } from './simulation.ts'
-import type { ArchetypeId, CreatureCommand, CreatureState, MutationId, SpeciesId, SurvivalState, WorldMap } from './types.ts'
+import type { ArchetypeId, CreatureCommand, CreatureState, InnateTrait, MutationId, SpeciesId, SurvivalState, WorldMap } from './types.ts'
 
 export const DEN_RADIUS = 92
 /** How long the player has to stand in the den for the harvest to be safe. */
@@ -41,8 +41,13 @@ export type SurvivalMatch = Readonly<{
     outcome: MatchOutcome | null
 }>
 
-export function createMatch(map: WorldMap, playerSpecies: SpeciesId, playerGenes: readonly MutationId[] = []): SurvivalMatch {
-    const state = createSurvivalState(map, playerSpecies, BOTS[playerSpecies], playerGenes)
+export function createMatch(
+    map: WorldMap,
+    playerSpecies: SpeciesId,
+    playerGenes: readonly MutationId[] = [],
+    playerTraits: readonly InnateTrait[] = [],
+): SurvivalMatch {
+    const state = createSurvivalState(map, playerSpecies, BOTS[playerSpecies], playerGenes, playerTraits)
 
     return { map, state, minds: new Map(), kills: 0, player: state.creatures[0]!, returnTicks: 0, outcome: null }
 }

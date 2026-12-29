@@ -1,14 +1,18 @@
 import type { ComponentType, SVGProps } from 'react'
 
-import type { SpeciesId } from '../../../shared/survival/types.ts'
+import { EVOLUTION_TARGET_BY_ID } from '../../../shared/creature-transformations/evolution-targets.ts'
+import type { InnateTrait, SpeciesId } from '../../../shared/survival/types.ts'
 import { ASSETS } from '../../ui/assets'
 import { AppShell, Button, IconButton, Panel } from '../../ui/components'
 import { BackIcon, BerryIcon, BiteIcon, ChevronIcon, NatureIcon } from '../../ui/icons'
 import { playCue } from '../../ui/feedback/feedback'
+import { describeInnateTrait } from '../../ui/innate-trait-copy'
 
 import './RoleChoice.css'
 
 type RoleChoiceProps = {
+    /** What the creature brings from its real evolutions. Null while it is not known. */
+    traits: readonly InnateTrait[] | null
     onChoose: (species: SpeciesId) => void
     onOpenStyleTest: () => void
     onLeave: () => void
@@ -30,10 +34,10 @@ const RULES = [
     'Più resti fuori, più predatori arrivano.',
     'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
     'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',
-    'Mangiando ti evolvi per questa partita: ogni pregio ha un costo.',
+    'Mangiando ti adatti, ma solo per questa partita: ogni pregio ha un costo.',
 ]
 
-export function RoleChoice({ onChoose, onOpenStyleTest, onLeave }: RoleChoiceProps) {
+export function RoleChoice({ traits, onChoose, onOpenStyleTest, onLeave }: RoleChoiceProps) {
     return (
         <AppShell sceneryUrl={ASSETS.scenery.forest} sceneryFallbackUrl={ASSETS.scenery.fallback} scroll>
             <main className="role-choice">
@@ -64,6 +68,18 @@ export function RoleChoice({ onChoose, onOpenStyleTest, onLeave }: RoleChoicePro
                         </button>
                     ))}
                 </div>
+                <Panel compact className="role-choice__traits">
+                    <h2>La tua creatura</h2>
+                    {traits === null ? <p>I vantaggi delle sue evoluzioni non sono ancora arrivati.</p> : null}
+                    {traits?.length === 0 ? <p>Ogni evoluzione che paghi con l&rsquo;energia le darà un vantaggio qui, per sempre.</p> : null}
+                    {traits?.length ? (
+                        <ul className="role-choice__rules">
+                            {traits.map((trait) => (
+                                <li key={trait.target}><strong>{EVOLUTION_TARGET_BY_ID[trait.target].label}:</strong> {describeInnateTrait(trait)}</li>
+                            ))}
+                        </ul>
+                    ) : null}
+                </Panel>
                 <Panel compact>
                     <ul className="role-choice__rules">
                         {RULES.map((rule) => <li key={rule}>{rule}</li>)}

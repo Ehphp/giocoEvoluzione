@@ -101,6 +101,16 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 - L'energia è dell'account, non della singola creatura. Le vittorie nei duelli già accumulate valgono ancora.
 - Se la generazione fallisce si riprova senza pagare di nuovo; se si scarta la proposta l'energia è spesa.
 
+## Evoluzioni vere nel bosco
+
+- Ogni parte evoluta dà un vantaggio e un costo permanenti, più deboli degli adattamenti di una partita.
+  Contano le ultime 3 parti diverse; rievolvere la stessa la rinnova, non la somma.
+- Oggi la coppia viene da una tabella per parte del corpo. **Prossimo passo:** la sceglie un modello AI dalle
+  stesse liste chiuse, una volta per evoluzione, e si salva con la forma (`survivalTrait` in `innateTraitsOf`).
+- `npm run audit:survival -- 96 301 GRAZER TAIL+BODY_SHAPE,TAIL:STRONG:SLOW 60` misura tratti e coppie nuove.
+- Misura con un bot: con 3 tratti la preda rientra circa 14 volte su 100 in più, l'onnivoro circa 20. Il
+  predatore quasi non cambia, perché muore di fame e non di ferite.
+
 ## Quando proseguire dopo la fase 3
 
 - Provano 5-8 persone, e almeno metà sceglie di rigiocare la preda.

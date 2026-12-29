@@ -411,6 +411,11 @@
     font-weight: 800;
 }
 
+.evolution-counter__trait {
+    font-size: var(--ev-fs-sm);
+    font-weight: 700;
+}
+
 .evolution-energy {
     display: grid;
     gap: var(--ev-s-2);

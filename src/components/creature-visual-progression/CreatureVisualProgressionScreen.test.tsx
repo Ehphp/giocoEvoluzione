@@ -132,5 +132,6 @@ describe('CreatureVisualProgressionScreen', () => {
         await renderWithEnergy(120, 1)
         expect(choice()).toBeNull()
         expect(container.textContent).toContain('Te ne mancano 180')
+        expect(container.textContent).toContain('Nel bosco curvi più stretto, ma scattare ti stanca di più')
     })
 })

@@ -91,12 +91,12 @@ export async function createSurvivalScene(
     app.stage.addChild(world, senses.noises, senses.pointers)
 
     /** The figure of a creature, put together again when it has evolved: the parts are the genes. */
-    function figureFor({ id, archetype, genes }: CreatureState, playerId: string): CreatureFigure {
+    function figureFor({ id, archetype, genes, traits }: CreatureState, playerId: string): CreatureFigure {
         const existing = figures.get(id)
 
         if (existing && figureGenes.get(id) === genes) return existing
 
-        const created = createCreatureFigure(evolveDesign(CREATURE_DESIGNS[archetype], genes), id === playerId)
+        const created = createCreatureFigure(evolveDesign(CREATURE_DESIGNS[archetype], genes, traits), id === playerId)
 
         if (existing) {
             created.view.alpha = existing.view.alpha

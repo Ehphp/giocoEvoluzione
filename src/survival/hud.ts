@@ -21,7 +21,7 @@ export type SurvivalHud = Readonly<{
     harvest: number
     seconds: number
     status: HudStatus
-    /** Progress to the next evolution, 0 to 100. Null once there are none left. */
+    /** Progress to the next adaptation, 0 to 100. Null once there are none left. */
     growth: number | null
     genes: readonly MutationId[]
     offer: readonly MutationOffer[] | null

@@ -1,4 +1,5 @@
-import type { ArchetypeId, MutationId } from '../../../shared/survival/types.ts'
+import type { EvolutionTargetId } from '../../../shared/creature-transformations/evolution-targets.ts'
+import type { ArchetypeId, InnateTrait, MutationId } from '../../../shared/survival/types.ts'
 import { COATS, type Coat } from './scene-palette.ts'
 
 /**
@@ -82,7 +83,21 @@ const MUTATION_LOOKS: Readonly<Record<MutationId, (design: CreatureDesign) => Pa
     MIXED_STOMACH: ({ bulk, tail }) => ({ bulk: bulk * 1.08, tail: tail * 1.2 }),
 }
 
-/** The same animal with its mutations showing. What it was born with is already in its design. */
-export function evolveDesign(design: CreatureDesign, genes: readonly MutationId[]): CreatureDesign {
-    return genes.reduce((current, gene) => ({ ...current, ...MUTATION_LOOKS[gene](current) }), design)
+/** How each real evolution shows from above: the part that evolved, not the portrait in small. */
+const TRAIT_LOOKS: Readonly<Record<EvolutionTargetId, (design: CreatureDesign) => Partial<CreatureDesign>>> = {
+    LIMBS_AND_FEET: ({ legs, legWidth }) => ({ legs: legs * 1.15, legWidth: legWidth * 1.15 }),
+    TAIL: ({ tail }) => ({ tail: tail * 1.3 }),
+    HEAD_AND_CROWN: ({ head }) => ({ head: head * 1.14 }),
+    BODY_SHAPE: ({ bulk }) => ({ bulk: bulk * 1.15 }),
+    DORSAL_STRUCTURES: () => ({ back: 'PLATES' }),
+    SKIN_AND_COVERING: ({ coat }) => ({ coat: { ...coat, base: coat.dark, light: coat.base } }),
+    WINGS: ({ length }) => ({ length: length * 1.06 }),
+    TENTACLES: ({ legs }) => ({ legs: legs * 1.2 }),
+}
+
+/** The same animal with its evolutions and mutations showing. What its kind is born with is already in its design. */
+export function evolveDesign(design: CreatureDesign, genes: readonly MutationId[], traits: readonly InnateTrait[] = []): CreatureDesign {
+    const born = traits.reduce((current, { target }) => ({ ...current, ...TRAIT_LOOKS[target](current) }), design)
+
+    return genes.reduce((current, gene) => ({ ...current, ...MUTATION_LOOKS[gene](current) }), born)
 }

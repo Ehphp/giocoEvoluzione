@@ -11,6 +11,7 @@ import type {
     CreatureCommand,
     CreatureState,
     FoodState,
+    InnateTrait,
     MutationId,
     SpeciesId,
     SurvivalEvent,
@@ -52,14 +53,22 @@ export const IDLE_COMMAND: CreatureCommand = Object.freeze({
     evolve: null,
 })
 
-function createCreature(id: string, archetype: ArchetypeId, position: Vector, heading: number, genes: readonly MutationId[] = []): CreatureState {
-    const body = buildBody(archetype, genes)
+function createCreature(
+    id: string,
+    archetype: ArchetypeId,
+    position: Vector,
+    heading: number,
+    genes: readonly MutationId[] = [],
+    traits: readonly InnateTrait[] = [],
+): CreatureState {
+    const body = buildBody(archetype, genes, traits)
 
     return {
         id,
         archetype,
         species: ARCHETYPES[archetype].species,
         genes,
+        traits,
         body,
         offer: null,
         habits: { running: 0, hiding: 0, wounds: 0, hunger: 0 },
@@ -87,7 +96,7 @@ function evolve(creature: CreatureState, mutation: MutationId | null): CreatureS
     if (!mutation || !creature.offer?.includes(mutation)) return creature
 
     const genes = [...creature.genes, mutation]
-    const body = buildBody(creature.archetype, genes)
+    const body = buildBody(creature.archetype, genes, creature.traits)
 
     return { ...creature, genes, body, offer: null, health: creature.health / creature.body.health * body.health, energy: Math.min(creature.energy, body.maxEnergy) }
 }
@@ -140,9 +149,10 @@ export function createSurvivalState(
     playerSpecies: SpeciesId,
     bots: readonly ArchetypeId[],
     playerGenes: readonly MutationId[] = [],
+    playerTraits: readonly InnateTrait[] = [],
 ): SurvivalState {
     const random = createRandom(map.seed ^ 0x2545f491)
-    const creatures = [createCreature(PLAYER_ID, PLAYER_ARCHETYPES[playerSpecies], map.spawn, 0, playerGenes)]
+    const creatures = [createCreature(PLAYER_ID, PLAYER_ARCHETYPES[playerSpecies], map.spawn, 0, playerGenes, playerTraits)]
     let nextId = 1
 
     for (const archetype of bots) {

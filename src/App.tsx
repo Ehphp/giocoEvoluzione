@@ -34,6 +34,7 @@ import {
 import { isCreatureVisualProgressionEnabled, useEvolutionRoute } from './app/use-evolution-route'
 import { PLAY_MODES } from './app/play-modes'
 import { useCreatureVisuals } from './app/use-creature-visuals'
+import { innateTraitsOf } from '../shared/survival/innate-traits.ts'
 import { useSurvivalEnergy } from './app/use-survival-energy'
 import { useProfileActivity } from './app/use-profile-activity'
 import { useMatchSession, type BattleSubmitAction } from './app/use-match-session'
@@ -125,6 +126,10 @@ function App() {
   const resultViewModel = useMemo(
     () => snapshot ? buildMatchResultViewModel(snapshot, myScore, opponentScore) : null,
     [myScore, opponentScore, snapshot],
+  )
+  const innateTraits = useMemo(
+    () => visualProgress ? innateTraitsOf(visualProgress.history, visualProgress.currentVersion.versionNumber) : null,
+    [visualProgress],
   )
   const homeViewModel = useMemo(() => {
     const input = {
@@ -299,6 +304,7 @@ function App() {
         id: 'survival',
         node: (
           <SurvivalScreen
+            traits={innateTraits}
             showsFrameRate={import.meta.env.DEV}
             onHarvest={bankHarvest}
             onEvolveCreature={handleEvolveActiveCreature}

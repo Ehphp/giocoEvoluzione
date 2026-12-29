@@ -12,6 +12,7 @@ import { LeaderboardScreen } from '../screens/ranking/LeaderboardScreen'
 import { CreatureVisualProgressionScreen } from '../components/creature-visual-progression/CreatureVisualProgressionScreen'
 import { EvolutionDraftOverlay } from '../screens/battle/parts/EvolutionDraftOverlay'
 import { RoundResultOverlay } from '../screens/battle/parts/RoundResultOverlay'
+import { innateTraitFor } from '../../shared/survival/innate-traits.ts'
 import type { SurvivalDeposit } from '../lib/survival-energy'
 import { ScreenTransition } from '../ui/ScreenTransition'
 import { Button } from '../ui/components'
@@ -178,6 +179,8 @@ function RoundResultPreview() {
     )
 }
 
+const PREVIEW_TRAITS = [innateTraitFor('LIMBS_AND_FEET'), innateTraitFor('TAIL'), innateTraitFor('DORSAL_STRUCTURES')]
+
 /** An empty den: the harvest of the run just played is all there is. */
 async function previewHarvest(saved: number): Promise<SurvivalDeposit> {
     return { energy: { banked: saved, pending: 0 }, credited: saved }
@@ -287,12 +290,13 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     }
 
     if (route === 'survival') {
-        return <SurvivalScreen seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onHarvest={previewHarvest} onLeave={noop} />
+        return <SurvivalScreen traits={PREVIEW_TRAITS} seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-run' || route === 'survival-hunt') {
         return (
             <SurvivalScreen
+                traits={PREVIEW_TRAITS}
                 seed={PREVIEW_SURVIVAL_SEED}
                 initialSpecies={route === 'survival-run' ? 'GRAZER' : 'HUNTER'}
                 showsFrameRate

@@ -310,6 +310,11 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   ability is a field of `BodyProfile` that a mutation changes, and every mutation has a cost.
 - **A run is a trip, not a countdown.** Gather, go back to the den, keep it all; die and keep a third.
   Nothing may make dying the quicker way home. `match.ts` decides what is saved, the screen stores it.
+- **Two words, two things.** An *evoluzione* is real, paid with energy and permanent; an *adattamento* is
+  picked during a run and dies with it. Never call one by the name of the other in the interface.
+- **A real evolution is worth one gain and one cost in the forest** (`innate-traits.ts`), for the last three
+  parts evolved. Whoever chooses the pair picks names from the closed lists, never numbers, and anything
+  invalid falls back to the table. The words are in `src/ui/innate-trait-copy.ts`.
 - **Stored energy pays for evolutions and belongs to the account.** A harvest is written on the phone,
   sent with the id of its run and crossed out when the server confirms (`src/lib/survival-energy.ts`), so
   no failure loses it and no retry doubles it. The run itself can still be forged: the ceilings in
