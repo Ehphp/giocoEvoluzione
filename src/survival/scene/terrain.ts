@@ -1,13 +1,12 @@
 import { Container, Graphics } from 'pixi.js'
 
 import { createRandom, randomBetween, type RandomSource } from '../../../shared/survival/random.ts'
-import type { GrassPatch, Obstacle, Vector, WorldMap } from '../../../shared/survival/types.ts'
+import type { GrassPatch, Obstacle, WorldMap } from '../../../shared/survival/types.ts'
+import { coversFromAbove, coversStanding, type Cover, type Crown, type Prop } from './cover.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 
-/** Something drawn on the map with the circle it fits in, so it can be skipped while off screen. */
-export type Prop = Readonly<{ view: Container; position: Vector; reach: number }>
-
-export type Canopy = Prop & Readonly<{ radius: number }>
+/** A tree above its roots: those, on the ground, are what stops you and always show. */
+type Canopy = Prop & Crown & Readonly<{ leaves: Container; stem: Container }>
 
 export type Terrain = Readonly<{
     ground: Container
@@ -16,12 +15,22 @@ export type Terrain = Readonly<{
     /** Tree crowns: over every creature. */
     high: Container
     props: readonly Prop[]
-    canopies: readonly Canopy[]
+    covers: readonly Cover[]
+    /**
+     * Puts trees and rocks in a layer sorted by `zIndex`, the trees standing up, or back where they lie
+     * when seen from above.
+     */
+    standIn: (layer: Container | null) => void
 }>
 
 const SHADOW = { x: 12, y: 15 }
 const GROUND_PATCHES = 90
 const CANOPY_RATIO = 3.1
+/** Bare trunk between the ground and the leaves of a standing tree, in trunk radii. */
+const BARE_TRUNK = 1.5
+export const HIDDEN_LEAVES_ALPHA = 0.34
+/** Fainter than the ground around it would hide that there is a tree. */
+export const HIDDEN_STEM_ALPHA = 0.55
 
 /** An irregular polygon around the origin: the angular look, without a file per rock. */
 function facetedShape(random: RandomSource, radius: number, corners: number): number[] {
@@ -79,6 +88,7 @@ function drawRock({ position, radius }: Obstacle, random: RandomSource): Prop {
         .poly(litFacet(shape, radius)).fill(SCENE_PALETTE.rockFacet)
 
     view.position.set(position.x, position.y)
+    view.zIndex = position.y
 
     return { view, position, reach: radius + SHADOW.y * 2 }
 }
@@ -90,15 +100,25 @@ function drawTree({ position, radius }: Obstacle, random: RandomSource): Readonl
         .poly(shape.map((value, axis) => value + (axis % 2 === 0 ? SHADOW.x : SHADOW.y) * 1.6))
         .fill({ color: SCENE_PALETTE.shadow, alpha: 0.26 })
         .circle(0, 0, radius).fill(SCENE_PALETTE.trunk)
-    const canopy = new Graphics()
+    const lift = crown + radius * BARE_TRUNK
+    const leaves = new Graphics()
         .poly(shape).fill(SCENE_PALETTE.canopy)
         .poly(litFacet(shape, crown)).fill(SCENE_PALETTE.canopyFacet)
+    const stem = new Graphics()
+        .poly([-radius * 0.7, 0, -radius * 0.38, -lift, radius * 0.38, -lift, radius * 0.7, 0]).fill(SCENE_PALETTE.trunk)
+    const canopy = new Container()
     const reach = crown + SHADOW.y * 2.6
 
+    stem.visible = false
+    canopy.addChild(stem, leaves)
+    canopy.zIndex = position.y
     trunk.position.set(position.x, position.y)
     canopy.position.set(position.x, position.y)
 
-    return { trunk: { view: trunk, position, reach }, canopy: { view: canopy, position, reach, radius: crown } }
+    return {
+        trunk: { view: trunk, position, reach },
+        canopy: { view: canopy, position, reach: reach + lift, radius: crown, lift, leaves, stem },
+    }
 }
 
 export function createTerrain(map: WorldMap): Terrain {
@@ -113,9 +133,29 @@ export function createTerrain(map: WorldMap): Terrain {
     const trunks = trees.map(({ trunk }) => trunk)
     const canopies = trees.map(({ canopy }) => canopy)
 
+    let isStanding = false
+    const covers = canopies.map((canopy): Cover => ({
+        ...canopy,
+        hides: (standing) => (isStanding ? coversStanding(canopy, standing) : coversFromAbove(canopy, standing.position)),
+        parts: [{ view: canopy.leaves, hiddenAlpha: HIDDEN_LEAVES_ALPHA }, { view: canopy.stem, hiddenAlpha: HIDDEN_STEM_ALPHA }],
+    }))
+
     ground.addChild(drawGround(map, random))
     low.addChild(...[...grass, ...trunks, ...rocks].map(({ view }) => view))
     high.addChild(...canopies.map(({ view }) => view))
 
-    return { ground, low, high, props: [...grass, ...trunks, ...rocks, ...canopies], canopies }
+    function standIn(layer: Container | null) {
+        const crownsHome = layer ?? high
+        const rocksHome = layer ?? low
+
+        isStanding = layer !== null
+        for (const { view, leaves, stem, lift } of canopies) {
+            stem.visible = layer !== null
+            leaves.y = layer ? -lift : 0
+            crownsHome.addChild(view)
+        }
+        for (const { view } of rocks) rocksHome.addChild(view)
+    }
+
+    return { ground, low, high, standIn, props: [...grass, ...trunks, ...rocks, ...canopies], covers }
 }

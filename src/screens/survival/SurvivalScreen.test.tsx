@@ -6,9 +6,11 @@ import { innateTraitFor } from '../../../shared/survival/innate-traits.ts'
 import type { MatchOutcome } from '../../../shared/survival/match.ts'
 import type { SurvivalDeposit } from '../../lib/survival-energy'
 import type { SurvivalHud } from '../../survival/hud'
+import type { CreatureLook } from '../../survival/scene/creature-look'
+import type { Scenery } from '../../survival/scene/scenery'
 import { SurvivalScreen } from './SurvivalScreen'
 
-const run = vi.hoisted(() => ({ start: vi.fn(), setPaused: vi.fn(), destroy: vi.fn() }))
+const run = vi.hoisted(() => ({ start: vi.fn(), setPaused: vi.fn(), setLook: vi.fn(), setScenery: vi.fn(), destroy: vi.fn() }))
 
 vi.mock('../../survival/start-style-stage', () => ({ startStyleStage: async () => ({ show: vi.fn(), destroy: vi.fn() }) }))
 vi.mock('../../survival/start-survival-run', () => ({ startSurvivalRun: run.start }))
@@ -42,7 +44,7 @@ describe('SurvivalScreen', () => {
         vi.clearAllMocks()
         stubStorage()
         onHarvest.mockImplementation(async ({ saved }) => ({ energy: { banked: 250 + saved, evolutionsLeft: 10, pending: 0 }, credited: saved }))
-        run.start.mockResolvedValue({ setPaused: run.setPaused, destroy: run.destroy })
+        run.start.mockResolvedValue({ setPaused: run.setPaused, setLook: run.setLook, setScenery: run.setScenery, destroy: run.destroy })
         container = document.createElement('div')
         document.body.append(container)
         root = createRoot(container)
@@ -65,6 +67,26 @@ describe('SurvivalScreen', () => {
         await vi.waitFor(() => expect(run.start).toHaveBeenCalled())
         await act(async () => lastRun().onHud(HUD))
     }
+
+    it('switches the forest back and forth without starting the run again', async () => {
+        const scenery = { destroy: vi.fn() } as unknown as Scenery
+        const look = { destroy: vi.fn() } as unknown as CreatureLook
+
+        await act(async () => root.render(
+            <SurvivalScreen traits={TRAITS} initialSpecies="GRAZER" showsFrameRate loadLook={async () => look} loadScenery={async () => scenery} onHarvest={onHarvest} onLeave={onLeave} />,
+        ))
+        await vi.waitFor(() => expect(run.setScenery).toHaveBeenLastCalledWith(scenery))
+        await act(async () => button('Foresta: nuova')!.click())
+        expect(run.setScenery).toHaveBeenLastCalledWith(null)
+        await act(async () => button('Foresta: attuale')!.click())
+        expect(run.setScenery).toHaveBeenLastCalledWith(scenery)
+        expect(run.start).toHaveBeenCalledTimes(1)
+        expect(run.destroy).not.toHaveBeenCalled()
+
+        // The pictures go after the run that is drawing them.
+        await act(async () => root.render(null))
+        expect(run.destroy.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(scenery.destroy!).mock.invocationCallOrder[0]!)
+    })
 
     it('starts nothing until a side is chosen', async () => {
         await act(async () => root.render(<SurvivalScreen traits={TRAITS} onHarvest={onHarvest} onEvolveCreature={onEvolveCreature} onLeave={onLeave} />))

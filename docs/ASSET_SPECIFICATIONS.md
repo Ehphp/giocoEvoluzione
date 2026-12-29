@@ -187,14 +187,14 @@ Totale: **52 sprite e 1 terreno**. Con lo specchio orizzontale le varianti perce
 ### Requisiti per i casi delicati
 
 - **`tree`**: tronco visibile e libero per almeno 80 u sopra l'àncora, chioma tutta al di sopra. Nessun ramo sotto
-  quella linea: il gioco sfuma la chioma e lascia il tronco, tagliando lì la stessa immagine. La base del tronco,
+  quella linea: il gioco sfuma la chioma più del tronco, tagliando lì la stessa immagine. La base del tronco,
   radici comprese, è larga 45-60 u. Tre latifoglie e due conifere, con sagome diverse.
 - **`rock-*` e `stump`**: la base è larga quanto il cerchio solido: circa 500 px sul master di `rock-large`,
   320 px su `rock-small` e `stump`. Il resto della larghezza è sporgenza o muschio.
 - **`tallgrass`** e **`clover`** si devono distinguere **a colpo d'occhio**: il primo è un nascondiglio, scuro e
   verticale; il secondo è cibo, chiaro e basso. È la distinzione più importante di tutto il kit.
 - **`bush-berry`** deve sembrare soffice e attraversabile, non un sasso verde.
-- **`den-back`** non è un ostacolo: il giocatore torna al centro della tana. Il bordo di 92 u, che decide quando si
+- **`den-back`** è disegnato 44 u più indietro del centro della tana, o coprirebbe metà del suo pavimento. Non è un ostacolo: il giocatore torna al centro della tana. Il bordo di 92 u, che decide quando si
   è a casa, continua a disegnarlo il gioco.
 
 ---
@@ -207,7 +207,7 @@ Totale: **52 sprite e 1 terreno**. Con lo specchio orizzontale le varianti perce
      │      ░░░░░░░░░           │
      │    ░░░ chioma ░░         │
      │      ░░░░░░░░░           │
-     │- - - - - ║ - - - - - - - │ ← crownLine: sopra sfuma, sotto resta
+     │- - - - - ║ - - - - - - - │ ← crownLine: sopra sfuma molto, sotto poco
      │          ║ tronco        │
      │        ══╬══             │ ← àncora (0,50 · 0,92): centro della base,
      │        radici            │   NON il pixel più basso
@@ -215,7 +215,8 @@ Totale: **52 sprite e 1 terreno**. Con lo specchio orizzontale le varianti perce
 ```
 
 - **Margine trasparente:** almeno 8 px per lato sul master. Nessun pixel tocca il bordo.
-- **La tela ha esattamente le misure della tabella.** L'oggetto la riempie per almeno l'85% in larghezza o altezza.
+- **La tela ha esattamente le misure della tabella.** Tolti i margini, l'oggetto riempie
+  almeno l'85% della larghezza o dell'altezza.
 - **L'àncora è il centro della base** su cui l'oggetto poggia: è anche il punto che decide chi sta davanti.
 - **Tolleranza:** la base deve cadere entro 8 px dall'àncora indicata. Se non è possibile, si consegna lo sprite
   com'è e si scrive l'àncora reale nel manifest: correggere un numero è meglio che ridisegnare.
@@ -364,6 +365,16 @@ No cast shadow, no ground, no grass around the base, no text, no characters, no 
 Per rocce e ceppi sostituire `Seen from slightly above` con `Seen from a high three-quarter angle, top face
 clearly visible`. Per gli alberi aggiungere `bare trunk visible, no branches below the crown`.
 
+### Controllo automatico
+
+```bash
+npm run scenery:check -- evori-forest-v1.zip     # oppure la cartella già estratta
+```
+
+Legge soltanto, e controlla manifest, nomi, misure, trasparenza, margini, base sull'àncora, luce laterale e
+ripetibilità del terreno. Un **errore** blocca la consegna; un **avviso** chiede di guardare l'immagine, perché può
+essere una scelta voluta. Stile e leggibilità restano da giudicare a occhio, con la lista qui sotto.
+
 ### Lista di accettazione
 
 - [ ] Tela, nome e cartella come da tabella
@@ -394,9 +405,9 @@ clearly visible`. Per gli alberi aggiungere `bare trunk visible, no branches bel
 
 ### Chi sta davanti
 
-Oggi le chiome stanno sempre sopra le creature e tutto il resto sempre sotto. Serve invece un **unico livello
-ordinato per y**, con creature, alberi, rocce, cespugli, ciuffi e retro della tana: chi ha la base più in basso sta
-davanti. Le creature illustrate sono già ordinate così tra loro.
+Creature, alberi, rocce e cespugli stanno in un **unico livello ordinato per y**: chi ha la base più in basso sta
+davanti. Vale con le creature illustrate, già con la grafica attuale. Con gli asset nuovi vi entrano anche ciuffi e
+retro della tana.
 
 Ordine, dal basso: terreno → macchie e fondo della tana → ombre → **livello ordinato** → luce filtrata → ombra del
 campo visivo → segnali.
@@ -404,7 +415,8 @@ campo visivo → segnali.
 ### Leggibilità
 
 - **La chioma sfuma** quando copre il giocatore, una creatura che il giocatore percepisce, o del cibo a meno di
-  220 u da lui. Il tronco resta pieno, perché è l'ostacolo.
+  220 u da lui. Il tronco si attenua meno, al 55%: pieno nasconderebbe una creatura piccola, ma deve restare
+  visibile perché è l'ostacolo.
 - **Una creatura non percepita non deve far sfumare nulla**, altrimenti la dissolvenza ne rivelerebbe la presenza.
 - I ciuffi davanti al giocatore diventano semitrasparenti. Sono alti 52 u perché non coprano per intero una
   creatura appena nata, alta circa 70.
@@ -480,10 +492,10 @@ nulla. Basta affiancare un secondo modo di disegnare, come è stato fatto per le
 
 | Fase | Contenuto | Come si torna indietro |
 |---|---|---|
-| 0 | controllo automatico dello ZIP (misure, alfa, margini, ripetibilità) e creazione dell'atlante | nessun effetto sul gioco |
-| 1 | livello ordinato per y e dissolvenza, ancora con la grafica attuale | un solo commit da annullare |
-| 2 | kit minimo dietro un flag, con un pulsante per confrontare vecchio e nuovo durante lo sviluppo | flag spento |
-| 3 | ombre, vento, luce filtrata, uno alla volta e misurati sul telefono | ogni effetto ha il suo interruttore |
+| 0 ✓ | controllo automatico dello ZIP (misure, alfa, margini, ripetibilità) e creazione dell'atlante | nessun effetto sul gioco |
+| 1 ✓ | livello ordinato per y e dissolvenza, ancora con la grafica attuale | un solo commit da annullare |
+| 2 ✓ | kit minimo dietro un flag, con un pulsante per confrontare vecchio e nuovo durante lo sviluppo | flag spento |
+| 3 | ombre di contatto ✓, vento, luce filtrata, uno alla volta e misurati sul telefono | ogni effetto ha il suo interruttore |
 | 4 | bioma completo, bordo della mappa, sentieri | flag spento |
 | 5 | attivazione per tutti | `VITE_SURVIVAL_SCENERY=false` |
 

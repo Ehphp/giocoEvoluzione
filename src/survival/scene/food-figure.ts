@@ -3,9 +3,17 @@ import { Container, Graphics } from 'pixi.js'
 import { createRandom } from '../../../shared/survival/random.ts'
 import { FOOD_CAPACITY } from '../../../shared/survival/species.ts'
 import type { FoodState } from '../../../shared/survival/types.ts'
+import type { Cover } from './cover.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 
-export type FoodFigure = Readonly<{ view: Container; update: (food: FoodState) => void }>
+export type FoodFigure = Readonly<{
+    view: Container
+    /** Tall enough to stand in front of someone. The rest lies on the ground. */
+    isStanding: boolean
+    /** Not given when it never hides anyone. */
+    cover?: Pick<Cover, 'hides' | 'parts'>
+    update: (food: FoodState) => void
+}>
 
 const PIECES = 12
 
@@ -52,9 +60,11 @@ export function createFoodFigure(food: FoodState): FoodFigure {
     if (base) view.addChild(base)
     view.addChild(...pieces)
     view.position.set(food.position.x, food.position.y)
+    view.zIndex = food.position.y
 
     return {
         view,
+        isStanding: food.kind === 'BERRIES',
         update({ kind, energy }) {
             const share = energy / FOOD_CAPACITY[kind]
 

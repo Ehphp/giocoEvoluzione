@@ -33,6 +33,7 @@ import {
 } from './screens/battle/controller/gene-selection-assets'
 import { isCreatureVisualProgressionEnabled, useEvolutionRoute } from './app/use-evolution-route'
 import { PLAY_MODES } from './app/play-modes'
+import { loadScenery } from './app/load-scenery'
 import { isIllustratedRunEnabled, useCreatureRig } from './app/use-creature-rig'
 import { useCreatureVisuals } from './app/use-creature-visuals'
 import { HATCHLING_DRAWN_SCALE, drawnScaleOf, massOf } from '../shared/creature-size.ts'
@@ -344,6 +345,7 @@ function App() {
             size={creatureSize}
             showsFrameRate={import.meta.env.DEV}
             loadLook={loadOwnLook}
+            loadScenery={loadScenery}
             onHarvest={handleHarvest}
             onEvolveCreature={handleEvolveActiveCreature}
             onLeave={() => setCurrentScreen('home')}

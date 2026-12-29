@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "biome": "forest",
+  "pixelsPerUnit": 4,
+  "ground": [
+    {
+      "id": "ground-01",
+      "file": "ground/ground-01.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "worldSize": 512
+    }
+  ],
+  "sprites": [
+    {
+      "id": "tree-01",
+      "kind": "tree",
+      "file": "solids/tree-01.png",
+      "size": [
+        720,
+        920
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "solidRadius": 24,
+      "crownLine": 0.57
+    },
+    {
+      "id": "tree-02",
+      "kind": "tree",
+      "file": "solids/tree-02.png",
+      "size": [
+        720,
+        920
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "solidRadius": 24,
+      "crownLine": 0.57
+    },
+    {
+      "id": "rock-large-01",
+      "kind": "rock-large",
+      "file": "solids/rock-large-01.png",
+      "size": [
+        600,
+        560
+      ],
+      "anchor": [
+        0.5,
+        0.66
+      ],
+      "solidRadius": 62
+    },
+    {
+      "id": "rock-small-01",
+      "kind": "rock-small",
+      "file": "solids/rock-small-01.png",
+      "size": [
+        408,
+        384
+      ],
+      "anchor": [
+        0.5,
+        0.69
+      ],
+      "solidRadius": 40
+    },
+    {
+      "id": "bush-berry-01",
+      "kind": "bush-berry",
+      "file": "gameplay/bush-berry-01.png",
+      "size": [
+        384,
+        336
+      ],
+      "anchor": [
+        0.5,
+        0.71
+      ]
+    },
+    {
+      "id": "fern-01",
+      "kind": "fern",
+      "file": "decor/fern-01.png",
+      "size": [
+        280,
+        240
+      ],
+      "anchor": [
+        0.5,
+        0.88
+      ]
+    },
+    {
+      "id": "tallgrass-01",
+      "kind": "tallgrass",
+      "file": "gameplay/tallgrass-01.png",
+      "size": [
+        336,
+        208
+      ],
+      "anchor": [
+        0.5,
+        0.9
+      ]
+    },
+    {
+      "id": "tallgrass-02",
+      "kind": "tallgrass",
+      "file": "gameplay/tallgrass-02.png",
+      "size": [
+        336,
+        208
+      ],
+      "anchor": [
+        0.5,
+        0.9
+      ]
+    },
+    {
+      "id": "clover-01",
+      "kind": "clover",
+      "file": "gameplay/clover-01.png",
+      "size": [
+        160,
+        136
+      ],
+      "anchor": [
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "id": "berries-01",
+      "kind": "berries",
+      "file": "gameplay/berries-01.png",
+      "size": [
+        72,
+        72
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "den-back-01",
+      "kind": "den-back",
+      "file": "gameplay/den-back-01.png",
+      "size": [
+        920,
+        600
+      ],
+      "anchor": [
+        0.5,
+        0.85
+      ],
+      "canMirror": false
+    },
+    {
+      "id": "den-ground-01",
+      "kind": "den-ground",
+      "file": "gameplay/den-ground-01.png",
+      "size": [
+        920,
+        800
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "soil-01",
+      "kind": "soil",
+      "file": "decor/soil-01.png",
+      "size": [
+        1120,
+        840
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    }
+  ]
+}

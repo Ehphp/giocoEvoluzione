@@ -44,6 +44,9 @@
 
 .survival-screen__look {
     position: absolute;
+    display: grid;
+    gap: var(--ev-s-2);
+    justify-items: end;
     top: calc(var(--ev-s-3) + var(--ev-safe-top) + var(--ev-survival-bar-height) + var(--ev-touch-min) * 2);
     right: calc(var(--ev-s-3) + env(safe-area-inset-right, 0px));
 }

@@ -331,6 +331,15 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   give the mass, its portrait says if it is tall or stocky. Never fit a creature to its frame without it. It is only
   drawn: no rule reads it, and the body that collides stays the same. The other animals are born the size of a
   hatchling (`HATCHLING_DRAWN_SCALE`) and no archetype is drawn bigger than that; only an adaptation makes one grow.
+- **Whoever stands lower on the screen is in front.** With the illustrated look, creatures, trees, rocks and berry
+  bushes share one layer sorted by `zIndex = y`; what lies on the ground stays below it. Leaves fade over what the
+  player perceives and over food nearby (`cover.ts`), never for a creature it does not: the fading would give it away.
+- **Scenery drawn outside the project follows [`docs/ASSET_SPECIFICATIONS.md`](docs/ASSET_SPECIFICATIONS.md)**. Run
+  `npm run scenery:check -- <zip>` before using a delivery; a test keeps the document and the checker in agreement.
+- **How the forest is drawn is a `Scenery`** (`scenery.ts`), swapped during a run without touching it: drawn by code, or
+  `src/survival/scenery`, the illustrated kit. The second is an experiment, on only when `VITE_SURVIVAL_SCENERY` is
+  exactly `true`, and only behind illustrated creatures. Masters are in `assets-source/scenery/forest`;
+  `npm run scenery:build` makes the atlas. See it with `?ui-preview=survival-scenery`, `&collisions` for the solid circles.
 - **How creatures are drawn is a `CreatureLook`** (`creature-look.ts`), and the scene never knows which one it
   has: seen from above, or `src/survival/sprites`, illustrations cut into jointed parts. Players get the second, and
   the first whenever it is missing, fails or `VITE_SURVIVAL_ILLUSTRATED` is `false`. Compare them with
@@ -531,7 +540,7 @@ Modes: *(none)* · `safe-area` · `landscape` · `sheet:<css-selector>`.
 modes, plus any overlay it can open.**
 
 Inspect screens without a backend session with
-`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|transitions` (development only,
+`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|transitions` (development only,
 fixtures in `src/dev/ui-preview-fixtures.ts`). `draft` is the battle-start overlay over a live
 battle screen; `round-result` is the clash, and continuing plays the next of its three endings;
 `transitions` is the motion layer of §5, and the only way to watch a screen change

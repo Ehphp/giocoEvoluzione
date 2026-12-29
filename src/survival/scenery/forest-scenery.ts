@@ -1,0 +1,48 @@
+import 'pixi.js/sprite-tiling'
+import { Container, ImageSource, Texture } from 'pixi.js'
+
+import { createDen } from '../scene/den.ts'
+import type { Scenery } from '../scene/scenery.ts'
+import atlasUrl from './atlas/forest.webp?url'
+import groundUrl from './atlas/forest-ground.webp?url'
+import { createForestFood } from './forest-food.ts'
+import { cutAtlas, type ForestAtlas } from './forest-frames.ts'
+import { createForestTerrain } from './forest-terrain.ts'
+
+export type ForestSceneryOptions = Readonly<{
+    /** Draws the solid circles over the forest, for checking the drawings against them. */
+    showsCollisions?: boolean
+}>
+
+async function loadTexture(url: string, isRepeated: boolean): Promise<Texture> {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+
+    return new Texture({
+        source: new ImageSource({ resource: image, autoGenerateMipmaps: true, scaleMode: 'linear', addressMode: isRepeated ? 'repeat' : 'clamp-to-edge' }),
+    })
+}
+
+function drawDenFloor(atlas: ForestAtlas): Container {
+    const floor = new Container()
+    floor.addChild(atlas.draw(atlas.variantsOf('den-ground')[0]!))
+
+    return floor
+}
+
+/** The illustrated forest. Its drawings are built by `npm run scenery:build` and only load with a run. */
+export async function loadForestScenery({ showsCollisions = false }: ForestSceneryOptions = {}): Promise<Scenery> {
+    const [texture, ground] = await Promise.all([loadTexture(atlasUrl, false), loadTexture(groundUrl, true)])
+    const atlas = cutAtlas(texture)
+
+    return {
+        createTerrain: (map) => createForestTerrain(atlas, ground, map, showsCollisions),
+        createDen: (position) => createDen(position, drawDenFloor(atlas)),
+        createFood: (food) => createForestFood(atlas, food),
+        destroy() {
+            atlas.destroy()
+            ground.destroy(true)
+        },
+    }
+}

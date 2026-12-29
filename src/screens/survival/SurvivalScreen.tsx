@@ -4,6 +4,7 @@ import type { SurvivalDeposit } from '../../lib/survival-energy'
 import type { SurvivalHud } from '../../survival/hud'
 import { createRunInput, listenToKeyboard, resetInput } from '../../survival/run-input'
 import type { CreatureLook } from '../../survival/scene/creature-look'
+import type { Scenery } from '../../survival/scene/scenery'
 import type { RunMoment, SurvivalRun as RunHandle } from '../../survival/start-survival-run'
 import { HATCHLING_DRAWN_SCALE } from '../../../shared/creature-size.ts'
 import type { MatchOutcome } from '../../../shared/survival/match.ts'
@@ -17,6 +18,7 @@ import { RoleChoice } from './RoleChoice'
 import { SurvivalMeters, SurvivalStatus } from './SurvivalMeters'
 import { StyleTest } from './StyleTest'
 import { SurvivalResult } from './SurvivalResult'
+import { useRunDrawing } from './use-run-drawing'
 
 import './SurvivalScreen.css'
 
@@ -29,6 +31,8 @@ type SurvivalScreenProps = {
     showsFrameRate?: boolean
     /** Draws the player's own creature. Without it, or if it fails, creatures are seen from above. */
     loadLook?: () => Promise<CreatureLook>
+    /** Draws the forest. Without it, or if it fails, code does. Only shows behind the player's own look. */
+    loadScenery?: () => Promise<Scenery>
     /** What the creature's real evolutions give it. Null while they are not known. */
     traits: readonly InnateTrait[] | null
     /** How big the creature has grown. A hatchling, when it is not known. */
@@ -47,6 +51,7 @@ type SurvivalRunProps = {
     size: number
     showsFrameRate: boolean
     loadLook?: () => Promise<CreatureLook>
+    loadScenery?: () => Promise<Scenery>
     onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
     onEvolveCreature?: () => void
     onRetry: () => void
@@ -59,9 +64,6 @@ type LoadState = 'loading' | 'ready' | 'failed'
 /** How long into a run the way to sprint is still suggested. */
 const SPRINT_HINT_SECONDS = 15
 
-/** A slow portrait does not hold the forest back: it takes over when it arrives. */
-const LOOK_PATIENCE_MS = 6_000
-
 function drawSeed(): number {
     return Math.floor(Math.random() * 0xffffffff)
 }
@@ -71,14 +73,12 @@ function announce(moment: RunMoment) {
 }
 
 /** One run from its first tick to its result. Playing again mounts a new one. */
-function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, onHarvest, onEvolveCreature, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
+function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, loadScenery, onHarvest, onEvolveCreature, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
     // --- state -----------------------------------------------------------------
     const [input] = useState(createRunInput)
     /** Fixed when the run starts: the profile reloading in the background must not restart it. */
     const [startingTraits] = useState(traits)
     const [startingSize] = useState(size)
-    /** Fixed too: the address of a portrait is renewed every few minutes. */
-    const [startingLook] = useState(() => loadLook)
     const [loadState, setLoadState] = useState<LoadState>('loading')
     const [attempt, setAttempt] = useState(0)
     const [hud, setHud] = useState<SurvivalHud | null>(null)
@@ -87,9 +87,8 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false)
     const [isDraftOpen, setIsDraftOpen] = useState(false)
     const [deposit, setDeposit] = useState<SurvivalDeposit | null>(null)
-    const [look, setLook] = useState<CreatureLook | null>(null)
-    const [isLookAwaited, setIsLookAwaited] = useState(Boolean(loadLook))
     const [isLookShown, setIsLookShown] = useState(true)
+    const [isSceneryShown, setIsSceneryShown] = useState(true)
     const [frameRate, setFrameRate] = useState<number | null>(null)
 
     // --- derived ---------------------------------------------------------------
@@ -102,8 +101,6 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
     const handleMove = useCallback(() => setHasMoved(true), [])
     const handleSprint = useCallback(() => setHasSprinted(true), [])
     const outcome = hud?.outcome ?? null
-    const isGrowing = loadState === 'loading' || (loadState === 'ready' && isLookAwaited)
-    const isPlaying = loadState === 'ready' && !isLookAwaited && !outcome
     const isSprintHintShown = !hasSprinted && hud !== null && hud.seconds < SPRINT_HINT_SECONDS
     const isPaused = isLeaveConfirmOpen || isDraftOpen
 
@@ -172,40 +169,21 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
         return listenToKeyboard(input, handleMove)
     }, [handleMove, input, isPaused, outcome])
 
-    useEffect(() => {
-        let isCurrent = true
-        let worn: CreatureLook | null = null
-
-        async function load(loadCreature: () => Promise<CreatureLook>) {
-            try {
-                const loaded = await loadCreature()
-                if (!isCurrent) {
-                    loaded.destroy?.()
-                    return
-                }
-                worn = loaded
-                setLook(loaded)
-            } catch (error) {
-                console.error('Creature look failed to load', error)
-            }
-            if (isCurrent) setIsLookAwaited(false)
-        }
-
-        if (!startingLook) return
-        void load(startingLook)
-        const patience = window.setTimeout(() => setIsLookAwaited(false), LOOK_PATIENCE_MS)
-
-        return () => {
-            isCurrent = false
-            window.clearTimeout(patience)
-            // The run is already gone: its effect comes first. Its pictures would stay on the graphics card.
-            worn?.destroy?.()
-        }
-    }, [startingLook])
+    const { drawing: look, isAwaited: isLookAwaited } = useRunDrawing(loadLook)
+    const { drawing: scenery, isAwaited: isSceneryAwaited } = useRunDrawing(loadScenery)
 
     useEffect(() => {
         if (look && loadState === 'ready') runRef.current?.setLook(isLookShown ? look : null)
     }, [isLookShown, loadState, look])
+
+    useEffect(() => {
+        if (scenery && loadState === 'ready') runRef.current?.setScenery(isSceneryShown ? scenery : null)
+    }, [isSceneryShown, loadState, scenery])
+
+    // --- derived from what was loaded -------------------------------------------
+    const isAwaited = isLookAwaited || isSceneryAwaited
+    const isGrowing = loadState === 'loading' || (loadState === 'ready' && isAwaited)
+    const isPlaying = loadState === 'ready' && !isAwaited && !outcome
 
     // --- handlers --------------------------------------------------------------
     function handleReload() {
@@ -256,8 +234,13 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
             {look && isPlaying && showsFrameRate ? (
                 <div className="survival-screen__look">
                     <Button size="sm" tone="cream" aria-pressed={isLookShown} onClick={() => setIsLookShown(!isLookShown)}>
-                        {isLookShown ? 'Nuovo' : 'Attuale'}
+                        {isLookShown ? 'Creature: nuove' : 'Creature: attuali'}
                     </Button>
+                    {scenery && isLookShown ? (
+                        <Button size="sm" tone="cream" aria-pressed={isSceneryShown} onClick={() => setIsSceneryShown(!isSceneryShown)}>
+                            {isSceneryShown ? 'Foresta: nuova' : 'Foresta: attuale'}
+                        </Button>
+                    ) : null}
                 </div>
             ) : null}
 
@@ -313,7 +296,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
     )
 }
 
-export function SurvivalScreen({ seed, initialSpecies, traits, size = HATCHLING_DRAWN_SCALE, showsFrameRate = false, loadLook, onHarvest, onEvolveCreature, onLeave }: SurvivalScreenProps) {
+export function SurvivalScreen({ seed, initialSpecies, traits, size = HATCHLING_DRAWN_SCALE, showsFrameRate = false, loadLook, loadScenery, onHarvest, onEvolveCreature, onLeave }: SurvivalScreenProps) {
     const [species, setSpecies] = useState<SpeciesId | null>(initialSpecies ?? null)
     const [isStyleTestOpen, setIsStyleTestOpen] = useState(false)
     const [runSeed, setRunSeed] = useState(() => seed ?? drawSeed())
@@ -330,6 +313,7 @@ export function SurvivalScreen({ seed, initialSpecies, traits, size = HATCHLING_
             size={size}
             showsFrameRate={showsFrameRate}
             loadLook={loadLook}
+            loadScenery={loadScenery}
             onHarvest={onHarvest}
             onEvolveCreature={onEvolveCreature}
             onRetry={() => setRunSeed(drawSeed())}

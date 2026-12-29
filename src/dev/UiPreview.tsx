@@ -189,6 +189,11 @@ const loadSprites = async () => {
     return loadSpriteLook(sample ? await loadCreatureSample(sample) : undefined)
 }
 
+/** `&collisions` draws the solid circles over it. */
+const loadPreviewScenery = async () => (await import('../survival/scenery/forest-scenery')).loadForestScenery({
+    showsCollisions: new URLSearchParams(window.location.search).has('collisions'),
+})
+
 const PREVIEW_TRAITS = [innateTraitFor('LIMBS_AND_FEET'), innateTraitFor('TAIL'), innateTraitFor('DORSAL_STRUCTURES')]
 
 /** An empty den: the harvest of the run just played is all there is. */
@@ -307,8 +312,10 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
         return <SpriteTest />
     }
 
-    if (route === 'survival-sprites-run') {
-        return <SurvivalScreen traits={PREVIEW_TRAITS} seed={PREVIEW_SURVIVAL_SEED} size={Number(new URLSearchParams(window.location.search).get('size')) || undefined} showsFrameRate loadLook={loadSprites} onHarvest={previewHarvest} onLeave={noop} />
+    if (route === 'survival-sprites-run' || route === 'survival-scenery') {
+        const query = new URLSearchParams(window.location.search)
+
+        return <SurvivalScreen traits={PREVIEW_TRAITS} seed={Number(query.get('seed')) || PREVIEW_SURVIVAL_SEED} size={Number(query.get('size')) || undefined} showsFrameRate loadLook={loadSprites} loadScenery={route === 'survival-scenery' ? loadPreviewScenery : undefined} onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-run' || route === 'survival-hunt') {
