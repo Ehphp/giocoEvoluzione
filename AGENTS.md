@@ -324,7 +324,7 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   no failure loses it and no retry doubles it. The run itself can still be forged: the ceilings in
   `shared/survival/energy.ts` are the defence, and the migration repeats them. Change both.
 - **Evolution is moving to the young** (`shared/breeding`, plan in [`docs/breeding-plan.md`](docs/breeding-plan.md)): on
-  only when `VITE_NEST_ENABLED` is exactly `true`. Run `npm run audit:breeding` before and after changing a number there; the
+  unless `VITE_NEST_ENABLED` is exactly `false`. Run `npm run audit:breeding` before and after changing a number there; the
   prices are repeated in the migration `creature_nest`, and a test holds them together. What is born is decided by the Edge
   Function `lay-creature-litter`, never by the app. Raising a cub opens an evolution track, so growth, adoption and the
   tree stay those of `creature-visual-progression`. Generations are births, never version numbers: ask

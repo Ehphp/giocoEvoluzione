@@ -1,7 +1,7 @@
 # Specie, cucciolate e cuccioli
 
 L'evoluzione passa ai figli, non cambia più l'esemplare. Deciso il 29 dicembre 2026. Regole, database e
-schermata del nido ci sono, ma si accendono solo con `VITE_NEST_ENABLED=true`. Migrazione e funzione sono online
+schermata del nido ci sono, e sono accesi per tutti: `VITE_NEST_ENABLED=false` li spegne. Migrazione e funzione sono online
 ([`TODO_SUPABASE.md`](../TODO_SUPABASE.md)). Finché è spento valgono le evoluzioni di [`survival-plan.md`](survival-plan.md).
 
 ## Ciclo

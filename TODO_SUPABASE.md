@@ -19,7 +19,7 @@ npx supabase db push                                # 202612300002_creature_nest
 npx supabase functions deploy lay-creature-litter   # nuova; le altre funzioni non cambiano
 ```
 
-Il nido resta spento finché `VITE_NEST_ENABLED=true` non è nel `.env` o nelle variabili di Netlify (e l'app ripubblicata).
+Il nido è acceso per tutti. `VITE_NEST_ENABLED=false` nelle variabili di Netlify lo spegne (poi va ripubblicata l'app).
 Da verificare con un account vero: una cucciolata costa 120, allevare 180, e il ritratto del cucciolo mostra
 l'adattamento scritto sulla sua scheda. Per tornare indietro basta spegnere la variabile.
 

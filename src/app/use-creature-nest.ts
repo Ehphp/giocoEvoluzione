@@ -6,8 +6,8 @@ import { isCreatureVisualProgressionEnabled } from './use-evolution-route'
 
 type Loaded = Readonly<{ creatureId: string; nest: CreatureNest | null }>
 
-/** Evolution through young instead of on the single creature. Needs the forest, which feeds it. */
-export const isNestEnabled = import.meta.env.VITE_NEST_ENABLED === 'true'
+/** Evolution through young instead of on the single creature. Needs the forest, which feeds it. Only `false` turns it off. */
+export const isNestEnabled = import.meta.env.VITE_NEST_ENABLED !== 'false'
     && isCreatureVisualProgressionEnabled
     && PLAY_MODES.primary === 'survival'
 
