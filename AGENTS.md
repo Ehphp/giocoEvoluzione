@@ -323,6 +323,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   sent with the id of its run and crossed out when the server confirms (`src/lib/survival-energy.ts`), so
   no failure loses it and no retry doubles it. The run itself can still be forged: the ceilings in
   `shared/survival/energy.ts` are the defence, and the migration repeats them. Change both.
+- **Evolution is moving to the young** (`shared/breeding`, plan in [`docs/breeding-plan.md`](docs/breeding-plan.md)): rules
+  only, nothing in the game uses them yet. Run `npm run audit:breeding` before and after changing a number there.
 - **Balance is `species.ts` and `mutations.ts`**, checked with `npm run audit:survival` before and after a
   change. Add `genes` to weigh each mutation.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one
