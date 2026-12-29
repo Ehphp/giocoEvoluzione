@@ -1,10 +1,10 @@
 # TODO Supabase
 
-## 2026-12-29 — Parte evoluta mancante nello storico: deploy DA FARE
+## 2026-12-29 — Parte evoluta mancante nello storico: deploy FATTO il 2026-12-29
 
 Le versioni sono salvate senza `evolution_target_id`: su 230 forme evolute la colonna è sempre vuota, mentre la
 parte è scritta in `concept_snapshot`. L'app quindi non sapeva quale parte si era evoluta, e le evoluzioni
-vere non davano alcun tratto nel bosco. Ora `mapVisualVersion` la legge dal concetto: serve solo ripubblicare.
+vere non davano alcun tratto nel bosco. Ora `mapVisualVersion` la legge dal concetto; la funzione è stata ripubblicata.
 Nessuna migration, nessun dato da cambiare.
 
 ```bash
