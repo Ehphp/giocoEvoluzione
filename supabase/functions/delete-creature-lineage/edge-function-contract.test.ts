@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -19,5 +19,13 @@ describe('delete creature lineage Edge Function', () => {
         expect(edgeFunction).toContain(".eq('profile_id', authData.user.id)")
         expect(edgeFunction).toContain('collectLineageExperimentObjectPaths')
         expect(edgeFunction).toContain('findRemainingStorageReferences')
+    })
+
+    it('may read the table that says who owns the lineage', () => {
+        const folder = resolve('supabase/migrations')
+        const migrations = readdirSync(folder).map((file) => readFileSync(resolve(folder, file), 'utf8')).join('\n')
+
+        expect(edgeFunction).toMatch(/supabaseAdmin\s+\.from\('creature_lineages'\)/)
+        expect(migrations).toMatch(/grant select on table public\.creature_lineages to service_role/)
     })
 })

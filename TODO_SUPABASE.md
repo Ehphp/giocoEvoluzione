@@ -1,5 +1,14 @@
 # TODO Supabase
 
+## 2026-12-29 — Eliminazione di una specie: migration APPLICATA il 2026-12-29
+
+```bash
+npx supabase db push   # 202612300004_lineage_deletion_grant.sql
+```
+
+`delete-creature-lineage` legge `creature_lineages` con il ruolo di servizio, che non ne aveva il permesso: ogni
+eliminazione falliva. La migration dà la sola lettura. Nessuna funzione da ripubblicare.
+
 ## 2026-12-29 — Creatura iniziale col contorno a inchiostro: FATTO il 2026-12-29
 
 Le stirpi nuove partono da `verdant-hatchling-inked.png`; quelle esistenti tengono la loro immagine. In quest'ordine:

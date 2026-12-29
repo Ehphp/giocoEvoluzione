@@ -279,7 +279,7 @@ export async function loadMyProfile(): Promise<{ profile: ProfileRecord; creatur
     }
 
     if (!profileData || !creatureData || !lineageData) {
-        throw new Error('Profilo o stirpe non inizializzati.')
+        throw new Error('Profilo o specie non inizializzati.')
     }
 
     const profile = mapProfileRecord(profileData)
@@ -292,7 +292,7 @@ export async function loadMyProfile(): Promise<{ profile: ProfileRecord; creatur
     const activeLineage = lineages.find((lineage) => lineage.id === profile.active_lineage_id) ?? null
 
     if (!activeLineage) {
-        throw new Error('La stirpe attiva non Ã¨ disponibile.')
+        throw new Error('La specie attiva non è disponibile.')
     }
 
     return {
@@ -316,7 +316,7 @@ export async function createMyCreatureLineage(): Promise<PlayerCreatureRecord> {
     })
 
     if (error) throw new Error(error.message)
-    if (!data || typeof data !== 'object') throw new Error('La nuova stirpe non e stata creata.')
+    if (!data || typeof data !== 'object') throw new Error('La nuova specie non è stata creata.')
 
     return mapPlayerCreatureRecord(data as Record<string, unknown>)
 }
@@ -326,14 +326,14 @@ export async function deleteMyCreatureLineage(lineageId: string): Promise<void> 
         body: { lineageId },
     })
 
-    if (error) throw new Error('Impossibile eliminare la stirpe.')
+    if (error) throw new Error('Impossibile eliminare la specie.')
     if (!data || typeof data !== 'object' || (data as Record<string, unknown>).success !== true) {
-        throw new Error('Impossibile eliminare la stirpe.')
+        throw new Error('Impossibile eliminare la specie.')
     }
 
     const cleanup = (data as Record<string, unknown>).storageCleanup
     if (cleanup && typeof cleanup === 'object' && (cleanup as Record<string, unknown>).status === 'PENDING_RETRY') {
-        console.warn('La stirpe è stata eliminata; alcuni asset Storage richiedono una pulizia manuale.')
+        console.warn('La specie è stata eliminata; alcuni asset Storage richiedono una pulizia manuale.')
     }
 }
 
