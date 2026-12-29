@@ -35,6 +35,8 @@ type Props = {
     onVisualChanged: () => Promise<void> | void
     /** What the account can spend. Not given while evolutions are earned in duels only. */
     energy?: { banked: number | null; evolutionsLeft: number | null; onSpent: (left: number) => void }
+    /** The nest of this creature. Given when evolution happens to its young: this screen only grows them. */
+    onOpenNest?: () => void
 }
 
 function traitLabel(id: VisualTraitId) { return VISUAL_TRAITS.find((trait) => trait.id === id)?.displayName ?? id }
@@ -54,7 +56,7 @@ function validationLabel(code: string) {
     return code
 }
 
-export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progress', onBack, onVisualChanged, energy }: Props) {
+export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progress', onBack, onVisualChanged, energy, onOpenNest }: Props) {
     const [progress, setProgress] = useState<ProgressResponse | null>(null)
     const [preview, setPreview] = useState<Preview | null>(null)
     const [experimentOnly, setExperimentOnly] = useState<ExperimentOnlyResult | null>(null)
@@ -272,7 +274,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
             scroll
         >
             <section className="evolution-screen" aria-labelledby="visual-progression-title">
-                <ScreenHeader id="visual-progression-title" eyebrow="Evolvi creatura" title={track ? 'La sua evoluzione' : next ? 'Come si evolve' : 'Scegli il tratto'} />
+                <ScreenHeader id="visual-progression-title" eyebrow="Evolvi creatura" title={onOpenNest ? 'Il cucciolo cresce' : track ? 'La sua evoluzione' : next ? 'Come si evolve' : 'Scegli il tratto'} />
 
                 {error ? <Notice tone="error">{error}</Notice> : null}
 
@@ -283,7 +285,15 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                     </Panel>
                 ) : null}
 
-                {progress && !track ? (
+                {progress && !track && onOpenNest ? (
+                    <Panel className="evolution-card">
+                        <h2>Nessun cucciolo sta crescendo</h2>
+                        <p className="evolution-card__copy">Le evoluzioni nascono dal nido: scegli lì chi allevare.</p>
+                        <Button tone="evolve" block onClick={onOpenNest}>Vai al nido</Button>
+                    </Panel>
+                ) : null}
+
+                {progress && !track && !onOpenNest ? (
                     <>
                         <SectionLabel>{next ? 'La tua creatura' : 'Tratti da evolvere'}</SectionLabel>
                         <p className="evolution-screen__hint">
@@ -409,8 +419,8 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                 {status === 'READY' && track ? (
                     <Panel className="evolution-card">
                         <Chip tone="good" icon={<SparkIcon />}>Trasformazione sbloccata</Chip>
-                        <h2>{currentTarget} e pronta</h2>
-                        <p className="evolution-card__copy">Puoi generare l evoluzione della forma attuale.</p>
+                        <h2>{onOpenNest ? 'Il cucciolo è pronto a crescere' : `${currentTarget} e pronta`}</h2>
+                        <p className="evolution-card__copy">{onOpenNest ? 'Tra poco vedrai che aspetto ha.' : 'Puoi generare l evoluzione della forma attuale.'}</p>
                         {lastFailure ? (
                             <Notice tone="warning">
                                 Ultimo tentativo non riuscito: {lastFailure.message} (codice {lastFailure.code})
@@ -418,7 +428,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                         ) : null}
                         <Button tone="evolve" block disabled={busy} onClick={() => void generate()}>
                             <DnaIcon aria-hidden="true" />
-                            {busy ? 'Avvio...' : 'Inizia evoluzione'}
+                            {busy ? 'Avvio...' : onOpenNest ? 'Fallo crescere' : 'Inizia evoluzione'}
                         </Button>
                         <small className="evolution-card__note">Se qualcosa va storto puoi riprovare senza spendere altro.</small>
                     </Panel>
@@ -533,7 +543,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                                 ? 'La tua creatura resta com era. Le vittorie di questo percorso sono state spese: per una nuova evoluzione devi tornare a vincere.'
                                 : 'La tua creatura resta com era. Torna a vincere per aprire un nuovo percorso evolutivo.'}
                         </p>
-                        <Button tone="use" block disabled={busy} onClick={() => { setJustDiscarded(false); setProgress({ ...progress, track: null }) }}>Vedi i tratti</Button>
+                        <Button tone="use" block disabled={busy} onClick={onOpenNest ?? (() => { setJustDiscarded(false); setProgress({ ...progress, track: null }) })}>{onOpenNest ? 'Torna al nido' : 'Vedi i tratti'}</Button>
                         <Button tone="cream" block disabled={busy} onClick={onBack}>Torna indietro</Button>
                     </Panel>
                 ) : null}
@@ -543,7 +553,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                         <Chip tone="good" icon={<SparkIcon />}>Nuova versione attiva</Chip>
                         <h2>Evoluzione adottata</h2>
                         <p className="evolution-card__copy">La tua creatura usa ora la versione {progress.currentVersion.versionNumber}.</p>
-                        <Button tone="use" block disabled={busy} onClick={() => setProgress({ ...progress, track: null })}>Inizia un nuovo percorso</Button>
+                        <Button tone="use" block disabled={busy} onClick={onOpenNest ?? (() => setProgress({ ...progress, track: null }))}>{onOpenNest ? 'Torna al nido' : 'Inizia un nuovo percorso'}</Button>
                     </Panel>
                 ) : null}
 

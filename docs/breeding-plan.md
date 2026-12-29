@@ -1,8 +1,8 @@
 # Specie, cucciolate e cuccioli
 
-L'evoluzione passa ai figli, non cambia più l'esemplare. Deciso il 29 dicembre 2026. Oggi esistono solo
-regole e simulazione (`shared/breeding`): il gioco usa ancora le evoluzioni descritte in
-[`survival-plan.md`](survival-plan.md).
+L'evoluzione passa ai figli, non cambia più l'esemplare. Deciso il 29 dicembre 2026. Regole, database e
+schermata del nido ci sono, ma si accendono solo con `VITE_NEST_ENABLED=true`. Migrazione e funzione sono online
+([`TODO_SUPABASE.md`](../TODO_SUPABASE.md)). Finché è spento valgono le evoluzioni di [`survival-plan.md`](survival-plan.md).
 
 ## Ciclo
 
@@ -14,6 +14,9 @@ regole e simulazione (`shared/breeding`): il gioco usa ancora le evoluzioni desc
 ## Decisioni
 
 - I fratelli restano nel nido fino alla cucciolata successiva, poi se ne vanno.
+- Un fratello cresce dal suo genitore: se si sta usando un'altra forma, si torna prima al genitore. L'altra resta nella
+  collezione.
+- I segni degli adattamenti entrano nella cucciolata e si consumano lì. Quelli presi dopo valgono per la successiva.
 - Chi muore in partita perde parte del raccolto, mai l'esemplare.
 - Prima di essere allevato un cucciolo si mostra con il ritratto del genitore e la mutazione scritta: solo
   l'allevamento genera un'immagine, al massimo 10 al giorno.
@@ -48,9 +51,11 @@ giocate da un bot.
 
 ## Prossime fasi
 
-1. Database: cucciolate e cuccioli, solo tabelle nuove. La cucciolata la estrae il server.
-2. Nido, scelta e albero genealogico; il ritratto si genera quando si alleva.
+1. Provare il nido con un account vero, poi accenderlo online.
+2. Albero genealogico: oggi la collezione elenca le forme, senza mostrare chi è figlio di chi.
 3. Rimozione delle vecchie strade e conversione delle vittorie in energia.
+
+Con il nido acceso i tratti già pagati nei duelli non si possono spendere: restano salvati fino alla conversione.
 
 Ancora da decidere: come riconoscere il rivestimento (squame, piume, pelliccia) dal ritratto, e se il peso debba
 contare anche nel bosco. Il peso degli esemplari esistenti resta quello di `shared/creature-size.ts`.

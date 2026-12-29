@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { nextPriceOf } from '../../../shared/breeding/nest.ts'
 import { EVOLUTION_ENERGY, RUN_ENERGY_LIMIT } from '../../../shared/survival/energy.ts'
 import type { MatchOutcome } from '../../../shared/survival/match.ts'
 import type { SpeciesId } from '../../../shared/survival/types.ts'
@@ -17,6 +18,8 @@ type SurvivalResultProps = {
     /** Where the harvest ended up. Null while it is being saved. */
     deposit: SurvivalDeposit | null
     onEvolveCreature?: () => void
+    /** Cubs waiting in the nest. Not given while evolution happens to the creature itself. */
+    cubsInNest?: number
     onRetry: () => void
     onChangeRole: () => void
     onLeave: () => void
@@ -35,8 +38,8 @@ function describe(species: SpeciesId, { result, killedBy }: MatchOutcome): { tit
         : { title: 'Sei morto di fame', advice: 'Avvicinati piano e da dietro: un morso a sorpresa fa quasi il doppio del danno.' }
 }
 
-function describeTotal(total: number, isUnconfirmed: boolean): string {
-    if (!isUnconfirmed) return `In tana: ${total} / ${EVOLUTION_ENERGY}`
+function describeTotal(total: number, goal: number, isUnconfirmed: boolean): string {
+    if (!isUnconfirmed) return `In tana: ${total} / ${goal}`
 
     return total > 0 ? `In attesa: ${total}` : 'Saldo non disponibile al momento'
 }
@@ -48,12 +51,15 @@ function describeDeposit(saved: number, { credited }: SurvivalDeposit): string |
     return credited < saved ? `Una partita può portarne al massimo ${RUN_ENERGY_LIMIT}` : null
 }
 
-export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, onRetry, onChangeRole, onLeave }: SurvivalResultProps) {
+export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, cubsInNest, onRetry, onChangeRole, onLeave }: SurvivalResultProps) {
     const { title, advice } = describe(species, outcome)
     const lost = outcome.harvest - outcome.saved
     const total = deposit ? (deposit.energy.banked ?? 0) + deposit.energy.pending : null
     const depositNote = deposit ? describeDeposit(outcome.saved, deposit) : null
-    const canEvolve = (deposit?.energy.banked ?? 0) >= EVOLUTION_ENERGY && deposit?.energy.evolutionsLeft !== 0 && Boolean(onEvolveCreature)
+    const isNest = cubsInNest !== undefined
+    const goal = isNest ? nextPriceOf(cubsInNest) : EVOLUTION_ENERGY
+    const isDayOver = deposit?.energy.evolutionsLeft === 0 && cubsInNest !== 0
+    const canEvolve = (deposit?.energy.banked ?? 0) >= goal && !isDayOver && Boolean(onEvolveCreature)
     const cue = outcome.result === 'RETURNED' ? 'win' : 'lose'
 
     useEffect(() => playCue(cue), [cue])
@@ -66,13 +72,13 @@ export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, on
                     <strong>+{deposit?.credited ?? outcome.saved} energia</strong>
                     {lost > 0 ? <span>Ne hai persa {lost}: da morto ne salvi un terzo</span> : null}
                     <ProgressBar
-                        current={Math.min(total ?? 0, EVOLUTION_ENERGY)}
-                        total={EVOLUTION_ENERGY}
+                        current={Math.min(total ?? 0, goal)}
+                        total={goal}
                         tone="gold"
-                        label="Energia per evolvere"
+                        label={isNest ? 'Energia per il nido' : 'Energia per evolvere'}
                     />
                     <span role="status">
-                        {total === null ? 'Salvataggio in corso' : describeTotal(total, deposit?.energy.banked === null)}
+                        {total === null ? 'Salvataggio in corso' : describeTotal(total, goal, deposit?.energy.banked === null)}
                     </span>
                     {depositNote ? <span>{depositNote}</span> : null}
                 </div>
@@ -97,14 +103,14 @@ export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, on
                         </ul>
                         <span>
                             {outcome.keptGenes.length > 0
-                                ? 'Lasciano un segno: la tua creatura si evolverà così'
+                                ? isNest ? 'Lasciano un segno: i prossimi cuccioli potranno nascere così' : 'Lasciano un segno: la tua creatura si evolverà così'
                                 : 'Nessun segno sulla creatura: non li hai riportati alla tana'}
                         </span>
                     </div>
                 ) : null}
                 <p>{advice}</p>
                 <div className="survival-result__actions">
-                    {canEvolve ? <Button tone="evolve" block onClick={onEvolveCreature}>Evolvi la creatura</Button> : null}
+                    {canEvolve ? <Button tone="evolve" block onClick={onEvolveCreature}>{isNest ? 'Vai al nido' : 'Evolvi la creatura'}</Button> : null}
                     <Button tone="gold" block onClick={onRetry}>Gioca ancora</Button>
                     <Button tone="cream" block onClick={onChangeRole}>Cambia ruolo</Button>
                     <Button tone="cream" block onClick={onLeave}>Torna alla home</Button>

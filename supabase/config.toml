@@ -433,3 +433,6 @@ verify_jwt = true
 
 [functions.find-creature-rig]
 verify_jwt = true
+
+[functions.lay-creature-litter]
+verify_jwt = true

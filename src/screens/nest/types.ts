@@ -1,0 +1,35 @@
+import type { CubSize } from '../../../shared/breeding/cub-size.ts'
+
+export type NestCubViewModel = Readonly<{
+    id: string
+    name: string
+    /** What it is worth in the forest, both sides of the bargain. */
+    trait: string
+    size: CubSize
+    sizeLabel: string
+    originLabel: string
+    isLived: boolean
+}>
+
+export type NestViewModel = Readonly<{
+    creatureName: string
+    energy: Readonly<{ value: number; target: number; label: string; note: string | null }>
+    parentImageUrl: string
+    /** A cub is growing: nothing else can happen in the nest until its portrait is settled. */
+    isGrowing: boolean
+    cubs: readonly NestCubViewModel[]
+    canRaise: boolean
+    raiseLabel: string
+    /** Said when the cubs come from another form than the one being played. */
+    cubsNote: string | null
+    next: Readonly<{
+        title: string
+        description: string
+        /** The adaptations that may come back in it, strongest first. */
+        marks: readonly string[]
+        actionLabel: string
+        canLay: boolean
+        /** Cubs still in the nest would leave. Null when there are none. */
+        warning: string | null
+    }>
+}>

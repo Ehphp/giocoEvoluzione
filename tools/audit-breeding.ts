@@ -86,12 +86,13 @@ function liveCareer(runs: readonly Run[], taste: Taste, seed: number) {
                 ancestors.push(raised.cub)
                 mass = cubMassOf(mass, raised.cub)
                 firstRaised ??= run
-                // A cub raised starts its own life: its brothers go, and so do its parent's marks.
+                // The audit always goes on with the cub it raised, so its brothers can go.
                 nest = { ...raised.nest, cubs: [], raisedToday: 0 }
-                marks = {}
             }
             if (laid?.ok) {
                 nest = laid.nest
+                // What the parent lived went into this litter.
+                marks = {}
                 firstLitter ??= run
             }
         }

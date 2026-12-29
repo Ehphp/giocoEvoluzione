@@ -47,6 +47,15 @@ const NAVIGATION: ReadonlyArray<readonly [ScreenId, ScreenId, 'push' | 'pop' | '
     ['survival', 'creature-evolution', 'fade', 'spent the harvest of the run'],
     ['home', 'creature-evolution', 'push', 'spent the energy from the home screen'],
 
+    // The nest.
+    ['home', 'nest', 'push', 'went to see the cubs'],
+    ['collection', 'nest', 'push', 'opened the nest of a lineage'],
+    ['profile', 'nest', 'push', 'opened the nest of the active lineage'],
+    ['survival', 'nest', 'fade', 'spent the harvest of the run on young'],
+    ['nest', 'creature-evolution', 'fade', 'raised a cub'],
+    ['creature-evolution', 'nest', 'fade', 'the cub is grown, back to its brothers'],
+    ['nest', 'home', 'pop', 'left the nest'],
+
     // Finishing one.
     ['battle', 'result', 'fade', 'the duel resolving, not a deeper place'],
     ['battle', 'home', 'pop', 'abandoned the match'],
@@ -73,6 +82,8 @@ describe('screen depth', () => {
             ['home', 'battle'],
             ['home', 'survival'],
             ['survival', 'creature-evolution'],
+            ['survival', 'nest'],
+            ['nest', 'creature-evolution'],
             ['waiting', 'battle'],
             ['result', 'battle'],
         ]

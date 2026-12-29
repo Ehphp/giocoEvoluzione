@@ -24,6 +24,11 @@ export type NestResult<Extra = unknown> = (Readonly<{ ok: true; nest: Nest }> & 
 
 export const EMPTY_NEST: Nest = { energy: 0, cubs: [], raisedToday: 0 }
 
+/** What the energy is being saved for: a cub waiting to be raised comes before another litter. */
+export function nextPriceOf(cubsInNest: number): number {
+    return cubsInNest > 0 ? RAISING_ENERGY : LITTER_ENERGY
+}
+
 export function storeHarvest(nest: Nest, saved: number): Nest {
     return { ...nest, energy: nest.energy + Math.max(0, Math.min(RUN_ENERGY_LIMIT, Math.floor(saved))) }
 }

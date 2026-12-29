@@ -5,7 +5,7 @@ import { hasSupabaseConfig } from './lib/supabase'
 import { useAuth } from './auth/AuthProvider'
 import { AuthScreen } from './screens/auth/AuthScreen'
 import { HomeScreen } from './screens/home/HomeScreen'
-import { buildAuthenticatedHomeViewModel, buildGuestHomeViewModel, grownFormsOf } from './screens/home/build-home-view-model'
+import { buildAuthenticatedHomeViewModel, buildGuestHomeViewModel, massOfVersion } from './screens/home/build-home-view-model'
 import { buildMatchResultViewModel } from './screens/results/build-match-result-view-model'
 import { MatchResultScreen } from './screens/results/MatchResultScreen'
 import { BattleScreen } from './screens/battle/BattleScreen'
@@ -36,7 +36,9 @@ import { PLAY_MODES } from './app/play-modes'
 import { loadScenery } from './app/load-scenery'
 import { isIllustratedRunEnabled, useCreatureRig } from './app/use-creature-rig'
 import { useCreatureVisuals } from './app/use-creature-visuals'
-import { HATCHLING_DRAWN_SCALE, drawnScaleOf, massOf } from '../shared/creature-size.ts'
+import { isNestEnabled, useCreatureNest } from './app/use-creature-nest'
+import { ConnectedNestScreen } from './screens/nest/ConnectedNestScreen'
+import { HATCHLING_DRAWN_SCALE, drawnScaleOf } from '../shared/creature-size.ts'
 import { innateTraitsOf } from '../shared/survival/innate-traits.ts'
 import { withLivedTraits } from '../shared/survival/lived-adaptations.ts'
 import type { MatchOutcome } from '../shared/survival/match.ts'
@@ -50,6 +52,9 @@ import { ScreenTransition } from './ui/ScreenTransition'
 import { SCREEN_DEPTH, type ScreenId } from './app/screen-depth'
 import { getDockPlacement } from './app/dock-tab'
 import { isColdStart, shouldShowAuthScreen } from './app/cold-start'
+
+/** Fixed, so a nest whose portraits are not here yet does not start over at every render. */
+const NO_VISUALS: readonly [] = []
 
 type ResolvedScreen = Readonly<{ id: ScreenId; node: ReactNode }>
 
@@ -84,6 +89,8 @@ function App() {
   const evolutionCreature = evolutionTarget === null
     ? activeCreature
     : auth.lineages.find((lineage) => lineage.id === evolutionTarget.lineageId && lineage.creature.id === evolutionTarget.creatureId)?.creature ?? null
+  const [nestLineageId, setNestLineageId] = useState<string | null>(null)
+  const nestLineage = auth.lineages.find(({ id }) => id === nestLineageId) ?? auth.activeLineage ?? null
   const authStatus = auth.status
   const profileId = auth.profile?.id
   const profileNickname = auth.profile?.nickname
@@ -94,7 +101,7 @@ function App() {
     isOnline, nickname, setNickname, roomCode, setRoomCode, botDifficulty, setBotDifficulty,
   } = session
   const { setStatusMessage } = session
-  const { energy: survivalEnergy, bank: bankHarvest, spend: spendEnergy } = useSurvivalEnergy({
+  const { energy: survivalEnergy, bank: bankHarvest, spend: spendEnergy, refresh: refreshEnergy } = useSurvivalEnergy({
     profileId,
     isEnabled: PLAY_MODES.primary === 'survival',
     isOnline,
@@ -139,16 +146,24 @@ function App() {
     banked: survivalEnergy?.banked ?? null,
     revision: visualProgress?.currentVersion.id,
   })
+  // Read again on every return home too: a portrait turned down leaves the version as it was.
+  const { nest, refresh: refreshNest } = useCreatureNest(activeCreature?.id, `${visualProgress?.currentVersion.id}:${currentScreen === 'home'}`)
   const innateTraits = useMemo(
+    () => {
+      // With young a species has branches: what a brother became is not in this one's blood.
+      const isForebear = ({ id }: { id: string }) => !nest || nest.ancestry.includes(id)
+
+      return visualProgress ? innateTraitsOf(withLivedTraits(visualProgress.history.filter(isForebear), becoming?.forms ?? []), visualProgress.currentVersion.versionNumber) : null
+    },
+    [becoming, nest, visualProgress],
+  )
+  const creatureMass = useMemo(
     () => visualProgress
-      ? innateTraitsOf(withLivedTraits(visualProgress.history, becoming?.forms ?? []), visualProgress.currentVersion.versionNumber)
+      ? massOfVersion({ history: visualProgress.history, becoming, nest, version: visualProgress.currentVersion, heightMeters: activeCreature?.heightMeters })
       : null,
-    [becoming, visualProgress],
+    [activeCreature?.heightMeters, becoming, nest, visualProgress],
   )
-  const creatureSize = useMemo(
-    () => visualProgress ? drawnScaleOf(massOf(grownFormsOf(visualProgress.history, becoming), visualProgress.currentVersion.versionNumber, activeCreature?.heightMeters)) : HATCHLING_DRAWN_SCALE,
-    [activeCreature?.heightMeters, becoming, visualProgress],
-  )
+  const creatureSize = creatureMass === null ? HATCHLING_DRAWN_SCALE : drawnScaleOf(creatureMass)
   const creatureRig = useCreatureRig(officialVisual?.versionId ?? null)
   const homeViewModel = useMemo(() => {
     const input = {
@@ -163,6 +178,7 @@ function App() {
       play: PLAY_MODES,
       survivalEnergy,
       becoming,
+      nest,
     }
 
     return auth.profile && activeCreature
@@ -177,7 +193,7 @@ function App() {
         currentVisualVersionId: visualProgress?.currentVersion.id ?? officialVisual?.versionId,
       })
       : buildGuestHomeViewModel(input)
-  }, [activeCreature, auth.profile, becoming, botDifficulty, busyAction, errorMessage, isBusy, isOnline, nickname, officialVisual?.signedUrl, officialVisual?.versionId, officialVisual?.versionNumber, officialVisual?.visualTraitId, roomCode, statusMessage, survivalEnergy, visualProgress])
+  }, [activeCreature, auth.profile, becoming, botDifficulty, busyAction, errorMessage, isBusy, isOnline, nest, nickname, officialVisual?.signedUrl, officialVisual?.versionId, officialVisual?.versionNumber, officialVisual?.visualTraitId, roomCode, statusMessage, survivalEnergy, visualProgress])
 
   function handleOpenCreatureEvolution(lineageId: string) {
     const target = auth.lineages.find((lineage) => lineage.id === lineageId)
@@ -185,7 +201,17 @@ function App() {
       setErrorMessage('La stirpe selezionata non e piu disponibile.')
       return
     }
+    if (isNestEnabled) {
+      openNest(target.id)
+      return
+    }
     openEvolution({ lineageId: target.id, creatureId: target.creature.id })
+  }
+
+  function openNest(lineageId: string) {
+    leaveEvolution()
+    setNestLineageId(lineageId)
+    setCurrentScreen('nest')
   }
 
   /** The run is drawn with the portrait of the chosen creature, cut where its joints are. */
@@ -202,6 +228,7 @@ function App() {
   const handleHarvest = async ({ saved, keptGenes }: MatchOutcome) => {
     const deposit = await bankHarvest({ saved, creatureId: activeCreature?.id ?? null, adaptations: keptGenes })
     void refreshBecoming()
+    void refreshNest()
 
     return deposit
   }
@@ -286,6 +313,32 @@ function App() {
             onBack={leaveEvolution}
             onVisualChanged={onVisualChanged}
             energy={survivalEnergy ? { banked: survivalEnergy.banked, evolutionsLeft: survivalEnergy.evolutionsLeft, onSpent: spendEnergy } : undefined}
+            onOpenNest={isNestEnabled && evolutionTarget ? () => openNest(evolutionTarget.lineageId) : undefined}
+          />
+        ),
+      }
+    }
+
+    if (!snapshot && currentScreen === 'nest' && nestLineage && survivalEnergy) {
+      const isActive = nestLineage.id === auth.activeLineage?.id
+      const visuals = lineageVisuals[nestLineage.id]
+
+      return {
+        id: 'nest',
+        node: (
+          <ConnectedNestScreen
+            key={nestLineage.creature.id}
+            creature={nestLineage.creature}
+            currentVersionId={isActive ? visualProgress?.currentVersion.id : visuals?.currentVisualVersionId}
+            visualHistory={(isActive ? visualProgress?.history : visuals?.visualHistory) ?? NO_VISUALS}
+            energy={survivalEnergy}
+            onSpent={spendEnergy}
+            onChanged={() => {
+              void refreshEnergy()
+              void refreshNest()
+            }}
+            onVisualChanged={onVisualChanged}
+            onOpenGrowth={() => openEvolution({ lineageId: nestLineage.id, creatureId: nestLineage.creature.id })}
           />
         ),
       }
@@ -348,6 +401,7 @@ function App() {
             loadScenery={loadScenery}
             onHarvest={handleHarvest}
             onEvolveCreature={handleEvolveActiveCreature}
+            cubsInNest={nest ? nest.litter?.cubs.length ?? 0 : undefined}
             onLeave={() => setCurrentScreen('home')}
           />
         ),

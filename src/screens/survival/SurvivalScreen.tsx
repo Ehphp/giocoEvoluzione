@@ -41,6 +41,8 @@ type SurvivalScreenProps = {
     onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
     /** Opens the evolution of the player's creature. Not given while it is switched off. */
     onEvolveCreature?: () => void
+    /** Cubs waiting in the nest. Not given while evolution happens to the creature itself. */
+    cubsInNest?: number
     onLeave: () => void
 }
 
@@ -54,6 +56,7 @@ type SurvivalRunProps = {
     loadScenery?: () => Promise<Scenery>
     onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
     onEvolveCreature?: () => void
+    cubsInNest?: number
     onRetry: () => void
     onChangeRole: () => void
     onLeave: () => void
@@ -73,7 +76,7 @@ function announce(moment: RunMoment) {
 }
 
 /** One run from its first tick to its result. Playing again mounts a new one. */
-function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, loadScenery, onHarvest, onEvolveCreature, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
+function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, loadScenery, onHarvest, onEvolveCreature, cubsInNest, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
     // --- state -----------------------------------------------------------------
     const [input] = useState(createRunInput)
     /** Fixed when the run starts: the profile reloading in the background must not restart it. */
@@ -278,7 +281,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, lo
             ) : null}
 
             {outcome && !isLeaveConfirmOpen ? (
-                <SurvivalResult species={species} outcome={outcome} deposit={deposit} onEvolveCreature={onEvolveCreature} onRetry={onRetry} onChangeRole={onChangeRole} onLeave={onLeave} />
+                <SurvivalResult species={species} outcome={outcome} deposit={deposit} onEvolveCreature={onEvolveCreature} cubsInNest={cubsInNest} onRetry={onRetry} onChangeRole={onChangeRole} onLeave={onLeave} />
             ) : null}
 
             {isLeaveConfirmOpen ? (
@@ -296,7 +299,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, lo
     )
 }
 
-export function SurvivalScreen({ seed, initialSpecies, traits, size = HATCHLING_DRAWN_SCALE, showsFrameRate = false, loadLook, loadScenery, onHarvest, onEvolveCreature, onLeave }: SurvivalScreenProps) {
+export function SurvivalScreen({ seed, initialSpecies, traits, size = HATCHLING_DRAWN_SCALE, showsFrameRate = false, loadLook, loadScenery, onHarvest, onEvolveCreature, cubsInNest, onLeave }: SurvivalScreenProps) {
     const [species, setSpecies] = useState<SpeciesId | null>(initialSpecies ?? null)
     const [isStyleTestOpen, setIsStyleTestOpen] = useState(false)
     const [runSeed, setRunSeed] = useState(() => seed ?? drawSeed())
@@ -316,6 +319,7 @@ export function SurvivalScreen({ seed, initialSpecies, traits, size = HATCHLING_
             loadScenery={loadScenery}
             onHarvest={onHarvest}
             onEvolveCreature={onEvolveCreature}
+            cubsInNest={cubsInNest}
             onRetry={() => setRunSeed(drawSeed())}
             onChangeRole={() => {
                 setRunSeed(drawSeed())

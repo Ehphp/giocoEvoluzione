@@ -1,8 +1,10 @@
 import { massOf, type GrownForm } from '../../../shared/creature-size.ts'
+import { nextPriceOf } from '../../../shared/breeding/nest.ts'
 import { DAILY_EVOLUTION_LIMIT, EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
 import type { HomeBusyAction, HomeNotice, HomeViewModel } from './types'
 import type { PlayerCreatureRecord, ProfileRecord } from '../../lib/profile-api'
 import type { CreatureBecoming } from '../../lib/creature-becoming-api'
+import type { CreatureNest } from '../../lib/creature-nest-api'
 import { getExperienceProgress } from '../../lib/progression'
 import type { SurvivalEnergy } from '../../lib/survival-energy'
 import { MUTATION_COPY } from '../../ui/mutation-copy'
@@ -24,6 +26,8 @@ export type BuildGuestHomeViewModelInput = {
     survivalEnergy?: SurvivalEnergy | null
     /** What the creature's life in the forest is turning it into. */
     becoming?: CreatureBecoming | null
+    /** Where its young are. Not given while evolution happens to the creature itself. */
+    nest?: CreatureNest | null
 }
 
 const HOME_BACKGROUND_FALLBACK = ASSETS.scenery.fallback
@@ -49,6 +53,58 @@ function describeEnergy({ banked, evolutionsLeft, pending }: SurvivalEnergy, bec
 }
 
 /** The story of a creature as far as its size goes: what each form changed, and after which adaptation. */
+/** What one form weighs. A form that was born in the nest weighs what it was born to weigh. */
+export function massOfVersion({ history, becoming, nest, version, heightMeters }: {
+    history: ReadonlyArray<CreatureVisualVersionSource>
+    becoming: CreatureBecoming | null | undefined
+    nest: CreatureNest | null | undefined
+    version: Readonly<{ id: string; versionNumber: number }>
+    heightMeters: number | undefined
+}): number {
+    const born = nest?.grown.find(({ versionId }) => versionId === version.id)
+    // The nest knows the family of the active form, and what its brothers became adds nothing to it.
+    const forms = nest?.ancestry[0] === version.id ? history.filter(({ id }) => nest.ancestry.includes(id)) : history
+
+    return born?.massKg ?? massOf(grownFormsOf(forms, becoming), version.versionNumber, heightMeters)
+}
+
+function describeNest({ banked, pending }: SurvivalEnergy, { isGrowing, litter }: CreatureNest): string {
+    if (pending > 0) return `${pending} in attesa sul telefono: si salvano appena possibile`
+    if (banked === null) return 'Saldo non disponibile al momento'
+    if (isGrowing) return 'Un cucciolo sta crescendo'
+    const waiting = litter?.cubs.length ?? 0
+    if (waiting > 0) return waiting === 1 ? 'Un cucciolo aspetta nel nido' : `${waiting} cuccioli aspettano nel nido`
+
+    return 'Serve per una cucciolata: raccoglila nel bosco'
+}
+
+function buildEnergyResource(energy: SurvivalEnergy, becoming: CreatureBecoming | null | undefined, nest: CreatureNest | null | undefined): HomeViewModel['resources'][number] {
+    const shared = { id: 'survival-energy', value: (energy.banked ?? 0) + energy.pending }
+    const banked = energy.banked ?? 0
+
+    if (nest) {
+        const waiting = nest.litter?.cubs.length ?? 0
+        const target = nextPriceOf(waiting)
+
+        return {
+            ...shared,
+            label: waiting > 0 ? 'Energia per allevare' : 'Energia per una cucciolata',
+            target,
+            note: describeNest(energy, nest),
+            isReady: nest.isGrowing || waiting > 0 || banked >= target,
+            actionLabel: 'Vai al nido',
+        }
+    }
+
+    return {
+        ...shared,
+        label: 'Energia per evolvere',
+        target: EVOLUTION_ENERGY,
+        note: describeEnergy(energy, becoming),
+        isReady: banked >= EVOLUTION_ENERGY && energy.evolutionsLeft !== 0,
+    }
+}
+
 export function grownFormsOf(history: ReadonlyArray<CreatureVisualVersionSource>, becoming: CreatureBecoming | null | undefined): readonly GrownForm[] {
     return history.map(({ id, versionNumber, evolutionTargetId }) => ({
         versionNumber,
@@ -69,6 +125,7 @@ export function buildGuestHomeViewModel({
     play = { primary: 'duel', hasDuelLink: false },
     survivalEnergy,
     becoming,
+    nest,
 }: BuildGuestHomeViewModelInput): HomeViewModel {
     const notices: HomeNotice[] = []
 
@@ -118,14 +175,7 @@ export function buildGuestHomeViewModel({
             backgroundSrc: ASSETS.scenery.forest,
             backgroundFallbackSrc: HOME_BACKGROUND_FALLBACK,
         },
-        resources: !survivalEnergy ? [] : [{
-            id: 'survival-energy',
-            label: 'Energia per evolvere',
-            value: (survivalEnergy.banked ?? 0) + survivalEnergy.pending,
-            target: EVOLUTION_ENERGY,
-            note: describeEnergy(survivalEnergy, becoming),
-            isReady: (survivalEnergy.banked ?? 0) >= EVOLUTION_ENERGY && survivalEnergy.evolutionsLeft !== 0,
-        }],
+        resources: survivalEnergy ? [buildEnergyResource(survivalEnergy, becoming, nest)] : [],
         shortcuts: [],
         navigation: [
             { id: 'play', label: 'Gioca', available: true },
@@ -173,9 +223,9 @@ export function buildAuthenticatedHomeViewModel(input: BuildGuestHomeViewModelIn
         play: input.play,
         survivalEnergy: input.survivalEnergy,
         becoming: input.becoming,
+        nest: input.nest,
     })
     const experience = getExperienceProgress(input.creature.experience)
-    const grownForms = input.visualHistory ? grownFormsOf(input.visualHistory, input.becoming) : null
     const visualVersions = buildCreatureVisualVersions({
         history: input.visualHistory,
         currentVersionId: input.currentVisualVersionId,
@@ -195,7 +245,15 @@ export function buildAuthenticatedHomeViewModel(input: BuildGuestHomeViewModelIn
             src: version.signedUrl,
             fallbackSrc: PLAYER_CREATURE_FALLBACK,
             alt: `${input.creature.name ?? 'La tua creatura'}, Generazione ${version.versionNumber - 1}`,
-            ...(grownForms ? { massKg: massOf(grownForms, version.versionNumber, version.isCurrent ? input.creature.heightMeters : undefined) } : null),
+            ...(input.visualHistory ? {
+                massKg: massOfVersion({
+                    history: input.visualHistory,
+                    becoming: input.becoming,
+                    nest: input.nest,
+                    version,
+                    heightMeters: version.isCurrent ? input.creature.heightMeters : undefined,
+                }),
+            } : null),
         },
         isCurrent: version.isCurrent,
     }))

@@ -24,6 +24,7 @@ const DOCK_SLOT: Partial<Record<ScreenId, DockTab | null>> = {
     ranking: 'ranking',
     profile: 'profile',
     'creature-evolution': null,
+    nest: null,
 }
 
 export type DockPlacement = { isShown: boolean; active: DockTab | null }

@@ -379,7 +379,7 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                     </section>
                 ) : null}
 
-                {viewModel.resources.map(({ id, label, value, target, note, isReady }) => (
+                {viewModel.resources.map(({ id, label, value, target, note, isReady, actionLabel = 'Evolvi la creatura' }) => (
                     <div key={id} className="home-resource">
                         <p>
                             <strong>{label}</strong>
@@ -390,7 +390,7 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                         {isReady && actions.onEvolve ? (
                             <Button tone="evolve" size="sm" block onClick={actions.onEvolve}>
                                 <DnaIcon aria-hidden="true" />
-                                Evolvi la creatura
+                                {actionLabel}
                             </Button>
                         ) : null}
                     </div>

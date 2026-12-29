@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { readNest, type CreatureNest } from '../../lib/creature-nest-api'
+import { massOfVersion } from '../home/build-home-view-model'
+import { buildNestViewModel } from './build-nest-view-model'
+import { NestScreen } from './NestScreen'
+
+const CUB = { id: 'cub', adaptation: 'ARMOR', size: 'LARGER', isLived: true, massKg: 12 } as const
+const NEST: CreatureNest = {
+    ancestry: ['v2', 'v1'], marks: { LONG_LEGS: 1, ARMOR: 3 }, isGrowing: false, grown: [],
+    litter: { id: 'litter', birth: 'EGGS', parentVersionId: 'v2', cubs: [CUB, { ...CUB, id: 'other', adaptation: 'HORNS', isLived: false }] },
+}
+const build = (nest: CreatureNest, banked: number, massKg = 8, evolutionsLeft = 10) => buildNestViewModel({
+    creatureName: 'Verdello', nest, energy: { banked, evolutionsLeft, pending: 0 }, massKg, currentVersionId: 'v2', imageOf: (id) => id,
+})
+const show = (nest: CreatureNest, banked: number) => {
+    const actions = { onRaise: vi.fn(), onLay: vi.fn(), onContinue: vi.fn(), onRetry: vi.fn() }
+    act(() => root.render(<NestScreen viewModel={build(nest, banked)} isUnknown={false} isBusy={false} errorMessage={null} {...actions} />))
+    return actions
+}
+
+const press = (label: string) => act(() => {
+    const button = [...document.querySelectorAll('button')].find((candidate) => (candidate.getAttribute('aria-label') ?? candidate.textContent)?.includes(label))
+    button!.click()
+})
+
+let container: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    container = document.body.appendChild(document.createElement('div'))
+    root = createRoot(container)
+})
+
+afterEach(() => {
+    act(() => root.unmount())
+    container.remove()
+})
+
+describe('the nest', () => {
+    it('saves for a cub while there is one, for a litter otherwise', () => {
+        expect(build(NEST, 100).energy).toMatchObject({ target: 180, note: 'Te ne mancano 80: raccoglila nel bosco' })
+        expect(build({ ...NEST, litter: null }, 100).energy).toMatchObject({ target: 120, note: 'Te ne mancano 20: raccoglila nel bosco' })
+    })
+
+    it('tells how this body has its young', () => {
+        expect(build(NEST, 0, 8).next.title).toBe('Depone 4 o 5 uova')
+        expect(build(NEST, 0, 50).next.title).toBe('Depone 3 uova')
+        expect(build(NEST, 0, 200).next).toMatchObject({ title: 'Partorisce 1 o 2 cuccioli', marks: ['Corazza', 'Zampe lunghe'] })
+    })
+
+    it('stops raising at the end of the day, not laying', () => {
+        expect(build(NEST, 500, 8, 0)).toMatchObject({ canRaise: false, next: { canLay: true } })
+    })
+
+    it('warns that a brother grows from its own parent', () => {
+        expect(build(NEST, 0).cubsNote).toBeNull()
+        expect(build({ ...NEST, litter: { ...NEST.litter!, parentVersionId: 'v1' } }, 0)).toMatchObject({ parentImageUrl: 'v1', cubsNote: expect.stringContaining('fratelli') })
+    })
+
+    it('raises the cub that was pressed', () => {
+        const { onRaise } = show(NEST, 200)
+        press('Alleva il cucciolo con Corna')
+        expect(onRaise).toHaveBeenCalledWith('other')
+    })
+
+    it('asks before sending away the cubs that are left', () => {
+        const { onLay } = show(NEST, 200)
+        press('Deponi le uova')
+        expect(onLay).not.toHaveBeenCalled()
+        press('Nuova cucciolata')
+        expect(onLay).toHaveBeenCalledOnce()
+    })
+
+    it('offers nothing but the growing cub while there is one', () => {
+        show({ ...NEST, isGrowing: true }, 500)
+        expect([...container.querySelectorAll('button')].map(({ textContent }) => textContent)).toEqual(['Vai dal cucciolo'])
+    })
+
+    it('ignores what it does not understand', () => {
+        expect(readNest(null)).toEqual({ ancestry: [], marks: {}, isGrowing: false, litter: null, grown: [] })
+        expect(readNest({ marks: { WINGS: 2, ARMOR: 1 }, litter: { ...NEST.litter, cubs: [CUB, { ...CUB, adaptation: 'WINGS' }] } }))
+            .toMatchObject({ marks: { ARMOR: 1 }, litter: { cubs: [CUB] } })
+    })
+
+    it('weighs a form by its birth, and older ones without their brothers', () => {
+        const history = [1, 2, 3].map((versionNumber) => ({ id: `v${versionNumber}`, versionNumber, visualTraitId: null, evolutionTargetId: 'BODY_SHAPE', conceptName: null, signedUrl: '' }))
+        const mass = (nest: CreatureNest | null) => massOfVersion({ history, becoming: null, nest, version: { id: 'v3', versionNumber: 3 }, heightMeters: undefined })
+
+        expect(mass({ ...NEST, grown: [{ versionId: 'v3', massKg: 31 }] })).toBe(31)
+        expect(mass({ ...NEST, ancestry: ['v3', 'v1'] })).toBeLessThan(mass(null))
+    })
+})

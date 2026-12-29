@@ -1,3 +1,5 @@
+import { buildNestViewModel } from '../screens/nest/build-nest-view-model'
+import type { NestViewModel } from '../screens/nest/types'
 import { PLAY_MODES } from '../app/play-modes'
 import type { CompetitiveLeaderboardEntry, PlayerCreatureRecord, ProfileMatchHistoryItem, ProfileRecord } from '../lib/profile-api'
 import type { GeneCardV2, GeneSelectionViewModelV2 } from '../screens/battle/controller/types'
@@ -64,6 +66,35 @@ export const PREVIEW_VISUAL_HISTORY = [
     { id: 'preview-visual-8', versionNumber: 8, evolutionTargetId: 'LIMBS_AND_FEET', visualTraitId: 'AGILITY', conceptName: 'Passo fulmineo', signedUrl: `${ASSETS.creatures.default}?form=8`, expiresAt: '2030-01-01T00:00:00.000Z' },
     { id: 'preview-visual-9', versionNumber: 9, evolutionTargetId: 'BODY_SHAPE', visualTraitId: 'SENSES', conceptName: 'Corona di cristallo', signedUrl: `${ASSETS.creatures.default}?form=9`, expiresAt: '2030-01-01T00:00:00.000Z' },
 ] as const
+
+/** Five eggs of a small species, or an empty nest with a heavy one. */
+export function buildPreviewNestViewModel(hasCubs: boolean): NestViewModel {
+    return buildNestViewModel({
+        creatureName: PREVIEW_CREATURE.name ?? 'Verdello',
+        nest: {
+            ancestry: ['preview-visual-3'],
+            marks: { ARMOR: 3, LONG_LEGS: 1 },
+            isGrowing: false,
+            grown: [],
+            litter: hasCubs ? {
+                id: 'preview-litter',
+                birth: 'EGGS',
+                parentVersionId: 'preview-visual-2',
+                cubs: [
+                    { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, massKg: 12 },
+                    { id: 'cub-2', adaptation: 'MIXED_STOMACH', size: 'SMALLER', isLived: false, massKg: 6 },
+                    { id: 'cub-3', adaptation: 'LONG_LEGS', size: 'SAME', isLived: true, massKg: 8 },
+                    { id: 'cub-4', adaptation: 'CAMOUFLAGE', size: 'SMALLER', isLived: false, massKg: 6 },
+                    { id: 'cub-5', adaptation: 'BIG_LUNGS', size: 'LARGER', isLived: false, massKg: 12 },
+                ],
+            } : null,
+        },
+        energy: { banked: hasCubs ? 192 : 84, evolutionsLeft: 10, pending: 0 },
+        massKg: hasCubs ? 8 : 140,
+        currentVersionId: 'preview-visual-3',
+        imageOf: () => ASSETS.creatures.default,
+    })
+}
 
 export function buildPreviewHomeViewModel(): HomeViewModel {
     return buildAuthenticatedHomeViewModel({

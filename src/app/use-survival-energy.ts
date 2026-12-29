@@ -40,12 +40,16 @@ export function useSurvivalEnergy({ profileId, isEnabled, isOnline }: { profileI
         return deposit
     }, [keep, profileId])
 
-    /** An evolution was paid for: this is what the server left. */
-    const spend = useCallback((banked: number) => setEnergy((current) => ({
+    const refresh = useCallback(async () => {
+        if (isEnabled && profileId) keep(await syncSurvivalEnergy(profileId))
+    }, [isEnabled, keep, profileId])
+
+    /** Something was paid for: this is what the server left. A litter uses up none of the day's evolutions. */
+    const spend = useCallback((banked: number, evolutions = 1) => setEnergy((current) => ({
         ...current,
         banked,
-        evolutionsLeft: current.evolutionsLeft === null ? null : Math.max(0, current.evolutionsLeft - 1),
+        evolutionsLeft: current.evolutionsLeft === null ? null : Math.max(0, current.evolutionsLeft - evolutions),
     })), [])
 
-    return { energy: isEnabled && profileId ? energy : null, bank, spend }
+    return { energy: isEnabled && profileId ? energy : null, bank, spend, refresh }
 }

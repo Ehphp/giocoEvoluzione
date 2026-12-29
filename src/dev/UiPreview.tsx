@@ -7,6 +7,7 @@ import { MutationDraft } from '../screens/survival/MutationDraft'
 import { StyleTest } from '../screens/survival/StyleTest'
 import { SpriteTest } from './SpriteTest'
 import { SurvivalResult } from '../screens/survival/SurvivalResult'
+import { NestScreen } from '../screens/nest/NestScreen'
 import { ProfileScreen } from '../screens/profile/ProfileScreen'
 import { CollectionScreen } from '../screens/collection/CollectionScreen'
 import { LeaderboardScreen } from '../screens/ranking/LeaderboardScreen'
@@ -32,6 +33,7 @@ import {
     PREVIEW_VISUAL_HISTORY,
     buildPreviewBattleViewModel,
     buildPreviewHomeViewModel,
+    buildPreviewNestViewModel,
 } from './ui-preview-fixtures'
 
 /** One fixed forest, so two captures of it can be compared. */
@@ -294,6 +296,24 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
 
     if (route === 'evolution') {
         return <><EvolutionPreview /><PreviewDock screen="creature-evolution" /></>
+    }
+
+    if (route === 'nest' || route === 'nest-empty') {
+        return (
+            <>
+                <NestScreen
+                    viewModel={buildPreviewNestViewModel(route === 'nest')}
+                    isUnknown={false}
+                    isBusy={false}
+                    errorMessage={null}
+                    onRaise={noop}
+                    onLay={noop}
+                    onContinue={noop}
+                    onRetry={noop}
+                />
+                <PreviewDock screen="nest" />
+            </>
+        )
     }
 
     if (route === 'draft') {

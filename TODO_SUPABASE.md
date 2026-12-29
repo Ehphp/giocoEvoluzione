@@ -1,5 +1,19 @@
 # TODO Supabase
 
+## 2026-12-29 — Nido e cucciolate: migration e funzione PUBBLICATE il 2026-12-29
+
+Prima il database, poi la funzione, poi l'app. Aggiunge soltanto: due tabelle (`creature_litters`, `creature_cubs`) e
+cinque funzioni. Nessun secret nuovo, nessun dato esistente cambia.
+
+```bash
+npx supabase db push                                # 202612300002_creature_nest.sql
+npx supabase functions deploy lay-creature-litter   # nuova; le altre funzioni non cambiano
+```
+
+Il nido resta spento finché `VITE_NEST_ENABLED=true` non è nel `.env` o nelle variabili di Netlify (e l'app ripubblicata).
+Da verificare con un account vero: una cucciolata costa 120, allevare 180, e il ritratto del cucciolo mostra
+l'adattamento scritto sulla sua scheda. Per tornare indietro basta spegnere la variabile.
+
 ## 2026-12-29 — Articolazioni delle creature: migration, punti iniziali e funzione FATTI il 2026-12-29
 
 Il bosco disegna la creatura ritagliata dal suo ritratto. Per muoverla servono le articolazioni: le trova Gemini, una
@@ -16,7 +30,7 @@ Il secret `GEMINI_API_KEY` c'è già. `CREATURE_RIG_MODEL` è opzionale: cambiar
 Da verificare con un account vero: aprire la home con una creatura mai vista e controllare che in `creature_rigs`
 compaia una riga con `skeleton` compilato.
 
-Per tornare indietro basta `VITE_SURVIVAL_ILLUSTRATED=false` nell'ambiente di Vercel e ripubblicare l'app.
+Per tornare indietro basta `VITE_SURVIVAL_ILLUSTRATED=false` nell'ambiente di Netlify e ripubblicare l'app.
 
 ## 2026-12-29 — Parte evoluta mancante nello storico: deploy FATTO il 2026-12-29
 

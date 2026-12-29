@@ -1,0 +1,109 @@
+/** The nest: what the species has, who to raise, what comes next. */
+
+.nest-screen {
+    display: grid;
+    gap: var(--ev-s-2);
+    align-content: start;
+}
+
+.nest-screen__hint {
+    margin: 0;
+    color: var(--ev-on-dark);
+    font-size: var(--ev-fs-sm);
+    text-shadow: var(--ev-shadow-text-on-scene);
+}
+
+.nest-card {
+    display: grid;
+    gap: var(--ev-s-2);
+}
+
+.nest-card h2,
+.nest-card p {
+    margin: 0;
+}
+
+.nest-card h2 {
+    font-size: var(--ev-fs-xl);
+}
+
+.nest-card__energy {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--ev-s-2);
+    justify-content: space-between;
+}
+
+.nest-card__marks,
+.nest-cubs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nest-card__marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ev-s-1);
+}
+
+.nest-cubs {
+    display: grid;
+    gap: var(--ev-s-2);
+}
+
+.nest-cub {
+    --nest-portrait: calc(var(--ev-s-4) * 4);
+
+    display: grid;
+    grid-template-columns: var(--nest-portrait) minmax(0, 1fr) auto;
+    gap: var(--ev-s-2);
+    align-items: center;
+}
+
+/* The frame follows the size of the cub, so the drawing is never cropped. */
+.nest-cub__portrait {
+    position: relative;
+    justify-self: center;
+    width: 78%;
+    aspect-ratio: 1;
+}
+
+.nest-cub__portrait[data-size='SMALLER'] {
+    width: 58%;
+}
+
+.nest-cub__portrait[data-size='LARGER'] {
+    width: 100%;
+}
+
+.nest-cub__portrait img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.nest-cub__copy {
+    display: grid;
+    gap: var(--ev-s-1);
+    justify-items: start;
+    min-width: 0;
+    font-size: var(--ev-fs-sm);
+}
+
+.nest-cub__copy strong {
+    font-family: var(--ev-font-display);
+    font-size: var(--ev-fs-lg);
+    line-height: 1.2;
+}
+
+.nest-cub__copy small {
+    color: var(--ev-ink-muted);
+}
+
+.nest-cub__copy .ev-chip {
+    max-width: 100%;
+}

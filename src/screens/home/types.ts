@@ -57,6 +57,8 @@ export type HomeViewModel = {
         note?: string
         /** Enough was saved up: what it buys is one press away. */
         isReady?: boolean
+        /** What the press says. */
+        actionLabel?: string
     }>
     shortcuts: Array<{
         id: 'missions' | 'rewards' | 'evolution'

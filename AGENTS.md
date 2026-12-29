@@ -323,8 +323,11 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   sent with the id of its run and crossed out when the server confirms (`src/lib/survival-energy.ts`), so
   no failure loses it and no retry doubles it. The run itself can still be forged: the ceilings in
   `shared/survival/energy.ts` are the defence, and the migration repeats them. Change both.
-- **Evolution is moving to the young** (`shared/breeding`, plan in [`docs/breeding-plan.md`](docs/breeding-plan.md)): rules
-  only, nothing in the game uses them yet. Run `npm run audit:breeding` before and after changing a number there.
+- **Evolution is moving to the young** (`shared/breeding`, plan in [`docs/breeding-plan.md`](docs/breeding-plan.md)): on
+  only when `VITE_NEST_ENABLED` is exactly `true`. Run `npm run audit:breeding` before and after changing a number there; the
+  prices are repeated in the migration `creature_nest`, and a test holds them together. What is born is decided by the Edge
+  Function `lay-creature-litter`, never by the app. Raising a cub opens an evolution track, so growth, adoption and the
+  tree stay those of `creature-visual-progression`. See the nest with `?ui-preview=nest` and `nest-empty`.
 - **Balance is `species.ts` and `mutations.ts`**, checked with `npm run audit:survival` before and after a
   change. Add `genes` to weigh each mutation.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one
@@ -533,6 +536,7 @@ npm run audit:mobile -- survival-hunt    # the hunter's
 npm run audit:mobile -- survival-result
 npm run audit:mobile -- survival-evolve  # choosing a mutation
 npm run audit:mobile -- survival-style   # the creatures compared
+npm run audit:mobile -- nest             # a litter to choose from; nest-empty is the other state
 ```
 
 Routes: `/` (auth), `home`, `battle`, `profile`, `evolution`.
@@ -542,7 +546,7 @@ Modes: *(none)* · `safe-area` · `landscape` · `sheet:<css-selector>`.
 modes, plus any overlay it can open.**
 
 Inspect screens without a backend session with
-`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|transitions` (development only,
+`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|nest|nest-empty|transitions` (development only,
 fixtures in `src/dev/ui-preview-fixtures.ts`). `draft` is the battle-start overlay over a live
 battle screen; `round-result` is the clash, and continuing plays the next of its three endings;
 `transitions` is the motion layer of §5, and the only way to watch a screen change
