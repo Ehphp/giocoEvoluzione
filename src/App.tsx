@@ -35,7 +35,7 @@ import { isCreatureVisualProgressionEnabled, useEvolutionRoute } from './app/use
 import { PLAY_MODES } from './app/play-modes'
 import { isIllustratedRunEnabled, useCreatureRig } from './app/use-creature-rig'
 import { useCreatureVisuals } from './app/use-creature-visuals'
-import { drawnScaleOf, massOf } from '../shared/creature-size.ts'
+import { HATCHLING_DRAWN_SCALE, drawnScaleOf, massOf } from '../shared/creature-size.ts'
 import { innateTraitsOf } from '../shared/survival/innate-traits.ts'
 import { withLivedTraits } from '../shared/survival/lived-adaptations.ts'
 import type { MatchOutcome } from '../shared/survival/match.ts'
@@ -145,7 +145,7 @@ function App() {
     [becoming, visualProgress],
   )
   const creatureSize = useMemo(
-    () => visualProgress ? drawnScaleOf(massOf(grownFormsOf(visualProgress.history, becoming), visualProgress.currentVersion.versionNumber, activeCreature?.heightMeters)) : 1,
+    () => visualProgress ? drawnScaleOf(massOf(grownFormsOf(visualProgress.history, becoming), visualProgress.currentVersion.versionNumber, activeCreature?.heightMeters)) : HATCHLING_DRAWN_SCALE,
     [activeCreature?.heightMeters, becoming, visualProgress],
   )
   const creatureRig = useCreatureRig(officialVisual?.versionId ?? null)

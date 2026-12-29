@@ -329,7 +329,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   shared skeleton. A new creature is a new row, never a new drawing, and never changes a rule.
 - **How big a creature is comes from `shared/creature-size.ts`**, for the home and the forest alike: its evolutions
   give the mass, its portrait says if it is tall or stocky. Never fit a creature to its frame without it. It is only
-  drawn: no rule reads it, and the body that collides stays the same.
+  drawn: no rule reads it, and the body that collides stays the same. The other animals are born the size of a
+  hatchling (`HATCHLING_DRAWN_SCALE`) and no archetype is drawn bigger than that; only an adaptation makes one grow.
 - **How creatures are drawn is a `CreatureLook`** (`creature-look.ts`), and the scene never knows which one it
   has: seen from above, or `src/survival/sprites`, illustrations cut into jointed parts. Players get the second, and
   the first whenever it is missing, fails or `VITE_SURVIVAL_ILLUSTRATED` is `false`. Compare them with

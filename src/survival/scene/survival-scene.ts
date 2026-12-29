@@ -2,6 +2,7 @@ import 'pixi.js/app'
 import 'pixi.js/graphics'
 import { Application, Container } from 'pixi.js'
 
+import { HATCHLING_DRAWN_SCALE } from '../../../shared/creature-size.ts'
 import { shortestTurn } from '../../../shared/survival/geometry.ts'
 import type { Percept } from '../../../shared/survival/perception.ts'
 import type { CreatureState, MutationId, SurvivalEvent, SurvivalState, Vector, WorldMap } from '../../../shared/survival/types.ts'
@@ -101,7 +102,7 @@ export async function createSurvivalScene(
 
         if (existing && figureGenes.get(id) === genes) return existing
 
-        const created = look.createFigure(creature, id === playerId, id === playerId ? playerSize : 1)
+        const created = look.createFigure(creature, id === playerId, id === playerId ? playerSize : HATCHLING_DRAWN_SCALE)
 
         if (existing) {
             created.view.alpha = existing.view.alpha

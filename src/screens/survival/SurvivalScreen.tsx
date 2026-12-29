@@ -5,6 +5,7 @@ import type { SurvivalHud } from '../../survival/hud'
 import { createRunInput, listenToKeyboard, resetInput } from '../../survival/run-input'
 import type { CreatureLook } from '../../survival/scene/creature-look'
 import type { RunMoment, SurvivalRun as RunHandle } from '../../survival/start-survival-run'
+import { HATCHLING_DRAWN_SCALE } from '../../../shared/creature-size.ts'
 import type { MatchOutcome } from '../../../shared/survival/match.ts'
 import type { InnateTrait, MutationId, SpeciesId } from '../../../shared/survival/types.ts'
 import { Button, ConfirmDialog, IconButton, Notice, Pill } from '../../ui/components'
@@ -30,7 +31,7 @@ type SurvivalScreenProps = {
     loadLook?: () => Promise<CreatureLook>
     /** What the creature's real evolutions give it. Null while they are not known. */
     traits: readonly InnateTrait[] | null
-    /** How big the creature has grown, 1 being the usual. */
+    /** How big the creature has grown. A hatchling, when it is not known. */
     size?: number
     /** Puts away what a run brought home. */
     onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
@@ -312,7 +313,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
     )
 }
 
-export function SurvivalScreen({ seed, initialSpecies, traits, size = 1, showsFrameRate = false, loadLook, onHarvest, onEvolveCreature, onLeave }: SurvivalScreenProps) {
+export function SurvivalScreen({ seed, initialSpecies, traits, size = HATCHLING_DRAWN_SCALE, showsFrameRate = false, loadLook, onHarvest, onEvolveCreature, onLeave }: SurvivalScreenProps) {
     const [species, setSpecies] = useState<SpeciesId | null>(initialSpecies ?? null)
     const [isStyleTestOpen, setIsStyleTestOpen] = useState(false)
     const [runSeed, setRunSeed] = useState(() => seed ?? drawSeed())

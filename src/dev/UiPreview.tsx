@@ -308,7 +308,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     }
 
     if (route === 'survival-sprites-run') {
-        return <SurvivalScreen traits={PREVIEW_TRAITS} seed={PREVIEW_SURVIVAL_SEED} size={Number(new URLSearchParams(window.location.search).get('size')) || 1} showsFrameRate loadLook={loadSprites} onHarvest={previewHarvest} onLeave={noop} />
+        return <SurvivalScreen traits={PREVIEW_TRAITS} seed={PREVIEW_SURVIVAL_SEED} size={Number(new URLSearchParams(window.location.search).get('size')) || undefined} showsFrameRate loadLook={loadSprites} onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-run' || route === 'survival-hunt') {

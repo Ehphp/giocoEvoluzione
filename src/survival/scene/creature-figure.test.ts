@@ -40,3 +40,9 @@ describe('creature looks', () => {
         figure.view.destroy({ children: true })
     })
 })
+
+describe('the size animals are born with', () => {
+    it('is never bigger than the first creature of a player', () => {
+        for (const { scale } of Object.values(CREATURE_DESIGNS)) expect(scale).toBeLessThanOrEqual(CREATURE_DESIGNS.VERDANT.scale)
+    })
+})

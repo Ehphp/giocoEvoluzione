@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { drawnScaleOf, heightOf, massOf, portraitShareOf, type GrownForm } from './creature-size.ts'
+import { HATCHLING_DRAWN_SCALE, drawnScaleOf, heightOf, massOf, portraitShareOf, type GrownForm } from './creature-size.ts'
 
 const HATCHLING: GrownForm = { versionNumber: 1 }
 const story = (...targets: readonly string[]): readonly GrownForm[] => [HATCHLING, ...targets.map((evolutionTargetId, index) => ({ versionNumber: index + 2, evolutionTargetId }))]
@@ -38,5 +38,9 @@ describe('creature size', () => {
         expect(drawnScaleOf(0.1)).toBeGreaterThanOrEqual(0.68)
         expect(portraitShareOf(heightOf(giant, 2.5))).toBeLessThanOrEqual(1)
         expect(portraitShareOf(0.01)).toBeGreaterThanOrEqual(0.5)
+    })
+
+    it('knows how big a creature that never evolved is drawn', () => {
+        expect(HATCHLING_DRAWN_SCALE).toBe(drawnScaleOf(massOf([], 1)))
     })
 })

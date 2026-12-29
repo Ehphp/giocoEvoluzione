@@ -50,12 +50,12 @@ export const CREATURE_DESIGNS: Readonly<Record<ArchetypeId, CreatureDesign>> = O
     },
     ARMORED: {
         name: 'Corazzata', summary: 'Larga, piastre sul dorso, corno', coat: COATS.SLATE,
-        scale: 1.16, bulk: 1.32, length: 1, legs: 0.95, legWidth: 1.4, head: 1, snout: 0.95, eyes: 1,
+        scale: 1, bulk: 1.32, length: 1, legs: 0.95, legWidth: 1.4, head: 1, snout: 0.95, eyes: 1,
         ears: 'NONE', horns: 'NOSE', crown: 'NONE', back: 'PLATES', tail: 0.75, tailTip: 'CLUB',
     },
     STALKER: {
         name: 'Predatore', summary: 'Slanciato, muso lungo, criniera', coat: COATS.EMBER,
-        scale: 1.06, bulk: 0.88, length: 1.2, legs: 1.1, legWidth: 0.95, head: 1.02, snout: 1.3, eyes: 1,
+        scale: 1, bulk: 0.88, length: 1.2, legs: 1.1, legWidth: 0.95, head: 1.02, snout: 1.3, eyes: 1,
         ears: 'POINTED', horns: 'NONE', crown: 'MANE', back: 'STRIPES', tail: 1.4, tailTip: 'NONE',
     },
     SCROUNGER: {

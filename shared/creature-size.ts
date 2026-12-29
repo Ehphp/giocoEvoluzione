@@ -101,3 +101,6 @@ export function portraitShareOf(heightM: number): number {
 
     return SMALLEST_PORTRAIT + (1 - SMALLEST_PORTRAIT) * clamp(share, 0, 1)
 }
+
+/** How big a creature is drawn at the start of its life. The other animals of the forest are born like this too. */
+export const HATCHLING_DRAWN_SCALE = drawnScaleOf(HATCHLING_KG)
