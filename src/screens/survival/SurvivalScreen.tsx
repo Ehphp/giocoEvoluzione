@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react'
 
-import { saveSurvivalEnergy } from '../../lib/survival-energy'
+import type { SurvivalDeposit } from '../../lib/survival-energy'
 import type { SurvivalHud } from '../../survival/hud'
 import { createRunInput, listenToKeyboard, resetInput } from '../../survival/run-input'
 import type { RunMoment, SurvivalRun as RunHandle } from '../../survival/start-survival-run'
@@ -24,6 +24,10 @@ type SurvivalScreenProps = {
     initialSpecies?: SpeciesId
     /** Shows the frame rate, for judging performance on a real phone. */
     showsFrameRate?: boolean
+    /** Puts away what a run brought home. */
+    onHarvest: (saved: number) => Promise<SurvivalDeposit>
+    /** Opens the evolution of the player's creature. Not given while it is switched off. */
+    onEvolveCreature?: () => void
     onLeave: () => void
 }
 
@@ -31,6 +35,8 @@ type SurvivalRunProps = {
     seed: number
     species: SpeciesId
     showsFrameRate: boolean
+    onHarvest: (saved: number) => Promise<SurvivalDeposit>
+    onEvolveCreature?: () => void
     onRetry: () => void
     onChangeRole: () => void
     onLeave: () => void
@@ -51,7 +57,7 @@ function announce(moment: RunMoment) {
 }
 
 /** One run from its first tick to its result. Playing again mounts a new one. */
-function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
+function SurvivalRun({ seed, species, showsFrameRate, onHarvest, onEvolveCreature, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
     // --- state -----------------------------------------------------------------
     const [input] = useState(createRunInput)
     const [loadState, setLoadState] = useState<LoadState>('loading')
@@ -61,7 +67,7 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
     const [hasSprinted, setHasSprinted] = useState(false)
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false)
     const [isDraftOpen, setIsDraftOpen] = useState(false)
-    const [storedEnergy, setStoredEnergy] = useState(0)
+    const [deposit, setDeposit] = useState<SurvivalDeposit | null>(null)
     const [frameRate, setFrameRate] = useState<number | null>(null)
 
     // --- derived ---------------------------------------------------------------
@@ -69,6 +75,8 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
     const runRef = useRef<RunHandle | null>(null)
     const isPausedRef = useRef(false)
     const isSavedRef = useRef(false)
+    /** Read at the end of a run: a new callback must not restart the one being played. */
+    const onHarvestRef = useRef(onHarvest)
     const handleMove = useCallback(() => setHasMoved(true), [])
     const handleSprint = useCallback(() => setHasSprinted(true), [])
     const outcome = hud?.outcome ?? null
@@ -77,6 +85,8 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
     const isPaused = isLeaveConfirmOpen || isDraftOpen
 
     // --- effects ---------------------------------------------------------------
+    useEffect(() => { onHarvestRef.current = onHarvest }, [onHarvest])
+
     useEffect(() => {
         const host = hostRef.current
 
@@ -97,7 +107,7 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
                         setHud(next)
                         if (!next.outcome || isSavedRef.current) return
                         isSavedRef.current = true
-                        setStoredEnergy(saveSurvivalEnergy(next.outcome.saved))
+                        void onHarvestRef.current(next.outcome.saved).then((settled) => { if (isCurrent) setDeposit(settled) })
                     },
                     onMoment: announce,
                     onFrameRate: showsFrameRate ? setFrameRate : undefined,
@@ -218,7 +228,7 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
             ) : null}
 
             {outcome && !isLeaveConfirmOpen ? (
-                <SurvivalResult species={species} outcome={outcome} storedEnergy={storedEnergy} onRetry={onRetry} onChangeRole={onChangeRole} onLeave={onLeave} />
+                <SurvivalResult species={species} outcome={outcome} deposit={deposit} onEvolveCreature={onEvolveCreature} onRetry={onRetry} onChangeRole={onChangeRole} onLeave={onLeave} />
             ) : null}
 
             {isLeaveConfirmOpen ? (
@@ -236,7 +246,7 @@ function SurvivalRun({ seed, species, showsFrameRate, onRetry, onChangeRole, onL
     )
 }
 
-export function SurvivalScreen({ seed, initialSpecies, showsFrameRate = false, onLeave }: SurvivalScreenProps) {
+export function SurvivalScreen({ seed, initialSpecies, showsFrameRate = false, onHarvest, onEvolveCreature, onLeave }: SurvivalScreenProps) {
     const [species, setSpecies] = useState<SpeciesId | null>(initialSpecies ?? null)
     const [isStyleTestOpen, setIsStyleTestOpen] = useState(false)
     const [runSeed, setRunSeed] = useState(() => seed ?? drawSeed())
@@ -250,6 +260,8 @@ export function SurvivalScreen({ seed, initialSpecies, showsFrameRate = false, o
             seed={runSeed}
             species={species}
             showsFrameRate={showsFrameRate}
+            onHarvest={onHarvest}
+            onEvolveCreature={onEvolveCreature}
             onRetry={() => setRunSeed(drawSeed())}
             onChangeRole={() => {
                 setRunSeed(drawSeed())

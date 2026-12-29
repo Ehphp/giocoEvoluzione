@@ -44,6 +44,8 @@ const NAVIGATION: ReadonlyArray<readonly [ScreenId, ScreenId, 'push' | 'pop' | '
     // The survival run.
     ['home', 'survival', 'push', 'started a run'],
     ['survival', 'home', 'pop', 'left the run'],
+    ['survival', 'creature-evolution', 'fade', 'spent the harvest of the run'],
+    ['home', 'creature-evolution', 'push', 'spent the energy from the home screen'],
 
     // Finishing one.
     ['battle', 'result', 'fade', 'the duel resolving, not a deeper place'],
@@ -70,6 +72,7 @@ describe('screen depth', () => {
             ['home', 'waiting'],
             ['home', 'battle'],
             ['home', 'survival'],
+            ['survival', 'creature-evolution'],
             ['waiting', 'battle'],
             ['result', 'battle'],
         ]

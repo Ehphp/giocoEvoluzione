@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 
+import { DAILY_ENERGY_LIMIT, EVOLUTION_ENERGY, RUN_ENERGY_LIMIT } from '../../../shared/survival/energy.ts'
 import type { MatchOutcome } from '../../../shared/survival/match.ts'
 import type { SpeciesId } from '../../../shared/survival/types.ts'
-import { EVOLUTION_ENERGY } from '../../lib/survival-energy'
+import type { SurvivalDeposit } from '../../lib/survival-energy'
 import { Button, Chip, Overlay, Panel, ProgressBar } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
 
@@ -13,8 +14,9 @@ import './SurvivalResult.css'
 type SurvivalResultProps = {
     species: SpeciesId
     outcome: MatchOutcome
-    /** Everything brought home so far, this run included. */
-    storedEnergy: number
+    /** Where the harvest ended up. Null while it is being saved. */
+    deposit: SurvivalDeposit | null
+    onEvolveCreature?: () => void
     onRetry: () => void
     onChangeRole: () => void
     onLeave: () => void
@@ -33,9 +35,27 @@ function describe(species: SpeciesId, { result, killedBy }: MatchOutcome): { tit
         : { title: 'Sei morto di fame', advice: 'Avvicinati piano e da dietro: un morso a sorpresa fa quasi il doppio del danno.' }
 }
 
-export function SurvivalResult({ species, outcome, storedEnergy, onRetry, onChangeRole, onLeave }: SurvivalResultProps) {
+function describeTotal(total: number, isUnconfirmed: boolean): string {
+    if (!isUnconfirmed) return `In tana: ${total} / ${EVOLUTION_ENERGY}`
+
+    return total > 0 ? `In attesa: ${total}` : 'Saldo non disponibile al momento'
+}
+
+/** What became of the harvest, when it is not simply in the den. */
+function describeDeposit(saved: number, { energy, credited }: SurvivalDeposit): string | null {
+    if (credited === null) return 'Al sicuro sul telefono: finirà sul tuo account appena possibile'
+    if (credited >= saved) return null
+    if (saved > RUN_ENERGY_LIMIT && credited === RUN_ENERGY_LIMIT) return `Una partita può portarne al massimo ${RUN_ENERGY_LIMIT}`
+
+    return energy.banked === null ? null : `Limite di ${DAILY_ENERGY_LIMIT} al giorno raggiunto: ne contano ${credited}`
+}
+
+export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, onRetry, onChangeRole, onLeave }: SurvivalResultProps) {
     const { title, advice } = describe(species, outcome)
     const lost = outcome.harvest - outcome.saved
+    const total = deposit ? (deposit.energy.banked ?? 0) + deposit.energy.pending : null
+    const depositNote = deposit ? describeDeposit(outcome.saved, deposit) : null
+    const canEvolve = (deposit?.energy.banked ?? 0) >= EVOLUTION_ENERGY && Boolean(onEvolveCreature)
     const cue = outcome.result === 'RETURNED' ? 'win' : 'lose'
 
     useEffect(() => playCue(cue), [cue])
@@ -48,12 +68,15 @@ export function SurvivalResult({ species, outcome, storedEnergy, onRetry, onChan
                     <strong>+{outcome.saved} energia</strong>
                     {lost > 0 ? <span>Ne hai persa {lost}: da morto ne salvi un terzo</span> : null}
                     <ProgressBar
-                        current={Math.min(storedEnergy, EVOLUTION_ENERGY)}
+                        current={Math.min(total ?? 0, EVOLUTION_ENERGY)}
                         total={EVOLUTION_ENERGY}
                         tone="gold"
                         label="Energia per evolvere"
                     />
-                    <span>In tana: {storedEnergy} / {EVOLUTION_ENERGY}</span>
+                    <span role="status">
+                        {total === null ? 'Salvataggio in corso' : describeTotal(total, deposit?.energy.banked === null)}
+                    </span>
+                    {depositNote ? <span>{depositNote}</span> : null}
                 </div>
                 <dl className="survival-result__stats">
                     <div>
@@ -76,6 +99,7 @@ export function SurvivalResult({ species, outcome, storedEnergy, onRetry, onChan
                 ) : null}
                 <p>{advice}</p>
                 <div className="survival-result__actions">
+                    {canEvolve ? <Button tone="evolve" block onClick={onEvolveCreature}>Evolvi la creatura</Button> : null}
                     <Button tone="gold" block onClick={onRetry}>Gioca ancora</Button>
                     <Button tone="cream" block onClick={onChangeRole}>Cambia ruolo</Button>
                     <Button tone="cream" block onClick={onLeave}>Torna alla home</Button>

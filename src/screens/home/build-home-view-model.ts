@@ -1,7 +1,8 @@
+import { EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
 import type { HomeBusyAction, HomeNotice, HomeViewModel } from './types'
 import type { PlayerCreatureRecord, ProfileRecord } from '../../lib/profile-api'
 import { getExperienceProgress } from '../../lib/progression'
-import { EVOLUTION_ENERGY } from '../../lib/survival-energy'
+import type { SurvivalEnergy } from '../../lib/survival-energy'
 import { ASSETS } from '../../ui/assets'
 import { buildCreatureVisualVersions, type CreatureVisualVersionSource } from '../../components/creature-visual-progression/visual-versions'
 
@@ -17,11 +18,19 @@ export type BuildGuestHomeViewModelInput = {
     /** Defaults to the duel, the mode that needs no flag. */
     play?: HomeViewModel['play']
     /** Energy brought home from the survival. Not given while the survival is off. */
-    survivalEnergy?: number
+    survivalEnergy?: SurvivalEnergy | null
 }
 
 const HOME_BACKGROUND_FALLBACK = ASSETS.scenery.fallback
 const PLAYER_CREATURE_FALLBACK = ASSETS.creatures.default
+
+/** One line at most: why the number is not what the player expects, or how to make it grow. */
+function describeEnergy({ banked, pending }: SurvivalEnergy): string | undefined {
+    if (pending > 0) return `${pending} in attesa sul telefono: si salvano appena possibile`
+    if (banked === null) return 'Saldo non disponibile al momento'
+
+    return banked >= EVOLUTION_ENERGY ? undefined : 'Raccoglila nel bosco e riportala alla tana'
+}
 
 export function buildGuestHomeViewModel({
     nickname,
@@ -83,12 +92,13 @@ export function buildGuestHomeViewModel({
             backgroundSrc: ASSETS.scenery.forest,
             backgroundFallbackSrc: HOME_BACKGROUND_FALLBACK,
         },
-        resources: survivalEnergy === undefined ? [] : [{
+        resources: !survivalEnergy ? [] : [{
             id: 'survival-energy',
             label: 'Energia per evolvere',
-            value: survivalEnergy,
+            value: (survivalEnergy.banked ?? 0) + survivalEnergy.pending,
             target: EVOLUTION_ENERGY,
-            note: 'In prova: si raccoglie, ma non si può ancora spendere',
+            note: describeEnergy(survivalEnergy),
+            isReady: (survivalEnergy.banked ?? 0) >= EVOLUTION_ENERGY,
         }],
         shortcuts: [],
         navigation: [

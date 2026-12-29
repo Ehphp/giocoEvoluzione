@@ -18,6 +18,7 @@ import type {
     CurrentCreatureVisualApiResponse,
     GameCreatureVisualsResponse,
 } from '../../shared/creature-transformations/index.ts'
+import { createUuid } from './create-uuid'
 import { requireSupabase } from './supabase'
 import { reuseCreatureVisualHistoryUrls, reuseCreatureVisualUrl } from './creature-visual-url-cache'
 
@@ -72,7 +73,7 @@ async function readFunctionError(error: unknown): Promise<CreatureTransformation
 }
 
 export function createVisualTransformationIdempotencyKey(): string {
-    return crypto.randomUUID()
+    return createUuid()
 }
 
 async function requireRefreshedSession() {

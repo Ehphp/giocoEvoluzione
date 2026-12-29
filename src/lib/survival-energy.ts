@@ -1,34 +1,124 @@
+import { RUN_ENERGY_LIMIT } from '../../shared/survival/energy.ts'
+import { createUuid } from './create-uuid'
+import { requireSupabase } from './supabase'
+
 /**
- * The energy brought home from the forest, kept on this phone only.
+ * The energy brought home from the forest, which pays for the creature's evolutions.
  *
- * A trial of the loop, not a currency: nothing can be bought with it yet. A run played on the phone
- * can be forged, so before it pays for an evolution it has to move behind the server.
+ * The account holds it. A harvest is written down on the phone first and crossed out only when the
+ * server confirms it, so a tunnel or a closed tab never costs a run; every run has an id, so sending
+ * one twice counts once.
  */
 
-const STORAGE_KEY = 'evori-survival-energy'
+export type SurvivalEnergy = Readonly<{
+    /** What the account holds and can spend. Null until the server has answered once. */
+    banked: number | null
+    /** Brought home but not confirmed by the server yet. */
+    pending: number
+}>
 
-/** Four or five decent runs. */
-export const EVOLUTION_ENERGY = 300
+export type SurvivalDeposit = Readonly<{
+    energy: SurvivalEnergy
+    /** What the server accepted of this harvest, or null while it still has to answer. */
+    credited: number | null
+}>
 
-export function readSurvivalEnergy(): number {
+type PendingHarvest = Readonly<{ runId: string; profileId: string; amount: number }>
+
+const PENDING_KEY = 'evori-survival-harvests'
+/** Where the trial kept its total, before the account did. */
+const TRIAL_KEY = 'evori-survival-energy'
+
+function isPendingHarvest(value: unknown): value is PendingHarvest {
+    if (!value || typeof value !== 'object') return false
+    const { runId, profileId, amount } = value as Record<string, unknown>
+
+    return typeof runId === 'string' && typeof profileId === 'string' && Number.isInteger(amount) && Number(amount) > 0
+}
+
+function readPending(): PendingHarvest[] {
     try {
-        const stored = Number(window.localStorage.getItem(STORAGE_KEY))
+        const stored: unknown = JSON.parse(window.localStorage.getItem(PENDING_KEY) ?? '[]')
 
-        return Number.isFinite(stored) && stored > 0 ? Math.floor(stored) : 0
+        return Array.isArray(stored) ? stored.filter(isPendingHarvest) : []
     } catch {
-        return 0
+        return []
     }
 }
 
-/** Adds to the store and returns the new total. */
-export function saveSurvivalEnergy(amount: number): number {
-    const total = readSurvivalEnergy() + Math.max(0, Math.floor(amount))
+function writePending(harvests: readonly PendingHarvest[]) {
+    try {
+        window.localStorage.setItem(PENDING_KEY, JSON.stringify(harvests))
+    } catch {
+        // Private mode, or storage disabled: the harvest is still sent, only not retried.
+    }
+}
+
+/** The total of the trial becomes one harvest, so whoever tried it does not start over. */
+function adoptTrialEnergy(profileId: string) {
+    try {
+        const amount = Math.floor(Number(window.localStorage.getItem(TRIAL_KEY)))
+        if (amount > 0) writePending([...readPending(), { runId: createUuid(), profileId, amount: Math.min(amount, RUN_ENERGY_LIMIT) }])
+        window.localStorage.removeItem(TRIAL_KEY)
+    } catch {
+        // Nothing readable to adopt.
+    }
+}
+
+async function sendHarvest({ runId, amount }: PendingHarvest): Promise<{ energy: number; credited: number }> {
+    const { data, error } = await requireSupabase().rpc('bank_survival_energy', { p_run_id: runId, p_amount: amount })
+    if (error) throw new Error(error.message)
+    const { energy, credited } = data as { energy: number; credited: number }
+
+    return { energy, credited }
+}
+
+async function fetchBankedEnergy(): Promise<number> {
+    const { data, error } = await requireSupabase().rpc('get_survival_energy')
+    if (error) throw new Error(error.message)
+
+    return Number(data) || 0
+}
+
+export function pendingEnergy(profileId: string): number {
+    return readPending()
+        .filter((harvest) => harvest.profileId === profileId)
+        .reduce((total, { amount }) => total + amount, 0)
+}
+
+/** Sends whatever this account still has on the phone, then reads what it holds. */
+export async function syncSurvivalEnergy(profileId: string): Promise<SurvivalEnergy> {
+    adoptTrialEnergy(profileId)
 
     try {
-        window.localStorage.setItem(STORAGE_KEY, String(total))
-    } catch {
-        // Private mode, or storage disabled: the run still shows what it earned.
-    }
+        for (const harvest of readPending().filter((entry) => entry.profileId === profileId)) {
+            await sendHarvest(harvest)
+            writePending(readPending().filter(({ runId }) => runId !== harvest.runId))
+        }
 
-    return total
+        return { banked: await fetchBankedEnergy(), pending: pendingEnergy(profileId) }
+    } catch {
+        return { banked: null, pending: pendingEnergy(profileId) }
+    }
+}
+
+/** Banks one harvest. Never fails: what cannot be sent now waits on the phone. */
+export async function bankSurvivalHarvest(profileId: string, saved: number): Promise<SurvivalDeposit> {
+    const amount = Math.floor(saved)
+    if (amount <= 0) return { energy: await syncSurvivalEnergy(profileId), credited: 0 }
+
+    const harvest = { runId: createUuid(), profileId, amount }
+    writePending([...readPending(), harvest])
+
+    try {
+        const { energy: banked, credited } = await sendHarvest(harvest)
+        writePending(readPending().filter(({ runId }) => runId !== harvest.runId))
+
+        // Whatever an earlier run left on the phone can go now too.
+        const energy = await syncSurvivalEnergy(profileId)
+
+        return { energy: { ...energy, banked: energy.banked ?? banked }, credited }
+    } catch {
+        return { energy: { banked: null, pending: pendingEnergy(profileId) }, credited: null }
+    }
 }

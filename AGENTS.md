@@ -310,8 +310,10 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   ability is a field of `BodyProfile` that a mutation changes, and every mutation has a cost.
 - **A run is a trip, not a countdown.** Gather, go back to the den, keep it all; die and keep a third.
   Nothing may make dying the quicker way home. `match.ts` decides what is saved, the screen stores it.
-- **Stored energy buys nothing yet** (`src/lib/survival-energy.ts`): it lives on the phone and can be
-  forged. Spending it needs the server first.
+- **Stored energy pays for evolutions and belongs to the account.** A harvest is written on the phone,
+  sent with the id of its run and crossed out when the server confirms (`src/lib/survival-energy.ts`), so
+  no failure loses it and no retry doubles it. The run itself can still be forged: the ceilings in
+  `shared/survival/energy.ts` are the defence, and the migration repeats them. Change both.
 - **Balance is `species.ts` and `mutations.ts`**, checked with `npm run audit:survival` before and after a
   change. Add `genes` to weigh each mutation.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one

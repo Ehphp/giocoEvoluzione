@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { AppShell, AvatarProgress, Button, Notice, PopoverMenu, ProgressBar } from '../../ui/components'
-import { BattleIcon, ChevronIcon, ExitIcon, FeedbackOffIcon, FeedbackOnIcon, RankingIcon, SurvivalIcon } from '../../ui/icons'
+import { BattleIcon, ChevronIcon, DnaIcon, ExitIcon, FeedbackOffIcon, FeedbackOnIcon, RankingIcon, SurvivalIcon } from '../../ui/icons'
 import { ASSETS, srcSetFor } from '../../ui/assets'
 import { playCue } from '../../ui/feedback/feedback'
 import { useFeedbackPreference } from '../../ui/feedback/use-feedback'
@@ -372,7 +372,7 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                     </section>
                 ) : null}
 
-                {viewModel.resources.map(({ id, label, value, target, note }) => (
+                {viewModel.resources.map(({ id, label, value, target, note, isReady }) => (
                     <div key={id} className="home-resource">
                         <p>
                             <strong>{label}</strong>
@@ -380,6 +380,12 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                         </p>
                         {target === undefined ? null : <ProgressBar current={Math.min(value, target)} total={target} tone="gold" label={label} />}
                         {note ? <small>{note}</small> : null}
+                        {isReady && actions.onEvolve ? (
+                            <Button tone="evolve" size="sm" block onClick={actions.onEvolve}>
+                                <DnaIcon aria-hidden="true" />
+                                Evolvi la creatura
+                            </Button>
+                        ) : null}
                     </div>
                 ))}
 

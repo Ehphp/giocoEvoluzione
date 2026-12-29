@@ -2,7 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { readSurvivalEnergy } from '../../lib/survival-energy'
+import type { SurvivalDeposit } from '../../lib/survival-energy'
 import type { SurvivalHud } from '../../survival/hud'
 import { SurvivalScreen } from './SurvivalScreen'
 
@@ -31,10 +31,13 @@ describe('SurvivalScreen', () => {
     let container: HTMLDivElement
     let root: Root
     const onLeave = vi.fn()
+    const onEvolveCreature = vi.fn()
+    const onHarvest = vi.fn<(saved: number) => Promise<SurvivalDeposit>>()
 
     beforeEach(() => {
         vi.clearAllMocks()
         stubStorage()
+        onHarvest.mockImplementation(async (saved) => ({ energy: { banked: 250 + saved, pending: 0 }, credited: saved }))
         run.start.mockResolvedValue({ setPaused: run.setPaused, destroy: run.destroy })
         container = document.createElement('div')
         document.body.append(container)
@@ -53,14 +56,14 @@ describe('SurvivalScreen', () => {
     const lastRun = () => run.start.mock.calls.at(-1)![0]
 
     async function choose(role: string) {
-        await act(async () => root.render(<SurvivalScreen onLeave={onLeave} />))
+        await act(async () => root.render(<SurvivalScreen onHarvest={onHarvest} onEvolveCreature={onEvolveCreature} onLeave={onLeave} />))
         await act(async () => button(role)!.click())
         await vi.waitFor(() => expect(run.start).toHaveBeenCalled())
         await act(async () => lastRun().onHud(HUD))
     }
 
     it('starts nothing until a side is chosen', async () => {
-        await act(async () => root.render(<SurvivalScreen onLeave={onLeave} />))
+        await act(async () => root.render(<SurvivalScreen onHarvest={onHarvest} onEvolveCreature={onEvolveCreature} onLeave={onLeave} />))
         expect(run.start).not.toHaveBeenCalled()
         await act(async () => button('Predatore')!.click())
         await vi.waitFor(() => expect(run.start).toHaveBeenCalled())
@@ -68,7 +71,7 @@ describe('SurvivalScreen', () => {
     })
 
     it('opens the creatures from the choice and comes back to it', async () => {
-        await act(async () => root.render(<SurvivalScreen onLeave={onLeave} />))
+        await act(async () => root.render(<SurvivalScreen onHarvest={onHarvest} onEvolveCreature={onEvolveCreature} onLeave={onLeave} />))
         await act(async () => button('Guarda le creature')!.click())
         await act(async () => button('Ametista')!.click())
         expect(button('Ametista')!.getAttribute('aria-pressed')).toBe('true')
@@ -138,7 +141,9 @@ describe('SurvivalScreen', () => {
         await act(async () => lastRun().onHud(end))
         await act(async () => lastRun().onHud({ ...end }))
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Sei tornato alla tana')
-        expect(readSurvivalEnergy()).toBe(61)
+        expect(onHarvest.mock.calls).toEqual([[61]])
+        await act(async () => button('Evolvi la creatura')!.click())
+        expect(onEvolveCreature).toHaveBeenCalled()
     })
 
     it('explains the end and starts a fresh run in another forest', async () => {
@@ -150,12 +155,27 @@ describe('SurvivalScreen', () => {
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ti ha preso un predatore')
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Grande mole')
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ne hai persa 41')
-        expect(readSurvivalEnergy()).toBe(20)
+        expect(onHarvest.mock.calls).toEqual([[20]])
+        expect(button('Evolvi la creatura')).toBeUndefined()
 
         await act(async () => button('Gioca ancora')!.click())
         await vi.waitFor(() => expect(run.start).toHaveBeenCalledTimes(2))
         expect(run.destroy).toHaveBeenCalled()
         expect(lastRun().seed).not.toBe(seed)
         expect(document.querySelector('[role="dialog"]')).toBeNull()
+    })
+
+    it('says when the harvest is still on the phone or over the daily limit', async () => {
+        const ended = { ...HUD, outcome: { result: 'RETURNED' as const, killedBy: null, seconds: 90, harvest: 61, saved: 61, kills: 0, genes: [] } }
+        onHarvest.mockResolvedValueOnce({ energy: { banked: null, pending: 61 }, credited: null })
+        await choose('Preda')
+        await act(async () => lastRun().onHud(ended))
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Al sicuro sul telefono')
+
+        onHarvest.mockResolvedValueOnce({ energy: { banked: 120, pending: 0 }, credited: 10 })
+        await act(async () => button('Gioca ancora')!.click())
+        await vi.waitFor(() => expect(run.start).toHaveBeenCalledTimes(2))
+        await act(async () => lastRun().onHud(ended))
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('ne contano 10')
     })
 })

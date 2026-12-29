@@ -1,5 +1,18 @@
 # TODO Supabase
 
+## 2026-12-28 — Energia del survival: migration APPLICATA il 2026-12-29
+
+`supabase/migrations/202612280001_survival_energy.sql` è sul database online. Aggiunge soltanto: due tabelle
+(`survival_energy_wallets`, `survival_energy_deposits`) e tre funzioni. Non modifica tabelle, dati,
+Edge Function o secret esistenti. Le vittorie già accumulate nei duelli restano spendibili.
+
+Su un altro ambiente: `npx supabase db push`. Finché manca, l'energia resta in attesa sul telefono.
+Verifica ancora da fare: finire una partita e controllare che la home mostri il totale senza "in attesa".
+
+Costo per giocatore: al massimo 600 energia al giorno, cioè 2 evoluzioni. Valgono in più i limiti già
+esistenti della generazione (richieste e budget giornalieri). I reset amministrativi della progressione
+non azzerano ancora queste tabelle.
+
 ## 2026-12-27 — Deploy scelta dell'evoluzione (funzioni, palette, controlli)
 
 Ridistribuire dopo il merge. Nessuna migration e nessun secret nuovo: la palette della pelle si salva

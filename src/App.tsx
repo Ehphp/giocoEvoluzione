@@ -5,7 +5,6 @@ import { hasSupabaseConfig } from './lib/supabase'
 import { useAuth } from './auth/AuthProvider'
 import { AuthScreen } from './screens/auth/AuthScreen'
 import { HomeScreen } from './screens/home/HomeScreen'
-import { readSurvivalEnergy } from './lib/survival-energy'
 import { buildAuthenticatedHomeViewModel, buildGuestHomeViewModel } from './screens/home/build-home-view-model'
 import { buildMatchResultViewModel } from './screens/results/build-match-result-view-model'
 import { MatchResultScreen } from './screens/results/MatchResultScreen'
@@ -35,6 +34,7 @@ import {
 import { isCreatureVisualProgressionEnabled, useEvolutionRoute } from './app/use-evolution-route'
 import { PLAY_MODES } from './app/play-modes'
 import { useCreatureVisuals } from './app/use-creature-visuals'
+import { useSurvivalEnergy } from './app/use-survival-energy'
 import { useProfileActivity } from './app/use-profile-activity'
 import { useMatchSession, type BattleSubmitAction } from './app/use-match-session'
 import { ConfirmDialog } from './ui/components'
@@ -87,6 +87,11 @@ function App() {
     isOnline, nickname, setNickname, roomCode, setRoomCode, botDifficulty, setBotDifficulty,
   } = session
   const { setStatusMessage } = session
+  const { energy: survivalEnergy, bank: bankHarvest, setBanked } = useSurvivalEnergy({
+    profileId,
+    isEnabled: PLAY_MODES.primary === 'survival',
+    isOnline,
+  })
   const { history, isLoadingHistory, historyError, matchReward, reset: resetProfileActivity } = useProfileActivity({
     profileId,
     isProfileScreenOpen: currentScreen === 'profile',
@@ -121,8 +126,6 @@ function App() {
     () => snapshot ? buildMatchResultViewModel(snapshot, myScore, opponentScore) : null,
     [myScore, opponentScore, snapshot],
   )
-  // Read on every render: it changes while the survival screen is open, and nothing here hears it.
-  const survivalEnergy = PLAY_MODES.primary === 'survival' ? readSurvivalEnergy() : undefined
   const homeViewModel = useMemo(() => {
     const input = {
       nickname,
@@ -159,6 +162,10 @@ function App() {
     }
     openEvolution({ lineageId: target.id, creatureId: target.creature.id })
   }
+
+  const handleEvolveActiveCreature = isCreatureVisualProgressionEnabled && auth.activeLineage
+    ? () => handleOpenCreatureEvolution(auth.activeLineage!.id)
+    : undefined
 
   async function handleSetCreatureCombatMutationLoadout(loadout: CombatMutationLoadout) {
     if (!activeCreature) return
@@ -236,6 +243,7 @@ function App() {
             entryPoint="target-picker"
             onBack={leaveEvolution}
             onVisualChanged={onVisualChanged}
+            energy={survivalEnergy ? { banked: survivalEnergy.banked, onSpent: setBanked } : undefined}
           />
         ),
       }
@@ -289,7 +297,14 @@ function App() {
     if (!snapshot && currentScreen === 'survival' && PLAY_MODES.primary === 'survival') {
       return {
         id: 'survival',
-        node: <SurvivalScreen showsFrameRate={import.meta.env.DEV} onLeave={() => setCurrentScreen('home')} />,
+        node: (
+          <SurvivalScreen
+            showsFrameRate={import.meta.env.DEV}
+            onHarvest={bankHarvest}
+            onEvolveCreature={handleEvolveActiveCreature}
+            onLeave={() => setCurrentScreen('home')}
+          />
+        ),
       }
     }
 
@@ -313,6 +328,7 @@ function App() {
               onRoomCodeChange: (value) => setRoomCode(value.toUpperCase()),
               onBotDifficultyChange: setBotDifficulty,
               onPlaySurvival: () => setCurrentScreen('survival'),
+              onEvolve: handleEvolveActiveCreature,
               onCreateGame: () => void session.createPvpGame(),
               onCreateBotGame: () => void session.createBotGame(),
               onJoinGame: () => void session.joinRoom(),

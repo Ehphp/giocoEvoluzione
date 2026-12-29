@@ -80,10 +80,8 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 - **Raccolta:** ogni boccone conta, anche a stomaco pieno. La tana è il punto di partenza.
 - **Rientro:** fermi nella tana per 2 secondi, si tiene tutto. **Morte:** si salva un terzo.
 - **Pressione:** un predatore in più ogni 75 secondi, fino a 8. Non c'è più un limite di tempo.
-- **Traguardo:** 300 di energia, cioè 4-5 partite discrete. Per ora si accumula sul telefono e non si
-  spende: serve a capire se il giro diverte.
-- **Dopo la prova:** l'energia sostituisce le 3 vittorie nei duelli come prezzo di un'evoluzione. Serve
-  il server, con un tetto per partita e per giorno, perché ogni evoluzione costa denaro vero.
+- **Traguardo:** 300 di energia, cioè 4-5 partite discrete, pagano un'evoluzione vera. Vedi "Energia ed
+  evoluzioni".
 - `npm run audit:survival -- 32 1 GRAZER none 120` misura quante volte si rientra con 120.
 
 ## Comandi a una mano
@@ -96,6 +94,12 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 - **Schivata automatica:** solo se il morso si vede arrivare e resta fiato. Il fiato diventa la difesa.
 - Con un bot al posto del giocatore (60 partite) la preda rientra con 60 di energia il 67% delle volte.
 - Sul computer: WASD e Maiusc. Spazio ed E restano per chi vuole agire a mano.
+
+## Energia ed evoluzioni
+
+- 300 energia aprono un'evoluzione vera, su un tratto a scelta. Tetto di 300 per partita e 600 al giorno.
+- L'energia è dell'account, non della singola creatura. Le vittorie nei duelli già accumulate valgono ancora.
+- Se la generazione fallisce si riprova senza pagare di nuovo; se si scarta la proposta l'energia è spesa.
 
 ## Quando proseguire dopo la fase 3
 

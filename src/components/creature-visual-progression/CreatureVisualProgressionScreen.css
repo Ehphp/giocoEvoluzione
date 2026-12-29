@@ -12,8 +12,9 @@
 
 .evolution-screen__hint {
     margin: 0;
-    color: var(--ev-ink-muted);
     font-size: var(--ev-fs-sm);
+    color: var(--ev-on-dark);
+    text-shadow: var(--ev-shadow-text-on-scene);
 }
 
 /* The header is `.ev-screen-header` in components.css, and the dock is the way back out. */
@@ -408,4 +409,9 @@
     color: var(--ev-ink-muted);
     font-size: var(--ev-fs-2xs);
     font-weight: 800;
+}
+
+.evolution-energy {
+    display: grid;
+    gap: var(--ev-s-2);
 }

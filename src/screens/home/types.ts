@@ -53,6 +53,8 @@ export type HomeViewModel = {
         /** What it is being saved up for, when there is one. */
         target?: number
         note?: string
+        /** Enough was saved up: what it buys is one press away. */
+        isReady?: boolean
     }>
     shortcuts: Array<{
         id: 'missions' | 'rewards' | 'evolution'
@@ -92,6 +94,8 @@ export type HomeActions = {
     onRoomCodeChange: (value: string) => void
     onBotDifficultyChange: (value: 'EASY' | 'NORMAL' | 'HARD') => void
     onPlaySurvival: () => void
+    /** Opens the evolution of the active creature. */
+    onEvolve?: () => void
     onCreateGame: () => void
     onCreateBotGame: () => void
     onJoinGame: () => void

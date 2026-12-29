@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { VISUAL_TRAITS, type VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
 import { EVOLUTION_TARGETS, type EvolutionTargetId } from '../../../shared/creature-transformations/evolution-targets.ts'
+import { EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
 import type { PlayerCreatureRecord } from '../../lib/profile-api'
 import { CreatureTransformationApiError, adoptCreatureTransformation, createVisualTransformationIdempotencyKey, discardCreatureTransformation, generateUnlockedCreatureTransformation, getCreatureTransformationRequestStatus, getCreatureVisualProgress, getCurrentCreatureVisual, submitBackgroundRemovalCandidate } from '../../lib/creature-transformations-api'
 import { removeCreatureBackground } from '../../lib/remove-creature-background'
@@ -10,7 +11,7 @@ import { normalizeCreatureMasterPng } from '../../lib/normalize-creature-master'
 
 import { GAME_SELECTION_ASSETS } from '../../screens/battle/controller/gene-selection-assets'
 import { ASSETS, fallbackToDefaultCreatureImage, withResolvedCreatureImage } from '../../ui/assets'
-import { fetchEvolutionTargetProgress, openEvolutionTrackFromReadyTarget, type EvolutionTargetProgressRecord } from '../../lib/evolution-progress-api'
+import { fetchEvolutionTargetProgress, openEvolutionTrackFromReadyTarget, openEvolutionTrackWithEnergy, type EvolutionTargetProgressRecord } from '../../lib/evolution-progress-api'
 import { isEvolutionTargetReady } from '../../../shared/creature-transformations/evolution-draft.ts'
 import { AppShell, Button, Chip, ConfirmDialog, Notice, Panel, ProgressBar, ScreenHeader, SectionLabel } from '../../ui/components'
 import { ChevronIcon, DnaIcon, EvolutionTargetIcon, SparkIcon } from '../../ui/icons'
@@ -27,6 +28,8 @@ type Props = {
     entryPoint?: 'progress' | 'target-picker'
     onBack: () => void
     onVisualChanged: () => Promise<void> | void
+    /** What the account can spend. Not given while evolutions are earned in duels only. */
+    energy?: { banked: number | null; onSpent: (left: number) => void }
 }
 
 function traitLabel(id: VisualTraitId) { return VISUAL_TRAITS.find((trait) => trait.id === id)?.displayName ?? id }
@@ -46,7 +49,7 @@ function validationLabel(code: string) {
     return code
 }
 
-export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progress', onBack, onVisualChanged }: Props) {
+export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progress', onBack, onVisualChanged, energy }: Props) {
     const [progress, setProgress] = useState<ProgressResponse | null>(null)
     const [preview, setPreview] = useState<Preview | null>(null)
     const [experimentOnly, setExperimentOnly] = useState<ExperimentOnlyResult | null>(null)
@@ -151,6 +154,17 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
     }, [progress?.track?.generatedRequestId, progress?.track?.status, runBackgroundRemoval])
 
     // --- handlers --------------------------------------------------------------
+    /** Wins already banked in duels are used first: they pay for that trait and nothing else. */
+    async function spendOn(entry: EvolutionTargetProgressRecord) {
+        if (!energy || isEvolutionTargetReady(entry)) return spendReadyTarget(entry.evolutionTargetId)
+        setBusy(true); setError(null)
+        try {
+            energy.onSpent(await openEvolutionTrackWithEnergy(creature.id, entry.evolutionTargetId))
+            await refresh()
+        } catch (nextError) {
+            setError(nextError instanceof Error ? nextError.message : 'Non e stato possibile aprire la trasformazione.')
+        } finally { setBusy(false) }
+    }
     async function spendReadyTarget(evolutionTargetId: EvolutionTargetId) {
         setBusy(true); setError(null)
         try {
@@ -205,6 +219,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
 
     const track = progress?.track ?? null
     const status = track?.status ?? null
+    const canAfford = (energy?.banked ?? 0) >= EVOLUTION_ENERGY
     const currentPreviewUrl = preview && progress
         ? withResolvedCreatureImage({ signedUrl: preview.sourceUrl ?? ASSETS.creatures.default, versionNumber: progress.currentVersion.versionNumber }).signedUrl
         : ASSETS.creatures.default
@@ -232,8 +247,24 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                     <>
                         <SectionLabel>Tratti da evolvere</SectionLabel>
                         <p className="evolution-screen__hint">
-                            Scegli un tratto pronto. Le vittorie si accumulano durante le partite.
+                            {energy
+                                ? `Scegli cosa evolvere. Costa ${EVOLUTION_ENERGY} energia, raccolta nel bosco e riportata alla tana.`
+                                : 'Scegli un tratto pronto. Le vittorie si accumulano durante le partite.'}
                         </p>
+                        {energy ? (
+                            <Panel className="evolution-energy">
+                                <strong>{energy.banked === null ? 'Energia non disponibile' : `Energia ${energy.banked} / ${EVOLUTION_ENERGY}`}</strong>
+                                <ProgressBar
+                                    current={Math.min(energy.banked ?? 0, EVOLUTION_ENERGY)}
+                                    total={EVOLUTION_ENERGY}
+                                    tone="gold"
+                                    label="Energia per evolvere"
+                                />
+                                {energy.banked === null
+                                    ? <small>Il saldo si aggiorna appena torna la connessione.</small>
+                                    : canAfford ? null : <small>Te ne mancano {EVOLUTION_ENERGY - energy.banked}.</small>}
+                            </Panel>
+                        ) : null}
 
                         {targetProgress === null ? (
                             <Panel className="evolution-card evolution-card--centered" role="status" aria-live="polite">
@@ -244,26 +275,29 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                             <ul className="evolution-counters" aria-label="Tratti evolutivi">
                                 {availableTargetProgress.map((entry) => {
                                     const ready = isEvolutionTargetReady(entry)
+                                    const canChoose = ready || canAfford
                                     const progressLabel = ready
-                                        ? 'Pronto per l evoluzione'
-                                        : `${entry.wins} / ${entry.target} vittorie`
+                                        ? energy ? 'Gia pagato con le vittorie nei duelli' : 'Pronto per l evoluzione'
+                                        : energy ? `${EVOLUTION_ENERGY} energia` : `${entry.wins} / ${entry.target} vittorie`
 
                                     return (
                                         <li key={entry.evolutionTargetId}>
-                                            <Panel className={`evolution-counter ${ready ? 'is-ready' : ''}`}>
+                                            <Panel className={`evolution-counter ${canChoose ? 'is-ready' : ''}`}>
                                                 <span className="evolution-counter__glyph" aria-hidden="true"><EvolutionTargetIcon target={entry.evolutionTargetId} /></span>
                                                 <div className="evolution-counter__copy">
                                                     <strong>{targetLabel(entry.evolutionTargetId)}</strong>
-                                                    <ProgressBar
-                                                        current={Math.min(entry.wins, entry.target)}
-                                                        total={entry.target}
-                                                        tone={ready ? 'gold' : 'green'}
-                                                        label={`${entry.wins} vittorie su ${entry.target} per ${targetLabel(entry.evolutionTargetId)}`}
-                                                    />
+                                                    {energy ? null : (
+                                                        <ProgressBar
+                                                            current={Math.min(entry.wins, entry.target)}
+                                                            total={entry.target}
+                                                            tone={ready ? 'gold' : 'green'}
+                                                            label={`${entry.wins} vittorie su ${entry.target} per ${targetLabel(entry.evolutionTargetId)}`}
+                                                        />
+                                                    )}
                                                     <small>{progressLabel}</small>
                                                 </div>
-                                                {ready ? (
-                                                    <Button tone="evolve" size="sm" disabled={busy} onClick={() => void spendReadyTarget(entry.evolutionTargetId)}>
+                                                {canChoose ? (
+                                                    <Button tone="evolve" size="sm" disabled={busy} aria-label={`Scegli ${targetLabel(entry.evolutionTargetId)}`} onClick={() => void spendOn(entry)}>
                                                         Scegli
                                                     </Button>
                                                 ) : null}
@@ -306,7 +340,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                             <DnaIcon aria-hidden="true" />
                             {busy ? 'Avvio...' : 'Inizia evoluzione'}
                         </Button>
-                        <small className="evolution-card__note">Il PNG viene validato dal server dopo la rimozione dello sfondo nel browser.</small>
+                        <small className="evolution-card__note">Se qualcosa va storto puoi riprovare senza spendere altro.</small>
                     </Panel>
                 ) : null}
 
@@ -410,11 +444,13 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                     <Panel className="evolution-card">
                         <h2>Proposta scartata</h2>
                         <p className="evolution-card__copy">
-                            {justDiscarded
+                            {energy
+                                ? 'La tua creatura resta com era. Quello che hai speso per questa evoluzione non torna: raccogli altra energia per aprirne una nuova.'
+                                : justDiscarded
                                 ? 'La tua creatura resta com era. Le vittorie di questo percorso sono state spese: per una nuova evoluzione devi tornare a vincere.'
                                 : 'La tua creatura resta com era. Torna a vincere per aprire un nuovo percorso evolutivo.'}
                         </p>
-                        <Button tone="use" block disabled={busy} onClick={() => { setJustDiscarded(false); setProgress({ ...progress, track: null }) }}>Vedi i contatori</Button>
+                        <Button tone="use" block disabled={busy} onClick={() => { setJustDiscarded(false); setProgress({ ...progress, track: null }) }}>Vedi i tratti</Button>
                         <Button tone="cream" block disabled={busy} onClick={onBack}>Torna indietro</Button>
                     </Panel>
                 ) : null}
@@ -458,7 +494,9 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                     <ConfirmDialog
                         label="Conferma lo scarto della proposta"
                         title="Scartare questa evoluzione?"
-                        description={`La proposta viene persa e non puo essere recuperata. Le ${progress.track.target} vittorie spese per aprire questo percorso${currentTarget ? ` su ${currentTarget}` : ''} non tornano indietro: per ritentare dovrai vincerne altre ${progress.track.target}.`}
+                        description={energy
+                            ? 'La proposta viene persa e non puo essere recuperata. Quello che hai speso per aprirla non torna indietro.'
+                            : `La proposta viene persa e non puo essere recuperata. Le ${progress.track.target} vittorie spese per aprire questo percorso${currentTarget ? ` su ${currentTarget}` : ''} non tornano indietro: per ritentare dovrai vincerne altre ${progress.track.target}.`}
                         confirmLabel="Scarta proposta"
                         cancelLabel="Torna indietro"
                         onConfirm={() => void discard()}

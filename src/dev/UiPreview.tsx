@@ -12,6 +12,7 @@ import { LeaderboardScreen } from '../screens/ranking/LeaderboardScreen'
 import { CreatureVisualProgressionScreen } from '../components/creature-visual-progression/CreatureVisualProgressionScreen'
 import { EvolutionDraftOverlay } from '../screens/battle/parts/EvolutionDraftOverlay'
 import { RoundResultOverlay } from '../screens/battle/parts/RoundResultOverlay'
+import type { SurvivalDeposit } from '../lib/survival-energy'
 import { ScreenTransition } from '../ui/ScreenTransition'
 import { Button } from '../ui/components'
 import { Dock } from '../ui/Dock'
@@ -70,6 +71,7 @@ function HomePreview() {
                 onJoinGame: noop,
                 onLeaveSession: noop,
                 onLogout: noop,
+                onEvolve: noop,
             }}
         />
     )
@@ -176,12 +178,18 @@ function RoundResultPreview() {
     )
 }
 
+/** An empty den: the harvest of the run just played is all there is. */
+async function previewHarvest(saved: number): Promise<SurvivalDeposit> {
+    return { energy: { banked: saved, pending: 0 }, credited: saved }
+}
+
 function EvolutionPreview() {
     return (
         <CreatureVisualProgressionScreen
             creature={PREVIEW_CREATURE}
             onBack={noop}
             onVisualChanged={asyncNoop}
+            energy={{ banked: 312, onSpent: noop }}
         />
     )
 }
@@ -279,7 +287,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     }
 
     if (route === 'survival') {
-        return <SurvivalScreen seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onLeave={noop} />
+        return <SurvivalScreen seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-run' || route === 'survival-hunt') {
@@ -288,6 +296,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
                 seed={PREVIEW_SURVIVAL_SEED}
                 initialSpecies={route === 'survival-run' ? 'GRAZER' : 'HUNTER'}
                 showsFrameRate
+                onHarvest={previewHarvest}
                 onLeave={noop}
             />
         )
@@ -312,7 +321,8 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
             <SurvivalResult
                 species="GRAZER"
                 outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, harvest: 132, saved: 44, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'] }}
-                storedEnergy={184}
+                deposit={{ energy: { banked: 312, pending: 0 }, credited: 44 }}
+                onEvolveCreature={noop}
                 onRetry={noop}
                 onChangeRole={noop}
                 onLeave={noop}

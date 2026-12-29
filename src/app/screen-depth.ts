@@ -20,8 +20,9 @@ export const SCREEN_DEPTH = {
     collection: 1,
     profile: 1,
     ranking: 1,
-    'creature-evolution': 2,
     waiting: 2,
+    /** Level with the survival: a run that filled the den leads straight here, and that is no way back. */
+    'creature-evolution': 3,
     battle: 3,
     survival: 3,
     /*

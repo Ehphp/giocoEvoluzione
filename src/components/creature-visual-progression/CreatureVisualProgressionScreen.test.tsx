@@ -2,9 +2,11 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { fetchEvolutionTargetProgressMock, getCreatureVisualProgressMock } = vi.hoisted(() => ({
+const { fetchEvolutionTargetProgressMock, getCreatureVisualProgressMock, openWithWinsMock, openWithEnergyMock } = vi.hoisted(() => ({
     fetchEvolutionTargetProgressMock: vi.fn(),
     getCreatureVisualProgressMock: vi.fn(),
+    openWithWinsMock: vi.fn(),
+    openWithEnergyMock: vi.fn(),
 }))
 
 vi.mock('../../lib/creature-transformations-api', () => ({
@@ -23,7 +25,8 @@ vi.mock('../../lib/creature-transformations-api', () => ({
 
 vi.mock('../../lib/evolution-progress-api', () => ({
     fetchEvolutionTargetProgress: fetchEvolutionTargetProgressMock,
-    openEvolutionTrackFromReadyTarget: vi.fn(),
+    openEvolutionTrackFromReadyTarget: openWithWinsMock,
+    openEvolutionTrackWithEnergy: openWithEnergyMock,
 }))
 
 import { CreatureVisualProgressionScreen } from './CreatureVisualProgressionScreen'
@@ -96,5 +99,38 @@ describe('CreatureVisualProgressionScreen', () => {
         expect(container.textContent).toContain('Tratti da evolvere')
         expect(container.textContent).not.toContain('Evoluzione adottata')
         expect([...container.querySelectorAll('button')].some((button) => button.textContent?.includes('Scegli'))).toBe(true)
+    })
+
+    async function renderWithEnergy(banked: number | null, wins: number) {
+        const onSpent = vi.fn()
+        fetchEvolutionTargetProgressMock.mockResolvedValue([{ evolutionTargetId: 'TAIL', wins, target: 3 }])
+        openWithEnergyMock.mockResolvedValue(20)
+        await act(async () => root.render(createElement(CreatureVisualProgressionScreen, {
+            creature: CREATURE, entryPoint: 'target-picker', onBack: vi.fn(), onVisualChanged: vi.fn(), energy: { banked, onSpent },
+        })))
+
+        return onSpent
+    }
+    const choice = () => container.querySelector<HTMLButtonElement>('button[aria-label^="Scegli"]')
+
+    it('pays with energy and reports what is left', async () => {
+        const onSpent = await renderWithEnergy(320, 1)
+        await act(async () => choice()!.click())
+        expect(openWithEnergyMock).toHaveBeenCalledWith('creature', 'TAIL')
+        expect(openWithWinsMock).not.toHaveBeenCalled()
+        expect(onSpent).toHaveBeenCalledWith(20)
+    })
+
+    it('uses wins already banked before touching the energy', async () => {
+        const onSpent = await renderWithEnergy(320, 3)
+        await act(async () => choice()!.click())
+        expect(openWithWinsMock).toHaveBeenCalledWith('creature', 'TAIL')
+        expect(onSpent).not.toHaveBeenCalled()
+    })
+
+    it('offers nothing that cannot be paid, and says how much is missing', async () => {
+        await renderWithEnergy(120, 1)
+        expect(choice()).toBeNull()
+        expect(container.textContent).toContain('Te ne mancano 180')
     })
 })

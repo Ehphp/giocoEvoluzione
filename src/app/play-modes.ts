@@ -8,8 +8,8 @@ export type PlayModeFlags = Readonly<{
 /**
  * Which modes the home screen offers.
  *
- * The duel is the only way to earn evolutions until the survival grants its own, so it is hidden
- * only when asked for explicitly, and never when there is nothing else to play.
+ * Both earn evolutions: the survival with energy, the duel with wins. The duel is hidden only when
+ * asked for explicitly, and never when there is nothing else to play.
  */
 export function resolvePlayModes(survivalFlag: string | undefined, duelFlag: string | undefined): PlayModeFlags {
     const isSurvivalEnabled = survivalFlag === 'true'

@@ -56,3 +56,23 @@ export async function openEvolutionTrackFromReadyTarget(creatureId: string, evol
 
     throw new Error(error.message)
 }
+
+/** Pays for a transformation with energy brought home from the survival, and returns what is left. */
+export async function openEvolutionTrackWithEnergy(creatureId: string, evolutionTargetId: EvolutionTargetId): Promise<number> {
+    const supabase = requireSupabase()
+    const { data, error } = await supabase.rpc('open_evolution_track_with_energy', {
+        p_creature_id: creatureId,
+        p_evolution_target_id: evolutionTargetId,
+    })
+
+    if (!error) return Number(data) || 0
+
+    if (error.message.includes('SURVIVAL_ENERGY_NOT_ENOUGH')) {
+        throw new Error('Non hai ancora abbastanza energia per evolvere.')
+    }
+    if (error.message.includes('VISUAL_TRACK_ALREADY_ACTIVE')) {
+        throw new Error('C e gia una trasformazione aperta: completala prima di iniziarne un altra.')
+    }
+
+    throw new Error('Non e stato possibile aprire l evoluzione. La tua energia non e stata toccata.')
+}

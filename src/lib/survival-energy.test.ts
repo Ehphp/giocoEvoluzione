@@ -1,32 +1,82 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { readSurvivalEnergy, saveSurvivalEnergy } from './survival-energy'
+import { RUN_ENERGY_LIMIT } from '../../shared/survival/energy.ts'
+import { bankSurvivalHarvest, pendingEnergy, syncSurvivalEnergy } from './survival-energy'
 
-/** Node's own `localStorage` shadows jsdom's and is switched off: a map does the job. */
-function stubStorage() {
-    const values = new Map<string, string>()
+const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }))
 
-    vi.stubGlobal('localStorage', {
-        getItem: (key: string) => values.get(key) ?? null,
-        setItem: (key: string, value: string) => { values.set(key, value) },
-        removeItem: (key: string) => { values.delete(key) },
+vi.mock('./supabase', () => ({ requireSupabase: () => ({ rpc }) }))
+
+/** A server that behaves like the migration, limits aside. */
+function serveEnergy() {
+    const seen = new Map<string, number>()
+    let energy = 0
+
+    rpc.mockImplementation(async (name: string, input?: { p_run_id: string; p_amount: number }) => {
+        if (name === 'get_survival_energy') return { data: energy, error: null }
+        if (!seen.has(input!.p_run_id)) {
+            seen.set(input!.p_run_id, input!.p_amount)
+            energy += input!.p_amount
+        }
+
+        return { data: { energy, credited: seen.get(input!.p_run_id) }, error: null }
     })
+
+    return seen
 }
 
 describe('survival energy', () => {
-    beforeEach(stubStorage)
+    let values: Map<string, string>
+
+    beforeEach(() => {
+        values = new Map()
+        /** Node's own `localStorage` shadows jsdom's and is switched off: a map does the job. */
+        vi.stubGlobal('localStorage', {
+            getItem: (key: string) => values.get(key) ?? null,
+            setItem: (key: string, value: string) => { values.set(key, value) },
+            removeItem: (key: string) => { values.delete(key) },
+        })
+        rpc.mockReset()
+    })
     afterEach(() => vi.unstubAllGlobals())
 
-    it('adds up across runs', () => {
-        expect(readSurvivalEnergy()).toBe(0)
-        expect(saveSurvivalEnergy(60)).toBe(60)
-        expect(saveSurvivalEnergy(15.9)).toBe(75)
-        expect(readSurvivalEnergy()).toBe(75)
+    it('banks a harvest and leaves nothing on the phone', async () => {
+        serveEnergy()
+        expect(await bankSurvivalHarvest('me', 60.9)).toEqual({ energy: { banked: 60, pending: 0 }, credited: 60 })
+        expect(pendingEnergy('me')).toBe(0)
     })
 
-    it('reads nonsense as nothing, and never takes energy away', () => {
-        window.localStorage.setItem('evori-survival-energy', 'molta')
-        expect(readSurvivalEnergy()).toBe(0)
-        expect(saveSurvivalEnergy(-5)).toBe(0)
+    it('keeps a harvest it could not send, and sends it once later with the same id', async () => {
+        rpc.mockResolvedValue({ data: null, error: { message: 'offline' } })
+        expect(await bankSurvivalHarvest('me', 60)).toEqual({ energy: { banked: null, pending: 60 }, credited: null })
+        const lostId = rpc.mock.calls[0]![1].p_run_id
+        expect(lostId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+
+        const seen = serveEnergy()
+        expect(await syncSurvivalEnergy('me')).toEqual({ banked: 60, pending: 0 })
+        expect(await syncSurvivalEnergy('me')).toEqual({ banked: 60, pending: 0 })
+        expect([...seen.keys()]).toEqual([lostId])
+    })
+
+    it('never gives one account the harvest of another', async () => {
+        rpc.mockResolvedValue({ data: null, error: { message: 'offline' } })
+        await bankSurvivalHarvest('me', 60)
+        serveEnergy()
+        expect(await syncSurvivalEnergy('someone-else')).toEqual({ banked: 0, pending: 0 })
+        expect(pendingEnergy('me')).toBe(60)
+    })
+
+    it('brings over the total of the trial, once and within a run', async () => {
+        values.set('evori-survival-energy', '940')
+        serveEnergy()
+        expect(await syncSurvivalEnergy('me')).toEqual({ banked: RUN_ENERGY_LIMIT, pending: 0 })
+        expect(await syncSurvivalEnergy('me')).toEqual({ banked: RUN_ENERGY_LIMIT, pending: 0 })
+    })
+
+    it('sends nothing for an empty harvest, and survives nonsense in the storage', async () => {
+        values.set('evori-survival-harvests', '[{"amount":"molta"}, null]')
+        serveEnergy()
+        expect(await bankSurvivalHarvest('me', 0)).toEqual({ energy: { banked: 0, pending: 0 }, credited: 0 })
+        expect(rpc.mock.calls.map(([name]) => name)).toEqual(['get_survival_energy'])
     })
 })
