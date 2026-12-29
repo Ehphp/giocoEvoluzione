@@ -96,6 +96,8 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
     return [
         'CURRENT SOURCE IMAGE',
         'Edit the supplied source image as the visual truth.\nThis is the same creature and the same individual.',
+        'RENDERING STYLE LOCK',
+        'Draw the result in exactly the same rendering style as the source image: the same kind of outline and line weight, the same shading technique, the same level of detail and finish.\n\nNew anatomy must look drawn by the same hand as the rest of the creature.\n\nDo not add outlines the source does not have, do not remove the ones it has, and do not turn a flat drawing into a 3D render or a 3D render into a flat drawing.',
         'VIEWPOINT LOCK',
         tailPresentationLock
             ? 'Preserve the exact same camera angle, 3/4 view, facing direction, overall pose and body plan as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nDo not change posture, stance, neck length, torso proportions or limb placement.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.'

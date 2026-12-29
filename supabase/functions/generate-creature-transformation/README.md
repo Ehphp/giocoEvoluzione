@@ -236,6 +236,10 @@ Il backfill non duplica il PNG per profilo. Le versioni adottate riferiscono l'o
 
 ### Sostituzione della creatura iniziale canonica
 
+> **Dal 29 dicembre 2026 le stirpi nuove partono da `verdant-hatchling-inked.png`**, quelle esistenti tengono la loro
+> immagine. Per cambiare solo le nuove si carica il PNG e si aggiorna il catalogo, come in
+> `202612300003_inked_verdant_hatchling.sql`. Il comando qui sotto riscrive anche tutte le vecchie.
+
 Dopo avere deployato la migration che espone `sync_verdant_hatchling_canonical_source`, la sorgente
 canonica e il file locale `public/assets/battle/creatures/verdant-hatchling.png`. Per sostituirla:
 

@@ -27,4 +27,13 @@ describe('creature assets', () => {
         expect(base.signedUrl).toBe(ASSETS.creatures.default)
         expect(evolved.signedUrl).toBe('/signed/evolved.png')
     })
+
+    it('draws each base form as its lineage was born', () => {
+        const urlOf = (sha256: string) => `https://project.supabase.co/storage/v1/object/sign/sources/verdant-hatchling/${sha256}.png?token=t`
+        const inked = withResolvedCreatureImage({ signedUrl: urlOf('1312ccd8235d5b40a2dbf980900c4e074a6f58ae51010c73580c3b7dd043f33c'), versionNumber: 1 })
+        const original = withResolvedCreatureImage({ signedUrl: urlOf('e0b9875bc155ffa2ba00e7d83e86c8e791ccc48d539c11d3fcfd5d7fced65605'), versionNumber: 1 })
+
+        expect(inked.signedUrl).toBe(ASSETS.creatures.inkedBase)
+        expect(original.signedUrl).toBe(ASSETS.creatures.default)
+    })
 })

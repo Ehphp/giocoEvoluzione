@@ -73,6 +73,13 @@ const ASSETS: readonly AssetSpec[] = [
         reason: 'Sprite fallback, rendered between 54 and 176 CSS px. Two steps cover that range.',
     },
     {
+        source: 'battle/creatures/verdant-hatchling-inked.png',
+        output: 'battle/creatures/verdant-hatchling-inked',
+        widths: [250, 500],
+        budgetKb: 90,
+        reason: 'Base form of the lineages born since the inked style. Same framing and footprint as the first one.',
+    },
+    {
         source: 'battle/creatures/amethyst-hatchling.png',
         output: 'battle/creatures/amethyst-hatchling',
         widths: [250, 500],

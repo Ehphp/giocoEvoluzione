@@ -1,5 +1,24 @@
 # TODO Supabase
 
+## 2026-12-29 — Creatura iniziale col contorno a inchiostro
+
+Le stirpi nuove partono da `verdant-hatchling-inked.png`; quelle esistenti tengono la loro immagine. In quest'ordine:
+
+1. caricare il PNG in `creature-transformation-sources/verdant-hatchling/<sha256>.png` (la migration si ferma se manca);
+2. pubblicare l'app, che altrimenti mostrerebbe il vecchio cucciolo anche alle stirpi nuove;
+3. ridistribuire le tre funzioni che scrivono il prompt: ora chiede di mantenere lo stile dell'immagine di partenza;
+4. applicare `202612300003_inked_verdant_hatchling.sql`.
+
+```bash
+npx supabase functions deploy generate-creature-transformation
+npx supabase functions deploy fal-creature-transformation-finalizer
+npx supabase functions deploy fal-creature-transformation-webhook
+npx supabase db push
+```
+
+Non usare `npm run seed:creature-transformation-source`: riscrive anche le stirpi vecchie. Per tornare indietro si
+rimettono nel catalogo il percorso, l'hash (`e0b9875b…`) e le dimensioni (500x500) di prima.
+
 ## 2026-12-29 — Albero di famiglia nella collezione: deploy FATTO il 2026-12-29
 
 ```bash

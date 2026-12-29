@@ -42,6 +42,13 @@ describe('composeLockedDynamicFluxEvolutionPrompt', () => {
         return `${prompt.slice(0, start)}${prompt.slice(end)}`
     }
 
+    it('keeps the style of the source, whichever it is', () => {
+        const prompt = lockedPrompt()
+
+        expect(prompt).toContain('RENDERING STYLE LOCK')
+        expect(prompt).toContain('exactly the same rendering style as the source image')
+    })
+
     it('keeps the deterministic viewpoint, framing, anatomy and invalid-result locks', () => {
         const prompt = lockedPrompt()
 

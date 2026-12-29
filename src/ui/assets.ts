@@ -18,6 +18,12 @@
  */
 
 const DEFAULT_CREATURE_IMAGE = '/assets/battle/creatures/verdant-hatchling.webp'
+const INKED_HATCHLING_IMAGE = '/assets/battle/creatures/verdant-hatchling-inked.webp'
+
+/** Starting images that ship with the app, keyed by the hash of their master, which names them in Storage. */
+const SHIPPED_BASE_IMAGES: Readonly<Record<string, string>> = {
+    '1312ccd8235d5b40a2dbf980900c4e074a6f58ae51010c73580c3b7dd043f33c': INKED_HATCHLING_IMAGE,
+}
 
 export const ASSETS = {
     branding: {
@@ -35,6 +41,8 @@ export const ASSETS = {
         player: DEFAULT_CREATURE_IMAGE,
         opponent: '/assets/battle/creatures/amethyst-hatchling.webp',
         base: DEFAULT_CREATURE_IMAGE,
+        /** What lineages born since the inked style start from. */
+        inkedBase: INKED_HATCHLING_IMAGE,
     },
 
     /** Fallbacks used when a signed or generated asset is unavailable. */
@@ -92,6 +100,10 @@ const SRC_SETS: Readonly<Record<string, string>> = {
         '/assets/battle/creatures/verdant-hatchling.webp 500w',
     ].join(', '),
 
+    '/assets/battle/creatures/verdant-hatchling-inked.webp': [
+        '/assets/battle/creatures/verdant-hatchling-inked-250w.webp 250w',
+        '/assets/battle/creatures/verdant-hatchling-inked.webp 500w',
+    ].join(', '),
     '/assets/battle/creatures/amethyst-hatchling.webp': [
         '/assets/battle/creatures/amethyst-hatchling-250w.webp 250w',
         '/assets/battle/creatures/amethyst-hatchling.webp 500w',
@@ -115,9 +127,11 @@ export function fallbackToDefaultCreatureImage(image: HTMLImageElement): void {
     }
 }
 
+/** Serves a base form from the bundle, in the drawing its lineage was born with. */
 export function withResolvedCreatureImage<T extends { signedUrl: string, versionNumber?: number, isBaseVersion?: boolean }>(visual: T): T {
     if (visual.isBaseVersion !== true && visual.versionNumber !== 1) return visual
-    return { ...visual, signedUrl: ASSETS.creatures.default }
+    const sha256 = /[a-f0-9]{64}(?=\.png)/.exec(visual.signedUrl)?.[0] ?? ''
+    return { ...visual, signedUrl: SHIPPED_BASE_IMAGES[sha256] ?? ASSETS.creatures.default }
 }
 
 export type GeneAssetKey = keyof typeof ASSETS.genes
