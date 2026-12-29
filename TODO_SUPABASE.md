@@ -1,6 +1,6 @@
 # TODO Supabase
 
-## 2026-12-29 — Creatura iniziale col contorno a inchiostro
+## 2026-12-29 — Creatura iniziale col contorno a inchiostro: FATTO il 2026-12-29
 
 Le stirpi nuove partono da `verdant-hatchling-inked.png`; quelle esistenti tengono la loro immagine. In quest'ordine:
 
