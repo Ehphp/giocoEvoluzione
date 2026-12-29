@@ -1,6 +1,6 @@
 import { chainsOf, placeOnChain, type Chain, type Point } from './chains.ts'
 import { cutLayers, type Layer, type Raster } from './cut-layers.ts'
-import type { CreatureSkeleton } from './skeleton.ts'
+import type { CreatureSkeleton } from '../../../../shared/creature-rig/skeleton.ts'
 
 /** Which two bones move a vertex, and how much the second one counts. */
 export type Vertex = Readonly<{ x: number; y: number; chain: number; from: number; to: number; share: number; sway: number }>

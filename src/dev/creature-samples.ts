@@ -1,3 +1,4 @@
+import { parseSkeleton, type CreatureSkeleton } from '../../shared/creature-rig/skeleton.ts'
 import { loadAutoCreature, type AutoCreature } from '../survival/sprites/auto/load-auto-creature'
 
 /**
@@ -20,13 +21,13 @@ async function readJoints(id: string): Promise<unknown> {
     return null
 }
 
-/** The creature a player has chosen, recognised by its image. One without joints here moves in one piece. */
-export async function loadOwnCreature(imageUrl: string): Promise<AutoCreature> {
+/** The joints this machine knows for an image, for when the server has none or is not there. */
+export async function findLocalJoints(imageUrl: string): Promise<CreatureSkeleton | null> {
     const response = await fetch(`${FOLDER}/images.json`)
     const known = response.ok && response.headers.get('content-type')?.includes('json') ? await response.json() as Record<string, string> : {}
     const sample = known[imageNameOf(imageUrl)]
 
-    return sample ? loadCreatureSample(sample) : loadAutoCreature(imageUrl, null)
+    return sample ? parseSkeleton(await readJoints(sample)) : null
 }
 
 /** The same image keeps its name while its signed address changes. */

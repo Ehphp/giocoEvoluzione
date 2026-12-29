@@ -4,8 +4,8 @@ import { resolve } from 'node:path'
 import sharp from 'sharp'
 
 import { judgeRig } from '../../src/survival/sprites/auto/judge-rig.ts'
-import { parseSkeleton, type CreatureSkeleton } from '../../src/survival/sprites/auto/skeleton.ts'
-import { JOINTS_PROMPT, JOINTS_SCHEMA, skeletonFromAnswer } from './joints-prompt.ts'
+import { parseSkeleton, type CreatureSkeleton } from '../../shared/creature-rig/skeleton.ts'
+import { JOINTS_PROMPT, JOINTS_SCHEMA, skeletonFromAnswer } from '../../shared/creature-rig/joints-prompt.ts'
 import { readDrawing } from './read-drawing.ts'
 
 /**

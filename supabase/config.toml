@@ -430,3 +430,6 @@ verify_jwt = false
 
 [functions.delete-creature-lineage]
 verify_jwt = true
+
+[functions.find-creature-rig]
+verify_jwt = true

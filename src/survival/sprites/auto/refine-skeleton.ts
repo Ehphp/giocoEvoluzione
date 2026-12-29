@@ -1,5 +1,5 @@
 import type { Raster } from './cut-layers.ts'
-import type { CreatureSkeleton, Joint, SkeletonLimb } from './skeleton.ts'
+import type { CreatureSkeleton, Joint, SkeletonLimb } from '../../../../shared/creature-rig/skeleton.ts'
 
 /** Whoever looks at a creature knows which limbs it has, not exactly where. The silhouette does. */
 

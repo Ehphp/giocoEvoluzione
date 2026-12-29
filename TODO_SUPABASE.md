@@ -1,5 +1,23 @@
 # TODO Supabase
 
+## 2026-12-29 — Articolazioni delle creature: migration, punti iniziali e funzione FATTI il 2026-12-29
+
+Il bosco disegna la creatura ritagliata dal suo ritratto. Per muoverla servono le articolazioni: le trova Gemini, una
+volta per immagine, e restano in `creature_rigs`. Pubblicati così:
+
+```bash
+npx supabase db push                               # 202612300001_creature_rigs.sql, aggiunge soltanto
+npx supabase functions deploy find-creature-rig    # nuova; le altre funzioni non cambiano
+```
+
+Poi sono stati caricati i punti già trovati per 38 creature (`creature-samples.local/seed-rigs.sql`, non è nel repository).
+Il secret `GEMINI_API_KEY` c'è già. `CREATURE_RIG_MODEL` è opzionale: cambiarlo solo dopo `npm run rigs:find`.
+
+Da verificare con un account vero: aprire la home con una creatura mai vista e controllare che in `creature_rigs`
+compaia una riga con `skeleton` compilato.
+
+Per tornare indietro basta `VITE_SURVIVAL_ILLUSTRATED=false` nell'ambiente di Vercel e ripubblicare l'app.
+
 ## 2026-12-29 — Parte evoluta mancante nello storico: deploy FATTO il 2026-12-29
 
 Le versioni sono salvate senza `evolution_target_id`: su 230 forme evolute la colonna è sempre vuota, mentre la

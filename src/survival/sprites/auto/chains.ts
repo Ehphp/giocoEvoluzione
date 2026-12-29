@@ -1,4 +1,4 @@
-import type { CreatureSkeleton, LimbRole } from './skeleton.ts'
+import type { CreatureSkeleton, LimbRole } from '../../../../shared/creature-rig/skeleton.ts'
 
 /** A skeleton in pixels: chains of bones, the first of which is the spine. */
 

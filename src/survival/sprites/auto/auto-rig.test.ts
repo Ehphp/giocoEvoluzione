@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { JOINTS_PROMPT, skeletonFromAnswer } from '../../../../tools/auto-rig/joints-prompt.ts'
+import { JOINTS_PROMPT, skeletonFromAnswer } from '../../../../shared/creature-rig/joints-prompt.ts'
 import { legBeats, poseAutoRig } from './auto-motion.ts'
 import type { Raster } from './cut-layers.ts'
 import { STILL, judgeRig, tornShares } from './judge-rig.ts'
-import { parseSkeleton, type CreatureSkeleton, type SkeletonLimb } from './skeleton.ts'
+import { parseSkeleton, type CreatureSkeleton, type SkeletonLimb } from '../../../../shared/creature-rig/skeleton.ts'
 
 const WIDTH = 384
 const HEIGHT = 576

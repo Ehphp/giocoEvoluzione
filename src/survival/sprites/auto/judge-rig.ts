@@ -4,7 +4,7 @@ import { legBeats, poseAutoRig, strideScaleOf } from './auto-motion.ts'
 import { buildAutoRig, type AutoRig } from './auto-rig.ts'
 import type { Raster } from './cut-layers.ts'
 import { refineSkeleton } from './refine-skeleton.ts'
-import type { CreatureSkeleton, Joint, SkeletonLimb } from './skeleton.ts'
+import type { CreatureSkeleton, Joint, SkeletonLimb } from '../../../../shared/creature-rig/skeleton.ts'
 
 /**
  * Decides by itself how much of a skeleton can be trusted.

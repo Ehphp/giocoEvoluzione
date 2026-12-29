@@ -33,6 +33,7 @@ import {
 } from './screens/battle/controller/gene-selection-assets'
 import { isCreatureVisualProgressionEnabled, useEvolutionRoute } from './app/use-evolution-route'
 import { PLAY_MODES } from './app/play-modes'
+import { isIllustratedRunEnabled, useCreatureRig } from './app/use-creature-rig'
 import { useCreatureVisuals } from './app/use-creature-visuals'
 import { drawnScaleOf, massOf } from '../shared/creature-size.ts'
 import { innateTraitsOf } from '../shared/survival/innate-traits.ts'
@@ -147,6 +148,7 @@ function App() {
     () => visualProgress ? drawnScaleOf(massOf(grownFormsOf(visualProgress.history, becoming), visualProgress.currentVersion.versionNumber, activeCreature?.heightMeters)) : 1,
     [activeCreature?.heightMeters, becoming, visualProgress],
   )
+  const creatureRig = useCreatureRig(officialVisual?.versionId ?? null)
   const homeViewModel = useMemo(() => {
     const input = {
       nickname,
@@ -185,9 +187,15 @@ function App() {
     openEvolution({ lineageId: target.id, creatureId: target.creature.id })
   }
 
-  /** Prototype, never in production: the run is drawn with the portrait of the chosen creature. */
-  const loadOwnLook = import.meta.env.DEV && officialVisual
-    ? async () => (await import('./dev/own-creature-look')).loadOwnCreatureLook(officialVisual.signedUrl)
+  /** The run is drawn with the portrait of the chosen creature, cut where its joints are. */
+  const loadOwnLook = isIllustratedRunEnabled && officialVisual
+    ? async () => {
+      const localJoints = import.meta.env.DEV && !creatureRig
+        ? await (await import('./dev/creature-samples')).findLocalJoints(officialVisual.signedUrl)
+        : null
+
+      return (await import('./survival/sprites/own-creature-look')).loadOwnCreatureLook(officialVisual.signedUrl, creatureRig ?? localJoints)
+    }
     : undefined
 
   const handleHarvest = async ({ saved, keptGenes }: MatchOutcome) => {

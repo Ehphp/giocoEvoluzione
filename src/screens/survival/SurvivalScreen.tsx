@@ -26,7 +26,7 @@ type SurvivalScreenProps = {
     initialSpecies?: SpeciesId
     /** Shows the frame rate, for judging performance on a real phone. */
     showsFrameRate?: boolean
-    /** Another way to draw the creatures, to compare with the current one while playing. Development only. */
+    /** Draws the player's own creature. Without it, or if it fails, creatures are seen from above. */
     loadLook?: () => Promise<CreatureLook>
     /** What the creature's real evolutions give it. Null while they are not known. */
     traits: readonly InnateTrait[] | null
@@ -58,6 +58,8 @@ type LoadState = 'loading' | 'ready' | 'failed'
 /** How long into a run the way to sprint is still suggested. */
 const SPRINT_HINT_SECONDS = 15
 
+/** A slow portrait does not hold the forest back: it takes over when it arrives. */
+const LOOK_PATIENCE_MS = 6_000
 
 function drawSeed(): number {
     return Math.floor(Math.random() * 0xffffffff)
@@ -85,6 +87,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
     const [isDraftOpen, setIsDraftOpen] = useState(false)
     const [deposit, setDeposit] = useState<SurvivalDeposit | null>(null)
     const [look, setLook] = useState<CreatureLook | null>(null)
+    const [isLookAwaited, setIsLookAwaited] = useState(Boolean(loadLook))
     const [isLookShown, setIsLookShown] = useState(true)
     const [frameRate, setFrameRate] = useState<number | null>(null)
 
@@ -98,7 +101,8 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
     const handleMove = useCallback(() => setHasMoved(true), [])
     const handleSprint = useCallback(() => setHasSprinted(true), [])
     const outcome = hud?.outcome ?? null
-    const isPlaying = loadState === 'ready' && !outcome
+    const isGrowing = loadState === 'loading' || (loadState === 'ready' && isLookAwaited)
+    const isPlaying = loadState === 'ready' && !isLookAwaited && !outcome
     const isSprintHintShown = !hasSprinted && hud !== null && hud.seconds < SPRINT_HINT_SECONDS
     const isPaused = isLeaveConfirmOpen || isDraftOpen
 
@@ -169,10 +173,33 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
 
     useEffect(() => {
         let isCurrent = true
+        let worn: CreatureLook | null = null
 
-        void startingLook?.().then((loaded) => { if (isCurrent) setLook(loaded) }, (error) => console.error('Creature look failed to load', error))
+        async function load(loadCreature: () => Promise<CreatureLook>) {
+            try {
+                const loaded = await loadCreature()
+                if (!isCurrent) {
+                    loaded.destroy?.()
+                    return
+                }
+                worn = loaded
+                setLook(loaded)
+            } catch (error) {
+                console.error('Creature look failed to load', error)
+            }
+            if (isCurrent) setIsLookAwaited(false)
+        }
 
-        return () => { isCurrent = false }
+        if (!startingLook) return
+        void load(startingLook)
+        const patience = window.setTimeout(() => setIsLookAwaited(false), LOOK_PATIENCE_MS)
+
+        return () => {
+            isCurrent = false
+            window.clearTimeout(patience)
+            // The run is already gone: its effect comes first. Its pictures would stay on the graphics card.
+            worn?.destroy?.()
+        }
     }, [startingLook])
 
     useEffect(() => {
@@ -205,7 +232,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
 
     // --- render ----------------------------------------------------------------
     return (
-        <main className="survival-screen" aria-label="Sopravvivenza" aria-busy={loadState === 'loading'}>
+        <main className="survival-screen" aria-label="Sopravvivenza" aria-busy={isGrowing}>
             <div ref={hostRef} className="survival-screen__world" aria-hidden="true" data-testid="survival-world" />
 
             {isPlaying ? <MovementJoystick input={input} onMove={handleMove} onSprint={handleSprint} /> : null}
@@ -225,7 +252,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
                 {hud ? <SurvivalMeters hud={hud} /> : null}
             </header>
             {frameRate === null ? null : <div className="survival-screen__frame-rate"><Pill>{frameRate} fps</Pill></div>}
-            {look && isPlaying ? (
+            {look && isPlaying && showsFrameRate ? (
                 <div className="survival-screen__look">
                     <Button size="sm" tone="cream" aria-pressed={isLookShown} onClick={() => setIsLookShown(!isLookShown)}>
                         {isLookShown ? 'Nuovo' : 'Attuale'}
@@ -257,7 +284,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, on
                 </p>
             ) : null}
 
-            {loadState === 'loading' ? <p className="survival-screen__hint" role="status">La foresta sta crescendo</p> : null}
+            {isGrowing ? <p className="survival-screen__hint" role="status">La foresta sta crescendo</p> : null}
 
             {loadState === 'failed' ? (
                 <div className="survival-screen__failure">

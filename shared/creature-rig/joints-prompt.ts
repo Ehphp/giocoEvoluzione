@@ -1,4 +1,4 @@
-import type { CreatureSkeleton } from '../../src/survival/sprites/auto/skeleton.ts'
+import type { CreatureSkeleton } from './skeleton.ts'
 
 /** What the vision model is asked, and how its answer becomes a skeleton. */
 

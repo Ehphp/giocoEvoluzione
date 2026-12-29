@@ -2,7 +2,7 @@ import { ImageSource, Texture } from 'pixi.js'
 
 import { WORKING_WIDTH } from './auto-rig.ts'
 import { judgeRig, type JudgedRig } from './judge-rig.ts'
-import { parseSkeleton } from './skeleton.ts'
+import { parseSkeleton } from '../../../../shared/creature-rig/skeleton.ts'
 
 export type AutoCreature = Readonly<{ judged: JudgedRig; texture: Texture; milliseconds: number }>
 

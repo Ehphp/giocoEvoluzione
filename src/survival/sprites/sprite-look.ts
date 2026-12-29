@@ -9,8 +9,8 @@ import { createAutoBody } from './auto/auto-body.ts'
 import { createHatchlingBody } from './hatchling-body.ts'
 import { createSpriteFigure } from './sprite-figure.ts'
 
-/** Read from the sources by the development server: importing them would ship them with the app. */
-const ATLAS_FOLDER = '/src/survival/sprites/atlases'
+/** Built by `npm run sprites:build`. Imported, so they get a hashed name and only load with a run. */
+const ATLASES = import.meta.glob<string>('./atlases/*.webp', { eager: true, query: '?url', import: 'default' })
 const COATS: Readonly<Record<ArchetypeId, string>> = {
     VERDANT: 'verdant', AMETHYST: 'amethyst', RUNNER: 'runner', ARMORED: 'armored', STALKER: 'stalker', SCROUNGER: 'scrounger',
 }
@@ -25,12 +25,12 @@ async function loadAtlas(url: string): Promise<Texture> {
 }
 
 /**
- * Prototype: creatures drawn from cut-up illustrations. Development only, loaded on demand.
+ * Creatures drawn from cut-up illustrations, loaded on demand.
  *
  * The player can wear a creature rigged by itself; the bots stay the hatchlings rigged by hand.
  */
 export async function loadSpriteLook(player?: AutoCreature): Promise<CreatureLook> {
-    const entries = await Promise.all(Object.entries(COATS).map(async ([id, coat]) => [id, await loadAtlas(`${ATLAS_FOLDER}/${coat}.webp`)] as const))
+    const entries = await Promise.all(Object.entries(COATS).map(async ([id, coat]) => [id, await loadAtlas(ATLASES[`./atlases/${coat}.webp`]!)] as const))
     const textures = Object.fromEntries(entries) as Record<ArchetypeId, Texture>
 
     return {
