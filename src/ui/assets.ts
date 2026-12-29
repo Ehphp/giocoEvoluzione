@@ -130,6 +130,8 @@ export function fallbackToDefaultCreatureImage(image: HTMLImageElement): void {
 /** Serves a base form from the bundle, in the drawing its lineage was born with. */
 export function withResolvedCreatureImage<T extends { signedUrl: string, versionNumber?: number, isBaseVersion?: boolean }>(visual: T): T {
     if (visual.isBaseVersion !== true && visual.versionNumber !== 1) return visual
+    // Already resolved: its new address no longer says which drawing it was.
+    if (Object.values<string>(ASSETS.creatures).includes(visual.signedUrl)) return visual
     const sha256 = /[a-f0-9]{64}(?=\.png)/.exec(visual.signedUrl)?.[0] ?? ''
     return { ...visual, signedUrl: SHIPPED_BASE_IMAGES[sha256] ?? ASSETS.creatures.default }
 }

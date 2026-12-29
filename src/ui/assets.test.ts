@@ -36,4 +36,11 @@ describe('creature assets', () => {
         expect(inked.signedUrl).toBe(ASSETS.creatures.inkedBase)
         expect(original.signedUrl).toBe(ASSETS.creatures.default)
     })
+
+    it('keeps the drawing when the same form is resolved again on its way to the screen', () => {
+        const once = withResolvedCreatureImage({ versionNumber: 1, signedUrl: 'https://storage/verdant-hatchling/1312ccd8235d5b40a2dbf980900c4e074a6f58ae51010c73580c3b7dd043f33c.png?token=x' })
+
+        expect(once.signedUrl).toBe(ASSETS.creatures.inkedBase)
+        expect(withResolvedCreatureImage(once).signedUrl).toBe(ASSETS.creatures.inkedBase)
+    })
 })
