@@ -66,7 +66,7 @@ export async function startSpriteStage(host: HTMLElement, first: SpriteView, onF
         walkers = Array.from({ length: count }, (_, index) => {
             const archetype = view.crowd && !view.sample ? ARCHETYPES[index % ARCHETYPES.length]! : view.archetype
             const isSprite = view.crowd ? view.isSprite : index === 1
-            const figure = (isSprite ? sprites : TOP_DOWN_LOOK).createFigure({ archetype, genes: [], traits: [] }, isSprite && view.sample !== null || !view.crowd)
+            const figure = (isSprite ? sprites : TOP_DOWN_LOOK).createFigure({ archetype, genes: [], traits: [] }, isSprite && view.sample !== null || !view.crowd, 1)
             world.addChild(figure.view)
             return { archetype, figure, isSprite, angle: view.crowd ? index * 2.4 : 0.4, heading: 0 }
         })

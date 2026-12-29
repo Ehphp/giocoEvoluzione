@@ -271,11 +271,12 @@
     --home-subject-fill: var(--ev-home-creature-subject-fill);
     inset: auto;
     left: 50%;
-    top: 50%;
+    /* A small creature stands on the same ground as a big one, it does not float in the middle. */
+    top: calc(50% + 50cqh * var(--home-subject-fill) * (1 - var(--home-subject-share, 1)));
     width: auto;
     max-width: none;
     height: min(
-        calc(100cqh * var(--home-subject-fill) / var(--home-subject-h)),
+        calc(100cqh * var(--home-subject-fill) * var(--home-subject-share, 1) / var(--home-subject-h)),
         calc(100cqw / var(--home-subject-box-wph))
     );
     /* The box already carries the sprite's aspect, so this only guards against a future clamp
@@ -285,6 +286,16 @@
     translate:
         calc(var(--home-subject-cx) * -100% + var(--home-creature-offset-x, 0))
         calc(var(--home-subject-cy) * -100% + var(--home-creature-offset-y, 0));
+}
+
+/* Beside the head of a small creature, over the empty corner of a big one. */
+.home-stage__size {
+    position: absolute;
+    top: 0;
+    right: var(--ev-s-3);
+    /* "KG" is not a unit. */
+    text-transform: none;
+    pointer-events: none;
 }
 
 /* The fallback is a line of text, so it centres in the art box instead of standing on its floor. */

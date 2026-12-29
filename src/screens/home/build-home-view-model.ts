@@ -1,3 +1,4 @@
+import { massOf, type GrownForm } from '../../../shared/creature-size.ts'
 import { DAILY_EVOLUTION_LIMIT, EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
 import type { HomeBusyAction, HomeNotice, HomeViewModel } from './types'
 import type { PlayerCreatureRecord, ProfileRecord } from '../../lib/profile-api'
@@ -45,6 +46,15 @@ function describeEnergy({ banked, evolutionsLeft, pending }: SurvivalEnergy, bec
     if (isReady && evolutionsLeft === 0) return `Hai già fatto ${DAILY_EVOLUTION_LIMIT} evoluzioni oggi: potrai evolvere domani`
 
     return describeBecoming(becoming?.next ?? null, isReady) ?? (isReady ? undefined : 'Raccoglila nel bosco e riportala alla tana')
+}
+
+/** The story of a creature as far as its size goes: what each form changed, and after which adaptation. */
+export function grownFormsOf(history: ReadonlyArray<CreatureVisualVersionSource>, becoming: CreatureBecoming | null | undefined): readonly GrownForm[] {
+    return history.map(({ id, versionNumber, evolutionTargetId }) => ({
+        versionNumber,
+        evolutionTargetId,
+        adaptation: becoming?.forms.find(({ versionId }) => versionId === id)?.adaptation,
+    }))
 }
 
 export function buildGuestHomeViewModel({
@@ -165,6 +175,7 @@ export function buildAuthenticatedHomeViewModel(input: BuildGuestHomeViewModelIn
         becoming: input.becoming,
     })
     const experience = getExperienceProgress(input.creature.experience)
+    const grownForms = input.visualHistory ? grownFormsOf(input.visualHistory, input.becoming) : null
     const visualVersions = buildCreatureVisualVersions({
         history: input.visualHistory,
         currentVersionId: input.currentVisualVersionId,
@@ -184,6 +195,7 @@ export function buildAuthenticatedHomeViewModel(input: BuildGuestHomeViewModelIn
             src: version.signedUrl,
             fallbackSrc: PLAYER_CREATURE_FALLBACK,
             alt: `${input.creature.name ?? 'La tua creatura'}, Generazione ${version.versionNumber - 1}`,
+            ...(grownForms ? { massKg: massOf(grownForms, version.versionNumber, version.isCurrent ? input.creature.heightMeters : undefined) } : null),
         },
         isCurrent: version.isCurrent,
     }))

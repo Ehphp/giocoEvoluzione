@@ -5,7 +5,7 @@ import { hasSupabaseConfig } from './lib/supabase'
 import { useAuth } from './auth/AuthProvider'
 import { AuthScreen } from './screens/auth/AuthScreen'
 import { HomeScreen } from './screens/home/HomeScreen'
-import { buildAuthenticatedHomeViewModel, buildGuestHomeViewModel } from './screens/home/build-home-view-model'
+import { buildAuthenticatedHomeViewModel, buildGuestHomeViewModel, grownFormsOf } from './screens/home/build-home-view-model'
 import { buildMatchResultViewModel } from './screens/results/build-match-result-view-model'
 import { MatchResultScreen } from './screens/results/MatchResultScreen'
 import { BattleScreen } from './screens/battle/BattleScreen'
@@ -34,6 +34,7 @@ import {
 import { isCreatureVisualProgressionEnabled, useEvolutionRoute } from './app/use-evolution-route'
 import { PLAY_MODES } from './app/play-modes'
 import { useCreatureVisuals } from './app/use-creature-visuals'
+import { drawnScaleOf, massOf } from '../shared/creature-size.ts'
 import { innateTraitsOf } from '../shared/survival/innate-traits.ts'
 import { withLivedTraits } from '../shared/survival/lived-adaptations.ts'
 import type { MatchOutcome } from '../shared/survival/match.ts'
@@ -141,6 +142,10 @@ function App() {
       ? innateTraitsOf(withLivedTraits(visualProgress.history, becoming?.forms ?? []), visualProgress.currentVersion.versionNumber)
       : null,
     [becoming, visualProgress],
+  )
+  const creatureSize = useMemo(
+    () => visualProgress ? drawnScaleOf(massOf(grownFormsOf(visualProgress.history, becoming), visualProgress.currentVersion.versionNumber, activeCreature?.heightMeters)) : 1,
+    [activeCreature?.heightMeters, becoming, visualProgress],
   )
   const homeViewModel = useMemo(() => {
     const input = {
@@ -328,6 +333,7 @@ function App() {
         node: (
           <SurvivalScreen
             traits={innateTraits}
+            size={creatureSize}
             showsFrameRate={import.meta.env.DEV}
             loadLook={loadOwnLook}
             onHarvest={handleHarvest}

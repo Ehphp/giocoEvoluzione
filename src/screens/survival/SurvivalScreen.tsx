@@ -30,6 +30,8 @@ type SurvivalScreenProps = {
     loadLook?: () => Promise<CreatureLook>
     /** What the creature's real evolutions give it. Null while they are not known. */
     traits: readonly InnateTrait[] | null
+    /** How big the creature has grown, 1 being the usual. */
+    size?: number
     /** Puts away what a run brought home. */
     onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
     /** Opens the evolution of the player's creature. Not given while it is switched off. */
@@ -41,6 +43,7 @@ type SurvivalRunProps = {
     seed: number
     species: SpeciesId
     traits: readonly InnateTrait[]
+    size: number
     showsFrameRate: boolean
     loadLook?: () => Promise<CreatureLook>
     onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
@@ -65,11 +68,12 @@ function announce(moment: RunMoment) {
 }
 
 /** One run from its first tick to its result. Playing again mounts a new one. */
-function SurvivalRun({ seed, species, traits, showsFrameRate, loadLook, onHarvest, onEvolveCreature, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
+function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, onHarvest, onEvolveCreature, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
     // --- state -----------------------------------------------------------------
     const [input] = useState(createRunInput)
     /** Fixed when the run starts: the profile reloading in the background must not restart it. */
     const [startingTraits] = useState(traits)
+    const [startingSize] = useState(size)
     /** Fixed too: the address of a portrait is renewed every few minutes. */
     const [startingLook] = useState(() => loadLook)
     const [loadState, setLoadState] = useState<LoadState>('loading')
@@ -116,6 +120,7 @@ function SurvivalRun({ seed, species, traits, showsFrameRate, loadLook, onHarves
                     seed,
                     species,
                     traits: startingTraits,
+                    size: startingSize,
                     input,
                     onHud: (next) => {
                         if (!isCurrent) return
@@ -150,7 +155,7 @@ function SurvivalRun({ seed, species, traits, showsFrameRate, loadLook, onHarves
             runRef.current?.destroy()
             runRef.current = null
         }
-    }, [attempt, input, seed, showsFrameRate, species, startingTraits])
+    }, [attempt, input, seed, showsFrameRate, species, startingSize, startingTraits])
 
     useEffect(() => {
         isPausedRef.current = isPaused
@@ -280,7 +285,7 @@ function SurvivalRun({ seed, species, traits, showsFrameRate, loadLook, onHarves
     )
 }
 
-export function SurvivalScreen({ seed, initialSpecies, traits, showsFrameRate = false, loadLook, onHarvest, onEvolveCreature, onLeave }: SurvivalScreenProps) {
+export function SurvivalScreen({ seed, initialSpecies, traits, size = 1, showsFrameRate = false, loadLook, onHarvest, onEvolveCreature, onLeave }: SurvivalScreenProps) {
     const [species, setSpecies] = useState<SpeciesId | null>(initialSpecies ?? null)
     const [isStyleTestOpen, setIsStyleTestOpen] = useState(false)
     const [runSeed, setRunSeed] = useState(() => seed ?? drawSeed())
@@ -294,6 +299,7 @@ export function SurvivalScreen({ seed, initialSpecies, traits, showsFrameRate = 
             seed={runSeed}
             species={species}
             traits={traits ?? []}
+            size={size}
             showsFrameRate={showsFrameRate}
             loadLook={loadLook}
             onHarvest={onHarvest}

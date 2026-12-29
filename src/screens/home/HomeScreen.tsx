@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
-import { AppShell, AvatarProgress, Button, Notice, PopoverMenu, ProgressBar } from '../../ui/components'
+import { heightOf, portraitShareOf } from '../../../shared/creature-size.ts'
+import { AppShell, AvatarProgress, Button, Notice, Pill, PopoverMenu, ProgressBar } from '../../ui/components'
 import { BattleIcon, ChevronIcon, DnaIcon, ExitIcon, FeedbackOffIcon, FeedbackOnIcon, RankingIcon, SurvivalIcon } from '../../ui/icons'
 import { ASSETS, srcSetFor } from '../../ui/assets'
 import { playCue } from '../../ui/feedback/feedback'
 import { useFeedbackPreference } from '../../ui/feedback/use-feedback'
 import { PlayModesSheet } from './parts/PlayModesSheet'
+import { describeSize } from '../../ui/creature-size-copy'
 import { measureCreatureSubject, type CreatureSubject } from '../../lib/creature-subject'
 import type { HomeActions, HomeCreatureImage, HomeViewModel } from './types'
 
@@ -64,6 +66,7 @@ function CreatureArt({ image, isActive, isFetchable }: { image: HomeCreatureImag
         return () => { isCurrent = false }
     }, [isActive, source])
 
+    const height = subject && image.massKg ? heightOf(image.massKg, subject.slenderness) : null
     const style = {
         '--home-creature-scale': image.scale ?? 1,
         '--home-creature-offset-x': `${image.offsetX ?? 0}%`,
@@ -73,6 +76,7 @@ function CreatureArt({ image, isActive, isFetchable }: { image: HomeCreatureImag
             '--home-subject-box-wph': subject.boxWidthPerHeight,
             '--home-subject-cx': subject.centreX,
             '--home-subject-cy': subject.centreY,
+            '--home-subject-share': height ? portraitShareOf(height) : 1,
         } : null),
     } as CSSProperties
 
@@ -81,22 +85,25 @@ function CreatureArt({ image, isActive, isFetchable }: { image: HomeCreatureImag
     }
 
     return (
-        <img
-            className={`home-stage__creature ${subject ? 'home-stage__creature--fitted' : ''}`}
-            src={isFetchable ? source : undefined}
-            alt={isFetchable ? image.alt : ''}
-            loading={isActive ? 'eager' : 'lazy'}
-            style={style}
-            onError={() => {
-                if (source !== image.fallbackSrc) {
-                    setSource(image.fallbackSrc)
-
-                    return
-                }
-
-                setHasFailed(true)
-            }}
-        />
+        <>
+            <img
+                className={`home-stage__creature ${subject ? 'home-stage__creature--fitted' : ''}`}
+                src={isFetchable ? source : undefined}
+                alt={isFetchable ? image.alt : ''}
+                loading={isActive ? 'eager' : 'lazy'}
+                style={style}
+                onError={() => {
+                    if (source !== image.fallbackSrc) {
+                        setSource(image.fallbackSrc)
+    
+                        return
+                    }
+    
+                    setHasFailed(true)
+                }}
+            />
+            {height && image.massKg ? <Pill className="home-stage__size">{describeSize(height, image.massKg)}</Pill> : null}
+        </>
     )
 }
 

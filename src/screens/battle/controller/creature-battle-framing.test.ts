@@ -16,6 +16,7 @@ const TIGHT_SUBJECT: CreatureSubject = {
     boxWidthPerHeight: 1,
     centreX: .5,
     centreY: .5,
+    slenderness: 1.5,
 }
 
 const PADDED_SUBJECT: CreatureSubject = {
@@ -24,6 +25,7 @@ const PADDED_SUBJECT: CreatureSubject = {
     boxWidthPerHeight: 1,
     centreX: .5,
     centreY: .47,
+    slenderness: 1.5,
 }
 
 function foregroundFoot(metrics: ReturnType<typeof getCreatureBattleRenderMetrics>, subject: CreatureSubject): number {

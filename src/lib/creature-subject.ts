@@ -17,6 +17,8 @@ export type CreatureSubject = Readonly<{
     /** Centre of the opaque foreground, as fractions of sprite width and height. */
     centreX: number
     centreY: number
+    /** Opaque height over the side of a square with the same opaque area: tall and thin is high, stocky is low. */
+    slenderness: number
 }>
 
 const SAMPLE_EDGE = 192
@@ -82,6 +84,7 @@ async function readCreatureSubject(src: string): Promise<CreatureSubject | null>
         let minY = height
         let maxX = -1
         let maxY = -1
+        let opaque = 0
 
         for (let y = 0; y < height; y += 1) {
             for (let x = 0; x < width; x += 1) {
@@ -89,6 +92,7 @@ async function readCreatureSubject(src: string): Promise<CreatureSubject | null>
                     continue
                 }
 
+                opaque += 1
                 if (x < minX) minX = x
                 if (x > maxX) maxX = x
                 if (y < minY) minY = y
@@ -110,6 +114,7 @@ async function readCreatureSubject(src: string): Promise<CreatureSubject | null>
             boxWidthPerHeight: 2 * aspect * Math.max(centreX, 1 - centreX),
             centreX,
             centreY: (minY + maxY + 1) / 2 / height,
+            slenderness: subjectHeight / Math.sqrt(opaque),
         })
     } catch {
         return null

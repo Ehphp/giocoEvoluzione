@@ -336,3 +336,14 @@ describe('visual progression access', () => {
         ).resolves.toMatchObject({ success: false, code: 'FAL_FLUX_NOT_CONFIGURED' })
     })
 })
+
+describe('the part a version changed', () => {
+    const row = { id: 'v', creature_id: CREATURE_ID, profile_id: OPEN_PROFILE, asset_path: 'a.png', asset_sha256: 'x', status: 'ACTIVE', version_number: 2 }
+
+    it('is read from the concept when its column was never written', () => {
+        const concept_snapshot = { evolutionTargetId: 'BODY_SHAPE' }
+        expect(mapVisualVersion({ ...row, concept_snapshot }).evolutionTargetId).toBe('BODY_SHAPE')
+        expect(mapVisualVersion({ ...row, concept_snapshot, evolution_target_id: 'TAIL' }).evolutionTargetId).toBe('TAIL')
+        expect(mapVisualVersion(row).evolutionTargetId).toBeNull()
+    })
+})

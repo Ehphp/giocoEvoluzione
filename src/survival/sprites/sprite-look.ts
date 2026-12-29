@@ -34,9 +34,9 @@ export async function loadSpriteLook(player?: AutoCreature): Promise<CreatureLoo
     const textures = Object.fromEntries(entries) as Record<ArchetypeId, Texture>
 
     return {
-        createFigure: ({ archetype, genes, traits }, isPlayer) => createSpriteFigure({
+        createFigure: ({ archetype, genes, traits }, isPlayer, size) => createSpriteFigure({
             body: player && isPlayer ? createAutoBody(player) : createHatchlingBody(textures[archetype]),
-            scale: evolveDesign(CREATURE_DESIGNS[archetype], genes, traits).scale,
+            scale: evolveDesign(CREATURE_DESIGNS[archetype], genes, traits).scale * size,
             isPlayer,
         }),
         isSortedByDepth: true,

@@ -30,6 +30,8 @@ type SurvivalRunOptions = Readonly<{
     species: SpeciesId
     /** What the creature's real evolutions give it. */
     traits: readonly InnateTrait[]
+    /** How big the player's creature has grown, 1 being the usual. Only drawn. */
+    size: number
     input: RunInput
     onHud: (hud: SurvivalHud) => void
     onMoment: (moment: RunMoment) => void
@@ -58,10 +60,10 @@ function momentsOf(events: readonly SurvivalEvent[], state: SurvivalState): RunM
  * This module is the only one that pulls PixiJS in, and it is loaded on demand: nobody who stays on
  * the home screen downloads the renderer.
  */
-export async function startSurvivalRun({ host, seed, species, traits, input, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
+export async function startSurvivalRun({ host, seed, species, traits, size, input, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
     const map = createWorldMap(seed)
     let match = createMatch(map, species, [], traits)
-    const scene = await createSurvivalScene(host, map, TICKS_PER_SECOND)
+    const scene = await createSurvivalScene(host, map, TICKS_PER_SECOND, size)
     let previous = match.state
     let percept = perceive(match.player, match.state.creatures)
     let shownHud: SurvivalHud | null = null

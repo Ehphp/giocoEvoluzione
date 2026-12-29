@@ -22,6 +22,8 @@ const OPAQUE = 40
 const EDGE_COST = 2.5
 /** The first stretch of a limb stays painted on the body too, so the joint never opens. */
 const ROOT_SHARE = 0.32
+/** How many times its own half thickness a limb may hide of the body behind it. */
+const HIDDEN_REACH = 5
 /** Below this there is no outline, only shading. */
 const FLESH_EDGE = 0.22
 /** Closer than this to the spine, in its own thickness, there is body behind a limb. */
@@ -178,6 +180,22 @@ function neighbours(cell: number, width: number, height: number): readonly numbe
     ]
 }
 
+/** Whether a cell of a limb has body on two opposite sides: then there is body behind it too. */
+function isBetweenBody({ width, height, isSolid }: Grid, labels: Int16Array, cell: number, reach: number): boolean {
+    const column = cell % width
+    const row = (cell - column) / width
+    const meetsBody = (across: number, down: number): boolean => {
+        for (let step = 1; step <= reach; step += 1) {
+            const [x, y] = [column + across * step, row + down * step]
+            if (x < 0 || y < 0 || x >= width || y >= height || !isSolid[y * width + x]) return false
+            if (labels[y * width + x] === 0) return true
+        }
+        return false
+    }
+
+    return ([[1, 0], [0, 1], [1, 1], [1, -1]] as const).some(([across, down]) => meetsBody(across, down) && meetsBody(-across, -down))
+}
+
 /** Reads a coarse mask at a pixel, softened over the neighbouring cells so a cut has no steps. */
 function sample(mask: Float32Array, { width, height }: Grid, x: number, y: number): number {
     const column = Math.max(0, Math.min(width - 1.001, (x + 0.5) / CELL - 0.5))
@@ -257,6 +275,7 @@ export function cutLayers(drawing: Raster, chains: readonly Chain[]): Cut {
         const x = (cell % grid.width + 0.5) * CELL
         const y = (Math.floor(cell / grid.width) + 0.5) * CELL
         const isBody = placeOnChain(chains[0]!, x, y).thickness < BODY_THICKNESS
+            || (label > 0 && isBetweenBody(grid, labels, cell, (chains[label]!.widths[0]! * HIDDEN_REACH) / CELL))
         solid += 1
         counts[label]! += 1
         masks[label]![cell] = 1

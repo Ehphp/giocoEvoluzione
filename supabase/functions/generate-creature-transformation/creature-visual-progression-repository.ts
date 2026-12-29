@@ -150,7 +150,8 @@ export function mapVisualVersion(value: unknown): StoredVisualVersion {
         versionNumber: number(row.version_number),
         previousVersionId: nullableString(row.previous_version_id),
         visualTraitId: nullableString(row.visual_trait_id) as VisualTraitId | null,
-        evolutionTargetId: nullableString(row.evolution_target_id) as EvolutionTargetId | null,
+        // Versions are written without the column: the concept they were drawn from still names the part.
+        evolutionTargetId: nullableString(row.evolution_target_id ?? record(row.concept_snapshot)?.evolutionTargetId) as EvolutionTargetId | null,
         evolutionFunction: nullableString(row.evolution_function) as EvolutionFunctionId | null,
         conceptName: nullableString(row.concept_name),
         conceptSnapshot:

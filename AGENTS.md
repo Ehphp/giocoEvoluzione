@@ -327,6 +327,9 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   change. Add `genes` to weigh each mutation.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one
   shared skeleton. A new creature is a new row, never a new drawing, and never changes a rule.
+- **How big a creature is comes from `shared/creature-size.ts`**, for the home and the forest alike: its evolutions
+  give the mass, its portrait says if it is tall or stocky. Never fit a creature to its frame without it. It is only
+  drawn: no rule reads it, and the body that collides stays the same.
 - **How creatures are drawn is a `CreatureLook`** (`creature-look.ts`), and the scene never knows which one it
   has. `src/survival/sprites` is a prototype of the second: illustrations cut into jointed parts, development
   only (`?ui-preview=survival-sprites`, and `survival-sprites-run` to play with it). Its atlases come from

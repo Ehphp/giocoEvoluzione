@@ -62,6 +62,7 @@ export async function createSurvivalScene(
     host: HTMLElement,
     map: WorldMap,
     ticksPerSecond: number,
+    playerSize: number,
 ): Promise<SurvivalScene> {
     const app = new Application()
 
@@ -100,7 +101,7 @@ export async function createSurvivalScene(
 
         if (existing && figureGenes.get(id) === genes) return existing
 
-        const created = look.createFigure(creature, id === playerId)
+        const created = look.createFigure(creature, id === playerId, id === playerId ? playerSize : 1)
 
         if (existing) {
             created.view.alpha = existing.view.alpha

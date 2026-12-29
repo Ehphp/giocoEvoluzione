@@ -113,7 +113,7 @@ function swingOf(chain: Chain, bone: number, motion: SpriteMotion): number {
         return (tail[Math.min(tail.length - 1, Math.floor(bone * reach))] ?? 0) * Math.min(1.1, reach) * 0.85 * outward
     }
     if (chain.role === 'ARM') {
-        const swing = Math.sin(beat) * gait.amount * (0.26 + gait.run * 0.24)
+        const swing = Math.sin(beat) * gait.amount * (0.2 + gait.run * 0.14)
         const idle = Math.sin(breath * 0.8 + bone) * 0.03
         return isRoot ? swing + idle - (isStriking ? 0.75 : 0) : Math.min(0, -swing * 0.5) - gait.run * 0.18 - (isStriking ? 0.25 : 0) + idle
     }

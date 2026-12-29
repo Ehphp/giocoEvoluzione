@@ -8,6 +8,8 @@ export type CreatureVisualVersionSource = {
     id: string
     versionNumber: number
     visualTraitId: string | null
+    /** The part of the body this form changed. */
+    evolutionTargetId?: string | null
     conceptName: string | null
     signedUrl: string
 }

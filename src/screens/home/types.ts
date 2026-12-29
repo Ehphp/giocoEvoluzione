@@ -13,6 +13,8 @@ export type HomeCreatureImage = {
     scale?: number
     offsetX?: number
     offsetY?: number
+    /** Not given when its story is not known: it is then drawn as large as the stage allows. */
+    massKg?: number
 }
 
 export type HomeCreatureVisualVersion = {

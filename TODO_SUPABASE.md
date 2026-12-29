@@ -1,5 +1,19 @@
 # TODO Supabase
 
+## 2026-12-29 — Parte evoluta mancante nello storico: deploy DA FARE
+
+Le versioni sono salvate senza `evolution_target_id`: su 230 forme evolute la colonna è sempre vuota, mentre la
+parte è scritta in `concept_snapshot`. L'app quindi non sapeva quale parte si era evoluta, e le evoluzioni
+vere non davano alcun tratto nel bosco. Ora `mapVisualVersion` la legge dal concetto: serve solo ripubblicare.
+Nessuna migration, nessun dato da cambiare.
+
+```bash
+npx supabase functions deploy generate-creature-transformation
+```
+
+Dopo il deploy: in una creatura evoluta la scelta del ruolo mostra i suoi tratti, e peso e altezza nella home
+cambiano da creatura a creatura (senza, ogni evoluzione pesa allo stesso modo).
+
 ## 2026-12-29 — Limite giornaliero sulle evoluzioni, non sull'energia: APPLICATA il 2026-12-29
 
 `supabase/migrations/202612290002_survival_daily_evolutions.sql`, prima del codice dell'app. Toglie il tetto

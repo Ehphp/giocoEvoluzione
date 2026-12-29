@@ -7,7 +7,7 @@ import type { AutoCreature } from './load-auto-creature.ts'
 /** Side of the square a hatchling covers, in world units: every creature is drawn about as big. */
 const BULK = 74
 /** A long neck or tall wings must not hide what is behind them. */
-const MAX_HEIGHT = 150
+const MAX_HEIGHT = 165
 
 /** A creature nobody prepared: its joints were found, everything else follows from them. */
 export function createAutoBody({ judged: { rig }, texture }: AutoCreature): SpriteBody {
