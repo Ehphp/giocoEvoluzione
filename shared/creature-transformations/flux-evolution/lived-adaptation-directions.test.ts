@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+
+import { isValidBargain } from '../../survival/innate-traits.ts'
+import { LIVED_ADAPTATIONS, withLivedTraits } from '../../survival/lived-adaptations.ts'
+import type { MutationId } from '../../survival/types.ts'
+import { EVOLUTION_TARGET_FUNCTIONS, resolveEvolutionDirection } from '../evolution-targets.ts'
+import { LIVED_ADAPTATION_DIRECTIONS, describeLivedAdaptations } from './lived-adaptation-directions.ts'
+
+const IDS = Object.keys(LIVED_ADAPTATIONS) as MutationId[]
+
+describe('lived adaptations', () => {
+    it.each(IDS)('%s is a real bargain, and its part can be asked for it', (id) => {
+        const { target } = LIVED_ADAPTATIONS[id]
+        expect(isValidBargain(LIVED_ADAPTATIONS[id])).toBe(true)
+        for (const pressure of LIVED_ADAPTATION_DIRECTIONS[id].functions) expect(EVOLUTION_TARGET_FUNCTIONS[target]).toContain(pressure)
+    })
+
+    it('reaches every part of the body', () => {
+        expect(new Set(IDS.map((id) => LIVED_ADAPTATIONS[id].target)).size).toBe(6)
+    })
+
+    it('steers the direction, even when the only fitting one was the last used', () => {
+        const direction = resolveEvolutionDirection({
+            evolutionTargetId: 'SKIN_AND_COVERING',
+            previousTransformations: [{ evolutionTargetId: 'SKIN_AND_COVERING', evolutionFunction: 'CAMOUFLAGE', visualTraitId: 'ANATOMICAL_EVOLUTION' }],
+            seed: 'any',
+            preferredFunctions: LIVED_ADAPTATION_DIRECTIONS.CAMOUFLAGE.functions,
+        })
+        expect(direction?.evolutionFunction).toBe('CAMOUFLAGE')
+    })
+
+    it('tells the model what leads and what only colours it, and nothing when nothing was lived', () => {
+        expect(describeLivedAdaptations([])).toEqual([])
+        const [lead, others] = describeLivedAdaptations(['HORNS', 'KEEN_EARS'])
+        expect(lead).toContain('prominent horns')
+        expect(others).toContain('hearing structures')
+    })
+
+    it('gives a form the trait of the adaptation it came from', () => {
+        const forms = withLivedTraits([{ id: 'v1' }, { id: 'v2' }], [{ trackId: 't', versionId: 'v2', adaptation: 'HORNS' }])
+        expect(forms).toEqual([{ id: 'v1' }, { id: 'v2', survivalTrait: LIVED_ADAPTATIONS.HORNS }])
+    })
+})

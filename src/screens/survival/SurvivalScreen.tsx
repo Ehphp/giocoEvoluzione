@@ -4,6 +4,7 @@ import type { SurvivalDeposit } from '../../lib/survival-energy'
 import type { SurvivalHud } from '../../survival/hud'
 import { createRunInput, listenToKeyboard, resetInput } from '../../survival/run-input'
 import type { RunMoment, SurvivalRun as RunHandle } from '../../survival/start-survival-run'
+import type { MatchOutcome } from '../../../shared/survival/match.ts'
 import type { InnateTrait, MutationId, SpeciesId } from '../../../shared/survival/types.ts'
 import { Button, ConfirmDialog, IconButton, Notice, Pill } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
@@ -27,7 +28,7 @@ type SurvivalScreenProps = {
     /** What the creature's real evolutions give it. Null while they are not known. */
     traits: readonly InnateTrait[] | null
     /** Puts away what a run brought home. */
-    onHarvest: (saved: number) => Promise<SurvivalDeposit>
+    onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
     /** Opens the evolution of the player's creature. Not given while it is switched off. */
     onEvolveCreature?: () => void
     onLeave: () => void
@@ -38,7 +39,7 @@ type SurvivalRunProps = {
     species: SpeciesId
     traits: readonly InnateTrait[]
     showsFrameRate: boolean
-    onHarvest: (saved: number) => Promise<SurvivalDeposit>
+    onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
     onEvolveCreature?: () => void
     onRetry: () => void
     onChangeRole: () => void
@@ -113,7 +114,7 @@ function SurvivalRun({ seed, species, traits, showsFrameRate, onHarvest, onEvolv
                         setHud(next)
                         if (!next.outcome || isSavedRef.current) return
                         isSavedRef.current = true
-                        void onHarvestRef.current(next.outcome.saved).then((settled) => { if (isCurrent) setDeposit(settled) })
+                        void onHarvestRef.current(next.outcome).then((settled) => { if (isCurrent) setDeposit(settled) })
                     },
                     onMoment: announce,
                     onFrameRate: showsFrameRate ? setFrameRate : undefined,

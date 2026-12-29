@@ -264,7 +264,7 @@ describe('mutations', () => {
         const losses = [
             body.locomotion.walkSpeed < from.locomotion.walkSpeed, body.locomotion.turnRate < from.locomotion.turnRate,
             body.locomotion.acceleration < from.locomotion.acceleration, (body.health < from.health), (body.damageTaken > from.damageTaken),
-            (body.restingCost > from.restingCost), body.sightRange < from.sightRange,
+            (body.restingCost > from.restingCost), (body.staminaDrain > from.staminaDrain), body.sightRange < from.sightRange,
             body.meatEfficiency < from.meatEfficiency, body.plantEfficiency < from.plantEfficiency,
         ]
 

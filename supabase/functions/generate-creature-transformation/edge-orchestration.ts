@@ -702,6 +702,7 @@ export async function orchestrateGenerateUnlockedTransformation(
         // the server policy switch and the Seedream-specific structural opt-in.
         const bodyPlanMutationEnabled =
             input.policy.bodyPlanMutation.enabled && input.policy.seedream.structuralMutationsEnabled
+        const livedAdaptations = await input.visualRepository.getLivedAdaptations(track.id)
         const plan = buildFluxEvolutionPlan({
             bodyPlan: source.bodyPlan,
             evolutionTargetId: track.evolutionTargetId,
@@ -709,6 +710,7 @@ export async function orchestrateGenerateUnlockedTransformation(
             seed: parsed.request.idempotencyKey,
             bodyPlanMutationEnabled,
             adoptedBodyPlanMutationIds: source.adoptedBodyPlanMutationIds,
+            livedAdaptations,
         })
         const resolvedTrack = await input.visualRepository.resolveTrackTrait({
             profileId: input.profileId,

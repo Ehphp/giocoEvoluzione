@@ -26,6 +26,8 @@ export type MatchOutcome = Readonly<{
     saved: number
     kills: number
     genes: readonly MutationId[]
+    /** The adaptations that leave a mark on the real creature: all of them, or none after dying. */
+    keptGenes: readonly MutationId[]
 }>
 
 export type SurvivalMatch = Readonly<{
@@ -106,6 +108,7 @@ export function stepMatch(match: SurvivalMatch, playerCommand: CreatureCommand):
             saved: death ? Math.floor(harvest * SAVED_SHARE) : harvest,
             kills,
             genes: player.genes,
+            keptGenes: death ? [] : player.genes,
         } : null,
     }
 }

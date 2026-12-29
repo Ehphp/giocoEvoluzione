@@ -359,8 +359,10 @@ export function resolveEvolutionDirection(input: {
     evolutionTargetId: EvolutionTargetId
     previousTransformations?: readonly EvolutionTargetHistoryEntry[]
     seed?: string
+    /** Narrows the choice to these when the target allows any of them. */
+    preferredFunctions?: readonly EvolutionFunctionId[]
 }): ResolvedEvolutionDirection | null {
-    const compatible = EVOLUTION_FUNCTION_IDS.flatMap((evolutionFunction) =>
+    const generatable = EVOLUTION_FUNCTION_IDS.flatMap((evolutionFunction) =>
         EVOLUTION_FUNCTION_VISUAL_TRAITS[evolutionFunction]
             .filter((visualTraitId) =>
                 isGeneratableEvolutionDirection({
@@ -371,6 +373,8 @@ export function resolveEvolutionDirection(input: {
             )
             .map((visualTraitId) => ({ visualTraitId, evolutionFunction })),
     )
+    const preferred = generatable.filter(({ evolutionFunction }) => input.preferredFunctions?.includes(evolutionFunction))
+    const compatible = preferred.length ? preferred : generatable
     const unused = compatible.filter(
         ({ visualTraitId, evolutionFunction }) =>
             !input.previousTransformations?.some(
@@ -383,9 +387,9 @@ export function resolveEvolutionDirection(input: {
     const latestFunction = input.previousTransformations
         ?.filter((previous) => previous.evolutionTargetId === input.evolutionTargetId)
         .at(-1)?.evolutionFunction
-    const candidates = unused.length
-        ? unused
-        : compatible.filter(({ evolutionFunction }) => evolutionFunction !== latestFunction)
+    const notLatest = compatible.filter(({ evolutionFunction }) => evolutionFunction !== latestFunction)
+    // A single preferred direction may be the latest one: living the same way twice is allowed.
+    const candidates = unused.length ? unused : notLatest.length ? notLatest : preferred
     return candidates.length
         ? candidates[stableIndex(`${input.evolutionTargetId}:${input.seed ?? ''}`, candidates.length)]!
         : null

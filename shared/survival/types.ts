@@ -30,9 +30,9 @@ export type SpeciesId = 'GRAZER' | 'HUNTER' | 'FORAGER'
 
 export type MutationId =
     | 'LONG_LEGS' | 'BIG_LUNGS' | 'ARMOR' | 'HORNS' | 'STRONG_JAWS' | 'LARGE'
-    | 'SMALL' | 'FAT' | 'CAMOUFLAGE' | 'KEEN_EARS' | 'WIDE_EYES' | 'MIXED_STOMACH'
+    | 'SMALL' | 'FAT' | 'CAMOUFLAGE' | 'KEEN_EARS' | 'WIDE_EYES' | 'MIXED_STOMACH' | 'LONG_TAIL'
 
-export type InnateGainId = 'SWIFT' | 'NIMBLE' | 'TIRELESS' | 'STRONG' | 'ROBUST' | 'TOUGH' | 'THRIFTY' | 'ALERT' | 'SILENT'
+export type InnateGainId = 'SWIFT' | 'NIMBLE' | 'TIRELESS' | 'STRONG' | 'ROBUST' | 'TOUGH' | 'THRIFTY' | 'ALERT' | 'WATCHFUL' | 'SILENT'
 export type InnateCostId = 'SLOW' | 'CLUMSY' | 'BREATHLESS' | 'FRAGILE' | 'HUNGRY' | 'SHORT_SIGHTED' | 'LOUD'
 
 /** What one real evolution of the player's creature is worth in the forest: a gain and its cost. */

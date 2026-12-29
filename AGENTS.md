@@ -315,6 +315,10 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **A real evolution is worth one gain and one cost in the forest** (`innate-traits.ts`), for the last three
   parts evolved. Whoever chooses the pair picks names from the closed lists, never numbers, and anything
   invalid falls back to the table. The words are in `src/ui/innate-trait-copy.ts`.
+- **The run decides what the creature becomes** (`lived-adaptations.ts`). An adaptation brought back to the den
+  marks its part of the body; the part with most marks is the one that evolves, drawn after it, and its marks
+  are used up. The server picks the part. A new mutation needs a row there, one in
+  `lived-adaptation-directions.ts` and one in a new migration: tests fail until all three agree.
 - **Stored energy pays for evolutions and belongs to the account.** A harvest is written on the phone,
   sent with the id of its run and crossed out when the server confirms (`src/lib/survival-energy.ts`), so
   no failure loses it and no retry doubles it. The run itself can still be forged: the ceilings in

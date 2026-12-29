@@ -35,6 +35,9 @@ import { isCreatureVisualProgressionEnabled, useEvolutionRoute } from './app/use
 import { PLAY_MODES } from './app/play-modes'
 import { useCreatureVisuals } from './app/use-creature-visuals'
 import { innateTraitsOf } from '../shared/survival/innate-traits.ts'
+import { withLivedTraits } from '../shared/survival/lived-adaptations.ts'
+import type { MatchOutcome } from '../shared/survival/match.ts'
+import { useCreatureBecoming } from './app/use-creature-becoming'
 import { useSurvivalEnergy } from './app/use-survival-energy'
 import { useProfileActivity } from './app/use-profile-activity'
 import { useMatchSession, type BattleSubmitAction } from './app/use-match-session'
@@ -127,9 +130,17 @@ function App() {
     () => snapshot ? buildMatchResultViewModel(snapshot, myScore, opponentScore) : null,
     [myScore, opponentScore, snapshot],
   )
+  const { becoming, refresh: refreshBecoming } = useCreatureBecoming({
+    creatureId: activeCreature?.id,
+    isEnabled: Boolean(survivalEnergy) && isCreatureVisualProgressionEnabled,
+    banked: survivalEnergy?.banked ?? null,
+    revision: visualProgress?.currentVersion.id,
+  })
   const innateTraits = useMemo(
-    () => visualProgress ? innateTraitsOf(visualProgress.history, visualProgress.currentVersion.versionNumber) : null,
-    [visualProgress],
+    () => visualProgress
+      ? innateTraitsOf(withLivedTraits(visualProgress.history, becoming?.forms ?? []), visualProgress.currentVersion.versionNumber)
+      : null,
+    [becoming, visualProgress],
   )
   const homeViewModel = useMemo(() => {
     const input = {
@@ -143,6 +154,7 @@ function App() {
       busyAction,
       play: PLAY_MODES,
       survivalEnergy,
+      becoming,
     }
 
     return auth.profile && activeCreature
@@ -157,7 +169,7 @@ function App() {
         currentVisualVersionId: visualProgress?.currentVersion.id ?? officialVisual?.versionId,
       })
       : buildGuestHomeViewModel(input)
-  }, [activeCreature, auth.profile, botDifficulty, busyAction, errorMessage, isBusy, isOnline, nickname, officialVisual?.signedUrl, officialVisual?.versionId, officialVisual?.versionNumber, officialVisual?.visualTraitId, roomCode, statusMessage, survivalEnergy, visualProgress])
+  }, [activeCreature, auth.profile, becoming, botDifficulty, busyAction, errorMessage, isBusy, isOnline, nickname, officialVisual?.signedUrl, officialVisual?.versionId, officialVisual?.versionNumber, officialVisual?.visualTraitId, roomCode, statusMessage, survivalEnergy, visualProgress])
 
   function handleOpenCreatureEvolution(lineageId: string) {
     const target = auth.lineages.find((lineage) => lineage.id === lineageId)
@@ -168,6 +180,12 @@ function App() {
     openEvolution({ lineageId: target.id, creatureId: target.creature.id })
   }
 
+  const handleHarvest = async ({ saved, keptGenes }: MatchOutcome) => {
+    const deposit = await bankHarvest({ saved, creatureId: activeCreature?.id ?? null, adaptations: keptGenes })
+    void refreshBecoming()
+
+    return deposit
+  }
   const handleEvolveActiveCreature = isCreatureVisualProgressionEnabled && auth.activeLineage
     ? () => handleOpenCreatureEvolution(auth.activeLineage!.id)
     : undefined
@@ -306,7 +324,7 @@ function App() {
           <SurvivalScreen
             traits={innateTraits}
             showsFrameRate={import.meta.env.DEV}
-            onHarvest={bankHarvest}
+            onHarvest={handleHarvest}
             onEvolveCreature={handleEvolveActiveCreature}
             onLeave={() => setCurrentScreen('home')}
           />

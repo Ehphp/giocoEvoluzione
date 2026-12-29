@@ -10,6 +10,7 @@ const GAIN_COPY: Readonly<Record<InnateGainId, string>> = {
     TOUGH: 'subisci meno danni',
     THRIFTY: 'hai meno fame',
     ALERT: 'senti più lontano',
+    WATCHFUL: 'vedi di più ai lati',
     SILENT: 'fai meno rumore',
 }
 
@@ -24,6 +25,6 @@ const COST_COPY: Readonly<Record<InnateCostId, string>> = {
 }
 
 /** Both sides of the bargain, always: "corri più veloce, ma curvi più largo". */
-export function describeInnateTrait({ gain, cost }: InnateTrait): string {
+export function describeInnateTrait({ gain, cost }: Pick<InnateTrait, 'gain' | 'cost'>): string {
     return `${GAIN_COPY[gain]}, ma ${COST_COPY[cost]}`
 }

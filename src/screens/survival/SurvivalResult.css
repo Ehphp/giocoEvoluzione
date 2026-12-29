@@ -63,3 +63,9 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
+
+.survival-result__marks {
+    display: grid;
+    gap: var(--ev-s-2);
+    justify-items: center;
+}

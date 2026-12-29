@@ -34,7 +34,8 @@ const RULES = [
     'Più resti fuori, più predatori arrivano.',
     'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
     'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',
-    'Mangiando ti adatti, ma solo per questa partita: ogni pregio ha un costo.',
+    'Mangiando ti adatti: ogni pregio ha un costo e finisce con la partita.',
+    'Se torni alla tana, i tuoi adattamenti decidono come si evolverà la creatura.',
 ]
 
 export function RoleChoice({ traits, onChoose, onOpenStyleTest, onLeave }: RoleChoiceProps) {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { VISUAL_TRAITS, type VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
 import { EVOLUTION_TARGETS, type EvolutionTargetId } from '../../../shared/creature-transformations/evolution-targets.ts'
+import { LIVED_ADAPTATIONS, withLivedTraits } from '../../../shared/survival/lived-adaptations.ts'
 import { EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
 import { MAX_INNATE_TRAITS, innateTraitFor, innateTraitsOf } from '../../../shared/survival/innate-traits.ts'
 import type { PlayerCreatureRecord } from '../../lib/profile-api'
@@ -13,16 +14,18 @@ import { normalizeCreatureMasterPng } from '../../lib/normalize-creature-master'
 import { GAME_SELECTION_ASSETS } from '../../screens/battle/controller/gene-selection-assets'
 import { ASSETS, fallbackToDefaultCreatureImage, withResolvedCreatureImage } from '../../ui/assets'
 import { fetchEvolutionTargetProgress, openEvolutionTrackFromReadyTarget, openEvolutionTrackWithEnergy, type EvolutionTargetProgressRecord } from '../../lib/evolution-progress-api'
+import { fetchCreatureBecoming, openLivedEvolution, type CreatureBecoming } from '../../lib/creature-becoming-api'
 import { isEvolutionTargetReady } from '../../../shared/creature-transformations/evolution-draft.ts'
 import { AppShell, Button, Chip, ConfirmDialog, Notice, Panel, ProgressBar, ScreenHeader, SectionLabel } from '../../ui/components'
 import { describeInnateTrait } from '../../ui/innate-trait-copy'
+import { MUTATION_COPY } from '../../ui/mutation-copy'
 import { ChevronIcon, DnaIcon, EvolutionTargetIcon, SparkIcon } from '../../ui/icons'
 
 import './CreatureVisualProgressionScreen.css'
 
 type Track = { id: string; status: 'ACTIVE' | 'READY' | 'GENERATING' | 'POST_PROCESSING' | 'GENERATED' | 'COMPLETED' | 'CANCELLED'; visualTraitId: VisualTraitId | null; evolutionTargetId: EvolutionTargetId | null; progress: number; target: number; generatedRequestId: string | null }
 type CreatureBodyPlanSummary = { id: string; label: string; availableEvolutionTargets: readonly EvolutionTargetId[]; adoptedBodyPlanMutationIds: readonly string[] }
-type ProgressResponse = { track: Track | null; lastExperiment: ExperimentOnlyResult | null; lastFailure: { requestId: string; code: string; message: string } | null; currentVersion: { id: string; versionNumber: number; visualTraitId: VisualTraitId | null; evolutionTargetId?: EvolutionTargetId | null; conceptName: string | null }; history: Array<{ versionNumber: number; visualTraitId: VisualTraitId | null; evolutionTargetId?: EvolutionTargetId | null; conceptName: string | null }>; bodyPlan: CreatureBodyPlanSummary | null }
+type ProgressResponse = { track: Track | null; lastExperiment: ExperimentOnlyResult | null; lastFailure: { requestId: string; code: string; message: string } | null; currentVersion: { id: string; versionNumber: number; visualTraitId: VisualTraitId | null; evolutionTargetId?: EvolutionTargetId | null; conceptName: string | null }; history: Array<{ id: string; versionNumber: number; visualTraitId: VisualTraitId | null; evolutionTargetId?: EvolutionTargetId | null; conceptName: string | null }>; bodyPlan: CreatureBodyPlanSummary | null }
 type Preview = { requestId: string; sourceUrl: string | null; resultUrl: string | null; sourceVersionId: string; conceptName: string; evolutionaryFunction: string; warnings: string[] }
 type ExperimentOnlyResult = { requestId: string; warnings: string[] }
 type Props = {
@@ -63,6 +66,9 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
     const [heroSide, setHeroSide] = useState<'current' | 'result'>('result')
     /** Wins banked per anatomical target, accumulated by the battle-start draft. */
     const [targetProgress, setTargetProgress] = useState<EvolutionTargetProgressRecord[] | null>(null)
+    /** What the forest made of this creature. Null while loading. */
+    const [becoming, setBecoming] = useState<CreatureBecoming | null>(null)
+    const [isBecomingUnknown, setIsBecomingUnknown] = useState(false)
     /** Discarding costs the wins that opened the path, so it is confirmed before it runs. */
     const [confirmingDiscard, setConfirmingDiscard] = useState(false)
     const [justDiscarded, setJustDiscarded] = useState(false)
@@ -94,6 +100,16 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
     const refreshTargetProgress = useCallback(async () => {
         setTargetProgress(await fetchEvolutionTargetProgress(creature.id))
     }, [creature.id])
+    const hasEnergy = Boolean(energy)
+    const refreshBecoming = useCallback(async () => {
+        if (!hasEnergy) return
+        try {
+            setBecoming(await fetchCreatureBecoming(creature.id))
+            setIsBecomingUnknown(false)
+        } catch {
+            setIsBecomingUnknown(true)
+        }
+    }, [creature.id, hasEnergy])
     const runBackgroundRemoval = useCallback(async (transformationRequestId: string) => {
         if (postProcessingRequest.current === transformationRequestId) return
         if (postProcessingAttempts.current >= 3) {
@@ -136,7 +152,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
     }, [progress?.bodyPlan, targetProgress])
     const currentTarget = useMemo(() => progress?.track?.evolutionTargetId ? targetLabel(progress.track.evolutionTargetId) : progress?.track?.visualTraitId ? traitLabel(progress.track.visualTraitId) : null, [progress?.track])
     /** The parts whose advantage the creature already takes into the forest. */
-    const activeTraits = useMemo(() => progress ? innateTraitsOf(progress.history, progress.currentVersion.versionNumber) : [], [progress])
+    const activeTraits = useMemo(() => progress ? innateTraitsOf(withLivedTraits(progress.history, becoming?.forms ?? []), progress.currentVersion.versionNumber) : [], [becoming, progress])
     // L'adozione numera la nuova versione come max(versionNumber) + 1, non come corrente + 1: dopo
     // un ritorno a una forma precedente le due divergono e il badge annuncerebbe un numero sbagliato.
     const proposedVersionNumber = useMemo(() => {
@@ -146,6 +162,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
 
     // --- effects ---------------------------------------------------------------
     useEffect(() => { void refresh().catch((nextError) => setError(nextError instanceof Error ? nextError.message : 'Percorso visuale non disponibile.')) }, [refresh])
+    useEffect(() => { void refreshBecoming() }, [refreshBecoming, progress?.track?.id, progress?.currentVersion.id])
     useEffect(() => { void refreshTargetProgress().catch(() => setTargetProgress([])) }, [refreshTargetProgress])
     useEffect(() => {
         if (progress?.track?.status !== 'GENERATING' || !progress.track.generatedRequestId) return
@@ -165,6 +182,17 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
         try {
             energy.onSpent(await openEvolutionTrackWithEnergy(creature.id, entry.evolutionTargetId))
             await refresh()
+        } catch (nextError) {
+            setError(nextError instanceof Error ? nextError.message : 'Non e stato possibile aprire la trasformazione.')
+        } finally { setBusy(false) }
+    }
+    /** The creature evolves where it has been lived most: the server picks the part, not this screen. */
+    async function evolveAsLived() {
+        if (!energy) return
+        setBusy(true); setError(null)
+        try {
+            energy.onSpent(await openLivedEvolution(creature.id))
+            await Promise.all([refresh(), refreshBecoming()])
         } catch (nextError) {
             setError(nextError instanceof Error ? nextError.message : 'Non e stato possibile aprire la trasformazione.')
         } finally { setBusy(false) }
@@ -224,6 +252,13 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
     const track = progress?.track ?? null
     const status = track?.status ?? null
     const canAfford = (energy?.banked ?? 0) >= EVOLUTION_ENERGY
+    const next = becoming?.next ?? null
+    const isBecomingLoading = hasEnergy && !becoming && !isBecomingUnknown
+    /** Once the forest has marked the creature, only what duels already paid for can still be picked by hand. */
+    const choosableTargets = hasEnergy && (next || isBecomingUnknown)
+        ? availableTargetProgress.filter(isEvolutionTargetReady)
+        : availableTargetProgress
+    const livedAdaptation = becoming?.forms.find(({ trackId }) => trackId === track?.id)?.adaptation
     const currentPreviewUrl = preview && progress
         ? withResolvedCreatureImage({ signedUrl: preview.sourceUrl ?? ASSETS.creatures.default, versionNumber: progress.currentVersion.versionNumber }).signedUrl
         : ASSETS.creatures.default
@@ -236,7 +271,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
             scroll
         >
             <section className="evolution-screen" aria-labelledby="visual-progression-title">
-                <ScreenHeader id="visual-progression-title" eyebrow="Evolvi creatura" title="Scegli il tratto" />
+                <ScreenHeader id="visual-progression-title" eyebrow="Evolvi creatura" title={track ? 'La sua evoluzione' : next ? 'Come si evolve' : 'Scegli il tratto'} />
 
                 {error ? <Notice tone="error">{error}</Notice> : null}
 
@@ -249,10 +284,12 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
 
                 {progress && !track ? (
                     <>
-                        <SectionLabel>Tratti da evolvere</SectionLabel>
+                        <SectionLabel>{next ? 'La tua creatura' : 'Tratti da evolvere'}</SectionLabel>
                         <p className="evolution-screen__hint">
                             {energy
-                                ? `Scegli cosa evolvere. Costa ${EVOLUTION_ENERGY} energia, raccolta nel bosco e riportata alla tana. Nel bosco contano gli ultimi ${MAX_INNATE_TRAITS} tratti diversi.`
+                                ? next || isBecomingUnknown
+                                    ? `Si evolve nella parte che hai adattato di più nel bosco. Nel bosco contano gli ultimi ${MAX_INNATE_TRAITS} tratti diversi.`
+                                    : `Non ha ancora segni del bosco: per questa volta scegli tu. Se riporti un adattamento alla tana, sarà quello a decidere. Costa ${EVOLUTION_ENERGY} energia.`
                                 : 'Scegli un tratto pronto. Le vittorie si accumulano durante le partite.'}
                         </p>
                         {energy ? (
@@ -270,14 +307,43 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                             </Panel>
                         ) : null}
 
-                        {targetProgress === null ? (
+                        {isBecomingUnknown ? (
+                            <Panel className="evolution-card">
+                                <p className="evolution-card__copy">Non riesco a leggere i segni lasciati dal bosco.</p>
+                                <Button tone="cream" block disabled={busy} onClick={() => void refreshBecoming()}>Riprova</Button>
+                            </Panel>
+                        ) : null}
+
+                        {next ? (
+                            <Panel className="evolution-card evolution-becoming">
+                                <span className="ev-eyebrow">{canAfford ? 'Pronta a evolversi' : 'Sta diventando'}</span>
+                                <div className="evolution-becoming__part">
+                                    <span className="evolution-counter__glyph" aria-hidden="true"><EvolutionTargetIcon target={next.target} /></span>
+                                    <h2>{targetLabel(next.target)}</h2>
+                                </div>
+                                <ul className="evolution-becoming__marks" aria-label="Adattamenti che l hanno segnata">
+                                    {next.adaptations.map((id) => <li key={id}><Chip>{MUTATION_COPY[id].name}</Chip></li>)}
+                                </ul>
+                                <p className="evolution-card__copy">Nel bosco {describeInnateTrait(LIVED_ADAPTATIONS[next.adaptations[0]!])}.</p>
+                                {canAfford ? (
+                                    <Button tone="evolve" block disabled={busy} onClick={() => void evolveAsLived()}>
+                                        <DnaIcon aria-hidden="true" />
+                                        Evolvi con {EVOLUTION_ENERGY} energia
+                                    </Button>
+                                ) : null}
+                            </Panel>
+                        ) : null}
+
+                        {next && choosableTargets.length ? <SectionLabel>Già pagati nei duelli</SectionLabel> : null}
+
+                        {targetProgress === null || isBecomingLoading ? (
                             <Panel className="evolution-card evolution-card--centered" role="status" aria-live="polite">
                                 <span className="evolution-spinner" aria-hidden="true" />
                                 <p className="evolution-card__copy">Caricamento dei contatori...</p>
                             </Panel>
                         ) : (
                             <ul className="evolution-counters" aria-label="Tratti evolutivi">
-                                {availableTargetProgress.map((entry) => {
+                                {choosableTargets.map((entry) => {
                                     const ready = isEvolutionTargetReady(entry)
                                     const canChoose = ready || canAfford
                                     const progressLabel = ready
@@ -433,7 +499,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                                 <h2>{preview.conceptName}</h2>
                                 <p className="evolution-card__copy">{preview.evolutionaryFunction}</p>
                                 {energy && track?.evolutionTargetId ? (
-                                    <p className="evolution-card__copy">Nel bosco {describeInnateTrait(innateTraitFor(track.evolutionTargetId))}.</p>
+                                    <p className="evolution-card__copy">Nel bosco {describeInnateTrait(innateTraitFor(track.evolutionTargetId, livedAdaptation && LIVED_ADAPTATIONS[livedAdaptation]))}.</p>
                                 ) : null}
                                 {preview.warnings.length ? (
                                     <Notice tone="warning">Verifica: {preview.warnings.map(validationLabel).join(' ')}</Notice>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { bankSurvivalHarvest, syncSurvivalEnergy, type SurvivalDeposit, type SurvivalEnergy } from '../lib/survival-energy'
+import { bankSurvivalHarvest, syncSurvivalEnergy, type SurvivalDeposit, type SurvivalEnergy, type SurvivalHarvest } from '../lib/survival-energy'
 
 const UNKNOWN: SurvivalEnergy = { banked: null, pending: 0 }
 
@@ -28,9 +28,9 @@ export function useSurvivalEnergy({ profileId, isEnabled, isOnline }: { profileI
     useEffect(() => () => setEnergy(UNKNOWN), [profileId])
 
     // --- handlers --------------------------------------------------------------
-    const bank = useCallback(async (saved: number): Promise<SurvivalDeposit> => {
+    const bank = useCallback(async (harvest: SurvivalHarvest): Promise<SurvivalDeposit> => {
         if (!profileId) return { energy: UNKNOWN, credited: null }
-        const deposit = await bankSurvivalHarvest(profileId, saved)
+        const deposit = await bankSurvivalHarvest(profileId, harvest)
         keep(deposit.energy)
 
         return deposit

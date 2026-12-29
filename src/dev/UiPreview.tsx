@@ -13,6 +13,7 @@ import { CreatureVisualProgressionScreen } from '../components/creature-visual-p
 import { EvolutionDraftOverlay } from '../screens/battle/parts/EvolutionDraftOverlay'
 import { RoundResultOverlay } from '../screens/battle/parts/RoundResultOverlay'
 import { innateTraitFor } from '../../shared/survival/innate-traits.ts'
+import type { MatchOutcome } from '../../shared/survival/match.ts'
 import type { SurvivalDeposit } from '../lib/survival-energy'
 import { ScreenTransition } from '../ui/ScreenTransition'
 import { Button } from '../ui/components'
@@ -182,7 +183,7 @@ function RoundResultPreview() {
 const PREVIEW_TRAITS = [innateTraitFor('LIMBS_AND_FEET'), innateTraitFor('TAIL'), innateTraitFor('DORSAL_STRUCTURES')]
 
 /** An empty den: the harvest of the run just played is all there is. */
-async function previewHarvest(saved: number): Promise<SurvivalDeposit> {
+async function previewHarvest({ saved }: MatchOutcome): Promise<SurvivalDeposit> {
     return { energy: { banked: saved, pending: 0 }, credited: saved }
 }
 
@@ -324,7 +325,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
         return (
             <SurvivalResult
                 species="GRAZER"
-                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, harvest: 132, saved: 44, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'] }}
+                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, harvest: 132, saved: 44, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'], keptGenes: [] }}
                 deposit={{ energy: { banked: 312, pending: 0 }, credited: 44 }}
                 onEvolveCreature={noop}
                 onRetry={noop}

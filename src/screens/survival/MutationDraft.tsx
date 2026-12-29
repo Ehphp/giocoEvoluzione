@@ -2,7 +2,7 @@ import type { MutationId } from '../../../shared/survival/types.ts'
 import type { MutationOffer } from '../../survival/hud'
 import { Chip, Overlay, Panel, SheetHeader } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
-import { HABIT_COPY, MUTATION_COPY } from './mutation-copy'
+import { HABIT_COPY, MUTATION_COPY } from '../../ui/mutation-copy'
 
 import './MutationDraft.css'
 

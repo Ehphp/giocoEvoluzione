@@ -2,11 +2,13 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { fetchEvolutionTargetProgressMock, getCreatureVisualProgressMock, openWithWinsMock, openWithEnergyMock } = vi.hoisted(() => ({
+const { fetchEvolutionTargetProgressMock, getCreatureVisualProgressMock, openWithWinsMock, openWithEnergyMock, becomingMock, openLivedMock } = vi.hoisted(() => ({
     fetchEvolutionTargetProgressMock: vi.fn(),
     getCreatureVisualProgressMock: vi.fn(),
     openWithWinsMock: vi.fn(),
     openWithEnergyMock: vi.fn(),
+    becomingMock: vi.fn(),
+    openLivedMock: vi.fn(),
 }))
 
 vi.mock('../../lib/creature-transformations-api', () => ({
@@ -28,6 +30,8 @@ vi.mock('../../lib/evolution-progress-api', () => ({
     openEvolutionTrackFromReadyTarget: openWithWinsMock,
     openEvolutionTrackWithEnergy: openWithEnergyMock,
 }))
+
+vi.mock('../../lib/creature-becoming-api', () => ({ fetchCreatureBecoming: becomingMock, openLivedEvolution: openLivedMock }))
 
 import { CreatureVisualProgressionScreen } from './CreatureVisualProgressionScreen'
 
@@ -105,12 +109,14 @@ describe('CreatureVisualProgressionScreen', () => {
         const onSpent = vi.fn()
         fetchEvolutionTargetProgressMock.mockResolvedValue([{ evolutionTargetId: 'TAIL', wins, target: 3 }])
         openWithEnergyMock.mockResolvedValue(20)
+        openLivedMock.mockResolvedValue(15)
         await act(async () => root.render(createElement(CreatureVisualProgressionScreen, {
             creature: CREATURE, entryPoint: 'target-picker', onBack: vi.fn(), onVisualChanged: vi.fn(), energy: { banked, onSpent },
         })))
 
         return onSpent
     }
+    beforeEach(() => { becomingMock.mockResolvedValue({ next: null, forms: [] }) })
     const choice = () => container.querySelector<HTMLButtonElement>('button[aria-label^="Scegli"]')
 
     it('pays with energy and reports what is left', async () => {
@@ -133,5 +139,35 @@ describe('CreatureVisualProgressionScreen', () => {
         expect(choice()).toBeNull()
         expect(container.textContent).toContain('Te ne mancano 180')
         expect(container.textContent).toContain('Nel bosco curvi più stretto, ma scattare ti stanca di più')
+    })
+
+    const LONG_LEGS = { next: { target: 'LIMBS_AND_FEET', adaptations: ['LONG_LEGS'] }, forms: [] }
+    const evolve = () => [...container.querySelectorAll('button')].find(({ textContent }) => textContent?.includes('Evolvi con'))
+
+    it('evolves the part the forest marked, without a list to pick from', async () => {
+        becomingMock.mockResolvedValue(LONG_LEGS)
+        const onSpent = await renderWithEnergy(320, 1)
+        expect(choice()).toBeNull()
+        expect(container.textContent).toContain('Zampe lunghe')
+        expect(container.textContent).toContain('Nel bosco corri più veloce, ma curvi più largo')
+        await act(async () => evolve()!.click())
+        expect(openLivedMock).toHaveBeenCalledWith('creature')
+        expect(onSpent).toHaveBeenCalledWith(15)
+    })
+
+    it('shows what it is becoming before it can be paid, and keeps parts paid with wins', async () => {
+        becomingMock.mockResolvedValue(LONG_LEGS)
+        await renderWithEnergy(120, 3)
+        expect(container.textContent).toContain('Sta diventando')
+        expect(evolve()).toBeUndefined()
+        await act(async () => choice()!.click())
+        expect(openWithWinsMock).toHaveBeenCalledWith('creature', 'TAIL')
+    })
+
+    it('offers no choice by mistake when the marks cannot be read', async () => {
+        becomingMock.mockImplementation(async () => { throw new Error('offline') })
+        await renderWithEnergy(320, 1)
+        expect(choice()).toBeNull()
+        expect(container.textContent).toContain('Non riesco a leggere i segni')
     })
 })

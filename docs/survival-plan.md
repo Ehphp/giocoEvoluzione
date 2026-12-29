@@ -111,6 +111,16 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 - Misura con un bot: con 3 tratti la preda rientra circa 14 volte su 100 in più, l'onnivoro circa 20. Il
   predatore quasi non cambia, perché muore di fame e non di ferite.
 
+## Gli adattamenti decidono l'evoluzione
+
+- Chi rientra nella tana lascia un segno per ogni adattamento (al massimo 3 a partita) sulla parte del corpo
+  corrispondente. Chi muore non lascia segni.
+- A 300 energia si evolve la parte con più segni; a parità, quella segnata per ultima. I suoi segni si consumano.
+- L'AI riceve l'adattamento più frequente come indicazione principale del disegno; gli altri della stessa parte
+  la influenzano soltanto. Nel bosco la forma tiene il vantaggio di quell'adattamento, più leggero.
+- Senza segni si sceglie a mano, come prima. I tratti già pagati con i duelli restano spendibili.
+- "Coda lunga" esiste perché la coda non aveva adattamenti. Con i bot è neutra, e un po' debole per l'onnivoro.
+
 ## Quando proseguire dopo la fase 3
 
 - Provano 5-8 persone, e almeno metà sceglie di rigiocare la preda.

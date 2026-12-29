@@ -1,4 +1,6 @@
 import { RUN_ENERGY_LIMIT } from '../../shared/survival/energy.ts'
+import { isAdaptation } from '../../shared/survival/lived-adaptations.ts'
+import type { MutationId } from '../../shared/survival/types.ts'
 import { createUuid } from './create-uuid'
 import { requireSupabase } from './supabase'
 
@@ -23,7 +25,17 @@ export type SurvivalDeposit = Readonly<{
     credited: number | null
 }>
 
-type PendingHarvest = Readonly<{ runId: string; profileId: string; amount: number }>
+/** What a run leaves behind: its energy, and the adaptations that mark the creature that played it. */
+export type SurvivalHarvest = Readonly<{ saved: number; creatureId: string | null; adaptations: readonly MutationId[] }>
+
+/** Harvests written by an older app have no creature and no adaptations. */
+type PendingHarvest = Readonly<{
+    runId: string
+    profileId: string
+    amount: number
+    creatureId?: string | null
+    adaptations?: readonly MutationId[]
+}>
 
 const PENDING_KEY = 'evori-survival-harvests'
 /** Where the trial kept its total, before the account did. */
@@ -65,8 +77,13 @@ function adoptTrialEnergy(profileId: string) {
     }
 }
 
-async function sendHarvest({ runId, amount }: PendingHarvest): Promise<{ energy: number; credited: number }> {
-    const { data, error } = await requireSupabase().rpc('bank_survival_energy', { p_run_id: runId, p_amount: amount })
+async function sendHarvest({ runId, amount, creatureId, adaptations }: PendingHarvest): Promise<{ energy: number; credited: number }> {
+    const { data, error } = await requireSupabase().rpc('bank_survival_run', {
+        p_run_id: runId,
+        p_amount: amount,
+        p_creature_id: creatureId ?? null,
+        p_adaptations: Array.isArray(adaptations) ? adaptations.filter(isAdaptation) : [],
+    })
     if (error) throw new Error(error.message)
     const { energy, credited } = data as { energy: number; credited: number }
 
@@ -103,11 +120,11 @@ export async function syncSurvivalEnergy(profileId: string): Promise<SurvivalEne
 }
 
 /** Banks one harvest. Never fails: what cannot be sent now waits on the phone. */
-export async function bankSurvivalHarvest(profileId: string, saved: number): Promise<SurvivalDeposit> {
+export async function bankSurvivalHarvest(profileId: string, { saved, creatureId, adaptations }: SurvivalHarvest): Promise<SurvivalDeposit> {
     const amount = Math.floor(saved)
     if (amount <= 0) return { energy: await syncSurvivalEnergy(profileId), credited: 0 }
 
-    const harvest = { runId: createUuid(), profileId, amount }
+    const harvest = { runId: createUuid(), profileId, amount, creatureId, adaptations }
     writePending([...readPending(), harvest])
 
     try {

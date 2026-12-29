@@ -77,6 +77,7 @@ export function buildPreviewHomeViewModel(): HomeViewModel {
         busyAction: null,
         play: PLAY_MODES,
         survivalEnergy: { banked: 312, pending: 0 },
+        becoming: { next: { target: 'LIMBS_AND_FEET', adaptations: ['LONG_LEGS'] }, forms: [] },
         profile: PREVIEW_PROFILE,
         creature: PREVIEW_CREATURE,
         visualVersionNumber: 3,

@@ -1,5 +1,20 @@
 # TODO Supabase
 
+## 2026-12-29 — Gli adattamenti decidono l'evoluzione: migration e deploy FATTI il 2026-12-29
+
+Su un altro ambiente vanno prima del codice dell'app, che chiama le funzioni nuove. Aggiunge soltanto: due tabelle
+(`creature_adaptation_marks`, `creature_lived_evolutions`) e cinque funzioni. Nessun secret nuovo.
+
+```bash
+npx supabase db push
+npx supabase functions deploy generate-creature-transformation
+```
+
+Senza la migration le partite restano in attesa sul telefono. Senza il deploy la parte giusta si evolve, ma
+l'AI non sa quale adattamento disegnare. Verifica ancora da fare: dopo un'evoluzione,
+`creature_transformation_requests.concept_snapshot` deve descrivere l'adattamento salvato in
+`creature_lived_evolutions`.
+
 ## 2026-12-28 — Energia del survival: migration APPLICATA il 2026-12-29
 
 `supabase/migrations/202612280001_survival_energy.sql` è sul database online. Aggiunge soltanto: due tabelle

@@ -16,7 +16,7 @@ export type Mutation = Readonly<{
 }>
 
 const EVERYONE: readonly SpeciesId[] = ['GRAZER', 'HUNTER', 'FORAGER']
-const MAX_FIELD_OF_VIEW = (340 * Math.PI) / 180
+export const MAX_FIELD_OF_VIEW = (340 * Math.PI) / 180
 
 /** Energy it takes to earn each evolution, counted from the start. */
 export const EVOLUTION_COSTS: readonly number[] = Object.freeze([35, 90, 160])
@@ -85,6 +85,10 @@ export const MUTATIONS: Readonly<Record<MutationId, Mutation>> = Object.freeze({
     WIDE_EYES: {
         species: ['HUNTER', 'FORAGER'], habit: null,
         apply: (body) => ({ ...body, fieldOfView: Math.min(MAX_FIELD_OF_VIEW, body.fieldOfView * 1.45), sightRange: body.sightRange * 0.8 }),
+    },
+    LONG_TAIL: {
+        species: EVERYONE, habit: 'running',
+        apply: (body) => ({ ...withLocomotion(body, { turnRate: 1.3, turnRateAtSpeed: 1.3, acceleration: 1.3 }), staminaDrain: body.staminaDrain * 1.04 }),
     },
     MIXED_STOMACH: {
         // Not for hunters: nothing hunts them, so one that can graze has no reason to ever hunt.

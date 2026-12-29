@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { innateTraitFor } from '../../../shared/survival/innate-traits.ts'
+import type { MatchOutcome } from '../../../shared/survival/match.ts'
 import type { SurvivalDeposit } from '../../lib/survival-energy'
 import type { SurvivalHud } from '../../survival/hud'
 import { SurvivalScreen } from './SurvivalScreen'
@@ -35,12 +36,12 @@ describe('SurvivalScreen', () => {
     let root: Root
     const onLeave = vi.fn()
     const onEvolveCreature = vi.fn()
-    const onHarvest = vi.fn<(saved: number) => Promise<SurvivalDeposit>>()
+    const onHarvest = vi.fn<(outcome: MatchOutcome) => Promise<SurvivalDeposit>>()
 
     beforeEach(() => {
         vi.clearAllMocks()
         stubStorage()
-        onHarvest.mockImplementation(async (saved) => ({ energy: { banked: 250 + saved, pending: 0 }, credited: saved }))
+        onHarvest.mockImplementation(async ({ saved }) => ({ energy: { banked: 250 + saved, pending: 0 }, credited: saved }))
         run.start.mockResolvedValue({ setPaused: run.setPaused, destroy: run.destroy })
         container = document.createElement('div')
         document.body.append(container)
@@ -148,11 +149,12 @@ describe('SurvivalScreen', () => {
 
     it('keeps the harvest once, however often the end is reported', async () => {
         await choose('Preda')
-        const end = { ...HUD, outcome: { result: 'RETURNED' as const, killedBy: null, seconds: 90, harvest: 61, saved: 61, kills: 0, genes: [] } }
+        const end = { ...HUD, outcome: { result: 'RETURNED' as const, killedBy: null, seconds: 90, harvest: 61, saved: 61, kills: 0, genes: ['LONG_LEGS' as const], keptGenes: ['LONG_LEGS' as const] } }
         await act(async () => lastRun().onHud(end))
         await act(async () => lastRun().onHud({ ...end }))
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Sei tornato alla tana')
-        expect(onHarvest.mock.calls).toEqual([[61]])
+        expect(onHarvest.mock.calls).toEqual([[end.outcome]])
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Lasciano un segno')
         await act(async () => button('Evolvi la creatura')!.click())
         expect(onEvolveCreature).toHaveBeenCalled()
     })
@@ -161,12 +163,13 @@ describe('SurvivalScreen', () => {
         await choose('Preda')
         const { seed } = lastRun()
         await act(async () => lastRun().onHud({
-            ...HUD, health: 0, outcome: { result: 'DIED', killedBy: 'HUNTER', seconds: 90, harvest: 61, saved: 20, kills: 0, genes: ['LARGE'] },
+            ...HUD, health: 0, outcome: { result: 'DIED', killedBy: 'HUNTER', seconds: 90, harvest: 61, saved: 20, kills: 0, genes: ['LARGE'], keptGenes: [] },
         }))
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ti ha preso un predatore')
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Grande mole')
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ne hai persa 41')
-        expect(onHarvest.mock.calls).toEqual([[20]])
+        expect(onHarvest.mock.calls).toEqual([[expect.objectContaining({ saved: 20, keptGenes: [] })]])
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Nessun segno')
         expect(button('Evolvi la creatura')).toBeUndefined()
 
         await act(async () => button('Gioca ancora')!.click())
@@ -177,7 +180,7 @@ describe('SurvivalScreen', () => {
     })
 
     it('says when the harvest is still on the phone or over the daily limit', async () => {
-        const ended = { ...HUD, outcome: { result: 'RETURNED' as const, killedBy: null, seconds: 90, harvest: 61, saved: 61, kills: 0, genes: [] } }
+        const ended = { ...HUD, outcome: { result: 'RETURNED' as const, killedBy: null, seconds: 90, harvest: 61, saved: 61, kills: 0, genes: ['LONG_LEGS' as const], keptGenes: ['LONG_LEGS' as const] } }
         onHarvest.mockResolvedValueOnce({ energy: { banked: null, pending: 61 }, credited: null })
         await choose('Preda')
         await act(async () => lastRun().onHud(ended))

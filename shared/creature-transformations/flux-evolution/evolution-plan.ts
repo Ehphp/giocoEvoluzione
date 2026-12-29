@@ -16,6 +16,8 @@ import {
     type EvolutionLineageContext,
     type EvolutionLineageEntry,
 } from './evolution-lineage.ts'
+import type { MutationId } from '../../survival/types.ts'
+import { LIVED_ADAPTATION_DIRECTIONS } from './lived-adaptation-directions.ts'
 import { resolveChromaticDirection, type ChromaticDirection } from './chromatic-directions.ts'
 
 /**
@@ -29,6 +31,8 @@ export type FluxEvolutionPlan = Readonly<{
     evolutionFunction: EvolutionFunctionId
     /** Skin-only palette guidance, derived deterministically from the request seed. */
     chromaticDirection?: ChromaticDirection
+    /** The adaptations of the forest this evolution grew out of, strongest first. Only the concept reads them. */
+    livedAdaptations?: readonly MutationId[]
     capability: EvolutionCapability
     bodyPlanMutationId?: BodyPlanMutationId
     bodyPlanId: BodyPlanId
@@ -104,6 +108,7 @@ export function buildFluxEvolutionPlan(input: {
     bodyPlanMutationEnabled?: boolean
     requestedBodyPlanMutationId?: BodyPlanMutationId
     adoptedBodyPlanMutationIds?: readonly BodyPlanMutationId[]
+    livedAdaptations?: readonly MutationId[]
 }): FluxEvolutionPlan {
     if (!isEvolutionTargetAvailable(input.bodyPlan, input.evolutionTargetId)) {
         throw new EvolutionPlanError(
@@ -125,6 +130,9 @@ export function buildFluxEvolutionPlan(input: {
         evolutionTargetId: input.evolutionTargetId,
         previousTransformations: input.previousTransformations,
         ...(input.seed ? { seed: input.seed } : {}),
+        ...(input.livedAdaptations?.[0]
+            ? { preferredFunctions: LIVED_ADAPTATION_DIRECTIONS[input.livedAdaptations[0]].functions }
+            : {}),
     })
     if (!direction)
         throw new EvolutionPlanError(
@@ -160,6 +168,7 @@ export function buildFluxEvolutionPlan(input: {
         visualTraitId: direction.visualTraitId,
         evolutionFunction: direction.evolutionFunction,
         ...(chromaticDirection ? { chromaticDirection } : {}),
+        ...(input.livedAdaptations?.length ? { livedAdaptations: input.livedAdaptations } : {}),
         capability: capability.capability,
         ...(capability.bodyPlanMutationId ? { bodyPlanMutationId: capability.bodyPlanMutationId } : {}),
         bodyPlanId: input.bodyPlan.id,

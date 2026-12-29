@@ -1,5 +1,6 @@
 import type { EvolutionTargetId } from '../creature-transformations/evolution-targets.ts'
 import { isEvolutionTargetId } from '../creature-transformations/evolution-targets.ts'
+import { MAX_FIELD_OF_VIEW } from './mutations.ts'
 import type { BodyProfile, InnateCostId, InnateGainId, InnateTrait } from './types.ts'
 
 /**
@@ -43,6 +44,7 @@ const GAINS: Readonly<Record<InnateGainId, Effect>> = Object.freeze({
     TOUGH: (body) => ({ ...body, damageTaken: body.damageTaken * 0.9 }),
     THRIFTY: (body) => ({ ...body, restingCost: body.restingCost * 0.85, sprintCost: body.sprintCost * 0.85 }),
     ALERT: (body) => ({ ...body, hearing: body.hearing * 1.3 }),
+    WATCHFUL: (body) => ({ ...body, fieldOfView: Math.min(MAX_FIELD_OF_VIEW, body.fieldOfView * 1.2) }),
     SILENT: (body) => ({ ...body, noise: body.noise * 0.75 }),
 })
 

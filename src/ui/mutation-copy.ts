@@ -1,4 +1,4 @@
-import type { Habits, MutationId } from '../../../shared/survival/types.ts'
+import type { Habits, MutationId } from '../../shared/survival/types.ts'
 
 type MutationCopy = Readonly<{ name: string; gain: string; cost: string }>
 
@@ -15,6 +15,7 @@ export const MUTATION_COPY: Readonly<Record<MutationId, MutationCopy>> = {
     CAMOUFLAGE: { name: 'Manto mimetico', gain: 'Se vai piano ti vedono solo da vicino', cost: 'Un po\u2019 meno salute' },
     KEEN_EARS: { name: 'Orecchie grandi', gain: 'Senti gli altri da più lontano', cost: 'Vedi un po\u2019 meno lontano' },
     WIDE_EYES: { name: 'Occhi laterali', gain: 'Vedi molto di più ai lati', cost: 'Vedi meno lontano' },
+    LONG_TAIL: { name: 'Coda lunga', gain: 'Curvi molto più stretto', cost: 'Scattare ti stanca un po\u2019 di più' },
     MIXED_STOMACH: { name: 'Stomaco misto', gain: 'Mangi sia piante sia carcasse', cost: 'Il tuo cibo ti sazia meno' },
 }
 

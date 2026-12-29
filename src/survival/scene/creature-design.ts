@@ -80,6 +80,7 @@ const MUTATION_LOOKS: Readonly<Record<MutationId, (design: CreatureDesign) => Pa
     CAMOUFLAGE: ({ coat }) => ({ back: 'SPOTS', coat: { ...coat, base: COATS.MOSS.base, light: COATS.MOSS.light, dark: COATS.MOSS.dark } }),
     KEEN_EARS: () => ({ ears: 'LONG' }),
     WIDE_EYES: ({ eyes }) => ({ eyes: eyes * 1.4 }),
+    LONG_TAIL: ({ tail }) => ({ tail: tail * 1.5 }),
     MIXED_STOMACH: ({ bulk, tail }) => ({ bulk: bulk * 1.08, tail: tail * 1.2 }),
 }
 

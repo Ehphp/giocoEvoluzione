@@ -1,8 +1,10 @@
 import { EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
 import type { HomeBusyAction, HomeNotice, HomeViewModel } from './types'
 import type { PlayerCreatureRecord, ProfileRecord } from '../../lib/profile-api'
+import type { CreatureBecoming } from '../../lib/creature-becoming-api'
 import { getExperienceProgress } from '../../lib/progression'
 import type { SurvivalEnergy } from '../../lib/survival-energy'
+import { MUTATION_COPY } from '../../ui/mutation-copy'
 import { ASSETS } from '../../ui/assets'
 import { buildCreatureVisualVersions, type CreatureVisualVersionSource } from '../../components/creature-visual-progression/visual-versions'
 
@@ -19,17 +21,29 @@ export type BuildGuestHomeViewModelInput = {
     play?: HomeViewModel['play']
     /** Energy brought home from the survival. Not given while the survival is off. */
     survivalEnergy?: SurvivalEnergy | null
+    /** What the creature's life in the forest is turning it into. */
+    becoming?: CreatureBecoming | null
 }
 
 const HOME_BACKGROUND_FALLBACK = ASSETS.scenery.fallback
 const PLAYER_CREATURE_FALLBACK = ASSETS.creatures.default
 
+/** What the creature is living towards, in the words of the adaptation that marked it most. */
+function describeBecoming(next: CreatureBecoming['next'], isReady: boolean): string | undefined {
+    if (!next) return undefined
+    const { name } = MUTATION_COPY[next.adaptations[0]!]
+
+    return isReady ? `Pronta a evolversi: ${name.toLowerCase()}` : `Sta diventando: ${name.toLowerCase()}`
+}
+
 /** One line at most: why the number is not what the player expects, or how to make it grow. */
-function describeEnergy({ banked, pending }: SurvivalEnergy): string | undefined {
+function describeEnergy({ banked, pending }: SurvivalEnergy, becoming: CreatureBecoming | null | undefined): string | undefined {
     if (pending > 0) return `${pending} in attesa sul telefono: si salvano appena possibile`
     if (banked === null) return 'Saldo non disponibile al momento'
 
-    return banked >= EVOLUTION_ENERGY ? undefined : 'Raccoglila nel bosco e riportala alla tana'
+    const isReady = banked >= EVOLUTION_ENERGY
+
+    return describeBecoming(becoming?.next ?? null, isReady) ?? (isReady ? undefined : 'Raccoglila nel bosco e riportala alla tana')
 }
 
 export function buildGuestHomeViewModel({
@@ -43,6 +57,7 @@ export function buildGuestHomeViewModel({
     busyAction,
     play = { primary: 'duel', hasDuelLink: false },
     survivalEnergy,
+    becoming,
 }: BuildGuestHomeViewModelInput): HomeViewModel {
     const notices: HomeNotice[] = []
 
@@ -97,7 +112,7 @@ export function buildGuestHomeViewModel({
             label: 'Energia per evolvere',
             value: (survivalEnergy.banked ?? 0) + survivalEnergy.pending,
             target: EVOLUTION_ENERGY,
-            note: describeEnergy(survivalEnergy),
+            note: describeEnergy(survivalEnergy, becoming),
             isReady: (survivalEnergy.banked ?? 0) >= EVOLUTION_ENERGY,
         }],
         shortcuts: [],
@@ -146,6 +161,7 @@ export function buildAuthenticatedHomeViewModel(input: BuildGuestHomeViewModelIn
         busyAction: input.busyAction,
         play: input.play,
         survivalEnergy: input.survivalEnergy,
+        becoming: input.becoming,
     })
     const experience = getExperienceProgress(input.creature.experience)
     const visualVersions = buildCreatureVisualVersions({

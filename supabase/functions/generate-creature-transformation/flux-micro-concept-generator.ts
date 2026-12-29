@@ -1,3 +1,4 @@
+import { describeLivedAdaptations } from '../../../shared/creature-transformations/flux-evolution/lived-adaptation-directions.ts'
 import {
     parseFluxMicroConcept,
     type FluxMicroConcept,
@@ -234,6 +235,7 @@ export function composeFluxMicroConceptInstructions(
         'Invent one creature mutation that is visually distinctive, surprising, clearly readable at gameplay scale and anatomically integrated.',
         'FIELD ROLES: conceptName is a short visible morphology label, not the biological function. mutationIdea describes concrete anatomy: what grows or reshapes, where it originates or attaches, its main silhouette and the visually dominant transformation. visualDetails contains 1-5 non-overlapping concrete visual details covering, when relevant, proportions or arrangement, growth pattern, biological tissue or material, surface, target-linked colour and local anatomical integration. avoid contains only mutation-specific failure modes; do not include global camera, orientation, framing, background or anatomy rules.',
         `SELECTED TARGET: ${plan.evolutionTargetId} — ${target.promptRegion}. Treat it as the primary evolutionary target and default to a local mutation. If the mutation works on its own, describe only that target. Preserve all unrelated anatomy by default. ${secondaryAdaptationRule}`,
+        ...describeLivedAdaptations(plan.livedAdaptations ?? []),
         ...(input.visualContinuity
             ? [
                   `VISUAL CONTINUITY (secondary repair context): ${input.visualContinuity}`,

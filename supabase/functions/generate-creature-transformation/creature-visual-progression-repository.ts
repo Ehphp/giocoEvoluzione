@@ -5,6 +5,8 @@ import type {
 } from '../../../shared/creature-transformations/evolution-targets.ts'
 import type { CreatureVisualProgressTrack } from '../../../shared/creature-transformations/visual-progression.ts'
 import type { VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
+import { isAdaptation } from '../../../shared/survival/lived-adaptations.ts'
+import type { MutationId } from '../../../shared/survival/types.ts'
 import { parseVisualInspection } from '../../../shared/creature-transformations/visual-inspection.ts'
 
 type DatabaseError = { message?: string } | null
@@ -193,6 +195,20 @@ export class SupabaseCreatureVisualProgressionRepository {
                 { cause: error },
             )
         return data ? mapProgressTrack(data) : null
+    }
+
+    /**
+     * The adaptations a track grew out of, strongest first. Empty for a track opened any other way. A
+     * failed read is empty too: the evolution is already paid for, and it is still a valid one without.
+     */
+    async getLivedAdaptations(trackId: string): Promise<readonly MutationId[]> {
+        const { data, error } = await this.client
+            .from('creature_lived_evolutions')
+            .select('adaptations')
+            .eq('track_id', trackId)
+            .maybeSingle()
+        if (error) console.warn('visual.lived_adaptations_unavailable', { trackId, message: error.message })
+        return strings(record(data)?.adaptations).filter(isAdaptation)
     }
 
     async getLatestExperiment(input: {

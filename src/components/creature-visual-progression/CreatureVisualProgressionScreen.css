@@ -420,3 +420,15 @@
     display: grid;
     gap: var(--ev-s-2);
 }
+
+.evolution-becoming__part {
+    display: flex;
+    align-items: center;
+    gap: var(--ev-s-3);
+}
+
+.evolution-becoming__marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ev-s-2);
+}

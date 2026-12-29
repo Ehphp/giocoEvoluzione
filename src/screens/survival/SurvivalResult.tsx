@@ -7,7 +7,7 @@ import type { SurvivalDeposit } from '../../lib/survival-energy'
 import { Button, Chip, Overlay, Panel, ProgressBar } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
 
-import { MUTATION_COPY } from './mutation-copy'
+import { MUTATION_COPY } from '../../ui/mutation-copy'
 
 import './SurvivalResult.css'
 
@@ -93,9 +93,16 @@ export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, on
                     </div>
                 </dl>
                 {outcome.genes.length > 0 ? (
-                    <ul className="survival-result__genes" aria-label="Adattamenti">
-                        {outcome.genes.map((gene) => <li key={gene}><Chip>{MUTATION_COPY[gene].name}</Chip></li>)}
-                    </ul>
+                    <div className="survival-result__marks">
+                        <ul className="survival-result__genes" aria-label="Adattamenti">
+                            {outcome.genes.map((gene) => <li key={gene}><Chip>{MUTATION_COPY[gene].name}</Chip></li>)}
+                        </ul>
+                        <span>
+                            {outcome.keptGenes.length > 0
+                                ? 'Lasciano un segno: la tua creatura si evolverà così'
+                                : 'Nessun segno sulla creatura: non li hai riportati alla tana'}
+                        </span>
+                    </div>
                 ) : null}
                 <p>{advice}</p>
                 <div className="survival-result__actions">
