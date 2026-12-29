@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { VISUAL_TRAITS, type VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
 import { EVOLUTION_TARGETS, type EvolutionTargetId } from '../../../shared/creature-transformations/evolution-targets.ts'
 import { LIVED_ADAPTATIONS, withLivedTraits } from '../../../shared/survival/lived-adaptations.ts'
-import { EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
+import { DAILY_EVOLUTION_LIMIT, EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
 import { MAX_INNATE_TRAITS, innateTraitFor, innateTraitsOf } from '../../../shared/survival/innate-traits.ts'
 import type { PlayerCreatureRecord } from '../../lib/profile-api'
 import { CreatureTransformationApiError, adoptCreatureTransformation, createVisualTransformationIdempotencyKey, discardCreatureTransformation, generateUnlockedCreatureTransformation, getCreatureTransformationRequestStatus, getCreatureVisualProgress, getCurrentCreatureVisual, submitBackgroundRemovalCandidate } from '../../lib/creature-transformations-api'
@@ -34,7 +34,7 @@ type Props = {
     onBack: () => void
     onVisualChanged: () => Promise<void> | void
     /** What the account can spend. Not given while evolutions are earned in duels only. */
-    energy?: { banked: number | null; onSpent: (left: number) => void }
+    energy?: { banked: number | null; evolutionsLeft: number | null; onSpent: (left: number) => void }
 }
 
 function traitLabel(id: VisualTraitId) { return VISUAL_TRAITS.find((trait) => trait.id === id)?.displayName ?? id }
@@ -251,7 +251,8 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
 
     const track = progress?.track ?? null
     const status = track?.status ?? null
-    const canAfford = (energy?.banked ?? 0) >= EVOLUTION_ENERGY
+    const isDayOver = energy?.evolutionsLeft === 0
+    const canAfford = (energy?.banked ?? 0) >= EVOLUTION_ENERGY && !isDayOver
     const next = becoming?.next ?? null
     const isBecomingLoading = hasEnergy && !becoming && !isBecomingUnknown
     /** Once the forest has marked the creature, only what duels already paid for can still be picked by hand. */
@@ -303,7 +304,9 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                                 />
                                 {energy.banked === null
                                     ? <small>Il saldo si aggiorna appena torna la connessione.</small>
-                                    : canAfford ? null : <small>Te ne mancano {EVOLUTION_ENERGY - energy.banked}.</small>}
+                                    : isDayOver
+                                        ? <small>Hai già fatto {DAILY_EVOLUTION_LIMIT} evoluzioni oggi: potrai evolvere domani. L&rsquo;energia resta tua.</small>
+                                        : canAfford ? null : <small>Te ne mancano {EVOLUTION_ENERGY - energy.banked}.</small>}
                             </Panel>
                         ) : null}
 

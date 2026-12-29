@@ -41,7 +41,7 @@ describe('SurvivalScreen', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         stubStorage()
-        onHarvest.mockImplementation(async ({ saved }) => ({ energy: { banked: 250 + saved, pending: 0 }, credited: saved }))
+        onHarvest.mockImplementation(async ({ saved }) => ({ energy: { banked: 250 + saved, evolutionsLeft: 10, pending: 0 }, credited: saved }))
         run.start.mockResolvedValue({ setPaused: run.setPaused, destroy: run.destroy })
         container = document.createElement('div')
         document.body.append(container)
@@ -179,17 +179,18 @@ describe('SurvivalScreen', () => {
         expect(document.querySelector('[role="dialog"]')).toBeNull()
     })
 
-    it('says when the harvest is still on the phone or over the daily limit', async () => {
+    it('says when the harvest is still on the phone or more than one run can bring', async () => {
         const ended = { ...HUD, outcome: { result: 'RETURNED' as const, killedBy: null, seconds: 90, harvest: 61, saved: 61, kills: 0, genes: ['LONG_LEGS' as const], keptGenes: ['LONG_LEGS' as const] } }
-        onHarvest.mockResolvedValueOnce({ energy: { banked: null, pending: 61 }, credited: null })
+        onHarvest.mockResolvedValueOnce({ energy: { banked: null, evolutionsLeft: 10, pending: 61 }, credited: null })
         await choose('Preda')
         await act(async () => lastRun().onHud(ended))
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Al sicuro sul telefono')
 
-        onHarvest.mockResolvedValueOnce({ energy: { banked: 120, pending: 0 }, credited: 10 })
+        onHarvest.mockResolvedValueOnce({ energy: { banked: 120, evolutionsLeft: 10, pending: 0 }, credited: 10 })
         await act(async () => button('Gioca ancora')!.click())
         await vi.waitFor(() => expect(run.start).toHaveBeenCalledTimes(2))
         await act(async () => lastRun().onHud(ended))
-        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('ne contano 10')
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('+10 energia')
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('al massimo 300')
     })
 })

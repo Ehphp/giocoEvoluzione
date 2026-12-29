@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { bankSurvivalHarvest, syncSurvivalEnergy, type SurvivalDeposit, type SurvivalEnergy, type SurvivalHarvest } from '../lib/survival-energy'
 
-const UNKNOWN: SurvivalEnergy = { banked: null, pending: 0 }
+const UNKNOWN: SurvivalEnergy = { banked: null, evolutionsLeft: null, pending: 0 }
 
 /** The account's energy, kept in step with the server. Null while the survival is off or nobody is in. */
 export function useSurvivalEnergy({ profileId, isEnabled, isOnline }: { profileId: string | undefined; isEnabled: boolean; isOnline: boolean }) {
@@ -12,7 +12,11 @@ export function useSurvivalEnergy({ profileId, isEnabled, isOnline }: { profileI
     // --- derived ---------------------------------------------------------------
     /** Losing the network must not make a known total disappear. */
     const keep = useCallback((next: SurvivalEnergy) => {
-        setEnergy((current) => ({ banked: next.banked ?? current.banked, pending: next.pending }))
+        setEnergy((current) => ({
+            banked: next.banked ?? current.banked,
+            evolutionsLeft: next.evolutionsLeft ?? current.evolutionsLeft,
+            pending: next.pending,
+        }))
     }, [])
 
     // --- effects ---------------------------------------------------------------
@@ -36,7 +40,12 @@ export function useSurvivalEnergy({ profileId, isEnabled, isOnline }: { profileI
         return deposit
     }, [keep, profileId])
 
-    const setBanked = useCallback((banked: number) => setEnergy((current) => ({ ...current, banked })), [])
+    /** An evolution was paid for: this is what the server left. */
+    const spend = useCallback((banked: number) => setEnergy((current) => ({
+        ...current,
+        banked,
+        evolutionsLeft: current.evolutionsLeft === null ? null : Math.max(0, current.evolutionsLeft - 1),
+    })), [])
 
-    return { energy: isEnabled && profileId ? energy : null, bank, setBanked }
+    return { energy: isEnabled && profileId ? energy : null, bank, spend }
 }

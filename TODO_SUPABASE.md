@@ -1,5 +1,12 @@
 # TODO Supabase
 
+## 2026-12-29 — Limite giornaliero sulle evoluzioni, non sull'energia: APPLICATA il 2026-12-29
+
+`supabase/migrations/202612290002_survival_daily_evolutions.sql`, prima del codice dell'app. Toglie il tetto
+giornaliero all'energia, permette 10 evoluzioni al giorno e restituisce l'energia rifiutata finora. I limiti
+della generazione (secret `CREATURE_TRANSFORMATION_DAILY_*`) restano sopra a questo e contano anche i
+tentativi falliti: se bloccano prima della decima evoluzione vanno alzati quelli.
+
 ## 2026-12-29 — Gli adattamenti decidono l'evoluzione: migration e deploy FATTI il 2026-12-29
 
 Su un altro ambiente vanno prima del codice dell'app, che chiama le funzioni nuove. Aggiunge soltanto: due tabelle
@@ -24,7 +31,7 @@ Edge Function o secret esistenti. Le vittorie già accumulate nei duelli restano
 Su un altro ambiente: `npx supabase db push`. Finché manca, l'energia resta in attesa sul telefono.
 Verifica ancora da fare: finire una partita e controllare che la home mostri il totale senza "in attesa".
 
-Costo per giocatore: al massimo 600 energia al giorno, cioè 2 evoluzioni. Valgono in più i limiti già
+Costo per giocatore: al massimo 10 evoluzioni pagate con energia al giorno (`202612290002`). Valgono in più i limiti già
 esistenti della generazione (richieste e budget giornalieri). I reset amministrativi della progressione
 non azzerano ancora queste tabelle.
 

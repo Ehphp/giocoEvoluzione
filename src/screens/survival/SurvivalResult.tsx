@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-import { DAILY_ENERGY_LIMIT, EVOLUTION_ENERGY, RUN_ENERGY_LIMIT } from '../../../shared/survival/energy.ts'
+import { EVOLUTION_ENERGY, RUN_ENERGY_LIMIT } from '../../../shared/survival/energy.ts'
 import type { MatchOutcome } from '../../../shared/survival/match.ts'
 import type { SpeciesId } from '../../../shared/survival/types.ts'
 import type { SurvivalDeposit } from '../../lib/survival-energy'
@@ -42,12 +42,10 @@ function describeTotal(total: number, isUnconfirmed: boolean): string {
 }
 
 /** What became of the harvest, when it is not simply in the den. */
-function describeDeposit(saved: number, { energy, credited }: SurvivalDeposit): string | null {
+function describeDeposit(saved: number, { credited }: SurvivalDeposit): string | null {
     if (credited === null) return 'Al sicuro sul telefono: finirà sul tuo account appena possibile'
-    if (credited >= saved) return null
-    if (saved > RUN_ENERGY_LIMIT && credited === RUN_ENERGY_LIMIT) return `Una partita può portarne al massimo ${RUN_ENERGY_LIMIT}`
 
-    return energy.banked === null ? null : `Limite di ${DAILY_ENERGY_LIMIT} al giorno raggiunto: ne contano ${credited}`
+    return credited < saved ? `Una partita può portarne al massimo ${RUN_ENERGY_LIMIT}` : null
 }
 
 export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, onRetry, onChangeRole, onLeave }: SurvivalResultProps) {
@@ -55,7 +53,7 @@ export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, on
     const lost = outcome.harvest - outcome.saved
     const total = deposit ? (deposit.energy.banked ?? 0) + deposit.energy.pending : null
     const depositNote = deposit ? describeDeposit(outcome.saved, deposit) : null
-    const canEvolve = (deposit?.energy.banked ?? 0) >= EVOLUTION_ENERGY && Boolean(onEvolveCreature)
+    const canEvolve = (deposit?.energy.banked ?? 0) >= EVOLUTION_ENERGY && deposit?.energy.evolutionsLeft !== 0 && Boolean(onEvolveCreature)
     const cue = outcome.result === 'RETURNED' ? 'win' : 'lose'
 
     useEffect(() => playCue(cue), [cue])
@@ -65,7 +63,7 @@ export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, on
             <Panel className="survival-result">
                 <h2>{title}</h2>
                 <div className="survival-result__energy">
-                    <strong>+{outcome.saved} energia</strong>
+                    <strong>+{deposit?.credited ?? outcome.saved} energia</strong>
                     {lost > 0 ? <span>Ne hai persa {lost}: da morto ne salvi un terzo</span> : null}
                     <ProgressBar
                         current={Math.min(total ?? 0, EVOLUTION_ENERGY)}

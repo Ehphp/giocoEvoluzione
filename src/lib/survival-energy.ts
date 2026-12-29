@@ -15,6 +15,8 @@ import { requireSupabase } from './supabase'
 export type SurvivalEnergy = Readonly<{
     /** What the account holds and can spend. Null until the server has answered once. */
     banked: number | null
+    /** Evolutions the account can still pay for today. Null until the server has answered once. */
+    evolutionsLeft: number | null
     /** Brought home but not confirmed by the server yet. */
     pending: number
 }>
@@ -90,11 +92,12 @@ async function sendHarvest({ runId, amount, creatureId, adaptations }: PendingHa
     return { energy, credited }
 }
 
-async function fetchBankedEnergy(): Promise<number> {
-    const { data, error } = await requireSupabase().rpc('get_survival_energy')
+async function fetchWallet(): Promise<{ banked: number; evolutionsLeft: number }> {
+    const { data, error } = await requireSupabase().rpc('get_survival_wallet')
     if (error) throw new Error(error.message)
+    const { energy, evolutionsLeft } = data as { energy: number; evolutionsLeft: number }
 
-    return Number(data) || 0
+    return { banked: energy, evolutionsLeft }
 }
 
 export function pendingEnergy(profileId: string): number {
@@ -113,9 +116,9 @@ export async function syncSurvivalEnergy(profileId: string): Promise<SurvivalEne
             writePending(readPending().filter(({ runId }) => runId !== harvest.runId))
         }
 
-        return { banked: await fetchBankedEnergy(), pending: pendingEnergy(profileId) }
+        return { ...await fetchWallet(), pending: pendingEnergy(profileId) }
     } catch {
-        return { banked: null, pending: pendingEnergy(profileId) }
+        return { banked: null, evolutionsLeft: null, pending: pendingEnergy(profileId) }
     }
 }
 
@@ -136,6 +139,6 @@ export async function bankSurvivalHarvest(profileId: string, { saved, creatureId
 
         return { energy: { ...energy, banked: energy.banked ?? banked }, credited }
     } catch {
-        return { energy: { banked: null, pending: pendingEnergy(profileId) }, credited: null }
+        return { energy: { banked: null, evolutionsLeft: null, pending: pendingEnergy(profileId) }, credited: null }
     }
 }

@@ -67,6 +67,9 @@ export async function openEvolutionTrackWithEnergy(creatureId: string, evolution
 
     if (!error) return Number(data) || 0
 
+    if (error.message.includes('SURVIVAL_EVOLUTIONS_LIMIT')) {
+        throw new Error('Hai già fatto tutte le evoluzioni di oggi: potrai evolvere domani. La tua energia resta tua.')
+    }
     if (error.message.includes('SURVIVAL_ENERGY_NOT_ENOUGH')) {
         throw new Error('Non hai ancora abbastanza energia per evolvere.')
     }

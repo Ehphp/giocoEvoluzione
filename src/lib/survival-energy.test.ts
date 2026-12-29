@@ -15,7 +15,7 @@ function serveEnergy() {
     let energy = 0
 
     rpc.mockImplementation(async (name: string, input?: { p_run_id: string; p_amount: number }) => {
-        if (name === 'get_survival_energy') return { data: energy, error: null }
+        if (name === 'get_survival_wallet') return { data: { energy, evolutionsLeft: 10 }, error: null }
         if (!seen.has(input!.p_run_id)) {
             seen.set(input!.p_run_id, input!.p_amount)
             energy += input!.p_amount
@@ -44,20 +44,20 @@ describe('survival energy', () => {
 
     it('banks a harvest and leaves nothing on the phone', async () => {
         serveEnergy()
-        expect(await bankSurvivalHarvest('me', run(60.9))).toEqual({ energy: { banked: 60, pending: 0 }, credited: 60 })
+        expect(await bankSurvivalHarvest('me', run(60.9))).toEqual({ energy: { banked: 60, evolutionsLeft: 10, pending: 0 }, credited: 60 })
         expect(pendingEnergy('me')).toBe(0)
     })
 
     it('keeps a harvest it could not send, and sends it once later with the same id', async () => {
         rpc.mockResolvedValue({ data: null, error: { message: 'offline' } })
-        expect(await bankSurvivalHarvest('me', run(60))).toEqual({ energy: { banked: null, pending: 60 }, credited: null })
+        expect(await bankSurvivalHarvest('me', run(60))).toEqual({ energy: { banked: null, evolutionsLeft: null, pending: 60 }, credited: null })
         expect(rpc.mock.calls[0]).toEqual(['bank_survival_run', expect.objectContaining({ p_creature_id: 'creature', p_adaptations: ['LONG_LEGS'] })])
         const lostId = rpc.mock.calls[0]![1].p_run_id
         expect(lostId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
 
         const seen = serveEnergy()
-        expect(await syncSurvivalEnergy('me')).toEqual({ banked: 60, pending: 0 })
-        expect(await syncSurvivalEnergy('me')).toEqual({ banked: 60, pending: 0 })
+        expect(await syncSurvivalEnergy('me')).toEqual({ banked: 60, evolutionsLeft: 10, pending: 0 })
+        expect(await syncSurvivalEnergy('me')).toEqual({ banked: 60, evolutionsLeft: 10, pending: 0 })
         expect([...seen.keys()]).toEqual([lostId])
     })
 
@@ -65,28 +65,28 @@ describe('survival energy', () => {
         rpc.mockResolvedValue({ data: null, error: { message: 'offline' } })
         await bankSurvivalHarvest('me', run(60))
         serveEnergy()
-        expect(await syncSurvivalEnergy('someone-else')).toEqual({ banked: 0, pending: 0 })
+        expect(await syncSurvivalEnergy('someone-else')).toEqual({ banked: 0, evolutionsLeft: 10, pending: 0 })
         expect(pendingEnergy('me')).toBe(60)
     })
 
     it('brings over the total of the trial, once and within a run', async () => {
         values.set('evori-survival-energy', '940')
         serveEnergy()
-        expect(await syncSurvivalEnergy('me')).toEqual({ banked: RUN_ENERGY_LIMIT, pending: 0 })
-        expect(await syncSurvivalEnergy('me')).toEqual({ banked: RUN_ENERGY_LIMIT, pending: 0 })
+        expect(await syncSurvivalEnergy('me')).toEqual({ banked: RUN_ENERGY_LIMIT, evolutionsLeft: 10, pending: 0 })
+        expect(await syncSurvivalEnergy('me')).toEqual({ banked: RUN_ENERGY_LIMIT, evolutionsLeft: 10, pending: 0 })
     })
 
     it('still sends a harvest left by an app that knew no adaptations', async () => {
         values.set('evori-survival-harvests', '[{"runId":"old","profileId":"me","amount":40}]')
         serveEnergy()
-        expect(await syncSurvivalEnergy('me')).toEqual({ banked: 40, pending: 0 })
+        expect(await syncSurvivalEnergy('me')).toEqual({ banked: 40, evolutionsLeft: 10, pending: 0 })
         expect(rpc.mock.calls[0]![1]).toMatchObject({ p_creature_id: null, p_adaptations: [] })
     })
 
     it('sends nothing for an empty harvest, and survives nonsense in the storage', async () => {
         values.set('evori-survival-harvests', '[{"amount":"molta"}, null]')
         serveEnergy()
-        expect(await bankSurvivalHarvest('me', run(0))).toEqual({ energy: { banked: 0, pending: 0 }, credited: 0 })
-        expect(rpc.mock.calls.map(([name]) => name)).toEqual(['get_survival_energy'])
+        expect(await bankSurvivalHarvest('me', run(0))).toEqual({ energy: { banked: 0, evolutionsLeft: 10, pending: 0 }, credited: 0 })
+        expect(rpc.mock.calls.map(([name]) => name)).toEqual(['get_survival_wallet'])
     })
 })

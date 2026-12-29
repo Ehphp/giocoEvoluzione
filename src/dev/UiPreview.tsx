@@ -184,7 +184,7 @@ const PREVIEW_TRAITS = [innateTraitFor('LIMBS_AND_FEET'), innateTraitFor('TAIL')
 
 /** An empty den: the harvest of the run just played is all there is. */
 async function previewHarvest({ saved }: MatchOutcome): Promise<SurvivalDeposit> {
-    return { energy: { banked: saved, pending: 0 }, credited: saved }
+    return { energy: { banked: saved, evolutionsLeft: 10, pending: 0 }, credited: saved }
 }
 
 function EvolutionPreview() {
@@ -193,7 +193,7 @@ function EvolutionPreview() {
             creature={PREVIEW_CREATURE}
             onBack={noop}
             onVisualChanged={asyncNoop}
-            energy={{ banked: 312, onSpent: noop }}
+            energy={{ banked: 312, evolutionsLeft: 10, onSpent: noop }}
         />
     )
 }
@@ -326,7 +326,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
             <SurvivalResult
                 species="GRAZER"
                 outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, harvest: 132, saved: 44, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'], keptGenes: [] }}
-                deposit={{ energy: { banked: 312, pending: 0 }, credited: 44 }}
+                deposit={{ energy: { banked: 312, evolutionsLeft: 10, pending: 0 }, credited: 44 }}
                 onEvolveCreature={noop}
                 onRetry={noop}
                 onChangeRole={noop}

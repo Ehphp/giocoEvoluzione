@@ -91,7 +91,7 @@ function App() {
     isOnline, nickname, setNickname, roomCode, setRoomCode, botDifficulty, setBotDifficulty,
   } = session
   const { setStatusMessage } = session
-  const { energy: survivalEnergy, bank: bankHarvest, setBanked } = useSurvivalEnergy({
+  const { energy: survivalEnergy, bank: bankHarvest, spend: spendEnergy } = useSurvivalEnergy({
     profileId,
     isEnabled: PLAY_MODES.primary === 'survival',
     isOnline,
@@ -266,7 +266,7 @@ function App() {
             entryPoint="target-picker"
             onBack={leaveEvolution}
             onVisualChanged={onVisualChanged}
-            energy={survivalEnergy ? { banked: survivalEnergy.banked, onSpent: setBanked } : undefined}
+            energy={survivalEnergy ? { banked: survivalEnergy.banked, evolutionsLeft: survivalEnergy.evolutionsLeft, onSpent: spendEnergy } : undefined}
           />
         ),
       }

@@ -1,4 +1,4 @@
-import { EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
+import { DAILY_EVOLUTION_LIMIT, EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
 import type { HomeBusyAction, HomeNotice, HomeViewModel } from './types'
 import type { PlayerCreatureRecord, ProfileRecord } from '../../lib/profile-api'
 import type { CreatureBecoming } from '../../lib/creature-becoming-api'
@@ -37,11 +37,12 @@ function describeBecoming(next: CreatureBecoming['next'], isReady: boolean): str
 }
 
 /** One line at most: why the number is not what the player expects, or how to make it grow. */
-function describeEnergy({ banked, pending }: SurvivalEnergy, becoming: CreatureBecoming | null | undefined): string | undefined {
+function describeEnergy({ banked, evolutionsLeft, pending }: SurvivalEnergy, becoming: CreatureBecoming | null | undefined): string | undefined {
     if (pending > 0) return `${pending} in attesa sul telefono: si salvano appena possibile`
     if (banked === null) return 'Saldo non disponibile al momento'
 
     const isReady = banked >= EVOLUTION_ENERGY
+    if (isReady && evolutionsLeft === 0) return `Hai già fatto ${DAILY_EVOLUTION_LIMIT} evoluzioni oggi: potrai evolvere domani`
 
     return describeBecoming(becoming?.next ?? null, isReady) ?? (isReady ? undefined : 'Raccoglila nel bosco e riportala alla tana')
 }
@@ -113,7 +114,7 @@ export function buildGuestHomeViewModel({
             value: (survivalEnergy.banked ?? 0) + survivalEnergy.pending,
             target: EVOLUTION_ENERGY,
             note: describeEnergy(survivalEnergy, becoming),
-            isReady: (survivalEnergy.banked ?? 0) >= EVOLUTION_ENERGY,
+            isReady: (survivalEnergy.banked ?? 0) >= EVOLUTION_ENERGY && survivalEnergy.evolutionsLeft !== 0,
         }],
         shortcuts: [],
         navigation: [

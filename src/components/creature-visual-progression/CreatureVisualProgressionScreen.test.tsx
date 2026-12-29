@@ -105,13 +105,13 @@ describe('CreatureVisualProgressionScreen', () => {
         expect([...container.querySelectorAll('button')].some((button) => button.textContent?.includes('Scegli'))).toBe(true)
     })
 
-    async function renderWithEnergy(banked: number | null, wins: number) {
+    async function renderWithEnergy(banked: number | null, wins: number, evolutionsLeft = 10) {
         const onSpent = vi.fn()
         fetchEvolutionTargetProgressMock.mockResolvedValue([{ evolutionTargetId: 'TAIL', wins, target: 3 }])
         openWithEnergyMock.mockResolvedValue(20)
         openLivedMock.mockResolvedValue(15)
         await act(async () => root.render(createElement(CreatureVisualProgressionScreen, {
-            creature: CREATURE, entryPoint: 'target-picker', onBack: vi.fn(), onVisualChanged: vi.fn(), energy: { banked, onSpent },
+            creature: CREATURE, entryPoint: 'target-picker', onBack: vi.fn(), onVisualChanged: vi.fn(), energy: { banked, evolutionsLeft, onSpent },
         })))
 
         return onSpent
@@ -162,6 +162,13 @@ describe('CreatureVisualProgressionScreen', () => {
         expect(evolve()).toBeUndefined()
         await act(async () => choice()!.click())
         expect(openWithWinsMock).toHaveBeenCalledWith('creature', 'TAIL')
+    })
+
+    it('explains a day with no evolutions left instead of offering one', async () => {
+        becomingMock.mockResolvedValue(LONG_LEGS)
+        await renderWithEnergy(620, 1, 0)
+        expect(evolve()).toBeUndefined()
+        expect(container.textContent).toContain('potrai evolvere domani')
     })
 
     it('offers no choice by mistake when the marks cannot be read', async () => {

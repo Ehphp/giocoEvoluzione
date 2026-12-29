@@ -97,7 +97,8 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 
 ## Energia ed evoluzioni
 
-- 300 energia aprono un'evoluzione vera, su un tratto a scelta. Tetto di 300 per partita e 600 al giorno.
+- 300 energia aprono un'evoluzione vera, su un tratto a scelta. Una partita ne porta al massimo 300; le
+  evoluzioni pagate con energia sono al massimo 10 al giorno (ora italiana) e l'energia in più resta per i giorni dopo.
 - L'energia è dell'account, non della singola creatura. Le vittorie nei duelli già accumulate valgono ancora.
 - Se la generazione fallisce si riprova senza pagare di nuovo; se si scarta la proposta l'energia è spesa.
 
