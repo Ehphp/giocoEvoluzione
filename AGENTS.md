@@ -331,6 +331,11 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   has. `src/survival/sprites` is a prototype of the second: illustrations cut into jointed parts, development
   only (`?ui-preview=survival-sprites`, and `survival-sprites-run` to play with it). Its atlases come from
   `npm run sprites:build`, with outlines and joints set by hand. Nothing of it may reach the production build.
+- **An unknown creature is rigged from its joints alone** (`sprites/auto`): someone says where spine and limbs are
+  (`skeleton.ts`), the code cuts, paints what was hidden, builds the mesh and moves it. No template per species, ever.
+  `judge-rig.ts` drops a limb that makes no sense and falls back to one piece: a bad answer looks plain, never broken.
+  `npm run rigs:find` asks the vision model (needs `GEMINI_API_KEY`). Samples are players' creatures: they live in
+  `creature-samples.local/`, which git ignores. Never commit one.
 - **World colours live in `scene-palette.ts`**, the counterpart of `theme.css` for WebGL. It is the one
   place outside the theme where a hex is allowed; the interface above it still uses tokens.
 - **Frame rate is judged on a phone.** Headless Chromium draws in software and reports single digits.

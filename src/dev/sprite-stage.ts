@@ -10,18 +10,23 @@ import { cameraZoom } from '../survival/scene/camera.ts'
 import type { CreatureFigure } from '../survival/scene/creature-figure.ts'
 import { TOP_DOWN_LOOK } from '../survival/scene/creature-look.ts'
 import { SCENE_PALETTE } from '../survival/scene/scene-palette.ts'
+import type { RigGrade } from '../survival/sprites/auto/judge-rig.ts'
 import { loadSpriteLook } from '../survival/sprites/sprite-look.ts'
+import { loadCreatureSample } from './creature-samples.ts'
 
 export type SpritePace = 'STILL' | 'WALK' | 'RUN'
 export type SpriteAct = 'NONE' | 'STRIKE' | 'HURT' | 'EAT'
 export type SpriteView = Readonly<{
     archetype: ArchetypeId
+    /** A real creature rigged by itself, instead of the archetype. */
+    sample: string | null
     pace: SpritePace
     act: SpriteAct
     /** 0 compares the two drawings close up; otherwise this many creatures at the size of a run. */
     crowd: number
     isSprite: boolean
 }>
+export type SampleReport = Readonly<{ id: string; grade: RigGrade; dropped: readonly string[]; milliseconds: number; vertices: number }>
 export type SpriteStage = Readonly<{ show: (view: SpriteView) => void; destroy: () => void }>
 
 type Walker = { archetype: ArchetypeId; figure: CreatureFigure; angle: number; heading: number; isSprite: boolean }
@@ -39,9 +44,9 @@ function strikeAt(seconds: number, heading: number): CreatureAction | null {
 }
 
 /** The prototype against the current drawing, doing the same thing on the same path. */
-export async function startSpriteStage(host: HTMLElement, first: SpriteView, onFrameRate: (rate: number, slow: number) => void): Promise<SpriteStage> {
+export async function startSpriteStage(host: HTMLElement, first: SpriteView, onFrameRate: (rate: number, slow: number) => void, onSample: (report: SampleReport | null) => void): Promise<SpriteStage> {
     const app = new Application()
-    const [sprites] = await Promise.all([loadSpriteLook(), app.init({
+    const [hatchlings] = await Promise.all([loadSpriteLook(), app.init({
         resizeTo: host, background: SCENE_PALETTE.ground, antialias: true, autoDensity: true,
         resolution: Math.min(window.devicePixelRatio || 1, 2), preference: 'webgl', skipExtensionImports: true,
     })])
@@ -50,6 +55,8 @@ export async function startSpriteStage(host: HTMLElement, first: SpriteView, onF
     let view = first
     let seconds = 0
     let frames: number[] = []
+    let sprites = hatchlings
+    let shownSample: string | null = null
 
     app.stage.addChild(world)
 
@@ -57,9 +64,9 @@ export async function startSpriteStage(host: HTMLElement, first: SpriteView, onF
         for (const { figure } of walkers) figure.view.destroy({ children: true })
         const count = view.crowd || 2
         walkers = Array.from({ length: count }, (_, index) => {
-            const archetype = view.crowd ? ARCHETYPES[index % ARCHETYPES.length]! : view.archetype
+            const archetype = view.crowd && !view.sample ? ARCHETYPES[index % ARCHETYPES.length]! : view.archetype
             const isSprite = view.crowd ? view.isSprite : index === 1
-            const figure = (isSprite ? sprites : TOP_DOWN_LOOK).createFigure({ archetype, genes: [], traits: [] }, !view.crowd)
+            const figure = (isSprite ? sprites : TOP_DOWN_LOOK).createFigure({ archetype, genes: [], traits: [] }, isSprite && view.sample !== null || !view.crowd)
             world.addChild(figure.view)
             return { archetype, figure, isSprite, angle: view.crowd ? index * 2.4 : 0.4, heading: 0 }
         })
@@ -112,18 +119,36 @@ export async function startSpriteStage(host: HTMLElement, first: SpriteView, onF
         }
         walkers.forEach((walker, index) => move(walker, index, frameSeconds))
     })
+    /** Loads a creature, unless another was asked for in the meantime. */
+    async function wear(sample: string | null) {
+        shownSample = sample
+        const creature = sample ? await loadCreatureSample(sample) : null
+        const next = creature ? await loadSpriteLook(creature) : hatchlings
+        if (shownSample !== sample) return
+        const worn = sprites
+        sprites = next
+        rebuild()
+        if (worn !== hatchlings) worn.destroy?.()
+        onSample(creature && sample ? {
+            id: sample, grade: creature.judged.grade, dropped: creature.judged.dropped, milliseconds: creature.milliseconds, vertices: creature.judged.rig.vertices.length,
+        } : null)
+    }
+
     rebuild()
+    void wear(first.sample)
     host.append(app.canvas)
 
     return {
         show(next) {
             const isSameCast = next.crowd === view.crowd && next.archetype === view.archetype && next.isSprite === view.isSprite
             view = next
-            if (!isSameCast) rebuild()
+            if (next.sample !== shownSample) void wear(next.sample)
+            else if (!isSameCast) rebuild()
         },
         destroy() {
             app.destroy({ removeView: true }, { children: true })
-            sprites.destroy?.()
+            if (sprites !== hatchlings) sprites.destroy?.()
+            hatchlings.destroy?.()
         },
     }
 }

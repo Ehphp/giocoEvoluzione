@@ -5,6 +5,7 @@ import type { WorldMap } from '../../../shared/survival/types.ts'
 import { Texture } from 'pixi.js'
 import { advanceFacing, faceOf, turnWidth, type Facing } from './facing.ts'
 import { STANDING, advanceGait, footAlong } from './gait.ts'
+import { createHatchlingBody } from './hatchling-body.ts'
 import { HATCHLING_RIG } from './hatchling-rig.ts'
 import { createSpriteFigure } from './sprite-figure.ts'
 import { createRigMesh } from './sprite-rig.ts'
@@ -72,7 +73,7 @@ describe('illustrated creatures', () => {
     })
 
     it('never tears, through a turn, a strike, a blow and a jump across the map', () => {
-        const figure = createSpriteFigure({ rig: HATCHLING_RIG, texture: Texture.EMPTY, scale: 1, isPlayer: true })
+        const figure = createSpriteFigure({ body: createHatchlingBody(Texture.EMPTY), scale: 1, isPlayer: true })
         for (let frame = 0; frame < 300; frame += 1) {
             const x = frame < 200 ? 2000 + frame * 5 : 100
             const action = frame % 60 < 20 ? { kind: 'BITE' as const, phase: 'STRIKE' as const, ticksLeft: 1, heading: frame / 9, hasLanded: false } : null

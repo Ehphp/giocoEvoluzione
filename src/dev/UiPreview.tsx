@@ -182,7 +182,12 @@ function RoundResultPreview() {
 }
 
 /** Fixed, or every render would load the drawings again. */
-const loadSprites = async () => (await import('../survival/sprites/sprite-look')).loadSpriteLook()
+const loadSprites = async () => {
+    const [{ loadSpriteLook }, { loadCreatureSample }] = await Promise.all([import('../survival/sprites/sprite-look'), import('./creature-samples')])
+    const sample = new URLSearchParams(window.location.search).get('creature')
+
+    return loadSpriteLook(sample ? await loadCreatureSample(sample) : undefined)
+}
 
 const PREVIEW_TRAITS = [innateTraitFor('LIMBS_AND_FEET'), innateTraitFor('TAIL'), innateTraitFor('DORSAL_STRUCTURES')]
 
