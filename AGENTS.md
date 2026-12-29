@@ -327,6 +327,10 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   change. Add `genes` to weigh each mutation.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one
   shared skeleton. A new creature is a new row, never a new drawing, and never changes a rule.
+- **How creatures are drawn is a `CreatureLook`** (`creature-look.ts`), and the scene never knows which one it
+  has. `src/survival/sprites` is a prototype of the second: illustrations cut into jointed parts, development
+  only (`?ui-preview=survival-sprites`, and `survival-sprites-run` to play with it). Its atlases come from
+  `npm run sprites:build`, with outlines and joints set by hand. Nothing of it may reach the production build.
 - **World colours live in `scene-palette.ts`**, the counterpart of `theme.css` for WebGL. It is the one
   place outside the theme where a hex is allowed; the interface above it still uses tokens.
 - **Frame rate is judged on a phone.** Headless Chromium draws in software and reports single digits.
@@ -515,7 +519,7 @@ Modes: *(none)* · `safe-area` · `landscape` · `sheet:<css-selector>`.
 modes, plus any overlay it can open.**
 
 Inspect screens without a backend session with
-`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|transitions` (development only,
+`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|transitions` (development only,
 fixtures in `src/dev/ui-preview-fixtures.ts`). `draft` is the battle-start overlay over a live
 battle screen; `round-result` is the clash, and continuing plays the next of its three endings;
 `transitions` is the motion layer of §5, and the only way to watch a screen change

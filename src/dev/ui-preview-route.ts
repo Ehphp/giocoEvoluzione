@@ -1,4 +1,4 @@
-export type UiPreviewRoute = 'home' | 'battle' | 'collection' | 'profile' | 'ranking' | 'evolution' | 'draft' | 'round-result' | 'survival' | 'survival-run' | 'survival-hunt' | 'survival-result' | 'survival-style' | 'survival-evolve' | 'transitions'
+export type UiPreviewRoute = 'home' | 'battle' | 'collection' | 'profile' | 'ranking' | 'evolution' | 'draft' | 'round-result' | 'survival' | 'survival-run' | 'survival-hunt' | 'survival-result' | 'survival-style' | 'survival-evolve' | 'survival-sprites' | 'survival-sprites-run' | 'transitions'
 
 /** Narrows the `?ui-preview=` query parameter to a known development preview route. */
 export function isUiPreviewRoute(value: string | null): value is UiPreviewRoute {
@@ -16,5 +16,7 @@ export function isUiPreviewRoute(value: string | null): value is UiPreviewRoute 
         || value === 'survival-result'
         || value === 'survival-style'
         || value === 'survival-evolve'
+        || value === 'survival-sprites'
+        || value === 'survival-sprites-run'
         || value === 'transitions'
 }

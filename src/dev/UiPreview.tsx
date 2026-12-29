@@ -5,6 +5,7 @@ import { BattleScreen } from '../screens/battle/BattleScreen'
 import { SurvivalScreen } from '../screens/survival/SurvivalScreen'
 import { MutationDraft } from '../screens/survival/MutationDraft'
 import { StyleTest } from '../screens/survival/StyleTest'
+import { SpriteTest } from './SpriteTest'
 import { SurvivalResult } from '../screens/survival/SurvivalResult'
 import { ProfileScreen } from '../screens/profile/ProfileScreen'
 import { CollectionScreen } from '../screens/collection/CollectionScreen'
@@ -180,6 +181,9 @@ function RoundResultPreview() {
     )
 }
 
+/** Fixed, or every render would load the drawings again. */
+const loadSprites = async () => (await import('../survival/sprites/sprite-look')).loadSpriteLook()
+
 const PREVIEW_TRAITS = [innateTraitFor('LIMBS_AND_FEET'), innateTraitFor('TAIL'), innateTraitFor('DORSAL_STRUCTURES')]
 
 /** An empty den: the harvest of the run just played is all there is. */
@@ -292,6 +296,14 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
 
     if (route === 'survival') {
         return <SurvivalScreen traits={PREVIEW_TRAITS} seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onHarvest={previewHarvest} onLeave={noop} />
+    }
+
+    if (route === 'survival-sprites') {
+        return <SpriteTest />
+    }
+
+    if (route === 'survival-sprites-run') {
+        return <SurvivalScreen traits={PREVIEW_TRAITS} seed={PREVIEW_SURVIVAL_SEED} showsFrameRate loadLook={loadSprites} onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-run' || route === 'survival-hunt') {

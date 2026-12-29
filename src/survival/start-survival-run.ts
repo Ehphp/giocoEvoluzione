@@ -7,6 +7,7 @@ import { advanceClock } from './fixed-clock.ts'
 import { buildHud, isSameHud, type SurvivalHud } from './hud.ts'
 import { actOnInstinct, aimStrike, findPointers } from './player-aids.ts'
 import { readMovement, takeCommand, type RunInput } from './run-input.ts'
+import type { CreatureLook } from './scene/creature-look.ts'
 import { createSurvivalScene } from './scene/survival-scene.ts'
 
 const FRAME_RATE_WINDOW_SECONDS = 1
@@ -18,6 +19,8 @@ export type RunMoment = 'HIT' | 'DANGER'
 
 export type SurvivalRun = Readonly<{
     setPaused: (isPaused: boolean) => void
+    /** Null is the way creatures are normally drawn. */
+    setLook: (look: CreatureLook | null) => void
     destroy: () => void
 }>
 
@@ -119,6 +122,7 @@ export async function startSurvivalRun({ host, seed, species, traits, input, onH
         setPaused(value) {
             isPaused = value
         },
+        setLook: scene.setLook,
         destroy: scene.destroy,
     }
 }

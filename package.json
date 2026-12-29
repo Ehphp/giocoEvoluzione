@@ -15,6 +15,7 @@
     "rules:generate": "node --experimental-strip-types tools/generate-game-rules-sql.ts && node --experimental-strip-types tools/generate-supabase-reset.ts",
     "rules:check": "node --experimental-strip-types tools/generate-game-rules-sql.ts --check && node --experimental-strip-types tools/generate-supabase-reset.ts --check",
     "assets:optimize": "node --experimental-strip-types tools/optimize-assets.ts",
+    "sprites:build": "node --experimental-strip-types tools/build-sprite-atlases.ts",
     "assets:check": "node --experimental-strip-types tools/optimize-assets.ts --check",
     "audit:mobile": "node artifacts/mobile-overflow-audit.mjs",
     "preview:shots": "node tools/preview-screenshots.mjs",

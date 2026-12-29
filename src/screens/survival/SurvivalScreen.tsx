@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type TouchEvent as ReactTouch
 import type { SurvivalDeposit } from '../../lib/survival-energy'
 import type { SurvivalHud } from '../../survival/hud'
 import { createRunInput, listenToKeyboard, resetInput } from '../../survival/run-input'
+import type { CreatureLook } from '../../survival/scene/creature-look'
 import type { RunMoment, SurvivalRun as RunHandle } from '../../survival/start-survival-run'
 import type { MatchOutcome } from '../../../shared/survival/match.ts'
 import type { InnateTrait, MutationId, SpeciesId } from '../../../shared/survival/types.ts'
@@ -25,6 +26,8 @@ type SurvivalScreenProps = {
     initialSpecies?: SpeciesId
     /** Shows the frame rate, for judging performance on a real phone. */
     showsFrameRate?: boolean
+    /** Another way to draw the creatures, to compare with the current one while playing. Development only. */
+    loadLook?: () => Promise<CreatureLook>
     /** What the creature's real evolutions give it. Null while they are not known. */
     traits: readonly InnateTrait[] | null
     /** Puts away what a run brought home. */
@@ -39,6 +42,7 @@ type SurvivalRunProps = {
     species: SpeciesId
     traits: readonly InnateTrait[]
     showsFrameRate: boolean
+    loadLook?: () => Promise<CreatureLook>
     onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
     onEvolveCreature?: () => void
     onRetry: () => void
@@ -61,7 +65,7 @@ function announce(moment: RunMoment) {
 }
 
 /** One run from its first tick to its result. Playing again mounts a new one. */
-function SurvivalRun({ seed, species, traits, showsFrameRate, onHarvest, onEvolveCreature, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
+function SurvivalRun({ seed, species, traits, showsFrameRate, loadLook, onHarvest, onEvolveCreature, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
     // --- state -----------------------------------------------------------------
     const [input] = useState(createRunInput)
     /** Fixed when the run starts: the profile reloading in the background must not restart it. */
@@ -74,6 +78,8 @@ function SurvivalRun({ seed, species, traits, showsFrameRate, onHarvest, onEvolv
     const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false)
     const [isDraftOpen, setIsDraftOpen] = useState(false)
     const [deposit, setDeposit] = useState<SurvivalDeposit | null>(null)
+    const [look, setLook] = useState<CreatureLook | null>(null)
+    const [isLookShown, setIsLookShown] = useState(true)
     const [frameRate, setFrameRate] = useState<number | null>(null)
 
     // --- derived ---------------------------------------------------------------
@@ -154,6 +160,18 @@ function SurvivalRun({ seed, species, traits, showsFrameRate, onHarvest, onEvolv
         return listenToKeyboard(input, handleMove)
     }, [handleMove, input, isPaused, outcome])
 
+    useEffect(() => {
+        let isCurrent = true
+
+        void loadLook?.().then((loaded) => { if (isCurrent) setLook(loaded) }, (error) => console.error('Creature look failed to load', error))
+
+        return () => { isCurrent = false }
+    }, [loadLook])
+
+    useEffect(() => {
+        if (look && loadState === 'ready') runRef.current?.setLook(isLookShown ? look : null)
+    }, [isLookShown, loadState, look])
+
     // --- handlers --------------------------------------------------------------
     function handleReload() {
         setLoadState('loading')
@@ -200,6 +218,13 @@ function SurvivalRun({ seed, species, traits, showsFrameRate, onHarvest, onEvolv
                 {hud ? <SurvivalMeters hud={hud} /> : null}
             </header>
             {frameRate === null ? null : <div className="survival-screen__frame-rate"><Pill>{frameRate} fps</Pill></div>}
+            {look && isPlaying ? (
+                <div className="survival-screen__look">
+                    <Button size="sm" tone="cream" aria-pressed={isLookShown} onClick={() => setIsLookShown(!isLookShown)}>
+                        {isLookShown ? 'Nuovo' : 'Attuale'}
+                    </Button>
+                </div>
+            ) : null}
 
             {isPlaying && hud && hasMoved ? (
                 <div className="survival-screen__status" role="status">
@@ -253,7 +278,7 @@ function SurvivalRun({ seed, species, traits, showsFrameRate, onHarvest, onEvolv
     )
 }
 
-export function SurvivalScreen({ seed, initialSpecies, traits, showsFrameRate = false, onHarvest, onEvolveCreature, onLeave }: SurvivalScreenProps) {
+export function SurvivalScreen({ seed, initialSpecies, traits, showsFrameRate = false, loadLook, onHarvest, onEvolveCreature, onLeave }: SurvivalScreenProps) {
     const [species, setSpecies] = useState<SpeciesId | null>(initialSpecies ?? null)
     const [isStyleTestOpen, setIsStyleTestOpen] = useState(false)
     const [runSeed, setRunSeed] = useState(() => seed ?? drawSeed())
@@ -268,6 +293,7 @@ export function SurvivalScreen({ seed, initialSpecies, traits, showsFrameRate = 
             species={species}
             traits={traits ?? []}
             showsFrameRate={showsFrameRate}
+            loadLook={loadLook}
             onHarvest={onHarvest}
             onEvolveCreature={onEvolveCreature}
             onRetry={() => setRunSeed(drawSeed())}
