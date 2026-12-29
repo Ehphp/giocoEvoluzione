@@ -1,3 +1,4 @@
+import type { CollectionScreenProps } from '../screens/collection/CollectionScreen'
 import { buildNestViewModel } from '../screens/nest/build-nest-view-model'
 import type { NestViewModel } from '../screens/nest/types'
 import { PLAY_MODES } from '../app/play-modes'
@@ -56,16 +57,44 @@ export const PREVIEW_LEADERBOARD: CompetitiveLeaderboardEntry[] = [
 ]
 
 export const PREVIEW_VISUAL_HISTORY = [
-    { id: 'preview-visual-1', versionNumber: 1, visualTraitId: null, conceptName: 'Forma base', signedUrl: `${ASSETS.creatures.default}?form=1`, expiresAt: '2030-01-01T00:00:00.000Z' },
-    { id: 'preview-visual-2', versionNumber: 2, evolutionTargetId: 'DORSAL_STRUCTURES', visualTraitId: 'ARMOR', conceptName: 'Scaglie dorsali', signedUrl: `${ASSETS.creatures.default}?form=2`, expiresAt: '2030-01-01T00:00:00.000Z' },
-    { id: 'preview-visual-3', versionNumber: 3, evolutionTargetId: 'LIMBS_AND_FEET', visualTraitId: 'AGILITY', conceptName: 'Arti slanciati', signedUrl: `${ASSETS.creatures.default}?form=3`, expiresAt: '2030-01-01T00:00:00.000Z' },
-    { id: 'preview-visual-4', versionNumber: 4, evolutionTargetId: 'SKIN_AND_COVERING', visualTraitId: 'CAMOUFLAGE', conceptName: 'Manto del sottobosco', signedUrl: `${ASSETS.creatures.default}?form=4`, expiresAt: '2030-01-01T00:00:00.000Z' },
-    { id: 'preview-visual-5', versionNumber: 5, evolutionTargetId: 'LIMBS_AND_FEET', visualTraitId: 'FEROCITY', conceptName: 'Artigli selvatici', signedUrl: `${ASSETS.creatures.default}?form=5`, expiresAt: '2030-01-01T00:00:00.000Z' },
-    { id: 'preview-visual-6', versionNumber: 6, evolutionTargetId: 'BODY_SHAPE', visualTraitId: 'ARMOR', conceptName: 'Corazza antica', signedUrl: `${ASSETS.creatures.default}?form=6`, expiresAt: '2030-01-01T00:00:00.000Z' },
-    { id: 'preview-visual-7', versionNumber: 7, evolutionTargetId: 'HEAD_AND_CROWN', visualTraitId: 'SENSES', conceptName: 'Sguardo notturno', signedUrl: `${ASSETS.creatures.default}?form=7`, expiresAt: '2030-01-01T00:00:00.000Z' },
-    { id: 'preview-visual-8', versionNumber: 8, evolutionTargetId: 'LIMBS_AND_FEET', visualTraitId: 'AGILITY', conceptName: 'Passo fulmineo', signedUrl: `${ASSETS.creatures.default}?form=8`, expiresAt: '2030-01-01T00:00:00.000Z' },
-    { id: 'preview-visual-9', versionNumber: 9, evolutionTargetId: 'BODY_SHAPE', visualTraitId: 'SENSES', conceptName: 'Corona di cristallo', signedUrl: `${ASSETS.creatures.default}?form=9`, expiresAt: '2030-01-01T00:00:00.000Z' },
+    { id: 'preview-visual-1', versionNumber: 1, previousVersionId: null, visualTraitId: null, conceptName: 'Forma base', signedUrl: `${ASSETS.creatures.default}?form=1`, expiresAt: '2030-01-01T00:00:00.000Z' },
+    { id: 'preview-visual-2', versionNumber: 2, previousVersionId: 'preview-visual-1', evolutionTargetId: 'DORSAL_STRUCTURES', visualTraitId: 'ARMOR', conceptName: 'Scaglie dorsali', signedUrl: `${ASSETS.creatures.default}?form=2`, expiresAt: '2030-01-01T00:00:00.000Z' },
+    { id: 'preview-visual-3', versionNumber: 3, previousVersionId: 'preview-visual-1', evolutionTargetId: 'LIMBS_AND_FEET', visualTraitId: 'AGILITY', conceptName: 'Arti slanciati', signedUrl: `${ASSETS.creatures.default}?form=3`, expiresAt: '2030-01-01T00:00:00.000Z' },
+    { id: 'preview-visual-4', versionNumber: 4, previousVersionId: 'preview-visual-3', evolutionTargetId: 'SKIN_AND_COVERING', visualTraitId: 'CAMOUFLAGE', conceptName: 'Manto del sottobosco', signedUrl: `${ASSETS.creatures.default}?form=4`, expiresAt: '2030-01-01T00:00:00.000Z' },
+    { id: 'preview-visual-5', versionNumber: 5, previousVersionId: 'preview-visual-3', evolutionTargetId: 'LIMBS_AND_FEET', visualTraitId: 'FEROCITY', conceptName: 'Artigli selvatici', signedUrl: `${ASSETS.creatures.default}?form=5`, expiresAt: '2030-01-01T00:00:00.000Z' },
+    { id: 'preview-visual-6', versionNumber: 6, previousVersionId: 'preview-visual-5', evolutionTargetId: 'BODY_SHAPE', visualTraitId: 'ARMOR', conceptName: 'Corazza antica', signedUrl: `${ASSETS.creatures.default}?form=6`, expiresAt: '2030-01-01T00:00:00.000Z' },
+    { id: 'preview-visual-7', versionNumber: 7, previousVersionId: 'preview-visual-5', evolutionTargetId: 'HEAD_AND_CROWN', visualTraitId: 'SENSES', conceptName: 'Sguardo notturno', signedUrl: `${ASSETS.creatures.default}?form=7`, expiresAt: '2030-01-01T00:00:00.000Z' },
+    { id: 'preview-visual-8', versionNumber: 8, previousVersionId: 'preview-visual-7', evolutionTargetId: 'LIMBS_AND_FEET', visualTraitId: 'AGILITY', conceptName: 'Passo fulmineo', signedUrl: `${ASSETS.creatures.default}?form=8`, expiresAt: '2030-01-01T00:00:00.000Z' },
+    { id: 'preview-visual-9', versionNumber: 9, previousVersionId: 'preview-visual-7', evolutionTargetId: 'BODY_SHAPE', visualTraitId: 'SENSES', conceptName: 'Corona di cristallo', signedUrl: `${ASSETS.creatures.default}?form=9`, expiresAt: '2030-01-01T00:00:00.000Z' },
 ] as const
+
+/** What the server knows of the previewed species: which adaptation some forms came from, and its nest. */
+export const PREVIEW_FAMILY = {
+    creatureId: PREVIEW_CREATURE.id,
+    becoming: {
+        next: null,
+        forms: [
+            { trackId: 'track-5', versionId: 'preview-visual-5', adaptation: 'LONG_LEGS' },
+            { trackId: 'track-7', versionId: 'preview-visual-7', adaptation: 'KEEN_EARS' },
+            { trackId: 'track-9', versionId: 'preview-visual-9', adaptation: 'FAT' },
+        ],
+    },
+    nest: {
+        ancestry: ['preview-visual-9', 'preview-visual-7', 'preview-visual-5', 'preview-visual-3', 'preview-visual-1'],
+        marks: {},
+        isGrowing: false,
+        grown: [{ versionId: 'preview-visual-9', massKg: 34 }],
+        litter: {
+            id: 'preview-litter',
+            birth: 'EGGS',
+            parentVersionId: 'preview-visual-7',
+            cubs: [
+                { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, massKg: 40 },
+                { id: 'cub-2', adaptation: 'HORNS', size: 'SAME', isLived: false, massKg: 28 },
+            ],
+        },
+    },
+} as const satisfies NonNullable<CollectionScreenProps['family']>
 
 /** Five eggs of a small species, or an empty nest with a heavy one. */
 export function buildPreviewNestViewModel(hasCubs: boolean): NestViewModel {

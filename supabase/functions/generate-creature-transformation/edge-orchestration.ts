@@ -479,6 +479,7 @@ async function toVisualHistoryResponse(
                 visualTraitId: version.visualTraitId,
                 evolutionTargetId: version.evolutionTargetId ?? null,
                 evolutionFunction: version.evolutionFunction ?? null,
+                previousVersionId: version.previousVersionId,
                 conceptName: version.conceptName,
                 signedUrl: signed.signedUrl,
                 expiresAt: signed.expiresAt,

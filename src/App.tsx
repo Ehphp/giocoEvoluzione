@@ -5,7 +5,7 @@ import { hasSupabaseConfig } from './lib/supabase'
 import { useAuth } from './auth/AuthProvider'
 import { AuthScreen } from './screens/auth/AuthScreen'
 import { HomeScreen } from './screens/home/HomeScreen'
-import { buildAuthenticatedHomeViewModel, buildGuestHomeViewModel, massOfVersion } from './screens/home/build-home-view-model'
+import { buildAuthenticatedHomeViewModel, buildGuestHomeViewModel, forebearsOf, massOfVersion } from './screens/home/build-home-view-model'
 import { buildMatchResultViewModel } from './screens/results/build-match-result-view-model'
 import { MatchResultScreen } from './screens/results/MatchResultScreen'
 import { BattleScreen } from './screens/battle/BattleScreen'
@@ -18,7 +18,7 @@ import { useGeneSelectionV2Controller } from './screens/battle/controller/use-ge
 import { useGameCreatureVisualResource } from './screens/battle/controller/use-game-creature-visual-resource'
 import { SurvivalScreen } from './screens/survival/SurvivalScreen'
 import { ProfileScreen } from './screens/profile/ProfileScreen'
-import { CollectionScreen } from './screens/collection/CollectionScreen'
+import { ConnectedCollectionScreen } from './screens/collection/ConnectedCollectionScreen'
 import { LeaderboardScreen } from './screens/ranking/LeaderboardScreen'
 import { CreatureVisualProgressionScreen } from './components/creature-visual-progression/CreatureVisualProgressionScreen'
 import type { EvolutionTargetId } from '../shared/creature-transformations/evolution-targets.ts'
@@ -150,10 +150,11 @@ function App() {
   const { nest, refresh: refreshNest } = useCreatureNest(activeCreature?.id, `${visualProgress?.currentVersion.id}:${currentScreen === 'home'}`)
   const innateTraits = useMemo(
     () => {
+      if (!visualProgress) return null
       // With young a species has branches: what a brother became is not in this one's blood.
-      const isForebear = ({ id }: { id: string }) => !nest || nest.ancestry.includes(id)
+      const forebears = forebearsOf(visualProgress.history, nest, visualProgress.currentVersion.id)
 
-      return visualProgress ? innateTraitsOf(withLivedTraits(visualProgress.history.filter(isForebear), becoming?.forms ?? []), visualProgress.currentVersion.versionNumber) : null
+      return innateTraitsOf(withLivedTraits(visualProgress.history.filter(({ id }) => forebears.includes(id)), becoming?.forms ?? []), visualProgress.currentVersion.versionNumber)
     },
     [becoming, nest, visualProgress],
   )
@@ -198,7 +199,7 @@ function App() {
   function handleOpenCreatureEvolution(lineageId: string) {
     const target = auth.lineages.find((lineage) => lineage.id === lineageId)
     if (!target) {
-      setErrorMessage('La stirpe selezionata non e piu disponibile.')
+      setErrorMessage('La specie selezionata non è più disponibile.')
       return
     }
     if (isNestEnabled) {
@@ -368,12 +369,11 @@ function App() {
       return {
         id: 'collection',
         node: (
-          <CollectionScreen
-            profile={auth.profile}
+          <ConnectedCollectionScreen
+            banked={isCreatureVisualProgressionEnabled ? survivalEnergy?.banked ?? null : null}
             creature={activeCreature}
             visualUrl={officialVisual?.signedUrl}
             visualVersionNumber={visualProgress?.currentVersion.versionNumber ?? officialVisual?.versionNumber}
-            visualTrait={visualProgress?.currentVersion.visualTraitId ?? null}
             visualHistory={visualProgress?.history}
             currentVisualVersionId={visualProgress?.currentVersion.id ?? officialVisual?.versionId}
             lineages={auth.lineages}

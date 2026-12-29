@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { CreatureVisualVersionSource } from '../../components/creature-visual-progression/visual-versions'
 import { readNest, type CreatureNest } from '../../lib/creature-nest-api'
 import { massOfVersion } from '../home/build-home-view-model'
 import { buildNestViewModel } from './build-nest-view-model'
@@ -88,10 +89,12 @@ describe('the nest', () => {
     })
 
     it('weighs a form by its birth, and older ones without their brothers', () => {
-        const history = [1, 2, 3].map((versionNumber) => ({ id: `v${versionNumber}`, versionNumber, visualTraitId: null, evolutionTargetId: 'BODY_SHAPE', conceptName: null, signedUrl: '' }))
+        const history = [1, 2, 3].map((versionNumber) => ({ id: `v${versionNumber}`, versionNumber, visualTraitId: null, evolutionTargetId: 'BODY_SHAPE', conceptName: null, signedUrl: '' }) as CreatureVisualVersionSource)
         const mass = (nest: CreatureNest | null) => massOfVersion({ history, becoming: null, nest, version: { id: 'v3', versionNumber: 3 }, heightMeters: undefined })
 
         expect(mass({ ...NEST, grown: [{ versionId: 'v3', massKg: 31 }] })).toBe(31)
         expect(mass({ ...NEST, ancestry: ['v3', 'v1'] })).toBeLessThan(mass(null))
+        history[2] = { ...history[2]!, previousVersionId: 'v1' }
+        expect(mass(null)).toBe(mass({ ...NEST, ancestry: ['v3', 'v1'] }))
     })
 })

@@ -31,6 +31,7 @@ export type VisualProgressSummary = {
         versionNumber: number
         visualTraitId: string | null
         evolutionTargetId?: string | null
+        previousVersionId?: string | null
         conceptName: string | null
         signedUrl: string
         expiresAt: string

@@ -1,16 +1,79 @@
-import { act, createElement } from 'react'
+import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CollectionScreen } from './CollectionScreen'
+import type { CreatureNest } from '../../lib/creature-nest-api'
+import { buildCollectionViewModel } from './build-collection-view-model'
+import { CollectionScreen, type CollectionScreenProps } from './CollectionScreen'
+import { layOutFamily } from './lay-out-family'
+
+const CREATURE = {
+    id: 'creature-a', profile_id: 'profile', lineage_id: 'species-a', base_creature_key: 'VERDANT_HATCHLING', name: 'Verdy', level: 1,
+    experience: 0, progression_state: {}, heightMeters: 1.4, created_at: '2026-01-01', updated_at: '2026-01-01',
+}
+const speciesOf = (id: string, name: string, creatureId: string) => ({
+    id, name, profile_id: 'profile', base_creature_key: 'VERDANT_HATCHLING', created_at: '2026-01-01', updated_at: '2026-01-01',
+    creature: { ...CREATURE, id: creatureId, lineage_id: id },
+})
+const form = (versionNumber: number, parent: number | null, evolutionTargetId: string | null = null) => ({
+    id: `v${versionNumber}`, versionNumber, visualTraitId: null, evolutionTargetId, conceptName: `Forma ${versionNumber}`,
+    previousVersionId: parent === null ? null : `v${parent}`, signedUrl: `/v${versionNumber}.png`,
+})
+/** 1 had 2 and 3; 3 had 4. The one being played is 4. */
+const HISTORY = [form(1, null), form(2, 1, 'TAIL'), form(3, 1, 'LIMBS_AND_FEET'), form(4, 3, 'DORSAL_STRUCTURES')]
+const NEST: CreatureNest = { ancestry: ['v4', 'v3', 'v1'], marks: {}, isGrowing: false, grown: [{ versionId: 'v4', massKg: 21 }], litter: null }
+const build = (nest: CreatureNest | null = NEST) => buildCollectionViewModel({ creature: CREATURE, visualHistory: HISTORY, currentVisualVersionId: 'v4', nest })
+
+describe('what the collection tells', () => {
+    it('counts generations by birth, not by form', () => {
+        expect(build().summary).toBe('4 esemplari \u00b7 3 generazioni')
+        expect(build().specimens.map(({ generation }) => generation)).toEqual([0, 1, 1, 2])
+    })
+
+    it('says whose child each one is, what it weighs and what it takes into the forest', () => {
+        const [founder, , , latest] = build().specimens
+        expect(founder).toMatchObject({ originLabel: 'Capostipite della specie', mutation: null, traits: [] })
+        expect(latest).toMatchObject({ originLabel: 'Figlio di Forma 3', sizeLabel: '21 kg' })
+        // Its own part and its parent's: nothing of the tail its uncle grew.
+        expect(latest!.traits).toHaveLength(2)
+    })
+
+    it('keeps the bloodline on the first row and opens one for each brother', () => {
+        const { places, columns, rows } = layOutFamily(build().specimens)
+        expect({ columns, rows }).toEqual({ columns: 3, rows: 2 })
+        expect(Object.fromEntries(places.map(({ specimen, column, row }) => [specimen.id, [column, row]]))).toEqual({ v1: [0, 0], v3: [1, 0], v4: [2, 0], v2: [1, 1] })
+    })
+
+    it('lets brothers of different generations share a row, and never two in one place', () => {
+        const line = [form(1, null), form(2, 1), form(3, 1), form(4, 2), form(5, 2), form(6, 4), form(7, 5), form(8, 5)]
+        const { places, rows } = layOutFamily(buildCollectionViewModel({ creature: CREATURE, visualHistory: line, currentVisualVersionId: 'v6' }).specimens)
+
+        expect(places).toHaveLength(8)
+        expect(new Set(places.map(({ column, row }) => `${column}:${row}`)).size).toBe(8)
+        // 3 is alone in its column, under 2: it needs no row of its own.
+        expect(rows).toBe(3)
+    })
+
+    it('speaks of the nest only when there is one', () => {
+        expect(build(null).nestLabel).toBeNull()
+        expect(build().nestLabel).toBe('Il nido è vuoto')
+        expect(build({ ...NEST, isGrowing: true }).nestLabel).toBe('Un cucciolo sta crescendo')
+    })
+})
 
 describe('CollectionScreen', () => {
     let container: HTMLDivElement
     let root: Root
 
+    const show = (props: Partial<CollectionScreenProps> = {}) => act(() => root.render(
+        <CollectionScreen creature={CREATURE} visualHistory={HISTORY} currentVisualVersionId="v4" family={{ creatureId: 'creature-a', becoming: null, nest: NEST }} {...props} />,
+    ))
+    const find = (label: string) => [...document.querySelectorAll('button')].find((button) => (button.getAttribute('aria-label') ?? button.textContent)?.includes(label))
+    const press = (label: string) => act(async () => find(label)!.click())
+
     beforeEach(() => {
-        container = document.createElement('div')
-        document.body.append(container)
+        ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+        container = document.body.appendChild(document.createElement('div'))
         root = createRoot(container)
     })
 
@@ -19,131 +82,55 @@ describe('CollectionScreen', () => {
         container.remove()
     })
 
-    it('preselects the active form and previews a previously discovered form locally', () => {
-        const onSelectVisualVersion = vi.fn().mockResolvedValue(undefined)
-        act(() => {
-            root.render(createElement(CollectionScreen, {
-                profile: {
-                    id: 'profile-1',
-                    nickname: 'Naturalista',
-                    skill_rating: 1000,
-                    created_at: '2026-01-01T00:00:00.000Z',
-                    updated_at: '2026-01-01T00:00:00.000Z',
-                },
-                creature: {
-                    id: 'creature-1',
-                    profile_id: 'profile-1',
-                    lineage_id: 'lineage-1',
-                    base_creature_key: 'verdant-hatchling',
-                    name: 'Verdy',
-                    level: 4,
-                    experience: 90,
-                    progression_state: {},
-                    heightMeters: 1.4,
-                    current_visual_version_id: 'form-3',
-                    created_at: '2026-01-01T00:00:00.000Z',
-                    updated_at: '2026-01-01T00:00:00.000Z',
-                },
-                visualUrl: '/assets/current-form.png',
-                visualVersionNumber: 3,
-                currentVisualVersionId: 'form-3',
-                visualHistory: [
-                    { id: 'form-1', versionNumber: 1, visualTraitId: null, conceptName: 'Forma base', signedUrl: '/assets/form-1.png' },
-                    { id: 'form-3', versionNumber: 3, visualTraitId: 'AGILITY', conceptName: 'Arti slanciati', signedUrl: '/assets/form-3.png' },
-                ],
-                onSelectVisualVersion,
-            }))
-        })
+    it('opens on the one being played, and uses another only when asked', async () => {
+        const onSelectVisualVersion = vi.fn(async () => undefined)
+        show({ onSelectVisualVersion })
+        expect(container.querySelector('#specimen-title')?.textContent).toBe('Forma 4')
+        expect(find('Usa questo esemplare')).toBeUndefined()
 
-        const cards = [...container.querySelectorAll<HTMLButtonElement>('.collection-form')]
-        const lineageButtons = [...container.querySelectorAll<HTMLButtonElement>('.collection-lineage__button')]
-        const preview = container.querySelector<HTMLImageElement>('.collection-current__art')!
-
-        expect(cards).toHaveLength(2)
-        expect(lineageButtons).toHaveLength(2)
-        expect(cards[1]?.getAttribute('aria-pressed')).toBe('true')
-        expect(lineageButtons[1]?.getAttribute('aria-pressed')).toBe('true')
-        expect(preview.getAttribute('src')).toBe('/assets/form-3.png')
-        expect(container.querySelector('.collection-current__copy')?.textContent).toContain('Forma attuale')
-
-        act(() => cards[0]!.click())
-
-        expect(cards[0]?.getAttribute('aria-pressed')).toBe('true')
-        expect(cards[1]?.getAttribute('aria-pressed')).toBe('false')
-        expect(cards[0]?.classList.contains('is-selected')).toBe(true)
-        expect(cards[1]?.classList.contains('is-selected')).toBe(false)
-        expect(lineageButtons[0]?.getAttribute('aria-pressed')).toBe('true')
-        expect(lineageButtons[1]?.getAttribute('aria-pressed')).toBe('false')
-        expect(preview.getAttribute('src')).toBe('/assets/battle/creatures/verdant-hatchling.webp')
-        expect(container.querySelector('#current-creature-title')?.textContent).toBe('Generazione 0')
-        expect(container.querySelector('.collection-current__copy')?.textContent).toContain('Forma base')
-        expect(container.querySelector('.collection-current__copy')?.textContent).toContain('Forma selezionata')
-        expect(container.querySelector('.collection-current__copy')?.textContent).not.toContain('Creatura attuale')
-
-        const setVisual = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.includes('Usa questa forma'))
-        act(() => setVisual?.click())
-        expect(onSelectVisualVersion).toHaveBeenCalledWith({ creatureId: 'creature-1', versionId: 'form-1', currentVersionId: 'form-3' })
-
-        act(() => preview.dispatchEvent(new Event('error')))
-        expect(preview.getAttribute('src')).toBe('/assets/battle/creatures/verdant-hatchling.webp')
-
-        act(() => lineageButtons[1]!.click())
-
-        expect(cards[0]?.getAttribute('aria-pressed')).toBe('false')
-        expect(cards[1]?.getAttribute('aria-pressed')).toBe('true')
-        expect(lineageButtons[0]?.getAttribute('aria-pressed')).toBe('false')
-        expect(lineageButtons[1]?.getAttribute('aria-pressed')).toBe('true')
-        expect(preview.getAttribute('src')).toBe('/assets/form-3.png')
+        await press('Forma 2, generazione 1')
+        expect(container.querySelector('#specimen-title')?.textContent).toBe('Forma 2')
+        expect(onSelectVisualVersion).not.toHaveBeenCalled()
+        await press('Usa questo esemplare')
+        expect(onSelectVisualVersion).toHaveBeenCalledWith({ creatureId: 'creature-a', versionId: 'v2', currentVersionId: 'v4' })
     })
 
-    it('switches the displayed timeline by lineage without changing the active lineage', () => {
-        const onSetActiveLineage = vi.fn()
-        const onOpenEvolution = vi.fn()
-        const creature = {
-            id: 'creature-a', profile_id: 'profile-1', lineage_id: 'lineage-a', base_creature_key: 'VERDANT_HATCHLING', name: 'Verde', level: 2, experience: 30, progression_state: {}, heightMeters: 1.4, current_visual_version_id: 'a-2', created_at: '2026-01-01', updated_at: '2026-01-01',
-        }
-        const secondCreature = { ...creature, id: 'creature-b', lineage_id: 'lineage-b', name: 'Viola', current_visual_version_id: 'b-3' }
-        act(() => {
-            root.render(createElement(CollectionScreen, {
-                profile: { id: 'profile-1', nickname: 'Naturalista', skill_rating: 1000, created_at: '2026-01-01', updated_at: '2026-01-01', active_lineage_id: 'lineage-a' },
-                creature,
-                lineages: [
-                    { id: 'lineage-a', profile_id: 'profile-1', name: 'Stirpe verde', base_creature_key: 'VERDANT_HATCHLING', created_at: '2026-01-01', updated_at: '2026-01-01', creature },
-                    { id: 'lineage-b', profile_id: 'profile-1', name: 'Stirpe viola', base_creature_key: 'VERDANT_HATCHLING', created_at: '2026-01-01', updated_at: '2026-01-01', creature: secondCreature },
-                ],
-                activeLineageId: 'lineage-a', onSetActiveLineage, onOpenEvolution,
-                lineageVisuals: {
-                    'lineage-a': { visualUrl: '/a-2.png', visualVersionNumber: 2, visualTrait: null, currentVisualVersionId: 'a-2', visualHistory: [{ id: 'a-1', versionNumber: 1, visualTraitId: null, conceptName: 'Base A', signedUrl: '/a-1.png' }, { id: 'a-2', versionNumber: 2, visualTraitId: 'AGILITY', conceptName: 'A2', signedUrl: '/a-2.png' }] },
-                    'lineage-b': { visualUrl: '/b-3.png', visualVersionNumber: 3, visualTrait: null, currentVisualVersionId: 'b-3', visualHistory: [{ id: 'b-1', versionNumber: 1, visualTraitId: null, conceptName: 'Base B', signedUrl: '/b-1.png' }, { id: 'b-3', versionNumber: 3, visualTraitId: 'ARMOR', conceptName: 'B3', signedUrl: '/b-3.png' }] },
-                },
-            }))
-        })
-        const tabs = [...container.querySelectorAll<HTMLButtonElement>('.collection-lineages__button')]
-        expect(tabs).toHaveLength(2)
-        act(() => tabs[1]!.click())
-        expect(container.querySelector('.collection-current__art')?.getAttribute('src')).toBe('/b-3.png')
-        expect(container.querySelectorAll('.collection-form')).toHaveLength(2)
-        expect(container.textContent).toContain('Usa questa stirpe')
-        expect(onSetActiveLineage).not.toHaveBeenCalled()
-        const evolve = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.includes('Evolvi questa stirpe'))
-        act(() => evolve?.click())
-        expect(onOpenEvolution).toHaveBeenCalledWith('lineage-b')
-        expect(onSetActiveLineage).not.toHaveBeenCalled()
+    it('does not take the parent away from a growing cub', async () => {
+        show({ onSelectVisualVersion: vi.fn(), family: { creatureId: 'creature-a', becoming: null, nest: { ...NEST, isGrowing: true } } })
+        await press('Forma 2, generazione 1')
+        expect(find('Usa questo esemplare')?.disabled).toBe(true)
     })
 
-    it('offers a control to create a fresh lineage', () => {
-        const onCreateLineage = vi.fn().mockResolvedValue('lineage-2')
-        act(() => {
-            root.render(createElement(CollectionScreen, {
-                profile: { id: 'profile-1', nickname: 'Naturalista', skill_rating: 1000, created_at: '2026-01-01', updated_at: '2026-01-01' },
-                creature: { id: 'creature-1', profile_id: 'profile-1', lineage_id: 'lineage-1', base_creature_key: 'VERDANT_HATCHLING', name: 'Verde', level: 1, experience: 0, progression_state: {}, heightMeters: 1.4, created_at: '2026-01-01', updated_at: '2026-01-01' },
-                onCreateLineage,
-            }))
+    it('looks at another species without playing it, and opens its own nest', async () => {
+        const [onSetActiveLineage, onOpenEvolution, onViewSpecies] = [vi.fn(), vi.fn(), vi.fn()]
+        show({
+            lineages: [speciesOf('species-a', 'Stirpe iniziale', 'creature-a'), speciesOf('species-b', 'Viola', 'creature-b')],
+            activeLineageId: 'species-a',
+            lineageVisuals: { 'species-b': { currentVisualVersionId: 'b1', visualHistory: [{ ...form(1, null), id: 'b1', conceptName: 'Base B' }] } },
+            onSetActiveLineage, onOpenEvolution, onViewSpecies,
         })
+        expect(find('Specie iniziale')).toBeDefined()
+        await press('Viola')
+        expect(container.querySelector('#specimen-title')?.textContent).toBe('Base B')
+        expect(onViewSpecies).toHaveBeenLastCalledWith('creature-b')
+        // What is known is still of the other species: none of it may be shown here.
+        expect(container.textContent).not.toContain('nido')
+        await press('Evolvi')
+        expect(onOpenEvolution).toHaveBeenCalledWith('species-b')
+        expect(onSetActiveLineage).not.toHaveBeenCalled()
+        await press('Gioca con questa specie')
+        expect(onSetActiveLineage).toHaveBeenCalledWith('species-b')
+    })
 
-        const action = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.includes('Nuova stirpe'))
-        expect(action).toBeDefined()
-        act(() => action?.click())
-        expect(onCreateLineage).toHaveBeenCalledTimes(1)
+    it('creates a species, and deletes one only after asking', async () => {
+        const onCreateLineage = vi.fn(async () => 'species-b')
+        const onDeleteLineage = vi.fn(async () => undefined)
+        show({ lineages: [speciesOf('species-a', 'Verde', 'creature-a'), speciesOf('species-b', 'Viola', 'creature-b')], activeLineageId: 'species-a', onCreateLineage, onDeleteLineage })
+        await press('Nuova specie')
+        expect(onCreateLineage).toHaveBeenCalledOnce()
+        await press('Elimina Viola')
+        expect(onDeleteLineage).not.toHaveBeenCalled()
+        await press('Elimina specie')
+        expect(onDeleteLineage).toHaveBeenCalledWith('species-b')
     })
 })

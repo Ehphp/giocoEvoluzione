@@ -35,6 +35,8 @@ export type SelectableCreatureVisualVersion = Readonly<{
     visualTraitId: VisualTraitId | null
     evolutionTargetId?: EvolutionTargetId | null
     evolutionFunction?: EvolutionFunctionId | null
+    /** The form it was born from: what makes the history a tree. */
+    previousVersionId?: string | null
     conceptName: string | null
     signedUrl: string
     expiresAt: string

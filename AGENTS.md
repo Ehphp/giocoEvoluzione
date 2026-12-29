@@ -327,7 +327,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   only when `VITE_NEST_ENABLED` is exactly `true`. Run `npm run audit:breeding` before and after changing a number there; the
   prices are repeated in the migration `creature_nest`, and a test holds them together. What is born is decided by the Edge
   Function `lay-creature-litter`, never by the app. Raising a cub opens an evolution track, so growth, adoption and the
-  tree stay those of `creature-visual-progression`. See the nest with `?ui-preview=nest` and `nest-empty`.
+  tree stay those of `creature-visual-progression`. Generations are births, never version numbers: ask
+  `shared/breeding/family-tree.ts`, or brothers count as parent and child. See the nest with `?ui-preview=nest` and `nest-empty`.
 - **Balance is `species.ts` and `mutations.ts`**, checked with `npm run audit:survival` before and after a
   change. Add `genes` to weigh each mutation.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one

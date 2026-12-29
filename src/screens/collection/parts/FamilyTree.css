@@ -1,0 +1,86 @@
+/** The family tree: a column for each generation, a row for each branch. */
+
+.family-tree {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    border: var(--ev-stroke-width) solid var(--ev-stroke-light-soft);
+    border-radius: var(--ev-r-lg);
+    background: var(--ev-glass);
+}
+
+.family-tree__canvas {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--family-columns), var(--ev-collection-tree-cell));
+    grid-template-rows: repeat(var(--family-rows), var(--ev-collection-tree-cell));
+    width: calc(var(--family-columns) * var(--ev-collection-tree-cell));
+    margin: 0 auto var(--ev-s-2);
+}
+
+.family-tree__canvas svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--ev-stroke-light-soft);
+    stroke-width: 3;
+}
+
+.family-tree__canvas path {
+    vector-effect: non-scaling-stroke;
+}
+
+.family-tree__canvas path[data-bloodline='true'] {
+    stroke: var(--ev-player-light);
+}
+
+/* The portrait sits on the middle of the cell, where the branches meet. */
+.family-tree__node {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    color: var(--ev-on-dark);
+    cursor: pointer;
+}
+
+.family-tree__portrait {
+    position: relative;
+    width: var(--ev-collection-timeline-art-size);
+    height: var(--ev-collection-timeline-art-size);
+    overflow: hidden;
+    border: var(--ev-stroke-width) solid var(--ev-stroke-light);
+    border-radius: var(--ev-r-pill);
+    background: var(--ev-grad-cream);
+    box-shadow: var(--ev-shadow-sm);
+}
+
+.family-tree__portrait img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.family-tree__node[data-bloodline='true'] .family-tree__portrait {
+    border-color: var(--ev-player-light);
+}
+
+.family-tree__node[aria-pressed='true'] .family-tree__portrait {
+    box-shadow: var(--ev-shadow-glow-player);
+}
+
+.family-tree__label {
+    position: absolute;
+    bottom: 0;
+    font-size: var(--ev-fs-xs);
+    font-weight: 800;
+    text-shadow: var(--ev-shadow-text-on-scene);
+}
+
+.family-tree__node[aria-pressed='true'] .family-tree__label {
+    color: var(--ev-player-light);
+}

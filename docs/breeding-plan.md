@@ -20,8 +20,8 @@ schermata del nido ci sono, ma si accendono solo con `VITE_NEST_ENABLED=true`. M
 - Chi muore in partita perde parte del raccolto, mai l'esemplare.
 - Prima di essere allevato un cucciolo si mostra con il ritratto del genitore e la mutazione scritta: solo
   l'allevamento genera un'immagine, al massimo 10 al giorno.
-- Una sola strada per evolvere. Le vittorie nei duelli già accumulate diventano energia, le forme esistenti
-  diventano antenati. Nessun dato viene cancellato.
+- Una sola strada per evolvere. I duelli verranno tolti: le vittorie accumulate non si convertono. Le forme esistenti
+  diventano antenati.
 - Parole: *specie*, *esemplare*, *cucciolata*, *cucciolo*. *Adattamento* resta solo per la partita.
 
 ## Uova o parto
@@ -52,10 +52,10 @@ giocate da un bot.
 ## Prossime fasi
 
 1. Provare il nido con un account vero, poi accenderlo online.
-2. Albero genealogico: oggi la collezione elenca le forme, senza mostrare chi è figlio di chi.
-3. Rimozione delle vecchie strade e conversione delle vittorie in energia.
+2. Albero genealogico nella collezione: fatto. Mostra chi è figlio di chi, peso, mutazione e tratti che contano nel bosco.
+3. Rimozione delle vecchie strade, duelli compresi.
 
-Con il nido acceso i tratti già pagati nei duelli non si possono spendere: restano salvati fino alla conversione.
+Con il nido acceso i tratti già pagati nei duelli non si possono spendere.
 
 Ancora da decidere: come riconoscere il rivestimento (squame, piume, pelliccia) dal ritratto, e se il peso debba
 contare anche nel bosco. Il peso degli esemplari esistenti resta quello di `shared/creature-size.ts`.

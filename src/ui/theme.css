@@ -200,11 +200,9 @@
     --ev-scroll-max-tall: 560px;
     --ev-scroll-max-medium: 360px;
     --ev-scroll-max-compact: 260px;
-    --ev-collection-hero-art-width: 56%;
     --ev-collection-timeline-art-size: 54px;
-    --ev-collection-hero-art-height: 176px;
-    --ev-collection-hero-art-scale: 1.2;
-    --ev-collection-catalog-art-height: 148px;
+    --ev-collection-specimen-art: 40%;
+    --ev-collection-tree-cell: 88px;
     --ev-collection-lineage-tab-width: 176px;
     --ev-home-creature-subject-fill: 1.06;
     --ev-pips-dot-size: 8px;

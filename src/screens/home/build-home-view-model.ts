@@ -1,4 +1,5 @@
 import { massOf, type GrownForm } from '../../../shared/creature-size.ts'
+import { familyOf } from '../../../shared/breeding/family-tree.ts'
 import { nextPriceOf } from '../../../shared/breeding/nest.ts'
 import { DAILY_EVOLUTION_LIMIT, EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
 import type { HomeBusyAction, HomeNotice, HomeViewModel } from './types'
@@ -53,6 +54,11 @@ function describeEnergy({ banked, evolutionsLeft, pending }: SurvivalEnergy, bec
 }
 
 /** The story of a creature as far as its size goes: what each form changed, and after which adaptation. */
+/** One form and its ancestors. The nest knows them for sure when it is the active one. */
+export function forebearsOf(history: readonly CreatureVisualVersionSource[], nest: CreatureNest | null | undefined, versionId: string): readonly string[] {
+    return nest?.ancestry[0] === versionId ? nest.ancestry : familyOf(history).get(versionId)?.bloodline ?? []
+}
+
 /** What one form weighs. A form that was born in the nest weighs what it was born to weigh. */
 export function massOfVersion({ history, becoming, nest, version, heightMeters }: {
     history: ReadonlyArray<CreatureVisualVersionSource>
@@ -62,8 +68,9 @@ export function massOfVersion({ history, becoming, nest, version, heightMeters }
     heightMeters: number | undefined
 }): number {
     const born = nest?.grown.find(({ versionId }) => versionId === version.id)
-    // The nest knows the family of the active form, and what its brothers became adds nothing to it.
-    const forms = nest?.ancestry[0] === version.id ? history.filter(({ id }) => nest.ancestry.includes(id)) : history
+    // What its brothers became adds nothing to it.
+    const bloodline = forebearsOf(history, nest, version.id)
+    const forms = history.filter(({ id }) => bloodline.includes(id))
 
     return born?.massKg ?? massOf(grownFormsOf(forms, becoming), version.versionNumber, heightMeters)
 }
@@ -239,12 +246,12 @@ export function buildAuthenticatedHomeViewModel(input: BuildGuestHomeViewModelIn
         },
     }).map((version) => ({
         id: version.id,
-        generation: version.versionNumber,
+        generation: version.generation + 1,
         name: version.name,
         image: {
             src: version.signedUrl,
             fallbackSrc: PLAYER_CREATURE_FALLBACK,
-            alt: `${input.creature.name ?? 'La tua creatura'}, Generazione ${version.versionNumber - 1}`,
+            alt: `${input.creature.name ?? 'La tua creatura'}, Generazione ${version.generation}`,
             ...(input.visualHistory ? {
                 massKg: massOfVersion({
                     history: input.visualHistory,

@@ -1,5 +1,14 @@
 # TODO Supabase
 
+## 2026-12-29 — Albero di famiglia nella collezione: deploy FATTO il 2026-12-29
+
+```bash
+npx supabase functions deploy generate-creature-transformation
+```
+
+Lo storico delle forme dice anche da chi è nata ognuna (`previousVersionId`). Nessuna migration. Senza il deploy la
+collezione funziona, ma mostra i fratelli in fila come se fossero genitori e figli.
+
 ## 2026-12-29 — Nido e cucciolate: migration e funzione PUBBLICATE il 2026-12-29
 
 Prima il database, poi la funzione, poi l'app. Aggiunge soltanto: due tabelle (`creature_litters`, `creature_cubs`) e

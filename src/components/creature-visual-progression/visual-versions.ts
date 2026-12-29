@@ -1,3 +1,4 @@
+import { familyOf, type Kinship } from '../../../shared/breeding/family-tree.ts'
 import { withResolvedCreatureImage } from '../../ui/assets'
 
 /**
@@ -10,11 +11,13 @@ export type CreatureVisualVersionSource = {
     visualTraitId: string | null
     /** The part of the body this form changed. */
     evolutionTargetId?: string | null
+    /** The form it was born from. Null for the first one, missing when nobody recorded it. */
+    previousVersionId?: string | null
     conceptName: string | null
     signedUrl: string
 }
 
-export type CreatureVisualVersion = CreatureVisualVersionSource & {
+export type CreatureVisualVersion = CreatureVisualVersionSource & Kinship & {
     name: string
     isCurrent: boolean
 }
@@ -43,7 +46,10 @@ export function buildCreatureVisualVersions({
         ? currentVersionId
         : ordered.find((entry) => entry.versionNumber === currentVersionNumber)?.id ?? ordered.at(-1)?.id
 
+    const family = familyOf(ordered)
+
     return ordered.map((entry) => ({
+        ...family.get(entry.id)!,
         ...withResolvedCreatureImage(entry),
         name: formName(entry),
         isCurrent: entry.id === currentId,
