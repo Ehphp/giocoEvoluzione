@@ -20,6 +20,20 @@ async function readJoints(id: string): Promise<unknown> {
     return null
 }
 
+/** The creature a player has chosen, recognised by its image. One without joints here moves in one piece. */
+export async function loadOwnCreature(imageUrl: string): Promise<AutoCreature> {
+    const response = await fetch(`${FOLDER}/images.json`)
+    const known = response.ok && response.headers.get('content-type')?.includes('json') ? await response.json() as Record<string, string> : {}
+    const sample = known[imageNameOf(imageUrl)]
+
+    return sample ? loadCreatureSample(sample) : loadAutoCreature(imageUrl, null)
+}
+
+/** The same image keeps its name while its signed address changes. */
+export function imageNameOf(imageUrl: string): string {
+    return new URL(imageUrl, window.location.href).pathname.split('/').at(-1) ?? ''
+}
+
 export async function loadCreatureSample(id: string): Promise<AutoCreature> {
     return loadAutoCreature(`${FOLDER}/${id}.webp`, await readJoints(id))
 }

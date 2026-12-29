@@ -18,6 +18,7 @@ export type AutoRig = Readonly<{
     /** Side of a square as large as the creature: what makes a tall one and a wide one equally big. */
     bulk: number
     shares: readonly number[]
+    fleshCuts: readonly number[]
 }>
 
 /** Every drawing is brought to this width first: twice what the largest creature takes on a phone. */
@@ -154,6 +155,6 @@ export function buildAutoRig(drawing: Raster, skeleton: CreatureSkeleton): AutoR
 
     return {
         atlas, chains, vertices, uvs: Float32Array.from(uvs), indices: Uint32Array.from(indices), ground,
-        height: ground[1] - whole.top, bulk: Math.sqrt(solid), shares: cut.shares,
+        height: ground[1] - whole.top, bulk: Math.sqrt(solid), shares: cut.shares, fleshCuts: cut.fleshCuts,
     }
 }

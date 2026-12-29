@@ -3,6 +3,7 @@ import type { SpriteMotion } from '../sprite-motion.ts'
 import { legBeats, poseAutoRig, strideScaleOf } from './auto-motion.ts'
 import { buildAutoRig, type AutoRig } from './auto-rig.ts'
 import type { Raster } from './cut-layers.ts'
+import { refineSkeleton } from './refine-skeleton.ts'
 import type { CreatureSkeleton, Joint, SkeletonLimb } from './skeleton.ts'
 
 /**
@@ -16,6 +17,10 @@ export type JudgedRig = Readonly<{ rig: AutoRig; grade: RigGrade; dropped: reado
 
 const UNITS = 0.25
 const MIN_INSIDE = 0.6
+/** A leg already stands on a foot of the drawing: its bones may cross the air between two legs. */
+const MIN_LEG_INSIDE = 0.4
+/** More plain skin than this around a limb means it was cut out of the body. It stays still instead. */
+const MAX_FLESH_CUT = 0.75
 const MIN_SHARE = 0.002
 /** A leg ends in the lower part of the creature, or it is not a leg. */
 const LEG_FLOOR = 0.62
@@ -119,7 +124,7 @@ function simpleSkeleton(drawing: Raster): CreatureSkeleton {
 }
 
 function reasonAgainst(drawing: Raster, { role, points }: SkeletonLimb): string | null {
-    if (shareInside(drawing, points) < MIN_INSIDE) return `${role} fuori dal disegno`
+    if (shareInside(drawing, points) < (role === 'LEG' ? MIN_LEG_INSIDE : MIN_INSIDE)) return `${role} fuori dal disegno`
     const { top, bottom } = solidBox(drawing)
     const end = points.at(-1)![1] * drawing.height
     if (role === 'LEG' && (end - top) / Math.max(1, bottom - top) < LEG_FLOOR) return 'LEG che non arriva a terra'
@@ -130,7 +135,7 @@ export function judgeRig(drawing: Raster, found: CreatureSkeleton | null): Judge
     const simple = (reason: string): JudgedRig => ({ rig: buildAutoRig(drawing, simpleSkeleton(drawing)), grade: 'SIMPLE', dropped: [reason] })
 
     if (!found) return simple('scheletro illeggibile')
-    const skeleton = snapSkeleton(drawing, found)
+    const skeleton = refineSkeleton(drawing, snapSkeleton(drawing, found))
     if (shareInside(drawing, skeleton.spine.map(({ at }) => at)) < MIN_INSIDE + 0.15) return simple('colonna fuori dal disegno')
 
     const dropped: string[] = []
@@ -143,10 +148,10 @@ export function judgeRig(drawing: Raster, found: CreatureSkeleton | null): Judge
     for (let attempt = 0; attempt < 3; attempt += 1) {
         const rig = buildAutoRig(drawing, { ...skeleton, limbs })
         const torn = tornShares(rig)
-        const bad = new Set(limbs.filter((_, index) => torn[index + 1]! > MAX_TORN || rig.shares[index + 1]! < MIN_SHARE))
+        const bad = new Set(limbs.filter(({ role }, index) => torn[index + 1]! > MAX_TORN || (role !== 'LEG' && rig.fleshCuts[index + 1]! > MAX_FLESH_CUT) || rig.shares[index + 1]! < MIN_SHARE))
         if (torn[0]! > MAX_TORN) return simple('corpo che si strappa')
         if (!bad.size) return { rig, grade: dropped.length ? 'PARTIAL' : 'FULL', dropped }
-        dropped.push(...[...bad].map(({ role }) => `${role} che si strappa o non si vede`))
+        dropped.push(...[...bad].map(({ role }) => `${role} tagliato male`))
         limbs = limbs.filter((limb) => !bad.has(limb))
     }
 

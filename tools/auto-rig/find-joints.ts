@@ -1,4 +1,4 @@
-import { readdir, writeFile } from 'node:fs/promises'
+import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 import sharp from 'sharp'
@@ -13,15 +13,22 @@ import { readDrawing } from './read-drawing.ts'
  *
  *   npm run rigs:find -- [folder] [id,id,...]
  *
- * Needs GEMINI_API_KEY. Sends each image once, and once more only if the first answer was unusable.
+ * Needs GEMINI_API_KEY. Sends each image once, and again only if the answer was unusable. An answer
+ * already on disk is graded again without asking: delete `NN.json` to ask anew.
  */
 
 const FOLDER = resolve(process.argv[2] ?? 'creature-samples.local')
 const ONLY = process.argv[3]?.split(',')
 const MODEL = process.env.CREATURE_VISION_MODEL?.trim() || 'gemini-3.1-flash-lite'
 const KEY = process.env.GEMINI_API_KEY?.trim()
-const TOGETHER = 5
-const MAX_REQUESTS = 60
+/** More than this and the service refuses, for the players' evolutions too: they share its limit. */
+const TOGETHER = 1
+const MAX_REQUESTS = Number(process.env.RIGS_MAX_REQUESTS ?? 60)
+/** The service is often briefly overloaded. */
+const ATTEMPTS = 3
+const PAUSE_MS = 15_000
+/** Square: on a tall image the model places everything too close to the middle. */
+const SIDE = 1024
 const TIMEOUT_MS = 45_000
 const COLOURS = { LEG: '#ffd23f', ARM: '#ff6b6b', WING: '#5cc8ff', TAIL: '#c792ea', CREST: '#7ae582' }
 
@@ -32,8 +39,7 @@ let tokens = 0
 
 async function askForJoints(path: string): Promise<unknown> {
     requests += 1
-    if (requests > MAX_REQUESTS) throw new Error('Request limit reached.')
-    const image = await sharp(path).resize({ height: 1024, withoutEnlargement: true }).flatten({ background: '#808080' }).jpeg({ quality: 90 }).toBuffer()
+    const image = await sharp(path).resize(SIDE, SIDE, { fit: 'contain', background: '#808080' }).flatten({ background: '#808080' }).jpeg({ quality: 90 }).toBuffer()
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY! },
@@ -56,13 +62,15 @@ async function askForJoints(path: string): Promise<unknown> {
 
 async function rigOne(id: string): Promise<Result> {
     const path = resolve(FOLDER, `${id}.webp`)
-    let skeleton: CreatureSkeleton | null = null
+    const { width = 1, height = 1 } = await sharp(path).metadata()
+    let skeleton = parseSkeleton(await readFile(resolve(FOLDER, `${id}.json`), 'utf8').then(JSON.parse, () => null))
 
-    for (let attempt = 0; attempt < 2 && !skeleton; attempt += 1) {
+    for (let attempt = 0; attempt < ATTEMPTS && !skeleton && requests < MAX_REQUESTS; attempt += 1) {
         try {
-            skeleton = parseSkeleton(skeletonFromAnswer(await askForJoints(path)))
+            skeleton = parseSkeleton(skeletonFromAnswer(await askForJoints(path), width / height))
         } catch (error) {
             console.error(`${id}: ${error instanceof Error ? error.message : 'unknown error'}`)
+            await new Promise((resume) => setTimeout(resume, PAUSE_MS))
         }
     }
     if (skeleton) await writeFile(resolve(FOLDER, `${id}.json`), JSON.stringify(skeleton, null, 1))

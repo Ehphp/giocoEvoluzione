@@ -95,6 +95,7 @@ describe('automatic rig', () => {
         const skeleton = parseSkeleton(skeletonFromAnswer(answer))
         expect(skeleton?.spine[3]).toEqual({ at: [0.5, 0.25], width: 0.1 })
         expect(skeleton?.limbs.map(({ role }) => role)).toEqual(['LEG'])
+        expect(parseSkeleton(skeletonFromAnswer(answer, 0.5))?.limbs[0]?.points[2]![0]).toBeCloseTo(0.3)
         for (const wrong of [null, 'no', {}, { spine: [{}], limbs: [] }]) expect(parseSkeleton(skeletonFromAnswer(wrong))).toBeNull()
         expect(JOINTS_PROMPT).toContain('0 to 1000')
     })

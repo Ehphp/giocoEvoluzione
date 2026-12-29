@@ -70,6 +70,8 @@ function SurvivalRun({ seed, species, traits, showsFrameRate, loadLook, onHarves
     const [input] = useState(createRunInput)
     /** Fixed when the run starts: the profile reloading in the background must not restart it. */
     const [startingTraits] = useState(traits)
+    /** Fixed too: the address of a portrait is renewed every few minutes. */
+    const [startingLook] = useState(() => loadLook)
     const [loadState, setLoadState] = useState<LoadState>('loading')
     const [attempt, setAttempt] = useState(0)
     const [hud, setHud] = useState<SurvivalHud | null>(null)
@@ -163,10 +165,10 @@ function SurvivalRun({ seed, species, traits, showsFrameRate, loadLook, onHarves
     useEffect(() => {
         let isCurrent = true
 
-        void loadLook?.().then((loaded) => { if (isCurrent) setLook(loaded) }, (error) => console.error('Creature look failed to load', error))
+        void startingLook?.().then((loaded) => { if (isCurrent) setLook(loaded) }, (error) => console.error('Creature look failed to load', error))
 
         return () => { isCurrent = false }
-    }, [loadLook])
+    }, [startingLook])
 
     useEffect(() => {
         if (look && loadState === 'ready') runRef.current?.setLook(isLookShown ? look : null)

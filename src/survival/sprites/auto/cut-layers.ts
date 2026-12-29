@@ -11,6 +11,8 @@ export type Cut = Readonly<{
     layers: readonly Layer[]
     /** How much of the drawing each chain took. */
     shares: readonly number[]
+    /** How much of the line around each limb runs through plain skin instead of along an outline: a wrong cut. */
+    fleshCuts: readonly number[]
 }>
 
 /** Side of a cell of the coarse grid distances are measured on. */
@@ -20,6 +22,8 @@ const OPAQUE = 40
 const EDGE_COST = 2.5
 /** The first stretch of a limb stays painted on the body too, so the joint never opens. */
 const ROOT_SHARE = 0.32
+/** Below this there is no outline, only shading. */
+const FLESH_EDGE = 0.22
 /** Closer than this to the spine, in its own thickness, there is body behind a limb. */
 const BODY_THICKNESS = 0.95
 
@@ -122,6 +126,58 @@ function labelCells(grid: Grid, chains: readonly Chain[]): Int16Array {
     return labels
 }
 
+/** A scrap cut off from the limb it was given to goes to whatever it touches most: a lone toe must not fly. */
+function reattachScraps({ width, height, isSolid }: Grid, labels: Int16Array): void {
+    for (let round = 0; round < 3; round += 1) {
+        const seen = new Uint8Array(labels.length)
+        const pieces = new Map<number, number[][]>()
+
+        for (let start = 0; start < labels.length; start += 1) {
+            if (!isSolid[start] || seen[start]) continue
+            const label = labels[start]!
+            const piece = [start]
+            seen[start] = 1
+            for (const cell of piece) {
+                for (const next of neighbours(cell, width, height)) {
+                    if (seen[next] || labels[next] !== label) continue
+                    seen[next] = 1
+                    piece.push(next)
+                }
+            }
+            pieces.set(label, [...pieces.get(label) ?? [], piece])
+        }
+
+        let moved = 0
+        for (const [label, all] of pieces) {
+            const main = all.reduce((one, other) => (other.length > one.length ? other : one))
+            for (const piece of all) {
+                if (piece === main) continue
+                const touched = new Map<number, number>()
+                for (const cell of piece) {
+                    for (const next of neighbours(cell, width, height)) {
+                        const other = labels[next]!
+                        if (other >= 0 && other !== label) touched.set(other, (touched.get(other) ?? 0) + 1)
+                    }
+                }
+                const [owner] = [...touched].sort((one, other) => other[1] - one[1])[0] ?? []
+                if (owner === undefined) continue
+                for (const cell of piece) labels[cell] = owner
+                moved += 1
+            }
+        }
+        if (!moved) return
+    }
+}
+
+function neighbours(cell: number, width: number, height: number): readonly number[] {
+    const column = cell % width
+    const row = (cell - column) / width
+    return [
+        ...(column > 0 ? [cell - 1] : []), ...(column < width - 1 ? [cell + 1] : []),
+        ...(row > 0 ? [cell - width] : []), ...(row < height - 1 ? [cell + width] : []),
+    ]
+}
+
 /** Reads a coarse mask at a pixel, softened over the neighbouring cells so a cut has no steps. */
 function sample(mask: Float32Array, { width, height }: Grid, x: number, y: number): number {
     const column = Math.max(0, Math.min(width - 1.001, (x + 0.5) / CELL - 0.5))
@@ -187,10 +243,12 @@ function cutBody(drawing: Raster, keep: Float32Array, hidden: Float32Array, grid
 export function cutLayers(drawing: Raster, chains: readonly Chain[]): Cut {
     const grid = coarseGrid(drawing)
     const labels = labelCells(grid, chains)
+    reattachScraps(grid, labels)
     const masks = chains.map(() => new Float32Array(labels.length))
     const hidden = new Float32Array(labels.length)
     const counts = chains.map(() => 0)
     const overBody = chains.map(() => 0)
+    const flesh = chains.map(() => 0)
     let solid = 0
 
     for (let cell = 0; cell < labels.length; cell += 1) {
@@ -203,6 +261,11 @@ export function cutLayers(drawing: Raster, chains: readonly Chain[]): Cut {
         counts[label]! += 1
         masks[label]![cell] = 1
         if (label > 0 && isBody) overBody[label]! += 1
+        if (label > 0) {
+            const isRoot = boneDistance(chains[label]!, 0, x, y).share < ROOT_SHARE * 1.6
+            const isCut = neighbours(cell, grid.width, grid.height).some((next) => labels[next]! >= 0 && labels[next] !== label && Math.max(grid.edge[cell]!, grid.edge[next]!) < FLESH_EDGE)
+            if (isCut && !isRoot) flesh[label]! += 1
+        }
 
         for (let index = 1; index < chains.length; index += 1) {
             if (label !== 0 && label !== index) continue
@@ -231,6 +294,7 @@ export function cutLayers(drawing: Raster, chains: readonly Chain[]): Cut {
 
     return {
         shares: counts.map((count) => count / Math.max(1, solid)),
+        fleshCuts: flesh.map((count, index) => count / Math.sqrt(Math.max(1, counts[index]!))),
         layers: order.filter((index) => counts[index]! > 0).map((index) => ({
             chain: index,
             image: index === 0

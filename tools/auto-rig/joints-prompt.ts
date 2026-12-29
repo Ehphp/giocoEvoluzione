@@ -57,13 +57,14 @@ type Answer = {
     limbs?: Array<{ role: string; side: string; halfWidth: number; points?: Array<{ y: number; x: number }> }>
 }
 
-/** Same numbers, from the model's thousandths to shares. What is not valid is caught by `parseSkeleton`. */
-export function skeletonFromAnswer(answer: unknown): unknown {
+/** From thousandths of the square image that was sent to shares of the drawing, `ratio` wide for each unit of height. What is not valid is caught by `parseSkeleton`. */
+export function skeletonFromAnswer(answer: unknown, ratio = 1): unknown {
     const { spine = [], limbs = [] } = (answer ?? {}) as Answer
-    const at = ({ x, y }: { x: number; y: number }) => [x / WHOLE, y / WHOLE] as const
+    const [wide, tall] = [Math.min(1, ratio), Math.min(1, 1 / ratio)]
+    const at = ({ x, y }: { x: number; y: number }) => [(x / WHOLE - 0.5) / wide + 0.5, (y / WHOLE - 0.5) / tall + 0.5] as const
 
     return {
-        spine: spine.map((joint) => ({ at: at(joint), width: joint.halfWidth / WHOLE })),
-        limbs: limbs.map(({ role, side, points = [], halfWidth }) => ({ role, side, points: points.map(at), width: halfWidth / WHOLE })),
+        spine: spine.map((joint) => ({ at: at(joint), width: joint.halfWidth / WHOLE / wide })),
+        limbs: limbs.map(({ role, side, points = [], halfWidth }) => ({ role, side, points: points.map(at), width: halfWidth / WHOLE / wide })),
     } satisfies Record<keyof CreatureSkeleton, unknown>
 }

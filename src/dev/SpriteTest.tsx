@@ -73,6 +73,13 @@ export function SpriteTest() {
         }
     }, [])
 
+    // --- handlers --------------------------------------------------------------
+    /** Walks through the real creatures, round and round. */
+    function handleStep(step: number) {
+        const at = view.sample ? samples.indexOf(view.sample) : step > 0 ? -1 : 0
+        setView({ ...view, sample: samples[(at + step + samples.length) % samples.length] ?? null })
+    }
+
     return (
         <main className="style-test">
             <div className="style-test__stage">
@@ -81,7 +88,13 @@ export function SpriteTest() {
             </div>
             <section className="style-test__panel" aria-label="Prova delle creature illustrate">
                 <Choices label="Creatura" value={view.sample ? null : view.archetype} choices={CREATURES} onChoose={(archetype) => setView({ ...view, archetype: archetype ?? 'VERDANT', sample: null, crowd: 0 })} />
-                {samples.length ? <Choices label="Creature vere" value={view.sample} choices={samples.map((id) => ({ value: id, label: `N. ${id}` }))} onChoose={(sample) => setView({ ...view, sample })} /> : null}
+                {samples.length ? (
+                    <div className="style-test__choices" role="group" aria-label="Creature vere">
+                        <Button size="sm" tone="cream" onClick={() => handleStep(-1)}>Precedente</Button>
+                        <Pill>{view.sample ? `N. ${view.sample} di ${samples.length}` : 'Creature vere'}</Pill>
+                        <Button size="sm" tone="cream" onClick={() => handleStep(1)}>Successiva</Button>
+                    </div>
+                ) : null}
                 <Choices label="Andatura" value={view.pace} choices={PACES} onChoose={(pace) => setView({ ...view, pace })} />
                 <Choices label="Azione" value={view.act} choices={ACTS} onChoose={(act) => setView({ ...view, act })} />
                 <Choices label="Quante" value={view.crowd} choices={CROWDS} onChoose={(crowd) => setView({ ...view, crowd })} />

@@ -180,6 +180,11 @@ function App() {
     openEvolution({ lineageId: target.id, creatureId: target.creature.id })
   }
 
+  /** Prototype, never in production: the run is drawn with the portrait of the chosen creature. */
+  const loadOwnLook = import.meta.env.DEV && officialVisual
+    ? async () => (await import('./dev/own-creature-look')).loadOwnCreatureLook(officialVisual.signedUrl)
+    : undefined
+
   const handleHarvest = async ({ saved, keptGenes }: MatchOutcome) => {
     const deposit = await bankHarvest({ saved, creatureId: activeCreature?.id ?? null, adaptations: keptGenes })
     void refreshBecoming()
@@ -324,6 +329,7 @@ function App() {
           <SurvivalScreen
             traits={innateTraits}
             showsFrameRate={import.meta.env.DEV}
+            loadLook={loadOwnLook}
             onHarvest={handleHarvest}
             onEvolveCreature={handleEvolveActiveCreature}
             onLeave={() => setCurrentScreen('home')}
