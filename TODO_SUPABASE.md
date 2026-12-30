@@ -1,5 +1,16 @@
 # TODO Supabase
 
+## 2026-12-30 — Mutazioni nello stile della creatura: deploy FATTO il 2026-12-30
+
+```bash
+npx supabase functions deploy generate-creature-transformation
+npx supabase functions deploy fal-creature-transformation-finalizer
+npx supabase functions deploy fal-creature-transformation-webhook
+```
+
+Le mutazioni si descrivono con forme e colori pieni, senza effetti di luce. Nessuna migration, nessun secret. Resta da
+vedere il risultato su Seedream 4.5: in locale manca la chiave fal, quindi la prova è la prossima evoluzione vera.
+
 ## 2026-12-29 — Eliminazione di una specie: migration APPLICATA il 2026-12-29
 
 ```bash
