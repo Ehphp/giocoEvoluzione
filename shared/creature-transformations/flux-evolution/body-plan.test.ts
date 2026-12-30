@@ -186,29 +186,33 @@ describe('flux evolution plan', () => {
         expect(plan.anatomyContract.topologyInvariants.join(' ')).toContain('Keep exactly 6 limbs')
     })
 
-    it('leaves webbed feet on the legs there are, while long legs may still become something else', () => {
-        const capabilityOf = (lead: 'WEBBED_FEET' | 'LONG_LEGS') => buildFluxEvolutionPlan({
+    it('changes the body plan about one time out of four, reaching every change, and never for webbed feet', () => {
+        const plansOf = (lead: 'WEBBED_FEET' | 'LONG_LEGS') => Array.from({ length: 800 }, (_, index) => buildFluxEvolutionPlan({
             bodyPlan: BODY_PLANS.QUADRUPED,
             evolutionTargetId: 'LIMBS_AND_FEET',
             previousTransformations: [],
             bodyPlanMutationEnabled: true,
             livedAdaptations: [lead],
-            seed: 'k',
-        }).capability
+            seed: `request-${index}`,
+        })).filter(({ capability }) => capability === 'BODY_PLAN_MUTATION')
+        const changed = plansOf('LONG_LEGS')
 
-        expect(capabilityOf('WEBBED_FEET')).toBe('ANATOMICAL_MUTATION')
-        expect(capabilityOf('LONG_LEGS')).toBe('BODY_PLAN_MUTATION')
+        expect(changed.length / 800).toBeGreaterThan(0.2)
+        expect(changed.length / 800).toBeLessThan(0.3)
+        expect(new Set(changed.map(({ bodyPlanMutationId }) => bodyPlanMutationId))).toEqual(new Set(['ADD_LIMB_PAIR', 'FORELIMBS_TO_WINGS']))
+        expect(plansOf('WEBBED_FEET')).toEqual([])
     })
 
     it('never selects a structural mutation already adopted', () => {
-        const capability = selectEvolutionCapability({
+        const capabilities = Array.from({ length: 40 }, (_, index) => selectEvolutionCapability({
             bodyPlan: BODY_PLANS.QUADRUPED,
             evolutionTargetId: 'TAIL',
             bodyPlanMutationEnabled: true,
             adoptedBodyPlanMutationIds: ['TAIL_SPLIT'],
-        })
+            seed: `request-${index}`,
+        }).capability)
 
-        expect(capability).toEqual({ capability: 'ANATOMICAL_MUTATION' })
+        expect(new Set(capabilities)).toEqual(new Set(['ANATOMICAL_MUTATION']))
     })
 
     it('contracts the generation after adoption against the new canonical topology', () => {

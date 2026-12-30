@@ -72,9 +72,22 @@ function stableIndex(value: string, length: number): number {
     return (hash >>> 0) % length
 }
 
+/** One evolution in this many changes the body plan, where the creature still has a change to take. */
+const BODY_PLAN_MUTATION_RARITY = 4
+
+/** Its own hash: sharing the one that picks the mutation would let the rarity decide which one comes out. */
+function isRareEvolution(seed: string): boolean {
+    let hash = 2166136261
+    for (const character of `body-plan:${seed}`) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619)
+    hash = Math.imul(hash ^ (hash >>> 15), 2246822507)
+
+    return ((hash ^ (hash >>> 13)) >>> 0) % BODY_PLAN_MUTATION_RARITY === 0
+}
+
 /**
  * A structural mutation is never implicit: it requires the server policy to authorize the
- * capability, and it must be one the current body plan actually offers on the selected target.
+ * capability, and it must be one the current body plan actually offers on the selected target. Even
+ * then it is rare: taken every time it was possible, most long legs came out as wings.
  */
 export function selectEvolutionCapability(input: {
     bodyPlan: CreatureBodyPlan
@@ -97,6 +110,7 @@ export function selectEvolutionCapability(input: {
         })
     }
     if (!input.bodyPlanMutationEnabled) return Object.freeze({ capability: 'ANATOMICAL_MUTATION' })
+    if (!isRareEvolution(input.seed ?? '')) return Object.freeze({ capability: 'ANATOMICAL_MUTATION' })
     const adopted = new Set(input.adoptedBodyPlanMutationIds ?? [])
     const candidates = bodyPlanStructuralMutations(input.bodyPlan, input.evolutionTargetId).filter(
         (mutation) => !adopted.has(mutation.id),

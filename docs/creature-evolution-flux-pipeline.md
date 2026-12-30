@@ -62,7 +62,7 @@ inviare lineage: viene derivata da visuale attiva + trasformazioni adottate.
 - `BODY_PLAN_MUTATION` — può modificarla, ma solo con una trasformazione del catalogo
   (`ADD_LIMB_PAIR`, `BIPEDAL_TRANSITION`, `FORELIMBS_TO_WINGS`, `TAIL_SPLIT`) dichiarata dal
   body-plan corrente e con la policy server-side `CREATURE_EVOLUTION_BODY_PLAN_MUTATION_ENABLED`
-  attiva. Di default è **disattivata**, quindi il gameplay normale non può generarne.
+  attiva. In produzione è attiva: dal 2026-12-30 ne esce circa una ogni quattro evoluzioni che potrebbero averla.
 
 Il body-plan canonico di una creatura è `body-plan di partenza + mutazioni strutturali adottate`,
 derivato dallo storico delle visual version. Dopo l'adozione di `ADD_LIMB_PAIR` un quadrupede

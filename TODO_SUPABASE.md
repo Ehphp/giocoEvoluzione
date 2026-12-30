@@ -1,5 +1,9 @@
 # TODO Supabase
 
+## 2026-12-30 — Cambi di struttura rari, uno su quattro: DA FARE
+
+- [ ] Pubblicare `generate-creature-transformation` e `fal-creature-transformation-finalizer`. Nessuna migration.
+
 ## 2026-12-30 — Il bosco dice il bisogno, non la forma: FATTO il 2026-12-30
 
 Il disegno riceve la parte del corpo e il bisogno vissuto, non più un pezzo da catalogo. Nessuna migration.
