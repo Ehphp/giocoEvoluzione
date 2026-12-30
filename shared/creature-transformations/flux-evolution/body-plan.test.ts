@@ -186,6 +186,20 @@ describe('flux evolution plan', () => {
         expect(plan.anatomyContract.topologyInvariants.join(' ')).toContain('Keep exactly 6 limbs')
     })
 
+    it('leaves webbed feet on the legs there are, while long legs may still become something else', () => {
+        const capabilityOf = (lead: 'WEBBED_FEET' | 'LONG_LEGS') => buildFluxEvolutionPlan({
+            bodyPlan: BODY_PLANS.QUADRUPED,
+            evolutionTargetId: 'LIMBS_AND_FEET',
+            previousTransformations: [],
+            bodyPlanMutationEnabled: true,
+            livedAdaptations: [lead],
+            seed: 'k',
+        }).capability
+
+        expect(capabilityOf('WEBBED_FEET')).toBe('ANATOMICAL_MUTATION')
+        expect(capabilityOf('LONG_LEGS')).toBe('BODY_PLAN_MUTATION')
+    })
+
     it('never selects a structural mutation already adopted', () => {
         const capability = selectEvolutionCapability({
             bodyPlan: BODY_PLANS.QUADRUPED,

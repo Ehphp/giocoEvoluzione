@@ -6,7 +6,7 @@ import { FEAT_IDS } from '../../survival/feats.ts'
 import { LIVED_ADAPTATIONS, readStory, withLivedTraits } from '../../survival/lived-adaptations.ts'
 import type { MutationId } from '../../survival/types.ts'
 import { EVOLUTION_TARGET_FUNCTIONS, resolveEvolutionDirection } from '../evolution-targets.ts'
-import { LIVED_ADAPTATION_DIRECTIONS, describeLivedAdaptations, describeLivedPart, describeLivedStory, isNamedAfterLivedPart } from './lived-adaptation-directions.ts'
+import { LIVED_ADAPTATION_DIRECTIONS, adaptationsToDraw, describeLivedAdaptations, describeLivedStory } from './lived-adaptation-directions.ts'
 
 const IDS = Object.keys(LIVED_ADAPTATIONS) as MutationId[]
 
@@ -34,19 +34,21 @@ describe('lived adaptations', () => {
     it('tells the model what leads and what only colours it, and nothing when nothing was lived', () => {
         expect(describeLivedAdaptations([])).toEqual([])
         const [lead, others] = describeLivedAdaptations(['HORNS', 'KEEN_EARS'])
-        expect(lead).toContain('prominent horns')
-        expect(others).toContain('hearing structures')
+        expect(lead).toContain('fight back head first')
+        expect(others).toContain('faintest sound')
     })
 
-    it('holds the concept to the very part, only where the target is wider than it', () => {
-        expect(['Titanic Muzzle', 'Crushing Jaws', 'Armored Crest'].map((name) => isNamedAfterLivedPart(name, 'STRONG_JAWS'))).toEqual([true, true, false])
-        expect(isNamedAfterLivedPart('Spear Crown', 'KEEN_EARS')).toBe(false)
-        expect(isNamedAfterLivedPart('Anything', 'LONG_TAIL')).toBe(true)
-        expect(isNamedAfterLivedPart('Anything', undefined)).toBe(true)
-        expect(describeLivedPart('LONG_TAIL', true)).toEqual([])
-        expect(describeLivedPart('STRONG_JAWS', true)[0]).toMatch(/RETRY.*muzzle, jaw/)
-        expect(describeLivedPart('STRONG_JAWS', false)[0]).toMatch(/one mouth and two nostrils.*both visible/)
-        expect(describeLivedPart('HORNS', false)[0]).not.toContain('nostrils')
+    it('asks for a need, and for a look only where swimming rests on it', () => {
+        expect(IDS.filter((id) => LIVED_ADAPTATION_DIRECTIONS[id].requiredFeature)).toEqual(['WEBBED_FEET'])
+        expect(describeLivedAdaptations(['WEBBED_FEET'])[0]).toContain('webbed feet')
+        for (const id of IDS.filter((one) => one !== 'WEBBED_FEET'))
+            expect(LIVED_ADAPTATION_DIRECTIONS[id].need, id).not.toMatch(/\b(horns?|jaws?|muzzle|ears?|eyes?|legs?|plates?|chest|belly)\b/i)
+    })
+
+    it('orders nothing from a cub born by chance, except the feet it swims with', () => {
+        expect(adaptationsToDraw(['HORNS'], true)).toEqual(['HORNS'])
+        expect(adaptationsToDraw(['HORNS'], false)).toEqual([])
+        expect(adaptationsToDraw(['WEBBED_FEET'], false)).toEqual(['WEBBED_FEET'])
     })
 
     it('draws every story differently, and says nothing when there is none', () => {

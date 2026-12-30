@@ -20,6 +20,7 @@ import {
 import type { LivedStory } from '../../survival/lived-adaptations.ts'
 import type { MutationId } from '../../survival/types.ts'
 import { LIVED_ADAPTATION_DIRECTIONS } from './lived-adaptation-directions.ts'
+import { resolveHeadFocus, type HeadFocusId } from './head-focus.ts'
 import { resolveChromaticDirection, type ChromaticDirection } from './chromatic-directions.ts'
 
 /**
@@ -35,6 +36,8 @@ export type FluxEvolutionPlan = Readonly<{
     chromaticDirection?: ChromaticDirection
     /** Where in the living world the new part may take its look. Only the concept reads it. */
     inspiration?: string
+    /** Which part of the head changes. Only for the head, and only the concept reads it. */
+    headFocus?: HeadFocusId
     /** The adaptations of the forest this evolution grew out of, strongest first. Only the concept reads them. */
     livedAdaptations?: readonly MutationId[]
     /** How the leading one was earned. */
@@ -123,10 +126,11 @@ export function buildFluxEvolutionPlan(input: {
             'Il target evolutivo non e disponibile per il body-plan corrente.',
         )
     }
+    const lead = input.livedAdaptations?.[0]
     const capability = selectEvolutionCapability({
         bodyPlan: input.bodyPlan,
         evolutionTargetId: input.evolutionTargetId,
-        bodyPlanMutationEnabled: input.bodyPlanMutationEnabled === true,
+        bodyPlanMutationEnabled: input.bodyPlanMutationEnabled === true && !(lead && LIVED_ADAPTATION_DIRECTIONS[lead].requiredFeature),
         ...(input.requestedBodyPlanMutationId
             ? { requestedBodyPlanMutationId: input.requestedBodyPlanMutationId }
             : {}),
@@ -137,9 +141,7 @@ export function buildFluxEvolutionPlan(input: {
         evolutionTargetId: input.evolutionTargetId,
         previousTransformations: input.previousTransformations,
         ...(input.seed ? { seed: input.seed } : {}),
-        ...(input.livedAdaptations?.[0]
-            ? { preferredFunctions: LIVED_ADAPTATION_DIRECTIONS[input.livedAdaptations[0]].functions }
-            : {}),
+        ...(lead ? { preferredFunctions: LIVED_ADAPTATION_DIRECTIONS[lead].functions } : {}),
     })
     if (!direction)
         throw new EvolutionPlanError(
@@ -178,6 +180,7 @@ export function buildFluxEvolutionPlan(input: {
         ...(input.livedAdaptations?.length ? { livedAdaptations: input.livedAdaptations } : {}),
         ...(input.livedStory ? { livedStory: input.livedStory } : {}),
         ...(input.seed ? { inspiration: resolveInspiration(input.seed) } : {}),
+        ...(input.evolutionTargetId === 'HEAD_AND_CROWN' ? { headFocus: resolveHeadFocus(input.seed ?? '', lead) } : {}),
         capability: capability.capability,
         ...(capability.bodyPlanMutationId ? { bodyPlanMutationId: capability.bodyPlanMutationId } : {}),
         bodyPlanId: input.bodyPlan.id,

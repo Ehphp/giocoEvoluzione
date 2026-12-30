@@ -12,15 +12,15 @@ describe('where a new part takes its look', () => {
         expect(seen.size).toBe(INSPIRATION_DIRECTIONS.length)
     })
 
-    it('leaves the motif to a creature with a story', () => {
-        expect(describeInspiration('birds', true).join()).not.toContain('birds')
+    it('looks at the living world with a story too, which only adds an accent', () => {
+        expect(describeInspiration('birds', true).join()).toMatch(/birds.*LIVED STORY/)
         expect(describeInspiration('birds', false).join()).toContain('birds')
     })
 
     it('never puts plants in the mind of the model by itself: they came out two times out of three', () => {
         expect(INSPIRATION_DIRECTIONS.join()).not.toMatch(PLANTS)
-        for (const [id, { feature, partLimits }] of Object.entries(LIVED_ADAPTATION_DIRECTIONS)) {
-            expect(`${feature} ${partLimits ?? ''}`, id).not.toMatch(PLANTS)
+        for (const [id, { need, requiredFeature }] of Object.entries(LIVED_ADAPTATION_DIRECTIONS)) {
+            expect(`${need} ${requiredFeature ?? ''}`, id).not.toMatch(PLANTS)
             expect(describeLivedAdaptations([id as keyof typeof LIVED_ADAPTATION_DIRECTIONS]).join(), id).not.toMatch(PLANTS)
         }
     })

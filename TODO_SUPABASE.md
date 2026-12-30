@@ -1,5 +1,11 @@
 # TODO Supabase
 
+## 2026-12-30 — Il bosco dice il bisogno, non la forma: DA FARE
+
+Il disegno riceve la parte del corpo e il bisogno vissuto, non più un pezzo da catalogo. Nessuna migration.
+
+- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
+
 ## 2026-12-30 — Zampe palmate: FATTO il 2026-12-30
 
 - [x] Applicata la migration `202612300007_webbed_feet.sql`, provata due volte di fila su un Postgres 17 usa e getta.

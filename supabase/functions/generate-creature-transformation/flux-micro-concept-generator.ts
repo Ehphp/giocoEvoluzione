@@ -1,9 +1,8 @@
+import { describeHeadFocus } from '../../../shared/creature-transformations/flux-evolution/head-focus.ts'
 import { describeInspiration } from '../../../shared/creature-transformations/flux-evolution/inspiration-directions.ts'
 import {
     describeLivedAdaptations,
-    describeLivedPart,
     describeLivedStory,
-    isNamedAfterLivedPart,
 } from '../../../shared/creature-transformations/flux-evolution/lived-adaptation-directions.ts'
 import {
     parseFluxMicroConcept,
@@ -232,7 +231,6 @@ export function composeFluxMicroConceptInstructions(
     retryForTopology = false,
     retryForDrawing = false,
     retryForTail = false,
-    retryForLivedPart = false,
 ): string {
     const plan = input.plan
     const contract = plan.anatomyContract
@@ -334,9 +332,9 @@ export function composeFluxMicroConceptInstructions(
             : []),
         ...(retryForDrawing ? [DRAWABLE_CONCEPT_RETRY] : []),
         ...(retryForTail ? [DRAWABLE_TAIL_RETRY] : []),
-        ...describeLivedPart(plan.livedAdaptations?.[0], retryForLivedPart),
         ...describeLivedStory(plan.livedStory),
         ...describeInspiration(plan.inspiration, Boolean(plan.livedStory)),
+        ...describeHeadFocus(plan.headFocus),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
     ].join('\n')
 }
@@ -390,7 +388,6 @@ export class FluxMicroConceptGenerator {
         let retryForTopology = false
         let retryForDrawing = false
         let retryForTail = false
-        let retryForLivedPart = false
         let semanticRetryViolations: readonly FluxMicroConceptSemanticViolationCode[] = []
         for (let attempt = 0; attempt < 2; attempt += 1) {
             const controller = new AbortController()
@@ -415,7 +412,6 @@ export class FluxMicroConceptGenerator {
                                             retryForTopology,
                                             retryForDrawing,
                                             retryForTail,
-                                            retryForLivedPart,
                                         ),
                                     },
                                 ],
@@ -451,16 +447,13 @@ export class FluxMicroConceptGenerator {
                     ? validateFluxMicroConceptTargetSemantics(concept, input.plan)
                     : { valid: false, violations: [] }
                 const isDrawable = concept ? isDrawableConcept(concept) : false
-                const isOnLivedPart = concept
-                    ? isNamedAfterLivedPart(concept.conceptName, input.plan.livedAdaptations?.[0])
-                    : false
                 const isTailDrawable = concept ? !needsDrawableTail(input.plan) || isDrawableTail(concept) : false
                 if (
                     concept &&
                     isTopologyCompatible &&
                     semanticValidation.valid &&
                     isNovel &&
-                    (attempt > 0 || (isDrawable && isTailDrawable && isOnLivedPart))
+                    (attempt > 0 || (isDrawable && isTailDrawable))
                 ) {
                     const drawable = isDrawable ? concept : withoutLightEffects(concept)
 
@@ -468,7 +461,6 @@ export class FluxMicroConceptGenerator {
                 }
                 retryForDrawing = Boolean(concept && !isDrawable)
                 retryForTail = Boolean(concept && !isTailDrawable)
-                retryForLivedPart = Boolean(concept && !isOnLivedPart)
                 retryForNovelty ||= Boolean(concept && !isNovel)
                 retryForTopology = Boolean(concept && !isTopologyCompatible)
                 semanticRetryViolations = semanticValidation.violations

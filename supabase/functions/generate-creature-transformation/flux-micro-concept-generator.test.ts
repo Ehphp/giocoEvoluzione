@@ -464,7 +464,7 @@ describe('FluxMicroConceptGenerator', () => {
         expect(concept.visualDetails).toEqual(['Three broad dark green stripes'])
     })
 
-    it('asks again when the idea left the lived part, and for a tail that cannot be drawn', async () => {
+    it('asks again for a tail that cannot be drawn', async () => {
         const answer = (conceptName: string, mutationIdea: string) =>
             new Response(JSON.stringify({ output_text: JSON.stringify({ conceptName, mutationIdea, visualDetails: ['solid green'], avoid: [] }) }))
         const generate = async (plan: ReturnType<typeof planFor>, ...answers: Response[]) => {
@@ -474,14 +474,6 @@ describe('FluxMicroConceptGenerator', () => {
             const concept = await generator.generate({ identity: TEST_CREATURE_IDENTITY, plan })
             return { concept, second: String(fetchImplementation.mock.calls[1]?.[1]?.body) }
         }
-
-        const jaws = await generate(
-            { ...normalPlanFor('HEAD_AND_CROWN'), livedAdaptations: ['STRONG_JAWS'] },
-            answer('Armored Crest', 'A crest rises.'),
-            answer('Anvil Muzzle', 'The muzzle widens.'),
-        )
-        expect(jaws.concept.conceptName).toBe('Anvil Muzzle')
-        expect(jaws.second).toContain('LIVED PART RETRY')
 
         const tail = await generate(
             normalPlanFor('TAIL'),

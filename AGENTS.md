@@ -296,9 +296,12 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   tree stay those of `creature-visual-progression`. The home goes through one bloodline, parent to parent; brothers are only in the
   tree of the collection. A tree needs every form: a parent that is missing stays missing, nobody is put in its place. Generations are births, never version numbers: ask
   `shared/breeding/family-tree.ts`, or brothers count as parent and child. See the nest with `?ui-preview=nest` and `nest-empty`.
+- **The forest says where and why, the model says what** (`lived-adaptation-directions.ts`): an adaptation reaches the drawing as a
+  *need* ("run faster"), never as a feature to draw, or everyone gets the same muzzle. A cub born by chance orders nothing: its
+  part and the inspiration are enough. On the head `head-focus.ts` also says which part changes, or it is always a crest. `requiredFeature` is only for a look that a rule rests on, today the webbed feet.
 - **The story of an adaptation reaches the cub**: a mark remembers its DNA and feat, a cub that takes after its parent inherits
-  them, and `describeLivedStory` turns them into the shapes of the new part. At least one cub of a litter is always lived. A new
-  DNA or feat needs its row in `DNA_MOTIFS` or `FEAT_SIGNS`; motifs are shapes first, and never a separate object.
+  them, and `describeLivedStory` leaves them on the new part as one accent, never as its form. At least one cub of a litter is
+  always lived. A new DNA or feat needs its row in `DNA_MOTIFS` or `FEAT_SIGNS`; shapes first, never a separate object.
 - **Food says what an adaptation is about, a feat leaves its sign on it** (`dna.ts`, `feats.ts`). Two cards come from the
   DNA there is most of, one from the next; the latest feat marks all three, once. Every DNA must leave each species three
   cards to choose from: a test holds it. Names and colours are in `src/ui/mutation-copy.ts`; build a name with `nameAdaptation`.
@@ -348,7 +351,7 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **The body recorded is the body drawn** (`drawn-body-plan.ts`): the limbs of a new picture are counted, twice to confirm what was
   asked and three times to contradict it. Without agreement the plan stays. Try a new prompt or model on real creatures first.
 - **The words sent to the models are not neutral** (`inspiration-directions.ts`): "forest", "undergrowth" and "trunk" filled the
-  creatures with leaves and bark. Each evolution gets one place in the living world to look at; plants only come with a story.
+  creatures with leaves and bark. Each evolution gets one place in the living world to look at; plants only come with a story, as an accent.
 - **World colours live in `scene-palette.ts`**, the counterpart of `theme.css` for WebGL. It is the one
   place outside the theme where a hex is allowed; the interface above it still uses tokens.
 - **Frame rate is judged on a phone.** Headless Chromium draws in software and reports single digits.
