@@ -125,7 +125,7 @@ describe('anatomy contract', () => {
         expect(allowances).toMatch(/antennae/i)
         expect(allowances).toMatch(/crests/i)
         expect(allowances).toMatch(/ears/i)
-        expect(allowances).toMatch(/not a pixel-identical head/i)
+        expect(allowances).toMatch(/recognisable through its eyes, colours and markings/i)
         expect(contract.failureConditions.join(' ')).toMatch(/second head/i)
     })
 

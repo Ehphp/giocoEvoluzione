@@ -148,8 +148,9 @@ describe('visual inspection repair lifecycle', () => {
         expect(next.visualAnomalies).toEqual([expect.objectContaining({ type: 'EXTRA_LIMB', status: 'UNRESOLVED' })])
     })
 
-    it('keeps repair instructions compact and secondary to the chosen target', () => {
-        expect(visualRepairBrief(prior())).toContain('secondary to the selected evolution target')
+    it('never sends back what the anomaly detector reported', () => {
+        expect(prior().visualAnomalies.some(({ type, status }) => type === 'EXTRA_LIMB' && status === 'UNRESOLVED')).toBe(true)
+        expect(visualRepairBrief(prior())).toBeNull()
     })
 
     it('accepts bounded persisted horizontal-mirror correction metadata', () => {
@@ -239,6 +240,7 @@ describe('visual inspection repair lifecycle', () => {
             }),
         ])
         expect(visualRepairBrief(inspection)).toContain('NECK: The neck is visibly longer')
+        expect(visualRepairBrief(inspection)).toContain('secondary to the selected evolution target')
     })
 
     it('resolves the APBENZ neck debt when a later source/result comparison improves it', () => {

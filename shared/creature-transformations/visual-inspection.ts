@@ -811,30 +811,18 @@ export function applyProportionFindings(input: {
     })
 }
 
-function hasRejectedAssessment(inspection: VisualInspection, anomaly: VisualAnomaly): boolean {
-    const index = inspection.anomalyDetector.evidence.findIndex((evidence) => sameAnomaly(anomaly, evidence))
-    return (
-        index >= 0 &&
-        inspection.stateMapper.evidenceAssessments.some(
-            (assessment) =>
-                assessment.evidenceIndex === index &&
-                assessment.disposition === 'REJECTED_WITH_STRONG_CONTRARY_EVIDENCE',
-        )
-    )
-}
-
+/**
+ * Only drifts of proportion, which come from comparing two images. What the anomaly detector reports stays on
+ * record but is not sent back: it called leaf ears wings and missed a second tail, so as an instruction it does harm.
+ */
 export function visualRepairBrief(inspection: VisualInspection | null | undefined): string | null {
     if (!inspection) return null
     const anomalies = inspection.visualAnomalies
         .filter(
             (anomaly) =>
+                anomaly.type === 'BODY_PROPORTION_DRIFT' &&
                 anomaly.status === 'UNRESOLVED' &&
-                anomaly.confidence >= 0.7 &&
-                !hasRejectedAssessment(inspection, anomaly),
-        )
-        .sort(
-            (left, right) =>
-                Number(right.type === 'BODY_PROPORTION_DRIFT') - Number(left.type === 'BODY_PROPORTION_DRIFT'),
+                anomaly.confidence >= 0.7,
         )
         .slice(0, 2)
     if (!anomalies.length) return null

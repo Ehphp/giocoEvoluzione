@@ -1,4 +1,8 @@
-import { describeLivedAdaptations } from '../../../shared/creature-transformations/flux-evolution/lived-adaptation-directions.ts'
+import {
+    describeLivedAdaptations,
+    describeLivedPart,
+    isNamedAfterLivedPart,
+} from '../../../shared/creature-transformations/flux-evolution/lived-adaptation-directions.ts'
 import {
     parseFluxMicroConcept,
     type FluxMicroConcept,
@@ -16,6 +20,12 @@ import {
 import { withoutNegatedClauses } from '../../../shared/creature-transformations/flux-evolution/negated-text.ts'
 import type { FluxEvolutionPlan } from '../../../shared/creature-transformations/flux-evolution/evolution-plan.ts'
 import type { CreatureSemanticIdentity } from '../../../shared/creature-transformations/contracts.ts'
+import {
+    DRAWABLE_TAIL_INSTRUCTION,
+    DRAWABLE_TAIL_RETRY,
+    isDrawableTail,
+    withoutUndrawableTail,
+} from '../../../shared/creature-transformations/flux-evolution/tail-concept.ts'
 import {
     EVOLUTION_FUNCTION_MICRO_CONCEPT_DESCRIPTIONS,
     EVOLUTION_TARGET_BY_ID,
@@ -208,12 +218,19 @@ function tailStructuralTopologyInstructions(plan: FluxEvolutionPlan): readonly s
     ]
 }
 
+/** An authorized split says by itself how many tails there are. */
+function needsDrawableTail(plan: FluxEvolutionPlan): boolean {
+    return plan.evolutionTargetId === 'TAIL' && !isTailStructuralMutation(plan)
+}
+
 export function composeFluxMicroConceptInstructions(
     input: GenerateFluxMicroConceptInput,
     retryForNovelty = false,
     semanticRetryViolations: readonly FluxMicroConceptSemanticViolationCode[] = [],
     retryForTopology = false,
     retryForDrawing = false,
+    retryForTail = false,
+    retryForLivedPart = false,
 ): string {
     const plan = input.plan
     const contract = plan.anatomyContract
@@ -240,7 +257,7 @@ export function composeFluxMicroConceptInstructions(
     return [
         'Return one strict JSON FluxMicroConcept and nothing else.',
         'Invent one creature mutation that is visually distinctive, surprising, clearly readable at gameplay scale and anatomically integrated.',
-        'FIELD ROLES: conceptName is a short visible morphology label, not the biological function. mutationIdea describes concrete anatomy: what grows or reshapes, where it originates or attaches, its main silhouette and the visually dominant transformation. visualDetails contains 1-5 non-overlapping concrete visual details covering, when relevant, proportions or arrangement, growth pattern, large surface pattern, target-linked solid colour and local anatomical integration. avoid contains only mutation-specific failure modes; do not include global camera, orientation, framing, background or anatomy rules.',
+        'FIELD ROLES: conceptName is a short visible morphology label, not the biological function. mutationIdea describes concrete anatomy: what grows or reshapes, where it originates or attaches, its main silhouette and the visually dominant transformation. visualDetails contains 1-5 non-overlapping concrete visual details covering, when relevant, proportions or arrangement, growth pattern, large surface pattern, target-linked solid colour and local anatomical integration. avoid contains only mutation-specific failure modes and never forbids changing the very part that mutates; do not include global camera, orientation, framing, background or anatomy rules.',
         DRAWABLE_CONCEPT_INSTRUCTION,
         `SELECTED TARGET: ${plan.evolutionTargetId} — ${target.promptRegion}. Treat it as the primary evolutionary target and default to a local mutation. If the mutation works on its own, describe only that target. Preserve all unrelated anatomy by default. ${secondaryAdaptationRule}`,
         ...describeLivedAdaptations(plan.livedAdaptations ?? []),
@@ -253,6 +270,7 @@ export function composeFluxMicroConceptInstructions(
         `TARGET FREEDOM: ${contract.targetAllowances.join(' ')}`,
         ...(tailPresentationLock
             ? [
+                  ...(tailStructural ? [] : [DRAWABLE_TAIL_INSTRUCTION]),
                   'TAIL POSE AND BODY LOCK: Preserve the original pose and body plan. Do not make the creature taller, more upright, more serpentine or substantially elongated. Do not lengthen the neck, redesign the torso or reposition the limbs. A tail mutation does not authorize a posture or stance change.',
                   'TAIL LOCALITY AND INTEGRATION: Keep the mutation confined to the tail and the minimum local anatomical integration required at the tail root. Every resulting tail must read clearly as a tail, never as wings, dorsal fronds, back ornaments, unrelated fins or independently rooted appendages.',
                   'TAIL NON-TARGET PRESERVATION: Preserve the head, face, neck proportions, torso proportions, limb roots, limb placement, original stance and overall body presentation. Do not redesign the rest of the creature to present the tail mutation.',
@@ -313,6 +331,8 @@ export function composeFluxMicroConceptInstructions(
               ]
             : []),
         ...(retryForDrawing ? [DRAWABLE_CONCEPT_RETRY] : []),
+        ...(retryForTail ? [DRAWABLE_TAIL_RETRY] : []),
+        ...describeLivedPart(plan.livedAdaptations?.[0], retryForLivedPart),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
     ].join('\n')
 }
@@ -365,6 +385,8 @@ export class FluxMicroConceptGenerator {
         let retryForNovelty = false
         let retryForTopology = false
         let retryForDrawing = false
+        let retryForTail = false
+        let retryForLivedPart = false
         let semanticRetryViolations: readonly FluxMicroConceptSemanticViolationCode[] = []
         for (let attempt = 0; attempt < 2; attempt += 1) {
             const controller = new AbortController()
@@ -388,6 +410,8 @@ export class FluxMicroConceptGenerator {
                                             semanticRetryViolations,
                                             retryForTopology,
                                             retryForDrawing,
+                                            retryForTail,
+                                            retryForLivedPart,
                                         ),
                                     },
                                 ],
@@ -423,15 +447,24 @@ export class FluxMicroConceptGenerator {
                     ? validateFluxMicroConceptTargetSemantics(concept, input.plan)
                     : { valid: false, violations: [] }
                 const isDrawable = concept ? isDrawableConcept(concept) : false
+                const isOnLivedPart = concept
+                    ? isNamedAfterLivedPart(concept.conceptName, input.plan.livedAdaptations?.[0])
+                    : false
+                const isTailDrawable = concept ? !needsDrawableTail(input.plan) || isDrawableTail(concept) : false
                 if (
                     concept &&
                     isTopologyCompatible &&
                     semanticValidation.valid &&
                     isNovel &&
-                    (attempt > 0 || isDrawable)
-                )
-                    return isDrawable ? concept : withoutLightEffects(concept)
+                    (attempt > 0 || (isDrawable && isTailDrawable && isOnLivedPart))
+                ) {
+                    const drawable = isDrawable ? concept : withoutLightEffects(concept)
+
+                    return isTailDrawable ? drawable : withoutUndrawableTail(drawable)
+                }
                 retryForDrawing = Boolean(concept && !isDrawable)
+                retryForTail = Boolean(concept && !isTailDrawable)
+                retryForLivedPart = Boolean(concept && !isOnLivedPart)
                 retryForNovelty ||= Boolean(concept && !isNovel)
                 retryForTopology = Boolean(concept && !isTopologyCompatible)
                 semanticRetryViolations = semanticValidation.violations

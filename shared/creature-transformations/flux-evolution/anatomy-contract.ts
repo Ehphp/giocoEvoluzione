@@ -91,7 +91,7 @@ type TargetContract = Readonly<{
 const TARGET_CONTRACTS: Readonly<Record<EvolutionTargetId, TargetContract>> = Object.freeze({
     TAIL: {
         allowances: [
-            'Reshape the existing tail freely: length, thickness, segmentation, tip, fins, fans, ridges, spikes and any structure anchored to that tail.',
+            'Reshape the existing tail freely: thickness, length up to about one and a half times the current one, segmentation, tip, fins, fans, ridges, spikes and any structure anchored to that tail.',
             'A strong tail-local silhouette change is wanted; it must not alter the body silhouette outside the tail.',
         ],
         preservation: ['The tail remains connected to the same anatomical root and body region.'],
@@ -110,7 +110,8 @@ const TARGET_CONTRACTS: Readonly<Record<EvolutionTargetId, TargetContract>> = Ob
     HEAD_AND_CROWN: {
         allowances: [
             'Develop the head crown and sensory apparatus: horns, antlers, antennae, crests, frills, ears, spurs, plates, whiskers and eye-region structures anchored to the existing skull.',
-            'The head silhouette may change strongly. Keep the face recognisable as the same individual — that means the same identity, not a pixel-identical head.',
+            'When the mutation is about the muzzle, jaw, teeth, mouth or nose, those may change shape and size strongly, even into a completely different muzzle. Otherwise leave them as they are.',
+            'The head silhouette may change strongly. Keep the individual recognisable through its eyes, colours and markings, not through an identical head.',
         ],
         preservation: ['Keep one single head, one single face and the existing eye arrangement.'],
         failures: ['A second head, a second face or extra eyes are invalid.'],

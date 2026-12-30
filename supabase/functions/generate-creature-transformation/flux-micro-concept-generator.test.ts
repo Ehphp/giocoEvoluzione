@@ -464,6 +464,34 @@ describe('FluxMicroConceptGenerator', () => {
         expect(concept.visualDetails).toEqual(['Three broad dark green stripes'])
     })
 
+    it('asks again when the idea left the lived part, and for a tail that cannot be drawn', async () => {
+        const answer = (conceptName: string, mutationIdea: string) =>
+            new Response(JSON.stringify({ output_text: JSON.stringify({ conceptName, mutationIdea, visualDetails: ['solid green'], avoid: [] }) }))
+        const generate = async (plan: ReturnType<typeof planFor>, ...answers: Response[]) => {
+            const fetchImplementation = vi.fn()
+            for (const response of answers) fetchImplementation.mockResolvedValueOnce(response)
+            const generator = new FluxMicroConceptGenerator({ apiKey: 'k', model: 'm', fetchImplementation })
+            const concept = await generator.generate({ identity: TEST_CREATURE_IDENTITY, plan })
+            return { concept, second: String(fetchImplementation.mock.calls[1]?.[1]?.body) }
+        }
+
+        const jaws = await generate(
+            { ...normalPlanFor('HEAD_AND_CROWN'), livedAdaptations: ['STRONG_JAWS'] },
+            answer('Armored Crest', 'A crest rises.'),
+            answer('Anvil Muzzle', 'The muzzle widens.'),
+        )
+        expect(jaws.concept.conceptName).toBe('Anvil Muzzle')
+        expect(jaws.second).toContain('LIVED PART RETRY')
+
+        const tail = await generate(
+            normalPlanFor('TAIL'),
+            answer('Whip', 'The tail is three times longer.'),
+            answer('Whip', 'The tail thickens. It is three times longer.'),
+        )
+        expect(tail.concept.mutationIdea).toBe('The tail thickens.')
+        expect(tail.second).toContain('TAIL RETRY')
+    })
+
     it('retries one malformed schema response then rejects an invalid contract', async () => {
         const retry = vi
             .fn()

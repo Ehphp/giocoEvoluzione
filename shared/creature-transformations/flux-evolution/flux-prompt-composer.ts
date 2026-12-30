@@ -2,6 +2,7 @@ import type { CreatureSemanticIdentity } from '../contracts.ts'
 import { EVOLUTION_TARGET_BY_ID } from '../evolution-targets.ts'
 import type { AnatomyContract } from './anatomy-contract.ts'
 import type { FluxMicroConcept } from './micro-concept.ts'
+import { replacementSections } from './replacement-rule.ts'
 
 export type ComposeFluxPromptInput = Readonly<{
     identity: CreatureSemanticIdentity
@@ -139,6 +140,7 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
             'Draw this mutation with the outline, tones and surface finish of the untouched parts of the source image. Show any material named above through shape, pattern and colour alone.',
             'These mutation details cannot override RENDERING STYLE LOCK, VIEWPOINT LOCK, STRICT FRAMING, ANATOMY LOCK or NON-TARGET PRESERVATION.',
         ].join('\n'),
+        ...replacementSections(contract),
         'BIOLOGICAL PRIOR',
         'Prefer living animal tissue and naturally grown anatomy.\n\nEvolutionary structures must look grown from the creature itself.\n\nNo metal, machinery, technology, manufactured accessories or artificial materials unless explicitly required by the mutation.',
         'NON-TARGET PRESERVATION',
@@ -148,7 +150,7 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
             ? 'Preserve the head, face, neck proportions, torso proportions, limb roots, limb placement, original stance and overall body presentation.\n\nDo not redesign the creature to present the tail mutation.\n\nOnly the minimum local anatomical continuity, tail-root integration or tightly linked target material or colour propagation is allowed.'
             : structural
               ? 'Preserve unrelated body regions by default.\n\nDo not redesign anatomy outside the authorized structural change.\n\nOnly the supporting integration required by that exact mutation is allowed.'
-              : 'Preserve unrelated body regions by default.\n\nDo not redesign unrelated limbs, tail, face, body coloration or pose.\n\nOnly minor local anatomical integration required by the selected mutation is allowed.',
+              : `Preserve unrelated body regions by default.\n\nDo not redesign unrelated limbs, tail, ${contract.target === 'HEAD_AND_CROWN' ? '' : 'face, '}body coloration or pose.\n\nOnly minor local anatomical integration required by the selected mutation is allowed.`,
         'BACKGROUND',
         'Flat uniform medium-gray technical background.\n\nSingle isolated creature.\n\nNo objects, scenery, text, aura, glow, bloom, fog, light spill or background gradient.',
         'INVALID RESULT IF',
@@ -172,6 +174,8 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
                   ]
                 : []),
             '- new anatomy with a different outline, shading or surface finish from the rest of the creature',
+            '- the old version of a changed part still visible beside the new one',
+            '- any part of the creature floating apart from its body',
             '- artificial-looking structures',
             '- failure to make the requested mutation clearly visible',
             ...contract.failureConditions.map((condition) => `- ${condition}`),

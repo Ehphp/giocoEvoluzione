@@ -4,7 +4,7 @@ import { isValidBargain } from '../../survival/innate-traits.ts'
 import { LIVED_ADAPTATIONS, withLivedTraits } from '../../survival/lived-adaptations.ts'
 import type { MutationId } from '../../survival/types.ts'
 import { EVOLUTION_TARGET_FUNCTIONS, resolveEvolutionDirection } from '../evolution-targets.ts'
-import { LIVED_ADAPTATION_DIRECTIONS, describeLivedAdaptations } from './lived-adaptation-directions.ts'
+import { LIVED_ADAPTATION_DIRECTIONS, describeLivedAdaptations, describeLivedPart, isNamedAfterLivedPart } from './lived-adaptation-directions.ts'
 
 const IDS = Object.keys(LIVED_ADAPTATIONS) as MutationId[]
 
@@ -34,6 +34,15 @@ describe('lived adaptations', () => {
         const [lead, others] = describeLivedAdaptations(['HORNS', 'KEEN_EARS'])
         expect(lead).toContain('prominent horns')
         expect(others).toContain('hearing structures')
+    })
+
+    it('holds the concept to the very part, only where the target is wider than it', () => {
+        expect(['Titanic Muzzle', 'Crushing Jaws', 'Armored Crest'].map((name) => isNamedAfterLivedPart(name, 'STRONG_JAWS'))).toEqual([true, true, false])
+        expect(isNamedAfterLivedPart('Spear Crown', 'KEEN_EARS')).toBe(false)
+        expect(isNamedAfterLivedPart('Anything', 'LONG_TAIL')).toBe(true)
+        expect(isNamedAfterLivedPart('Anything', undefined)).toBe(true)
+        expect(describeLivedPart('LONG_TAIL', true)).toEqual([])
+        expect(describeLivedPart('STRONG_JAWS', true)[0]).toMatch(/RETRY.*muzzle, jaw/)
     })
 
     it('gives a form the trait of the adaptation it came from', () => {
