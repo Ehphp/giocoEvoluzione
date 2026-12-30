@@ -300,6 +300,7 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   *need* ("run faster"), never as a feature to draw, or everyone gets the same muzzle. A cub born by chance orders nothing: its
   part and the inspiration are enough. A change of body plan (wings, more legs, two legs, two tails) is one evolution in four,
   where one is left to take (`evolution-plan.ts`). On the head `head-focus.ts` also says which part changes, or it is always a crest. `requiredFeature` is only for a look that a rule rests on, today the webbed feet.
+  So a cub born by chance is named after the part that changed (`nameBirth`), never after a look nobody asked for.
 - **The story of an adaptation reaches the cub**: a mark remembers its DNA and feat, a cub that takes after its parent inherits
   them, and `describeLivedStory` leaves them on the new part as one accent, never as its form. At least one cub of a litter is
   always lived. A new DNA or feat needs its row in `DNA_MOTIFS` or `FEAT_SIGNS`; shapes first, never a separate object.

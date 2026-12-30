@@ -65,7 +65,7 @@ describe('the nest', () => {
 
     it('raises the cub that was pressed', () => {
         const { onRaise } = show(NEST, 200)
-        press('Alleva il cucciolo con Corna')
+        press('Alleva il cucciolo con Testa nuova')
         expect(onRaise).toHaveBeenCalledWith('other')
     })
 
@@ -93,6 +93,12 @@ describe('the nest', () => {
         const { cubs } = build({ ...NEST, litter: { ...NEST.litter!, cubs: [{ ...CUB, adaptation: 'HORNS', isLived: true, story }] } }, 0)
         expect(cubs[0]).toMatchObject({ name: 'Corna del sopravvissuto', originLabel: 'Dal DNA di funghi \u00b7 Salvo per un soffio' })
         expect(readNest({ marks: { HORNS: 1, ARMOR: 1 }, stories: { HORNS: story, ARMOR: { dna: 'MOON' } } }).stories).toEqual({ HORNS: story })
+    })
+
+    it('names a cub born by chance after its part, unless its look is certain', () => {
+        const nameOf = (adaptation: 'HORNS' | 'WEBBED_FEET') => build({ ...NEST, litter: { ...NEST.litter!, cubs: [{ ...CUB, adaptation, isLived: false }] } }, 0).cubs[0]?.name
+        expect(nameOf('HORNS')).toBe('Testa nuova')
+        expect(nameOf('WEBBED_FEET')).toBe('Zampe palmate')
     })
 
     it('ignores what it does not understand', () => {

@@ -6,7 +6,7 @@ import type { CreatureNest } from '../../lib/creature-nest-api'
 import { ASSETS } from '../../ui/assets'
 import { describeMass } from '../../ui/creature-size-copy'
 import { describeInnateSides } from '../../ui/innate-trait-copy'
-import { nameAdaptation } from '../../ui/mutation-copy'
+import { nameBirth } from '../../ui/mutation-copy'
 import { massOfVersion } from '../home/build-home-view-model'
 import type { CollectionViewModel, CollectionViewModelInput, Specimen } from './types'
 
@@ -49,6 +49,8 @@ export function buildCollectionViewModel({
         const parent = versions.find(({ id }) => id === version.parentId)
         const lived = becoming?.forms.find(({ versionId }) => versionId === version.id)
         const target = version.evolutionTargetId
+        // Chance leaves no story. Neither did what was lived before stories were kept: the part is true of both.
+        const story = lived?.story ?? null
 
         return {
             id: version.id,
@@ -57,7 +59,7 @@ export function buildCollectionViewModel({
             parentId: version.parentId,
             originLabel: parent ? `Figlio di ${parent.name}` : 'Capostipite della specie',
             generation: version.generation,
-            mutation: lived ? nameAdaptation({ mutation: lived.adaptation, feat: lived.story?.feat ?? null }) : isEvolutionTargetId(target) ? EVOLUTION_TARGET_BY_ID[target].label : null,
+            mutation: lived ? nameBirth({ mutation: lived.adaptation, feat: story?.feat ?? null, isLived: story !== null }) : isEvolutionTargetId(target) ? EVOLUTION_TARGET_BY_ID[target].label : null,
             sizeLabel: describeMass(massOfVersion({
                 history: versions,
                 becoming,

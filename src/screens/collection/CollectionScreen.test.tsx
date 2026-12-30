@@ -38,6 +38,14 @@ describe('what the collection tells', () => {
         expect(latest!.traits).toHaveLength(2)
     })
 
+    it('names a mutation only when its story is known, and the part that changed otherwise', () => {
+        const mutationOf = (story: { dna: 'FUNGUS'; feat: null } | null) => buildCollectionViewModel({
+            creature: CREATURE, visualHistory: HISTORY, currentVisualVersionId: 'v4',
+            becoming: { forms: [{ trackId: 't', versionId: 'v4', adaptation: 'ARMOR', story }] } as never,
+        }).specimens[3]!.mutation
+        expect([mutationOf({ dna: 'FUNGUS', feat: null }), mutationOf(null)]).toEqual(['Corazza', 'Dorso nuovo'])
+    })
+
     it('keeps the bloodline on the first row and opens one for each brother', () => {
         const { places, columns, rows } = layOutFamily(build().specimens)
         expect({ columns, rows }).toEqual({ columns: 3, rows: 2 })
