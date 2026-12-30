@@ -14,6 +14,22 @@ export type GrassPatch = Readonly<{ position: Vector; radius: number }>
 /** Where something edible grows, and how much of it. */
 export type FoodSite = Readonly<{ kind: 'PASTURE' | 'BERRIES' | 'FUNGI'; position: Vector }>
 
+/** Where the river is shallow enough to walk through. `at` is how far down the river, in world units. */
+export type Ford = Readonly<{ at: number; halfLength: number }>
+
+/** A river from side to side: a line along an axis, bending as its waves add up. */
+export type River = Readonly<{
+    axis: 'x' | 'y'
+    /** Where it runs on the other axis, before the bends. */
+    offset: number
+    bends: readonly Readonly<{ height: number; length: number; phase: number }>[]
+    halfWidth: number
+    fords: readonly Ford[]
+}>
+
+/** Shallow water. A pond shrinks in the heat, a puddle is only there when it has rained. */
+export type Pool = Readonly<{ kind: 'POND' | 'PUDDLE'; position: Vector; radius: number }>
+
 export type SeasonId = 'SPRING' | 'SUMMER' | 'AUTUMN' | 'WINTER'
 
 /** What the season does to the forest. One is the usual amount of everything. */
@@ -37,6 +53,12 @@ export type Climate = Readonly<{
     hunger: number
     /** 0 to 1. In the heat breath comes back slowly, except in the shade of a tree. */
     heat: number
+    /** How full the water is, as a share of its size. */
+    river: number
+    ponds: number
+    puddles: number
+    /** Multiplies how fast one gets thirsty. */
+    thirst: number
 }>
 
 export type WorldMap = Readonly<{
@@ -48,6 +70,8 @@ export type WorldMap = Readonly<{
     obstacles: readonly Obstacle[]
     grass: readonly GrassPatch[]
     foodSites: readonly FoodSite[]
+    river: River | null
+    pools: readonly Pool[]
     /** The only part of the forest that changes during a run. */
     climate: Climate
 }>
@@ -166,15 +190,20 @@ export type CreatureState = Readonly<{
     heading: number
     speed: number
     isInGrass: boolean
+    /** In shallow water: slower, and louder. */
+    isWading: boolean
     /** Out of `body.health`, as energy is out of `body.maxEnergy`. Stamina is out of 100. */
     health: number
     /** The long-term reserve: hours of food. */
     energy: number
+    /** Out of 100. Dry, breath comes back slowly: nobody dies of it. */
+    water: number
     /** The breath for the next few seconds. */
     stamina: number
     /** Out of breath: no sprinting until some stamina is back. */
     isWinded: boolean
     isEating: boolean
+    isDrinking: boolean
     action: CreatureAction | null
     /** Ticks before the next strike and the next dodge. */
     strikeCooldown: number

@@ -320,7 +320,7 @@ export function Avatar({ name, src, size, className = '', style }: { name: strin
 type ProgressBarProps = {
     current: number
     total: number
-    tone?: 'green' | 'gold' | 'red' | 'purple'
+    tone?: 'green' | 'gold' | 'red' | 'purple' | 'blue'
     /** What the filled part is made of, in order. Takes the place of the tone. */
     parts?: readonly Readonly<{ color: string; share: number }>[]
     label?: string

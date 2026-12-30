@@ -6,6 +6,7 @@ import { glide, moveBody, resolveCollisions, type Motion } from './locomotion.ts
 import { hasEarnedEvolution } from './mutations.ts'
 import { canHear, isInView } from './perception.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
+import { canDrink, isClearOfRiver } from './water.ts'
 import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_GROWTH, FOOD_REACH, STRIKES, foodEfficiency } from './species.ts'
 import type {
     Adaptation,
@@ -31,6 +32,14 @@ export const PLAYER_ID = 'player'
 
 const FULL_METER = 100
 const STARTING_ENERGY = 70
+const STARTING_WATER = 80
+/** Water per second: lost by living, by running on top of it, and taken back by drinking. */
+const THIRST = 0.42
+const RUNNING_THIRST = 0.5
+const DRINKING = 24
+/** Below this much water breath starts to come back slower, down to this share of it. */
+const PARCHED = 25
+const PARCHED_BREATH = 0.45
 /** Under this input the creature is standing, and a standing creature on food eats. */
 const STANDING_INPUT = 0.05
 const STANDING_SPEED = 40
@@ -90,11 +99,14 @@ function createCreature(
         heading,
         speed: 0,
         isInGrass: false,
+        isWading: false,
         health: body.health,
         energy: STARTING_ENERGY,
+        water: STARTING_WATER,
         stamina: FULL_METER,
         isWinded: false,
         isEating: false,
+        isDrinking: false,
         action: null,
         strikeCooldown: 0,
         dodgeCooldown: 0,
@@ -147,7 +159,7 @@ function findArrivalSpot(random: RandomSource, archetype: ArchetypeId, map: Worl
             other.species === species && other.id !== PLAYER_ID || distanceBetween(other.position, position) >= ARRIVAL_DISTANCE
         ))
 
-        if (isApart) break
+        if (isApart && isClearOfRiver(position, radius, map.river)) break
     }
 
     return position
@@ -201,6 +213,11 @@ function easeOf(position: Vector, map: WorldMap): number {
     const { heat } = map.climate
 
     return heat === 0 || isInShade(position, map) ? 1 : 1 - HEAT_TOLL * heat
+}
+
+/** Share of its breath a creature gets back with this much water in it. */
+function breathOf(water: number): number {
+    return PARCHED_BREATH + (1 - PARCHED_BREATH) * Math.min(1, water / PARCHED)
 }
 
 function canStrike(creature: CreatureState): boolean {
@@ -293,7 +310,7 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
 
     const aimed = action?.phase === 'WINDUP' ? { ...action, heading: motion.heading } : action
     const stamina = clamp(
-        acting.stamina + (isSprinting ? -body.staminaDrain : action ? 0 : body.staminaRecovery * easeOf(acting.position, map)) * TICK_SECONDS,
+        acting.stamina + (isSprinting ? -body.staminaDrain : action ? 0 : body.staminaRecovery * easeOf(acting.position, map) * breathOf(acting.water)) * TICK_SECONDS,
         0,
         FULL_METER,
     )
@@ -305,7 +322,9 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
         stamina,
         isWinded: stamina === 0 || (acting.isWinded && stamina < WINDED_UNTIL),
         energy: Math.max(0, acting.energy - (body.restingCost * map.climate.hunger + (isSprinting ? body.sprintCost : 0)) * TICK_SECONDS),
+        water: Math.max(0, acting.water - (THIRST + (isSprinting ? RUNNING_THIRST : 0)) * map.climate.thirst * TICK_SECONDS),
         isEating: false,
+        isDrinking: false,
         strikeCooldown: Math.max(0, acting.strikeCooldown - 1),
         dodgeCooldown: Math.max(0, acting.dodgeCooldown - 1),
         loudTicks: isSprinting ? LOUD_TICKS : Math.max(0, acting.loudTicks - 1),
@@ -402,13 +421,28 @@ function findEvaders(creatures: readonly CreatureState[], before: readonly Creat
         .map(({ id }) => id))
 }
 
+/** Whoever stands still by the water drinks, until it has had enough. */
+function quench(creatures: CreatureState[], commands: ReadonlyMap<string, CreatureCommand>, map: WorldMap) {
+    for (const [index, creature] of creatures.entries()) {
+        if (creature.water >= FULL_METER - 1 || !isStandingStill(creature, commands)) continue
+        if (!canDrink(creature.position, creature.body.locomotion.bodyRadius, map)) continue
+
+        creatures[index] = { ...creature, isDrinking: true, water: Math.min(FULL_METER, creature.water + DRINKING * TICK_SECONDS) }
+    }
+}
+
+function isStandingStill(creature: CreatureState, commands: ReadonlyMap<string, CreatureCommand>): boolean {
+    const move = commands.get(creature.id)?.move ?? IDLE_COMMAND.move
+
+    return Math.hypot(move.x, move.y) <= STANDING_INPUT && creature.speed <= STANDING_SPEED
+        && !creature.action && creature.stunTicks === 0 && creature.health > 0
+}
+
 function feed(creatures: CreatureState[], foods: FoodState[], commands: ReadonlyMap<string, CreatureCommand>) {
     for (let index = 0; index < creatures.length; index += 1) {
         const creature = creatures[index]!
-        const move = commands.get(creature.id)?.move ?? IDLE_COMMAND.move
-        const isStanding = Math.hypot(move.x, move.y) <= STANDING_INPUT && creature.speed <= STANDING_SPEED
 
-        if (!isStanding || creature.action || creature.stunTicks > 0 || creature.health <= 0) continue
+        if (!isStandingStill(creature, commands)) continue
 
         const foodIndex = foods.findIndex((food) => (
             food.energy > 0.5
@@ -480,6 +514,7 @@ export function stepSurvival(
     separate(creatures, map)
     resolveStrikes(creatures, state.creatures, events, map)
     feed(creatures, foods, commands)
+    quench(creatures, commands, map)
 
     const alive: CreatureState[] = []
     const evaders = findEvaders(creatures, state.creatures)

@@ -25,7 +25,7 @@ const CHANGE_SECONDS = 20
 const SHOWERS: readonly (readonly [from: number, to: number])[] = [[45, 195], [285, 400], [480, 585]]
 const SHOWER_EDGE = 6
 /** Share of the sound of a step a downpour covers. */
-const RAIN_COVER = 0.4
+const RAIN_COVER = 0.25
 
 /** The forest without a season, which everything else is weighed against. */
 export const MILD_CLIMATE: Climate = Object.freeze({
@@ -40,13 +40,17 @@ export const MILD_CLIMATE: Climate = Object.freeze({
     grassCover: 1,
     hunger: 1,
     heat: 0,
+    river: 1,
+    ponds: 1,
+    puddles: 0,
+    thirst: 1,
 })
 
 const PROFILES: Readonly<Record<SeasonId, SeasonProfile>> = Object.freeze({
-    SPRING: { sound: 1, pasture: 1.3, berries: 1, fungi: 1, carcassDecay: 1, grassCover: 1, hunger: 1, heat: 0 },
-    SUMMER: { sound: 1, pasture: 1, berries: 1.15, fungi: 0.7, carcassDecay: 1.4, grassCover: 1, hunger: 1, heat: 1 },
-    AUTUMN: { sound: 1, pasture: 0.8, berries: 1.35, fungi: 1.5, carcassDecay: 1, grassCover: 0.8, hunger: 1, heat: 0 },
-    WINTER: { sound: 1.35, pasture: 0.45, berries: 0.5, fungi: 0.6, carcassDecay: 0.5, grassCover: 0.85, hunger: 1.15, heat: 0 },
+    SPRING: { sound: 1, pasture: 1.3, berries: 1.2, fungi: 1.2, carcassDecay: 1, grassCover: 1, hunger: 1, heat: 0, river: 1, ponds: 1, puddles: 1, thirst: 1 },
+    SUMMER: { sound: 1, pasture: 1, berries: 1.15, fungi: 0.7, carcassDecay: 1.4, grassCover: 1, hunger: 1, heat: 1, river: 0.72, ponds: 0.4, puddles: 0, thirst: 1.5 },
+    AUTUMN: { sound: 1, pasture: 0.8, berries: 1.35, fungi: 1.5, carcassDecay: 1, grassCover: 0.8, hunger: 1, heat: 0, river: 1, ponds: 0.9, puddles: 0.5, thirst: 1 },
+    WINTER: { sound: 1.35, pasture: 0.45, berries: 0.5, fungi: 0.6, carcassDecay: 0.5, grassCover: 0.85, hunger: 1.15, heat: 0, river: 1, ponds: 0.8, puddles: 0, thirst: 0.8 },
 })
 
 function rainAt(secondsIn: number): number {
@@ -88,6 +92,10 @@ export function climateAt(time: number): Climate {
         grassCover: between('grassCover'),
         hunger: between('hunger'),
         heat: between('heat'),
+        river: between('river'),
+        ponds: between('ponds'),
+        puddles: between('puddles'),
+        thirst: between('thirst'),
     }
 }
 

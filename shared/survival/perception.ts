@@ -8,7 +8,9 @@ export const QUIET_SPEED = 100
 const TOUCH_RANGE = 85
 const WALK_NOISE = 210
 const SPRINT_NOISE = 640
-/** A head in the food sees less of what is coming. */
+/** Walking through water splashes. */
+const SPLASH = 1.6
+/** A head in the food, or in the water, sees less of what is coming. */
 const EATING_SIGHT = 0.55
 
 /** The part of the forest the senses depend on. */
@@ -31,14 +33,14 @@ export function isHidden(creature: CreatureState): boolean {
 export function noiseRange(creature: CreatureState): number {
     if (creature.loudTicks > 0) return SPRINT_NOISE * creature.body.noise
 
-    return creature.speed > QUIET_SPEED && !creature.action ? WALK_NOISE * creature.body.noise : 0
+    return creature.speed > QUIET_SPEED && !creature.action ? WALK_NOISE * creature.body.noise * (creature.isWading ? SPLASH : 1) : 0
 }
 
 /** Whether a creature is in the open, inside the observer's field of view and behind nothing solid. */
 export function isInView(observer: CreatureState, target: CreatureState, { obstacles }: Pick<WorldMap, 'obstacles'>): boolean {
     const { fieldOfView, sightRange } = observer.body
     const range = sightRange
-        * (observer.isEating ? EATING_SIGHT : 1)
+        * (observer.isEating || observer.isDrinking ? EATING_SIGHT : 1)
         * (isQuiet(target) ? target.body.camouflage : 1)
 
     return !isHidden(target)

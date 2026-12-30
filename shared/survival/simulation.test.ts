@@ -13,7 +13,7 @@ import { SPECIES, STRIKES } from './species.ts'
 import type { CreatureCommand, CreatureState, MutationId, SpeciesId, SurvivalState, Vector, WorldMap } from './types.ts'
 import { createWorldMap } from './world-map.ts'
 
-const EMPTY_MAP: WorldMap = { seed: 0, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [], climate: MILD_CLIMATE }
+const EMPTY_MAP: WorldMap = { seed: 0, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [], river: null, pools: [], climate: MILD_CLIMATE }
 const GRAZER = SPECIES.GRAZER.locomotion
 
 function start(map: WorldMap, species: SpeciesId = 'GRAZER'): SurvivalState {

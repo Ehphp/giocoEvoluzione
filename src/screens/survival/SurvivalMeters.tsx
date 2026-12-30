@@ -17,6 +17,9 @@ const STATUS_LABELS: Readonly<Record<Exclude<HudStatus, 'NEW_SEASON' | null>, st
     WINDED: 'Senza fiato',
     EXPOSED: 'Senza fiato: non riesci a schivare',
     HUNGRY: 'Hai fame',
+    DRINKING: 'Stai bevendo: vedi meno lontano',
+    OVER_WATER: 'Fermati per bere',
+    THIRSTY: 'Hai sete: il fiato torna piano',
     STARVING: 'Stai morendo di fame',
     HOT: 'Fa caldo: riprendi fiato all\u2019ombra',
     RAINING: 'Piove: i passi si sentono meno',
@@ -31,6 +34,12 @@ export function SurvivalMeters({ hud }: { hud: SurvivalHud }) {
                 <ProgressBar current={hud.health} total={hud.maxHealth} tone="red" label="Vita" />
                 <span aria-hidden="true">Cibo</span>
                 <ProgressBar current={hud.energy} total={hud.maxEnergy} tone="gold" label="Cibo" />
+                {hud.water === null ? null : (
+                    <>
+                        <span aria-hidden="true">Acqua</span>
+                        <ProgressBar current={hud.water} total={100} tone="blue" label="Acqua" />
+                    </>
+                )}
                 {hud.growth === null ? null : (
                     <>
                         <span aria-hidden="true">Adattamento</span>

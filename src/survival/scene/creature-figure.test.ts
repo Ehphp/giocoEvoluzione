@@ -7,7 +7,7 @@ import type { MutationId, WorldMap } from '../../../shared/survival/types.ts'
 import { CREATURE_DESIGNS, CREATURE_DESIGN_IDS, evolveDesign } from './creature-design'
 import { createCreatureFigure } from './creature-figure'
 
-const MAP: WorldMap = { seed: 1, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [], climate: MILD_CLIMATE }
+const MAP: WorldMap = { seed: 1, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [], river: null, pools: [], climate: MILD_CLIMATE }
 const [BODY] = createSurvivalState(MAP, 'GRAZER', []).creatures
 
 describe('creature looks', () => {

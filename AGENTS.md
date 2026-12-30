@@ -306,6 +306,9 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   `map.climate`, handed in at every tick: nothing in `shared/survival` reads a clock. Whatever a season changes is a field of
   `Climate`, bots included, and the scene draws it from the same numbers: tall grass is as wide as it still hides. What falls
   from the sky (`weather.ts`) is only drawn. Add `&season=WINTER&at=300` to a survival preview, and `WINTER` to the audit.
+- **Water is a place, not a wall** (`water.ts`): one river with three fords, ponds and puddles. Whatever walks somewhere asks
+  `bearingTo` and `walkingDistance`, never a straight line, or it ends up pushing against the bank. The scene draws the water
+  from the same functions, as wide as the season makes it. Thirst only slows breath: nobody dies of it.
 - **Balance is `species.ts`, `mutations.ts` and `feats.ts`**, checked with `npm run audit:survival` before and after a
   change. Add `genes` to weigh each mutation, `LARGE:AMBUSH` to weigh a feat.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one

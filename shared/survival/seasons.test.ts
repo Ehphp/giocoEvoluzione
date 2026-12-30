@@ -13,7 +13,7 @@ const climateOf = (season: (typeof SEASON_IDS)[number], secondsIn = MIDDLE) => c
 const TREE = { kind: 'TREE', position: { x: 2000, y: 2100 }, radius: 40 } as const
 
 function mapIn(climate: Climate, extra: Partial<WorldMap> = {}): WorldMap {
-    return { seed: 0, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [], ...extra, climate }
+    return { seed: 0, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [], river: null, pools: [], ...extra, climate }
 }
 
 function playerAfter(ticks: number, map: WorldMap, change: Partial<CreatureState> = {}): CreatureState {

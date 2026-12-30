@@ -88,15 +88,25 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
 - Meno erba da sola rende il bosco più facile, perché sono i predatori a usarla per gli agguati: è la neve che
   scricchiola a rimettere l'inverno in pari.
 - `npm run audit:survival -- 40 1 GRAZER - 120 WINTER` gioca partite intere in una stagione. Quante riportano 120, su
-  150 partite (114 per l'inverno):
+  114 partite con l'acqua (190 per l'onnivoro in primavera):
 
 | | Senza stagioni | Primavera | Estate | Autunno | Inverno |
 | --- | --- | --- | --- | --- | --- |
-| Preda | 46% | 40% | 45% | 46% | 47% |
-| Predatore | 49% | 58% | 52% | 46% | 58% |
-| Onnivoro | 31% | 32% | 31% | 40% | 35% |
+| Preda | 45% | 49% | 43% | 42% | 46% |
+| Predatore | 53% | 56% | 48% | 46% | 57% |
+| Onnivoro | 33% | 32% | 36% | 32% | 37% |
 
 - Si guardano con `?ui-preview=survival-run&season=WINTER&at=300`, in secondi dall'inizio della stagione.
+
+## Acqua e sete (in prova)
+
+- Un fiume attraversa il bosco con tre guadi, più pozze e pozzanghere (`shared/survival/water.ts`). Il fiume è una
+  linea che non torna mai indietro: riva, distanza e guado più vicino sono una sottrazione.
+- Nessuno nuota ancora: l'acqua fonda ferma, il guado si passa piano e si sente da lontano. Gli animali calcolano la
+  strada a piedi, guado compreso, e un predatore senza prede gira spesso intorno alle pozze.
+- La sete cala da sola e correndo. Si beve stando fermi accanto all'acqua. Sotto un quarto il fiato torna più piano:
+  di sete non si muore. Barra e freccia compaiono solo sotto metà.
+- Estate: fiume stretto, pozze piccole, più sete. Primavera: pozzanghere ovunque.
 
 ## Comandi a una mano
 

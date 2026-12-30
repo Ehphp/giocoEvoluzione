@@ -16,6 +16,7 @@ import type { FoodFigure } from './food-figure.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 import { FACETED_SCENERY, type Scenery } from './scenery.ts'
 import { createSenses } from './senses.ts'
+import { createWater } from './water.ts'
 import { createWeather } from './weather.ts'
 
 /** Past 2 the extra pixels cost heat and nobody sees them on a phone. */
@@ -92,7 +93,9 @@ export async function createSurvivalScene(
     const foods = new Container()
     const creatures = new Container()
     const senses = createSenses(map.obstacles)
-    const weather = createWeather(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const weather = createWeather(isStill)
+    const water = createWater(map, isStill)
     const figures = new Map<string, CreatureFigure>()
     const figureGenes = new Map<string, readonly MutationId[]>()
     const foodFigures = new Map<string, FoodFigure>()
@@ -111,7 +114,7 @@ export async function createSurvivalScene(
     /** From the bottom up. What stands is in the layer of the creatures, sorted with them. */
     function layOut() {
         terrain.standIn(look.isSortedByDepth ? creatures : null)
-        world.addChild(terrain.ground, terrain.low, den.view, foods, creatures, terrain.high, senses.shade)
+        world.addChild(terrain.ground, water.view, terrain.low, den.view, foods, creatures, terrain.high, senses.shade)
     }
 
     /** Puts up the scenery that goes with the creatures. The run underneath does not notice. */
@@ -136,6 +139,7 @@ export async function createSurvivalScene(
         if (worn && SEASON_IDS.every((id) => worn?.weights[id] === climate.weights[id])) return
         worn = climate
         terrain.dress(climate)
+        water.dress(climate)
     }
 
     /** The figure of a creature, put together again when it has evolved: the parts are the genes. */
@@ -256,6 +260,7 @@ export async function createSurvivalScene(
 
         seconds += frame.frameSeconds
         wearSeason(frame.climate)
+        water.flow(seconds)
         weather.update(frame.climate, { width, height }, { x: x * zoom, y: y * zoom }, seconds)
         world.scale.set(zoom)
         world.position.set(focus.x - x * zoom, focus.y - y * zoom)

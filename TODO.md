@@ -38,10 +38,11 @@ Restano: creature, evoluzioni, nido, collezione, energia, account.
 
 ## 4. Acqua e sete
 
-- [ ] Pozzanghere e un fiume con guadi; gli animali sanno raggiungerli e non si incastrano.
-- [ ] Bere e sete: a secco si recupera meno fiato. La barra compare solo sotto metà.
-- [ ] Estate: pozze asciutte e fiume basso. Primavera: pozzanghere.
-- [ ] I predatori aspettano dove si beve.
+- [x] Pozzanghere e un fiume con guadi; gli animali sanno raggiungerli e non si incastrano.
+- [x] Bere e sete: a secco si recupera meno fiato. La barra compare solo sotto metà.
+- [x] Estate: pozze asciutte e fiume basso. Primavera: pozzanghere.
+- [x] I predatori aspettano dove si beve.
+- [ ] Prova su un telefono vero: guadi riconoscibili, freccia dell'acqua, fluidità vicino al fiume.
 
 ## 5. Nuoto
 

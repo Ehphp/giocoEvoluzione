@@ -11,7 +11,7 @@ import { HATCHLING_RIG } from './hatchling-rig.ts'
 import { createSpriteFigure } from './sprite-figure.ts'
 import { createRigMesh } from './sprite-rig.ts'
 
-const MAP: WorldMap = { seed: 1, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [], climate: MILD_CLIMATE }
+const MAP: WorldMap = { seed: 1, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [], river: null, pools: [], climate: MILD_CLIMATE }
 const [BODY] = createSurvivalState(MAP, 'GRAZER', []).creatures
 const FRAME = 1 / 60
 const RIGHT = 0

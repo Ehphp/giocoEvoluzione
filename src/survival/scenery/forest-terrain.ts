@@ -2,6 +2,7 @@ import { Container, Graphics, TilingSprite, type Texture } from 'pixi.js'
 
 import { createRandom, randomBetween, type RandomSource } from '../../../shared/survival/random.ts'
 import type { Climate, GrassPatch, Obstacle, Vector, WorldMap } from '../../../shared/survival/types.ts'
+import { isClearOfRiver } from '../../../shared/survival/water.ts'
 import { coversBox, coversStanding, type Cover, type Prop, type Standing } from '../scene/cover.ts'
 import { SCENE_PALETTE } from '../scene/scene-palette.ts'
 import { blendSeasonTints } from '../scene/season-colors.ts'
@@ -108,6 +109,8 @@ function growFerns(atlas: ForestAtlas, map: WorldMap, random: RandomSource): rea
         const { frame, isMirrored } = atlas.pick('fern', random)
         const scale = randomBetween(random, 0.7, 1)
         const isTaken = isWithin(at, map.spawn, CLEARANCE.den)
+            || !isClearOfRiver(at, CLEARANCE.obstacle, map.river)
+            || map.pools.some(({ position, radius }) => isWithin(at, position, radius + CLEARANCE.obstacle))
             || map.foodSites.some(({ position }) => isWithin(at, position, CLEARANCE.food))
             || map.grass.some(({ position, radius }) => isWithin(at, position, radius + 20))
             || map.obstacles.some(({ position, radius }) => isWithin(at, position, radius + CLEARANCE.obstacle))

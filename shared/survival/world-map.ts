@@ -1,7 +1,8 @@
 import { MILD_CLIMATE } from './seasons.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
 import { distanceBetween } from './geometry.ts'
-import type { FoodSite, GrassPatch, Obstacle, ObstacleKind, Vector, WorldMap } from './types.ts'
+import { createPools, createRiver, isClearOfRiver } from './water.ts'
+import type { FoodSite, GrassPatch, Obstacle, ObstacleKind, River, Vector, WorldMap } from './types.ts'
 
 /** About twenty phone screens: small enough that fourteen creatures keep meeting. */
 const WORLD_WIDTH = 3400
@@ -41,7 +42,7 @@ function isClear(position: Vector, radius: number, spawn: Vector, obstacles: rea
     ))
 }
 
-function createObstacles(random: RandomSource, spawn: Vector): Obstacle[] {
+function createObstacles(random: RandomSource, spawn: Vector, river: River): Obstacle[] {
     const obstacles: Obstacle[] = []
 
     for (const spec of OBSTACLE_SPECS) {
@@ -52,7 +53,7 @@ function createObstacles(random: RandomSource, spawn: Vector): Obstacle[] {
             for (let attempt = 0; attempt < PLACEMENT_ATTEMPTS; attempt += 1) {
                 const position = placeAnywhere(random, radius + OBSTACLE_GAP)
 
-                if (isClear(position, radius, spawn, obstacles)) {
+                if (isClear(position, radius, spawn, obstacles) && isClearOfRiver(position, radius + OBSTACLE_GAP, river)) {
                     obstacles.push({ kind: spec.kind, position, radius })
                     break
                 }
@@ -63,11 +64,14 @@ function createObstacles(random: RandomSource, spawn: Vector): Obstacle[] {
     return obstacles
 }
 
-function createGrass(random: RandomSource): GrassPatch[] {
+function createGrass(random: RandomSource, river: River): GrassPatch[] {
     return Array.from({ length: GRASS_COUNT }, () => {
         const radius = randomBetween(random, GRASS_RADIUS.minimum, GRASS_RADIUS.maximum)
 
-        return { position: placeAnywhere(random, radius), radius }
+        let position = placeAnywhere(random, radius)
+        for (let attempt = 0; attempt < PLACEMENT_ATTEMPTS && !isClearOfRiver(position, radius, river); attempt += 1) position = placeAnywhere(random, radius)
+
+        return { position, radius }
     })
 }
 
@@ -89,7 +93,7 @@ function fungiSpot(random: RandomSource, trees: readonly Obstacle[]): Vector {
     return { x: tree.position.x + Math.cos(angle) * distance, y: tree.position.y + Math.sin(angle) * distance }
 }
 
-function createFoodSites(random: RandomSource, spawn: Vector, obstacles: readonly Obstacle[], grass: readonly GrassPatch[]): FoodSite[] {
+function createFoodSites(random: RandomSource, spawn: Vector, obstacles: readonly Obstacle[], grass: readonly GrassPatch[], river: River): FoodSite[] {
     const sites: FoodSite[] = []
     const trees = obstacles.filter(({ kind }) => kind === 'TREE')
 
@@ -102,6 +106,7 @@ function createFoodSites(random: RandomSource, spawn: Vector, obstacles: readonl
 
                 if (
                     isInside
+                    && isClearOfRiver(position, FOOD_CLEARANCE * 2, river)
                     && distanceBetween(position, spawn) >= FOOD_DEN_DISTANCE
                     && sites.every((site) => distanceBetween(site.position, position) >= FOOD_SPACING)
                     && obstacles.every((obstacle) => distanceBetween(obstacle.position, position) >= obstacle.radius + FOOD_CLEARANCE)
@@ -124,8 +129,18 @@ function createFoodSites(random: RandomSource, spawn: Vector, obstacles: readonl
 export function createWorldMap(seed: number): WorldMap {
     const random = createRandom(seed)
     const spawn = { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2 }
-    const obstacles = createObstacles(random, spawn)
-    const grass = createGrass(random)
+    // Its own sequence, and first: everything else grows around it.
+    const waters = createRandom(seed ^ 0x3c6ef372)
+    const river = createRiver(waters, WORLD_WIDTH)
+    const obstacles = createObstacles(random, spawn, river)
+    const grass = createGrass(random, river)
+    const foodSites = createFoodSites(random, spawn, obstacles, grass, river)
+    const pools = createPools(waters, WORLD_WIDTH, (position, radius) => (
+        isClear(position, radius - OBSTACLE_GAP / 2, spawn, obstacles)
+        && isClearOfRiver(position, radius + OBSTACLE_GAP, river)
+        && grass.every((patch) => distanceBetween(patch.position, position) >= patch.radius + radius)
+        && foodSites.every((site) => distanceBetween(site.position, position) >= radius + FOOD_CLEARANCE * 1.5)
+    ))
 
     return {
         seed,
@@ -134,7 +149,9 @@ export function createWorldMap(seed: number): WorldMap {
         spawn,
         obstacles,
         grass,
-        foodSites: createFoodSites(random, spawn, obstacles, grass),
+        foodSites,
+        river,
+        pools,
         climate: MILD_CLIMATE,
     }
 }

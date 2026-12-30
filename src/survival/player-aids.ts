@@ -1,10 +1,14 @@
+import { nearestDrink, walkingDistance } from '../../shared/survival/water.ts'
 import { distanceBetween, headingTo, shortestTurn } from '../../shared/survival/geometry.ts'
 import type { Percept } from '../../shared/survival/perception.ts'
 import { availableActions } from '../../shared/survival/simulation.ts'
 import { FOOD_REACH, foodEfficiency } from '../../shared/survival/species.ts'
-import type { CreatureCommand, CreatureState, FoodState, SpeciesId, Vector } from '../../shared/survival/types.ts'
+import type { CreatureCommand, CreatureState, FoodState, SpeciesId, Vector, WorldMap } from '../../shared/survival/types.ts'
 
-export type PointerKind = 'DANGER' | 'PREY' | 'FOOD' | 'DEN'
+/** Out of 100: from here down the water is on the screen, as a bar and as an arrow. */
+export const THIRST_SHOWN = 50
+
+export type PointerKind = 'DANGER' | 'PREY' | 'FOOD' | 'WATER' | 'DEN'
 
 /** Something worth knowing about that may lie past the edge of the screen. */
 export type WorldPointer = Readonly<{ kind: PointerKind; position: Vector }>
@@ -128,8 +132,8 @@ export function isOverFood(player: CreatureState, foods: readonly FoodState[]): 
         && foods.some((food) => isEdible(player, food) && distanceBetween(food.position, player.position) <= FOOD_REACH[food.kind])
 }
 
-/** What the player perceives and a narrow screen may cut off, plus the closest meal and the way home. */
-export function findPointers(player: CreatureState, percept: Percept, foods: readonly FoodState[], den: Vector): WorldPointer[] {
+/** What the player perceives and a narrow screen may cut off, plus the closest meal, the closest water for whoever is thirsty, and the way home. */
+export function findPointers(player: CreatureState, percept: Percept, foods: readonly FoodState[], map: WorldMap): WorldPointer[] {
     const isHunter = player.species === 'HUNTER'
     const pointers = percept.seen.flatMap(({ species, position }): WorldPointer[] => {
         if (isHunter) return species === 'HUNTER' ? [] : [{ kind: 'PREY', position }]
@@ -140,7 +144,7 @@ export function findPointers(player: CreatureState, percept: Percept, foods: rea
     let mealDistance = SMELL_RANGE
 
     for (const food of foods) {
-        const distance = distanceBetween(food.position, player.position)
+        const distance = walkingDistance(player.position, food.position, map)
 
         if (distance > mealDistance || !isEdible(player, food)) continue
         meal = food
@@ -148,7 +152,9 @@ export function findPointers(player: CreatureState, percept: Percept, foods: rea
     }
 
     if (meal) pointers.push({ kind: 'FOOD', position: meal.position })
-    pointers.push({ kind: 'DEN', position: den })
+    const drink = player.water < THIRST_SHOWN ? nearestDrink(player.position, player.body.locomotion.bodyRadius, map) : null
+    if (drink) pointers.push({ kind: 'WATER', position: drink })
+    pointers.push({ kind: 'DEN', position: map.spawn })
 
     return pointers
 }

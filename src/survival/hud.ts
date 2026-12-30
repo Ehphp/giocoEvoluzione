@@ -4,10 +4,11 @@ import { PRESSURE_TICKS, TICKS_PER_SECOND, isInShade, isPressureTick } from '../
 import { rankDna } from '../../shared/survival/dna.ts'
 import { EVOLUTION_COSTS } from '../../shared/survival/mutations.ts'
 import { DODGE } from '../../shared/survival/species.ts'
+import { canDrink } from '../../shared/survival/water.ts'
 import type { Adaptation, Dna, DnaId, FeatId, MutationId, SeasonId, SpeciesId } from '../../shared/survival/types.ts'
-import { isOverFood } from './player-aids.ts'
+import { THIRST_SHOWN, isOverFood } from './player-aids.ts'
 
-export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'RAINING' | null
+export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'DRINKING' | 'OVER_WATER' | 'THIRSTY' | 'RAINING' | null
 
 export type DnaShare = Readonly<{ id: DnaId; share: number }>
 
@@ -18,6 +19,8 @@ export type SurvivalHud = Readonly<{
     maxHealth: number
     energy: number
     maxEnergy: number
+    /** Out of 100. Null while there is plenty: a bar one never needs is a bar to learn. */
+    water: number | null
     /** Energy gathered so far: what is at stake. */
     harvest: number
     seconds: number
@@ -68,14 +71,17 @@ function statusOf({ player, state, map, returnTicks }: SurvivalMatch): HudStatus
     if (state.tick >= PRESSURE_TICKS && state.tick % PRESSURE_TICKS < NEWS_TICKS && isPressureTick(state.tick - state.tick % PRESSURE_TICKS)) return 'NEW_HUNTER'
     if (map.climate.weights[map.climate.season] < NEW_SEASON_UNTIL) return 'NEW_SEASON'
     if (player.isEating) return 'EATING'
+    if (player.isDrinking) return 'DRINKING'
     // Out of breath nothing jumps aside any more: the one thing a prey has to know.
     if (player.body.canDodge && player.stamina < DODGE.staminaCost) return 'EXPOSED'
     if (map.climate.heat > 0.5 && player.stamina < HOT_STAMINA && !isInShade(player.position, map)) return 'HOT'
     if (player.isWinded) return 'WINDED'
     if (isOverFood(player, state.foods)) return 'OVER_FOOD'
+    if (player.water < THIRST_SHOWN && canDrink(player.position, player.body.locomotion.bodyRadius, map)) return 'OVER_WATER'
     if (isHidden(player)) return 'HIDDEN'
 
     if (player.energy <= HUNGRY_AT) return 'HUNGRY'
+    if (player.water <= HUNGRY_AT) return 'THIRSTY'
 
     return map.climate.rain > 0.5 ? 'RAINING' : null
 }
@@ -90,6 +96,7 @@ export function buildHud(match: SurvivalMatch): SurvivalHud {
         maxHealth: Math.ceil(player.body.health),
         energy,
         maxEnergy: Math.round(player.body.maxEnergy),
+        water: player.water < THIRST_SHOWN || player.isDrinking ? Math.ceil(player.water) : null,
         harvest: harvestOf(player),
         seconds: Math.floor(state.tick / TICKS_PER_SECOND),
         season: match.map.climate.season,

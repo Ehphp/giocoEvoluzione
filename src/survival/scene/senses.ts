@@ -13,6 +13,7 @@ const POINTER_COLORS: Readonly<Record<PointerKind, number>> = {
     DANGER: SCENE_PALETTE.hurt,
     PREY: SCENE_PALETTE.marker,
     FOOD: SCENE_PALETTE.breath,
+    WATER: SCENE_PALETTE.thirst,
     DEN: SCENE_PALETTE.denGlow,
 }
 

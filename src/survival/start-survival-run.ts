@@ -119,7 +119,7 @@ export async function startSurvivalRun({ host, seed, species, traits, size, inpu
 
         // Once it is over the last picture holds still behind the result.
         if (match.outcome) previous = match.state
-        const pointers = match.outcome ? [] : findPointers(match.player, percept, match.state.foods, map.spawn)
+        const pointers = match.outcome ? [] : findPointers(match.player, percept, match.state.foods, match.map)
         scene.draw({ previous, current: match.state, climate: match.map.climate, player: match.player, percept, pointers, returnShare: match.returnTicks / RETURN_TICKS, blend: clock.blend, frameSeconds })
     })
 

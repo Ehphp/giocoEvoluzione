@@ -555,6 +555,10 @@
     background: var(--ev-grad-gold);
 }
 
+.ev-progress--blue .ev-progress__fill {
+    background: var(--ev-grad-nav);
+}
+
 .ev-progress--purple .ev-progress__fill {
     background: var(--ev-grad-evolve);
 }

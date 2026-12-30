@@ -1,12 +1,14 @@
 import { clamp, distanceBetween, shortestTurn } from './geometry.ts'
+import { isWading, keepOnBank } from './water.ts'
 import type { LocomotionProfile, Vector, WorldMap } from './types.ts'
 
 const GRASS_SPEED = 0.72
+const WADING_SPEED = 0.68
 /** Below this the input is a resting thumb, not a direction. */
 const MINIMUM_INPUT = 0.01
 const COLLISION_PASSES = 2
 
-export type Motion = Readonly<{ position: Vector; heading: number; speed: number; isInGrass: boolean }>
+export type Motion = Readonly<{ position: Vector; heading: number; speed: number; isInGrass: boolean; isWading: boolean }>
 
 function approach(current: number, target: number, step: number): number {
     return current < target ? Math.min(target, current + step) : Math.max(target, current - step)
@@ -40,8 +42,9 @@ export function resolveCollisions(position: Vector, radius: number, map: WorldMa
             y = obstacle.position.y + ny * reach
         }
 
-        x = clamp(x, radius, map.width - radius)
-        y = clamp(y, radius, map.height - radius)
+        const dry = keepOnBank({ x, y }, radius, map)
+        x = clamp(dry.x, radius, map.width - radius)
+        y = clamp(dry.y, radius, map.height - radius)
     }
 
     return { x, y }
@@ -60,6 +63,7 @@ export function glide(motion: Motion, heading: number, speed: number, profile: L
         // Running into a trunk costs the speed it stopped: what was travelled is what the body keeps.
         speed: Math.min(speed, distanceBetween(position, motion.position) / seconds),
         isInGrass: isInGrass(position, map),
+        isWading: isWading(position, map),
     }
 }
 
@@ -87,7 +91,7 @@ export function moveBody(
     // Facing away from the wanted direction is a reason to slow down and turn, not to run off.
     const alignment = Math.max(0, Math.cos(wantedTurn - turn))
     const topSpeed = isSprinting ? profile.sprintSpeed : profile.walkSpeed * input
-    const targetSpeed = isMoving ? topSpeed * alignment * (motion.isInGrass ? GRASS_SPEED : 1) : 0
+    const targetSpeed = isMoving ? topSpeed * alignment * (motion.isInGrass ? GRASS_SPEED : 1) * (motion.isWading ? WADING_SPEED : 1) : 0
     const rate = targetSpeed > motion.speed ? profile.acceleration : profile.braking
     const speed = approach(motion.speed, targetSpeed, rate * seconds)
 

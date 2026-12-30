@@ -35,6 +35,7 @@ const RULES = [
     'Fermati sul cibo per mangiare: ti sfama, ti avvicina al prossimo adattamento e ti dà energia.',
     'Se il cibo finisce perdi vita. Se finisce la vita la partita è persa.',
     'Torna alla tana, freccia dorata, e fermati: l\u2019energia è al sicuro e paga le evoluzioni. Se muori ne salvi un terzo.',
+    'Quando hai sete, freccia azzurra, fermati accanto all\u2019acqua: a secco il fiato torna piano. Il fiume si passa dai guadi, dove l\u2019acqua è chiara.',
     'Più resti fuori, più predatori arrivano.',
     'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
     'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',

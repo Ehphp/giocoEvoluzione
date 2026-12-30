@@ -18,7 +18,7 @@ vi.mock('../../survival/start-survival-run', () => ({ startSurvivalRun: run.star
 const TRAITS = [innateTraitFor('TAIL')]
 
 const HUD: SurvivalHud = {
-    species: 'GRAZER', health: 80, maxHealth: 100, energy: 60, maxEnergy: 100, harvest: 60, seconds: 40, season: 'SPRING', status: null,
+    species: 'GRAZER', health: 80, maxHealth: 100, energy: 60, maxEnergy: 100, water: null, harvest: 60, seconds: 40, season: 'SPRING', status: null,
     growth: 40, genes: [], dna: [{ id: 'MEADOW', share: 0.7 }, { id: 'BERRY', share: 0.3 }], feat: null, offer: null, outcome: null,
 }
 

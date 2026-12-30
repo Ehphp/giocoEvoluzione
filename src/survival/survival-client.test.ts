@@ -119,10 +119,27 @@ describe('what the interface says of a season', () => {
     })
 })
 
+describe('thirst on the screen', () => {
+    const match = createMatch({ ...createWorldMap(7), river: null, pools: [{ kind: 'POND', position: { x: 300, y: 300 }, radius: 70 }] }, 'GRAZER')
+    const hudWith = (change: object) => buildHud({ ...match, state: { ...match.state, foods: [] }, player: { ...match.player, position: { x: -900, y: -900 }, ...change } })
+
+    it('stays out of the way until it matters', () => {
+        expect(hudWith({ water: 60 })).toMatchObject({ water: null, status: null })
+        expect(hudWith({ water: 40 })).toMatchObject({ water: 40, status: null })
+        expect(hudWith({ water: 20 }).status).toBe('THIRSTY')
+    })
+
+    it('says when to stop for a drink, and when one is drinking', () => {
+        expect(hudWith({ water: 40, position: { x: 380, y: 300 } }).status).toBe('OVER_WATER')
+        expect(hudWith({ water: 80, isDrinking: true })).toMatchObject({ water: 80, status: 'DRINKING' })
+    })
+})
+
 describe('player aids', () => {
-    const DEN = { x: 500, y: 500 }
-    const HOME = { kind: 'DEN', position: DEN }
+    const HOME = { kind: 'DEN', position: { x: 500, y: 500 } }
     const { state } = createMatch(createWorldMap(7), 'GRAZER')
+    /** A pool just past the player, and no river to go round. */
+    const FOREST = { ...createWorldMap(7), spawn: HOME.position, river: null, pools: [{ kind: 'POND' as const, position: { x: 1400, y: 1000 }, radius: 70 }] }
     const player = { ...state.creatures[0]!, position: { x: 1000, y: 1000 }, heading: 0 }
     const hunter = { ...state.creatures.find(({ species }) => species === 'HUNTER')!, position: { x: 900, y: 1000 } }
     const percept = { seen: [hunter], heard: [] }
@@ -134,10 +151,16 @@ describe('player aids', () => {
         expect(aimStrike(fleeing, { ...player, strikeCooldown: 20 }, percept).move.x).toBe(1)
     })
 
+    it('points to the water only for whoever is thirsty', () => {
+        const kinds = (water: number) => findPointers({ ...player, water }, { seen: [], heard: [] }, [], FOREST).map(({ kind }) => kind)
+        expect(kinds(80)).toEqual(['DEN'])
+        expect(kinds(30)).toEqual(['WATER', 'DEN'])
+    })
+
     it('never aims at or points to someone who is not perceived', () => {
         const blind = { seen: [], heard: [hunter.position] }
         expect(aimStrike(fleeing, player, blind).move.x).toBe(1)
-        expect(findPointers(player, blind, [], DEN)).toEqual([HOME])
+        expect(findPointers(player, blind, [], FOREST)).toEqual([HOME])
     })
 
     const winding = (ticksLeft: number) => ({
@@ -175,8 +198,8 @@ describe('player aids', () => {
     })
 
     it('warns a prey of hunters and shows a hunter its prey', () => {
-        expect(findPointers(player, percept, [], DEN)).toEqual([{ kind: 'DANGER', position: hunter.position }, HOME])
-        expect(findPointers(hunter, { seen: [player], heard: [] }, [], DEN)).toEqual([{ kind: 'PREY', position: player.position }, HOME])
+        expect(findPointers(player, percept, [], FOREST)).toEqual([{ kind: 'DANGER', position: hunter.position }, HOME])
+        expect(findPointers(hunter, { seen: [player], heard: [] }, [], FOREST)).toEqual([{ kind: 'PREY', position: player.position }, HOME])
     })
 
     it('points to food it can eat only', () => {
@@ -184,7 +207,7 @@ describe('player aids', () => {
             { id: 'a', kind: 'CARCASS' as const, position: { x: 1050, y: 1000 }, energy: 50 },
             { id: 'b', kind: 'BERRIES' as const, position: { x: 1300, y: 1000 }, energy: 30 },
         ]
-        expect(findPointers(player, { seen: [], heard: [] }, foods, DEN)).toEqual([{ kind: 'FOOD', position: foods[1]!.position }, HOME])
+        expect(findPointers(player, { seen: [], heard: [] }, foods, FOREST)).toEqual([{ kind: 'FOOD', position: foods[1]!.position }, HOME])
     })
 })
 
