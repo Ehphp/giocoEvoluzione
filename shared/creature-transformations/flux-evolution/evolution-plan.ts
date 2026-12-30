@@ -16,6 +16,7 @@ import {
     type EvolutionLineageContext,
     type EvolutionLineageEntry,
 } from './evolution-lineage.ts'
+import type { LivedStory } from '../../survival/lived-adaptations.ts'
 import type { MutationId } from '../../survival/types.ts'
 import { LIVED_ADAPTATION_DIRECTIONS } from './lived-adaptation-directions.ts'
 import { resolveChromaticDirection, type ChromaticDirection } from './chromatic-directions.ts'
@@ -33,6 +34,8 @@ export type FluxEvolutionPlan = Readonly<{
     chromaticDirection?: ChromaticDirection
     /** The adaptations of the forest this evolution grew out of, strongest first. Only the concept reads them. */
     livedAdaptations?: readonly MutationId[]
+    /** How the leading one was earned. */
+    livedStory?: LivedStory
     capability: EvolutionCapability
     bodyPlanMutationId?: BodyPlanMutationId
     bodyPlanId: BodyPlanId
@@ -109,6 +112,7 @@ export function buildFluxEvolutionPlan(input: {
     requestedBodyPlanMutationId?: BodyPlanMutationId
     adoptedBodyPlanMutationIds?: readonly BodyPlanMutationId[]
     livedAdaptations?: readonly MutationId[]
+    livedStory?: LivedStory | null
 }): FluxEvolutionPlan {
     if (!isEvolutionTargetAvailable(input.bodyPlan, input.evolutionTargetId)) {
         throw new EvolutionPlanError(
@@ -169,6 +173,7 @@ export function buildFluxEvolutionPlan(input: {
         evolutionFunction: direction.evolutionFunction,
         ...(chromaticDirection ? { chromaticDirection } : {}),
         ...(input.livedAdaptations?.length ? { livedAdaptations: input.livedAdaptations } : {}),
+        ...(input.livedStory ? { livedStory: input.livedStory } : {}),
         capability: capability.capability,
         ...(capability.bodyPlanMutationId ? { bodyPlanMutationId: capability.bodyPlanMutationId } : {}),
         bodyPlanId: input.bodyPlan.id,

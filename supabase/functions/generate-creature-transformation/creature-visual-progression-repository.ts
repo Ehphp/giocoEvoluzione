@@ -5,7 +5,7 @@ import type {
 } from '../../../shared/creature-transformations/evolution-targets.ts'
 import type { CreatureVisualProgressTrack } from '../../../shared/creature-transformations/visual-progression.ts'
 import type { VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
-import { isAdaptation } from '../../../shared/survival/lived-adaptations.ts'
+import { isAdaptation, readStory, type LivedStory } from '../../../shared/survival/lived-adaptations.ts'
 import type { MutationId } from '../../../shared/survival/types.ts'
 import { parseVisualInspection } from '../../../shared/creature-transformations/visual-inspection.ts'
 
@@ -210,6 +210,17 @@ export class SupabaseCreatureVisualProgressionRepository {
             .maybeSingle()
         if (error) console.warn('visual.lived_adaptations_unavailable', { trackId, message: error.message })
         return strings(record(data)?.adaptations).filter(isAdaptation)
+    }
+
+    /** How the cub on this track was earned. Null for any other track, and for a failed read, as above. */
+    async getLivedStory(trackId: string): Promise<LivedStory | null> {
+        const { data, error } = await this.client
+            .from('creature_cubs')
+            .select('dna, feat')
+            .eq('track_id', trackId)
+            .maybeSingle()
+        if (error) console.warn('visual.lived_story_unavailable', { trackId, message: error.message })
+        return readStory(record(data) ?? {})
     }
 
     async getLatestExperiment(input: {

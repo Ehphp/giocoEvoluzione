@@ -7,7 +7,7 @@ import type { MutationId } from '../../../shared/survival/types.ts'
 import type { CreatureNest } from '../../lib/creature-nest-api'
 import type { SurvivalEnergy } from '../../lib/survival-energy'
 import { describeInnateTrait } from '../../ui/innate-trait-copy'
-import { MUTATION_COPY } from '../../ui/mutation-copy'
+import { describeStory, nameAdaptation } from '../../ui/mutation-copy'
 import type { NestViewModel } from './types'
 
 type BuildNestInput = Readonly<{
@@ -33,8 +33,8 @@ function describeOdds({ fidelity, isDevoted }: Reproduction, hasMarks: boolean):
     if (isDevoted) return 'Il primo cucciolo prende sempre l\u2019adattamento che hai riportato di più.'
 
     return fidelity < 0.5
-        ? 'Tanta scelta, ma decide spesso il caso.'
-        : 'Più di metà dei cuccioli somiglia a come hai vissuto.'
+        ? 'Un cucciolo prende da come hai vissuto, sugli altri decide spesso il caso.'
+        : 'Almeno un cucciolo prende da come hai vissuto, spesso di più.'
 }
 
 function describeEnergy({ banked, evolutionsLeft, pending }: SurvivalEnergy, target: number): string | null {
@@ -63,13 +63,13 @@ export function buildNestViewModel({ creatureName, nest, energy, massKg, current
         },
         parentImageUrl: imageOf(parentVersionId),
         isGrowing: nest.isGrowing,
-        cubs: cubs.map(({ id, adaptation, size, isLived }) => ({
+        cubs: cubs.map(({ id, adaptation, size, isLived, story }) => ({
             id,
-            name: MUTATION_COPY[adaptation].name,
+            name: nameAdaptation({ mutation: adaptation, feat: story?.feat ?? null }),
             trait: `Nel bosco ${describeInnateTrait(innateTraitFor(LIVED_ADAPTATIONS[adaptation].target, LIVED_ADAPTATIONS[adaptation]))}`,
             size,
             sizeLabel: SIZE_COPY[size],
-            originLabel: isLived ? 'Dalla tua vita nel bosco' : 'Nato per caso',
+            originLabel: story ? describeStory(story) : isLived ? 'Dalla tua vita nel bosco' : 'Nato per caso',
             isLived,
         })),
         canRaise: !nest.isGrowing && banked >= RAISING_ENERGY && energy.evolutionsLeft !== 0,
@@ -80,7 +80,7 @@ export function buildNestViewModel({ creatureName, nest, energy, massKg, current
         next: {
             title: describeYoung(reproduction),
             description: describeOdds(reproduction, marks.length > 0),
-            marks: marks.map((adaptation) => MUTATION_COPY[adaptation].name),
+            marks: marks.map((adaptation) => nameAdaptation({ mutation: adaptation, feat: nest.stories?.[adaptation]?.feat ?? null })),
             actionLabel: `${reproduction.birth === 'EGGS' ? 'Deponi le uova' : 'Fai nascere i cuccioli'} \u00b7 ${LITTER_ENERGY}`,
             canLay: !nest.isGrowing && banked >= LITTER_ENERGY,
             warning: cubs.length === 0

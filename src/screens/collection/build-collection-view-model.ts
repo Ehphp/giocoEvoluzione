@@ -6,7 +6,7 @@ import type { CreatureNest } from '../../lib/creature-nest-api'
 import { ASSETS } from '../../ui/assets'
 import { describeMass } from '../../ui/creature-size-copy'
 import { describeInnateTrait } from '../../ui/innate-trait-copy'
-import { MUTATION_COPY } from '../../ui/mutation-copy'
+import { nameAdaptation } from '../../ui/mutation-copy'
 import { massOfVersion } from '../home/build-home-view-model'
 import type { CollectionViewModel, CollectionViewModelInput, Specimen } from './types'
 
@@ -47,7 +47,7 @@ export function buildCollectionViewModel({
     const specimens = versions.map((version): Specimen => {
         const family = versions.filter(({ id }) => version.bloodline.includes(id))
         const parent = versions.find(({ id }) => id === version.parentId)
-        const adaptation = becoming?.forms.find(({ versionId }) => versionId === version.id)?.adaptation
+        const lived = becoming?.forms.find(({ versionId }) => versionId === version.id)
         const target = version.evolutionTargetId
 
         return {
@@ -57,7 +57,7 @@ export function buildCollectionViewModel({
             parentId: version.parentId,
             originLabel: parent ? `Figlio di ${parent.name}` : 'Capostipite della specie',
             generation: version.generation,
-            mutation: adaptation ? MUTATION_COPY[adaptation].name : isEvolutionTargetId(target) ? EVOLUTION_TARGET_BY_ID[target].label : null,
+            mutation: lived ? nameAdaptation({ mutation: lived.adaptation, feat: lived.story?.feat ?? null }) : isEvolutionTargetId(target) ? EVOLUTION_TARGET_BY_ID[target].label : null,
             sizeLabel: describeMass(massOfVersion({
                 history: versions,
                 becoming,

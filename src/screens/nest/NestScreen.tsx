@@ -32,9 +32,11 @@ function CubCard({ cub, imageUrl, action }: { cub: NestCubViewModel; imageUrl: s
                     <strong>{cub.name}</strong>
                     <span>{cub.trait}</span>
                     <small>{cub.sizeLabel} del genitore</small>
-                    <Chip tone={cub.isLived ? 'good' : 'neutral'} icon={cub.isLived ? <SparkIcon /> : undefined}>{cub.originLabel}</Chip>
                 </div>
                 {action}
+                <span className="nest-cub__origin">
+                    <Chip tone={cub.isLived ? 'good' : 'neutral'} icon={cub.isLived ? <SparkIcon /> : undefined}>{cub.originLabel}</Chip>
+                </span>
             </Panel>
         </li>
     )

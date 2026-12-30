@@ -1,6 +1,6 @@
 import { RUN_ENERGY_LIMIT } from '../../shared/survival/energy.ts'
-import { isAdaptation } from '../../shared/survival/lived-adaptations.ts'
-import type { MutationId } from '../../shared/survival/types.ts'
+import { isAdaptation, readStory } from '../../shared/survival/lived-adaptations.ts'
+import type { Adaptation } from '../../shared/survival/types.ts'
 import { createUuid } from './create-uuid'
 import { requireSupabase } from './supabase'
 
@@ -28,20 +28,22 @@ export type SurvivalDeposit = Readonly<{
 }>
 
 /** What a run leaves behind: its energy, and the adaptations that mark the creature that played it. */
-export type SurvivalHarvest = Readonly<{ saved: number; creatureId: string | null; adaptations: readonly MutationId[] }>
+export type SurvivalHarvest = Readonly<{ saved: number; creatureId: string | null; adaptations: readonly Adaptation[] }>
 
-/** Harvests written by an older app have no creature and no adaptations. */
+/** Harvests written by an older app have no creature, and no adaptations or only their names. */
 type PendingHarvest = Readonly<{
     runId: string
     profileId: string
     amount: number
     creatureId?: string | null
-    adaptations?: readonly MutationId[]
+    adaptations?: readonly unknown[]
 }>
 
 const PENDING_KEY = 'evori-survival-harvests'
 /** Where the trial kept its total, before the account did. */
 const TRIAL_KEY = 'evori-survival-energy'
+/** What PostgREST answers for a function the database does not have. */
+const MISSING_FUNCTION = 'PGRST202'
 
 function isPendingHarvest(value: unknown): value is PendingHarvest {
     if (!value || typeof value !== 'object') return false
@@ -79,13 +81,21 @@ function adoptTrialEnergy(profileId: string) {
     }
 }
 
+/** With its story when there is one: a harvest of an older app has only names. */
+function readAdaptation(value: unknown) {
+    const { mutation, dna, feat } = (typeof value === 'string' ? { mutation: value } : value ?? {}) as Partial<Record<keyof Adaptation, unknown>>
+
+    return isAdaptation(mutation) ? [{ mutation, ...readStory({ dna, feat }) }] : []
+}
+
 async function sendHarvest({ runId, amount, creatureId, adaptations }: PendingHarvest): Promise<{ energy: number; credited: number }> {
-    const { data, error } = await requireSupabase().rpc('bank_survival_run', {
-        p_run_id: runId,
-        p_amount: amount,
-        p_creature_id: creatureId ?? null,
-        p_adaptations: Array.isArray(adaptations) ? adaptations.filter(isAdaptation) : [],
-    })
+    const brought = Array.isArray(adaptations) ? adaptations.flatMap(readAdaptation) : []
+    const run = { p_run_id: runId, p_amount: amount, p_creature_id: creatureId ?? null }
+    let { data, error } = await requireSupabase().rpc('bank_lived_run', { ...run, p_adaptations: brought })
+    if (error?.code === MISSING_FUNCTION) {
+        // The app can go out before the migration: the run still counts, only without its story.
+        ({ data, error } = await requireSupabase().rpc('bank_survival_run', { ...run, p_adaptations: brought.map(({ mutation }) => mutation) }))
+    }
     if (error) throw new Error(error.message)
     const { energy, credited } = data as { energy: number; credited: number }
 

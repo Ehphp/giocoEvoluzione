@@ -226,8 +226,8 @@ function App() {
     }
     : undefined
 
-  const handleHarvest = async ({ saved, keptGenes }: MatchOutcome) => {
-    const deposit = await bankHarvest({ saved, creatureId: activeCreature?.id ?? null, adaptations: keptGenes })
+  const handleHarvest = async ({ saved, keptGenes, adaptations }: MatchOutcome) => {
+    const deposit = await bankHarvest({ saved, creatureId: activeCreature?.id ?? null, adaptations: adaptations.filter(({ mutation }) => keptGenes.includes(mutation)) })
     void refreshBecoming()
     void refreshNest()
 

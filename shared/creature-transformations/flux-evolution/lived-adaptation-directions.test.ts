@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { isValidBargain } from '../../survival/innate-traits.ts'
-import { LIVED_ADAPTATIONS, withLivedTraits } from '../../survival/lived-adaptations.ts'
+import { DNA_IDS } from '../../survival/dna.ts'
+import { FEAT_IDS } from '../../survival/feats.ts'
+import { LIVED_ADAPTATIONS, readStory, withLivedTraits } from '../../survival/lived-adaptations.ts'
 import type { MutationId } from '../../survival/types.ts'
 import { EVOLUTION_TARGET_FUNCTIONS, resolveEvolutionDirection } from '../evolution-targets.ts'
-import { LIVED_ADAPTATION_DIRECTIONS, describeLivedAdaptations, describeLivedPart, isNamedAfterLivedPart } from './lived-adaptation-directions.ts'
+import { LIVED_ADAPTATION_DIRECTIONS, describeLivedAdaptations, describeLivedPart, describeLivedStory, isNamedAfterLivedPart } from './lived-adaptation-directions.ts'
 
 const IDS = Object.keys(LIVED_ADAPTATIONS) as MutationId[]
 
@@ -45,6 +47,19 @@ describe('lived adaptations', () => {
         expect(describeLivedPart('STRONG_JAWS', true)[0]).toMatch(/RETRY.*muzzle, jaw/)
         expect(describeLivedPart('STRONG_JAWS', false)[0]).toMatch(/one mouth and two nostrils.*both visible/)
         expect(describeLivedPart('HORNS', false)[0]).not.toContain('nostrils')
+    })
+
+    it('draws every story differently, and says nothing when there is none', () => {
+        const stories = DNA_IDS.flatMap((dna) => [null, ...FEAT_IDS].map((feat) => describeLivedStory({ dna, feat })[0]))
+        expect(new Set(stories).size).toBe(DNA_IDS.length * (FEAT_IDS.length + 1))
+        expect(describeLivedStory({ dna: 'FUNGUS', feat: 'CLOSE_CALL' })[0]).toMatch(/mushroom.*healed scar/)
+        expect(describeLivedStory(null)).toEqual([])
+    })
+
+    it('reads only the names it knows', () => {
+        expect(readStory({ dna: 'FUNGUS', feat: 'FLYING' })).toEqual({ dna: 'FUNGUS', feat: null })
+        expect(readStory({ dna: 'MOON', feat: 'DODGE' })).toBeNull()
+        expect(readStory({})).toBeNull()
     })
 
     it('gives a form the trait of the adaptation it came from', () => {

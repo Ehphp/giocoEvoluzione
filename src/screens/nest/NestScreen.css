@@ -104,6 +104,9 @@
     color: var(--ev-ink-muted);
 }
 
-.nest-cub__copy .ev-chip {
-    max-width: 100%;
+/* A row of its own: a whole story does not fit beside the button. */
+.nest-cub__origin {
+    display: flex;
+    grid-column: 1 / -1;
+    min-width: 0;
 }

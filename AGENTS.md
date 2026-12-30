@@ -331,6 +331,9 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   Function `lay-creature-litter`, never by the app. Raising a cub opens an evolution track, so growth, adoption and the
   tree stay those of `creature-visual-progression`. Generations are births, never version numbers: ask
   `shared/breeding/family-tree.ts`, or brothers count as parent and child. See the nest with `?ui-preview=nest` and `nest-empty`.
+- **The story of an adaptation reaches the cub**: a mark remembers its DNA and feat, a cub that takes after its parent inherits
+  them, and `describeLivedStory` turns them into the shapes of the new part. At least one cub of a litter is always lived. A new
+  DNA or feat needs its row in `DNA_MOTIFS` or `FEAT_SIGNS`; motifs are shapes first, and never a separate object.
 - **Food says what an adaptation is about, a feat leaves its sign on it** (`dna.ts`, `feats.ts`). Two cards come from the
   DNA there is most of, one from the next; the latest feat marks all three, once. Every DNA must leave each species three
   cards to choose from: a test holds it. Names and colours are in `src/ui/mutation-copy.ts`; build a name with `nameAdaptation`.

@@ -1,6 +1,7 @@
 import {
     describeLivedAdaptations,
     describeLivedPart,
+    describeLivedStory,
     isNamedAfterLivedPart,
 } from '../../../shared/creature-transformations/flux-evolution/lived-adaptation-directions.ts'
 import {
@@ -333,6 +334,7 @@ export function composeFluxMicroConceptInstructions(
         ...(retryForDrawing ? [DRAWABLE_CONCEPT_RETRY] : []),
         ...(retryForTail ? [DRAWABLE_TAIL_RETRY] : []),
         ...describeLivedPart(plan.livedAdaptations?.[0], retryForLivedPart),
+        ...describeLivedStory(plan.livedStory),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
     ].join('\n')
 }

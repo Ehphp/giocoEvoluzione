@@ -1,4 +1,5 @@
-import type { MutationId } from '../../survival/types.ts'
+import type { LivedStory } from '../../survival/lived-adaptations.ts'
+import type { DnaId, FeatId, MutationId } from '../../survival/types.ts'
 import type { EvolutionFunctionId } from '../evolution-targets.ts'
 
 /**
@@ -42,6 +43,35 @@ export const LIVED_ADAPTATION_DIRECTIONS: Readonly<Record<MutationId, LivedAdapt
     ARMOR: { feature: 'thick protective plates anchored along the back', functions: ['DEFENSE', 'IMPACT_RESISTANCE'] },
     CAMOUFLAGE: { feature: 'a covering patterned to vanish among forest undergrowth', functions: ['CAMOUFLAGE'] },
 })
+
+/** What the food and the fights leave in the shape of the new part. Shapes first: they survive any style. */
+export const DNA_MOTIFS: Readonly<Record<DnaId, string>> = Object.freeze({
+    MEADOW: 'meadow grass: long slender blades, layered and slightly bent, with pale tips',
+    BERRY: 'forest berries: round glossless bead-like bumps in small clusters, in deep red and blue',
+    FUNGUS: 'forest mushrooms: rounded caps, fine gill ridges underneath and pale round spots',
+    AMETHYST: 'amethyst: chunky faceted violet points with flat opaque faces',
+    RUNNER: 'a swift running animal: smooth swept-back outlines and thin lengthwise stripes',
+    ARMORED: 'an armoured animal: thick overlapping rounded scutes with worn edges',
+    PREDATOR: 'a predator: hooked, tapering points and dark tiger-like stripes',
+})
+
+/** The sign a feat leaves on it. Small: the motif leads. */
+export const FEAT_SIGNS: Readonly<Record<FeatId, string>> = Object.freeze({
+    AMBUSH: 'its points lean forward, as if ready to strike',
+    CLOSE_CALL: 'one healed scar crosses it, with a small chipped notch in its edge',
+    DODGE: 'its outline is swept back and streamlined',
+    SHADOW: 'its colours are darker, broken by dappled shade patches',
+    FASTING: 'it is lean and wiry, with visible sinews',
+})
+
+/** How this very creature earned it. Shapes the mutation, never adds another one. */
+export function describeLivedStory(story: LivedStory | null | undefined): readonly string[] {
+    if (!story) return []
+
+    return [
+        `LIVED STORY: this mutation grew from ${DNA_MOTIFS[story.dna]}. The new part is visibly built from that motif: mutationIdea and at least two visualDetails describe its shapes on the part itself, and nobody could mistake it for the same mutation grown from another source.${story.feat ? ` One visualDetails entry adds this sign, on the same part: ${FEAT_SIGNS[story.feat]}.` : ''} The motif is drawn with living tissue of the creature and in its drawing style. It stays on the selected target, never becomes a separate object, plant or animal, and every other rule wins over it.`,
+    ]
+}
 
 /** Whether the concept is named after the part that was lived with. Always true when there is no such part. */
 export function isNamedAfterLivedPart(conceptName: string, lead: MutationId | undefined): boolean {

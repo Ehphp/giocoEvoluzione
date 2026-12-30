@@ -1,7 +1,7 @@
 import { CUB_SIZES, type CubSize } from '../../shared/breeding/cub-size.ts'
 import type { Marks } from '../../shared/breeding/litter.ts'
 import type { Birth } from '../../shared/breeding/reproduction.ts'
-import { isAdaptation } from '../../shared/survival/lived-adaptations.ts'
+import { isAdaptation, readStory, type LivedStory } from '../../shared/survival/lived-adaptations.ts'
 import type { MutationId } from '../../shared/survival/types.ts'
 import { requireSupabase } from './supabase'
 
@@ -11,6 +11,8 @@ export type NestCub = Readonly<{
     size: CubSize
     /** It takes after its parent's life, rather than being chance. */
     isLived: boolean
+    /** How its parent earned it. Null for chance, and for what was lived before stories were kept. */
+    story?: LivedStory | null
     massKg: number
 }>
 
@@ -19,6 +21,8 @@ export type CreatureNest = Readonly<{
     ancestry: readonly string[]
     /** What the parent brought home since its last litter. */
     marks: Marks
+    /** How each of them was earned, for those that have a story. */
+    stories?: Readonly<Partial<Record<MutationId, LivedStory>>>
     /** A cub was chosen and is not grown yet. */
     isGrowing: boolean
     /** The cubs nobody raised yet. */
@@ -39,20 +43,25 @@ function readRecord(value: unknown): Record<string, unknown> {
 }
 
 function readCub(value: unknown): NestCub[] {
-    const { id, adaptation, size, isLived, massKg } = readRecord(value)
+    const { id, adaptation, size, isLived, massKg, dna, feat } = readRecord(value)
     const known = CUB_SIZES.find((candidate) => candidate === size)
     if (typeof id !== 'string' || !isAdaptation(adaptation) || !known) return []
 
-    return [{ id, adaptation, size: known, isLived: isLived === true, massKg: Number(massKg) }]
+    return [{ id, adaptation, size: known, isLived: isLived === true, story: readStory({ dna, feat }), massKg: Number(massKg) }]
 }
 
 export function readNest(value: unknown): CreatureNest {
-    const { ancestry, marks, isGrowing, litter, grown } = readRecord(value)
+    const { ancestry, marks, stories, isGrowing, litter, grown } = readRecord(value)
     const { id, birth, parentVersionId, cubs } = readRecord(litter)
 
     return {
         ancestry: Array.isArray(ancestry) ? ancestry.filter((version) => typeof version === 'string') : [],
         marks: Object.fromEntries(Object.entries(readRecord(marks)).filter(([adaptation, count]) => isAdaptation(adaptation) && Number(count) > 0)) as Marks,
+        stories: Object.fromEntries(Object.entries(readRecord(stories)).flatMap(([adaptation, value]) => {
+            const story = readStory(readRecord(value))
+
+            return isAdaptation(adaptation) && story ? [[adaptation, story]] : []
+        })),
         isGrowing: isGrowing === true,
         litter: typeof id === 'string' && typeof parentVersionId === 'string'
             ? { id, parentVersionId, birth: birth === 'LIVE' ? 'LIVE' : 'EGGS', cubs: Array.isArray(cubs) ? cubs.flatMap(readCub) : [] }

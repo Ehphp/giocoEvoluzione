@@ -51,6 +51,10 @@ describe('a litter', () => {
         }
     })
 
+    it('always has one cub that takes after something its parent lived', () => {
+        for (const way of [SMALL, MEDIUM, LARGE]) expect(litters(way, MARKS).every(([first]) => first!.isLived)).toBe(true)
+    })
+
     it('is all chance for a parent that never brought anything home', () => {
         for (const way of [SMALL, LARGE]) expect(litters(way, {}).flat().some(({ isLived }) => isLived)).toBe(false)
     })

@@ -89,7 +89,7 @@ export const PREVIEW_FAMILY = {
             birth: 'EGGS',
             parentVersionId: 'preview-visual-7',
             cubs: [
-                { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, massKg: 40 },
+                { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, story: { dna: 'FUNGUS', feat: 'CLOSE_CALL' }, massKg: 40 },
                 { id: 'cub-2', adaptation: 'HORNS', size: 'SAME', isLived: false, massKg: 28 },
             ],
         },
@@ -110,9 +110,9 @@ export function buildPreviewNestViewModel(hasCubs: boolean): NestViewModel {
                 birth: 'EGGS',
                 parentVersionId: 'preview-visual-2',
                 cubs: [
-                    { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, massKg: 12 },
+                    { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, story: { dna: 'FUNGUS', feat: 'CLOSE_CALL' }, massKg: 12 },
                     { id: 'cub-2', adaptation: 'MIXED_STOMACH', size: 'SMALLER', isLived: false, massKg: 6 },
-                    { id: 'cub-3', adaptation: 'LONG_LEGS', size: 'SAME', isLived: true, massKg: 8 },
+                    { id: 'cub-3', adaptation: 'LONG_LEGS', size: 'SAME', isLived: true, story: { dna: 'MEADOW', feat: 'DODGE' }, massKg: 8 },
                     { id: 'cub-4', adaptation: 'CAMOUFLAGE', size: 'SMALLER', isLived: false, massKg: 6 },
                     { id: 'cub-5', adaptation: 'BIG_LUNGS', size: 'LARGER', isLived: false, massKg: 12 },
                 ],

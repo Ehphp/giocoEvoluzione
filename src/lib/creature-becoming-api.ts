@@ -1,5 +1,5 @@
 import { isEvolutionTargetId, type EvolutionTargetId } from '../../shared/creature-transformations/evolution-targets.ts'
-import { isAdaptation, type LivedForm } from '../../shared/survival/lived-adaptations.ts'
+import { isAdaptation, readStory, type LivedForm } from '../../shared/survival/lived-adaptations.ts'
 import type { MutationId } from '../../shared/survival/types.ts'
 import { requireSupabase } from './supabase'
 
@@ -13,10 +13,10 @@ export type CreatureBecoming = Readonly<{
 
 function readForm(value: unknown): LivedForm[] {
     if (!value || typeof value !== 'object') return []
-    const { trackId, versionId, adaptation } = value as Record<string, unknown>
+    const { trackId, versionId, adaptation, dna, feat } = value as Record<string, unknown>
     if (typeof trackId !== 'string' || !isAdaptation(adaptation)) return []
 
-    return [{ trackId, versionId: typeof versionId === 'string' ? versionId : null, adaptation }]
+    return [{ trackId, versionId: typeof versionId === 'string' ? versionId : null, adaptation, story: readStory({ dna, feat }) }]
 }
 
 export async function fetchCreatureBecoming(creatureId: string): Promise<CreatureBecoming> {

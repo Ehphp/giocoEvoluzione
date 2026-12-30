@@ -1,5 +1,7 @@
 import type { EvolutionTargetId } from '../creature-transformations/evolution-targets.ts'
-import type { InnateCostId, InnateGainId, MutationId } from './types.ts'
+import { DNA_IDS } from './dna.ts'
+import { FEAT_IDS } from './feats.ts'
+import type { DnaId, FeatId, InnateCostId, InnateGainId, MutationId } from './types.ts'
 
 /**
  * What an adaptation of the forest does to the real creature.
@@ -11,8 +13,11 @@ import type { InnateCostId, InnateGainId, MutationId } from './types.ts'
  */
 export type LivedAdaptation = Readonly<{ target: EvolutionTargetId; gain: InnateGainId; cost: InnateCostId }>
 
+/** How it was earned: the DNA it grew from, and the feat that marked it if there was one. */
+export type LivedStory = Readonly<{ dna: DnaId; feat: FeatId | null }>
+
 /** A form, or the evolution under way when it has no version yet, and the adaptation it came from. */
-export type LivedForm = Readonly<{ trackId: string; versionId: string | null; adaptation: MutationId }>
+export type LivedForm = Readonly<{ trackId: string; versionId: string | null; adaptation: MutationId; story?: LivedStory | null }>
 
 export const LIVED_ADAPTATIONS: Readonly<Record<MutationId, LivedAdaptation>> = Object.freeze({
     LONG_LEGS: { target: 'LIMBS_AND_FEET', gain: 'SWIFT', cost: 'CLUMSY' },
@@ -32,6 +37,13 @@ export const LIVED_ADAPTATIONS: Readonly<Record<MutationId, LivedAdaptation>> = 
 
 export function isAdaptation(value: unknown): value is MutationId {
     return typeof value === 'string' && Object.hasOwn(LIVED_ADAPTATIONS, value)
+}
+
+/** Null for whatever was lived before stories were kept, and for names this version does not know. */
+export function readStory({ dna, feat }: Readonly<{ dna?: unknown; feat?: unknown }>): LivedStory | null {
+    const known = DNA_IDS.find((id) => id === dna)
+
+    return known ? { dna: known, feat: FEAT_IDS.find((id) => id === feat) ?? null } : null
 }
 
 /** Tells each form of the history which adaptation it came from, so its trait in the forest matches it. */

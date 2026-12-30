@@ -7,7 +7,7 @@ const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }))
 
 vi.mock('./supabase', () => ({ requireSupabase: () => ({ rpc }) }))
 
-const run = (saved: number) => ({ saved, creatureId: 'creature', adaptations: ['LONG_LEGS' as const] })
+const run = (saved: number) => ({ saved, creatureId: 'creature', adaptations: [{ mutation: 'LONG_LEGS' as const, dna: 'MEADOW' as const, feat: 'DODGE' as const }] })
 
 /** A server that behaves like the migration, limits aside. */
 function serveEnergy() {
@@ -51,7 +51,7 @@ describe('survival energy', () => {
     it('keeps a harvest it could not send, and sends it once later with the same id', async () => {
         rpc.mockResolvedValue({ data: null, error: { message: 'offline' } })
         expect(await bankSurvivalHarvest('me', run(60))).toEqual({ energy: { banked: null, evolutionsLeft: null, pending: 60 }, credited: null })
-        expect(rpc.mock.calls[0]).toEqual(['bank_survival_run', expect.objectContaining({ p_creature_id: 'creature', p_adaptations: ['LONG_LEGS'] })])
+        expect(rpc.mock.calls[0]).toEqual(['bank_lived_run', expect.objectContaining({ p_creature_id: 'creature', p_adaptations: [{ mutation: 'LONG_LEGS', dna: 'MEADOW', feat: 'DODGE' }] })])
         const lostId = rpc.mock.calls[0]![1].p_run_id
         expect(lostId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
 
@@ -81,6 +81,21 @@ describe('survival energy', () => {
         serveEnergy()
         expect(await syncSurvivalEnergy('me')).toEqual({ banked: 40, evolutionsLeft: 10, pending: 0 })
         expect(rpc.mock.calls[0]![1]).toMatchObject({ p_creature_id: null, p_adaptations: [] })
+    })
+
+    it('still sends the names left by an app that kept no story', async () => {
+        values.set('evori-survival-harvests', '[{"runId":"old","profileId":"me","amount":40,"creatureId":"creature","adaptations":["HORNS","WINGS"]}]')
+        serveEnergy()
+        await syncSurvivalEnergy('me')
+        expect(rpc.mock.calls[0]![1]).toMatchObject({ p_adaptations: [{ mutation: 'HORNS' }] })
+    })
+
+    it('banks the run without its story while the database has no place for it', async () => {
+        rpc.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'missing' } })
+            .mockResolvedValue({ data: { energy: 60, credited: 60, evolutionsLeft: 10 }, error: null })
+        expect((await bankSurvivalHarvest('me', run(60))).credited).toBe(60)
+        expect(rpc.mock.calls[1]).toEqual(['bank_survival_run', expect.objectContaining({ p_adaptations: ['LONG_LEGS'] })])
+        expect(pendingEnergy('me')).toBe(0)
     })
 
     it('sends nothing for an empty harvest, and survives nonsense in the storage', async () => {

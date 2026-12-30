@@ -82,8 +82,15 @@ describe('the nest', () => {
         expect([...container.querySelectorAll('button')].map(({ textContent }) => textContent)).toEqual(['Vai dal cucciolo'])
     })
 
+    it('tells how a cub was earned, in its name and in its origin', () => {
+        const story = { dna: 'FUNGUS', feat: 'CLOSE_CALL' } as const
+        const { cubs } = build({ ...NEST, litter: { ...NEST.litter!, cubs: [{ ...CUB, adaptation: 'HORNS', isLived: true, story }] } }, 0)
+        expect(cubs[0]).toMatchObject({ name: 'Corna del sopravvissuto', originLabel: 'Dal DNA di funghi \u00b7 Salvo per un soffio' })
+        expect(readNest({ marks: { HORNS: 1, ARMOR: 1 }, stories: { HORNS: story, ARMOR: { dna: 'MOON' } } }).stories).toEqual({ HORNS: story })
+    })
+
     it('ignores what it does not understand', () => {
-        expect(readNest(null)).toEqual({ ancestry: [], marks: {}, isGrowing: false, litter: null, grown: [] })
+        expect(readNest(null)).toEqual({ ancestry: [], marks: {}, stories: {}, isGrowing: false, litter: null, grown: [] })
         expect(readNest({ marks: { WINGS: 2, ARMOR: 1 }, litter: { ...NEST.litter, cubs: [CUB, { ...CUB, adaptation: 'WINGS' }] } }))
             .toMatchObject({ marks: { ARMOR: 1 }, litter: { cubs: [CUB] } })
     })

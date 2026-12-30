@@ -47,15 +47,19 @@ function pickByChance(taken: ReadonlySet<MutationId>, random: RandomSource): Mut
     return pickOne(pickOne(free, random), random)
 }
 
-/** The same parent, marks and seed always give the same litter. No two cubs are alike. */
+/**
+ * The same parent, marks and seed always give the same litter. No two cubs are alike, and the first
+ * always takes after something its parent lived: the strongest of it only for a devoted one.
+ */
 export function conceiveLitter({ young: [fewest, most], fidelity, isDevoted }: Reproduction, marks: Marks, seed: number): readonly Cub[] {
     const random = createRandom(seed)
     const count = fewest + Math.floor(random() * (most - fewest + 1))
     const taken = new Set<MutationId>()
 
     return Array.from({ length: count }, (_, index) => {
-        const takesAfter = random() < fidelity
-        const lived = isDevoted && index === 0 ? strongestOf(marks) : takesAfter ? pickLived(marks, taken, random) : null
+        const isFirst = index === 0
+        const takesAfter = random() < fidelity || isFirst
+        const lived = isDevoted && isFirst ? strongestOf(marks) : takesAfter ? pickLived(marks, taken, random) : null
         const adaptation = lived ?? pickByChance(taken, random)
         taken.add(adaptation)
 
