@@ -2,7 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ActionButton, Button, IconButton } from './components'
+import { Button, IconButton } from './components'
 import { Dock } from './Dock'
 import { playCue } from './feedback/feedback'
 
@@ -92,17 +92,10 @@ describe('primitive feedback', () => {
         expect(playCueMock).toHaveBeenCalledWith('tap')
     })
 
-    it('confirms the round decision through ActionButton', () => {
-        act(() => root.render(<ActionButton tone="use" title="Usa" hint="gene" glyph={null} />))
-        click()
-
-        expect(playCueMock).toHaveBeenCalledWith('confirm')
-    })
-
     it('taps for every dock destination', () => {
         const onNavigate = vi.fn()
         act(() => root.render(
-            <Dock active="battle" capabilities={{ collection: true, profile: true, ranking: true }} onNavigate={onNavigate} />,
+            <Dock active="play" capabilities={{ collection: true, profile: true }} onNavigate={onNavigate} />,
         ))
         click('.ev-dock__item:not(.is-active):not([disabled])')
 

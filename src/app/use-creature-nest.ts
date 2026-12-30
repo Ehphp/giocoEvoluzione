@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { fetchCreatureNest, type CreatureNest } from '../lib/creature-nest-api'
-import { PLAY_MODES } from './play-modes'
 import { isCreatureVisualProgressionEnabled } from './use-evolution-route'
 
 type Loaded = Readonly<{ creatureId: string; nest: CreatureNest | null }>
 
-/** Evolution through young instead of on the single creature. Needs the forest, which feeds it. Only `false` turns it off. */
+/** Evolution through young instead of on the single creature. Only `false` turns it off. */
 export const isNestEnabled = import.meta.env.VITE_NEST_ENABLED !== 'false'
     && isCreatureVisualProgressionEnabled
-    && PLAY_MODES.primary === 'survival'
 
 /** The nest of one creature. Null until it is known, and `isUnknown` when it could not be read. */
 export function useCreatureNest(creatureId: string | undefined, revision: string | undefined) {

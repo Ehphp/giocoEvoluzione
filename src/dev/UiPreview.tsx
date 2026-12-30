@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { HomeScreen } from '../screens/home/HomeScreen'
-import { BattleScreen } from '../screens/battle/BattleScreen'
 import { SurvivalScreen } from '../screens/survival/SurvivalScreen'
 import { MutationDraft } from '../screens/survival/MutationDraft'
 import { StyleTest } from '../screens/survival/StyleTest'
@@ -11,10 +10,7 @@ import { CubReveal } from '../screens/nest/CubReveal'
 import { NestScreen } from '../screens/nest/NestScreen'
 import { ProfileScreen } from '../screens/profile/ProfileScreen'
 import { CollectionScreen } from '../screens/collection/CollectionScreen'
-import { LeaderboardScreen } from '../screens/ranking/LeaderboardScreen'
 import { CreatureVisualProgressionScreen } from '../components/creature-visual-progression/CreatureVisualProgressionScreen'
-import { EvolutionDraftOverlay } from '../screens/battle/parts/EvolutionDraftOverlay'
-import { RoundResultOverlay } from '../screens/battle/parts/RoundResultOverlay'
 import { innateTraitFor } from '../../shared/survival/innate-traits.ts'
 import type { MatchOutcome } from '../../shared/survival/match.ts'
 import type { SurvivalDeposit } from '../lib/survival-energy'
@@ -28,13 +24,8 @@ import type { UiPreviewRoute } from './ui-preview-route'
 import {
     PREVIEW_CREATURE,
     PREVIEW_FAMILY,
-    PREVIEW_GENES,
-    PREVIEW_HISTORY,
-    PREVIEW_LEADERBOARD,
     PREVIEW_PROFILE,
-    PREVIEW_ROUND_CLASHES,
     PREVIEW_VISUAL_HISTORY,
-    buildPreviewBattleViewModel,
     buildPreviewHomeViewModel,
     buildPreviewNestViewModel,
 } from './ui-preview-fixtures'
@@ -44,7 +35,6 @@ const PREVIEW_SURVIVAL_SEED = 7
 
 const noop = () => undefined
 const asyncNoop = async () => undefined
-const asyncSuccess = async () => true
 
 /**
  * The app's dock, as the app renders it: once, outside whatever screen is showing. Repeating that
@@ -59,7 +49,7 @@ function PreviewDock({ screen }: { screen: ScreenId }) {
     return (
         <Dock
             active={dock.active}
-            capabilities={{ collection: true, ranking: true, profile: true }}
+            capabilities={{ collection: true, profile: true }}
             onNavigate={noop}
         />
     )
@@ -70,38 +60,10 @@ function HomePreview() {
         <HomeScreen
             viewModel={buildPreviewHomeViewModel()}
             actions={{
-                onNicknameChange: noop,
-                onRoomCodeChange: noop,
-                onBotDifficultyChange: noop,
-                onPlaySurvival: noop,
-                onCreateGame: noop,
-                onCreateBotGame: noop,
-                onJoinGame: noop,
-                onLeaveSession: noop,
+                onPlay: noop,
                 onLogout: noop,
                 onEvolve: noop,
             }}
-        />
-    )
-}
-
-function RankingPreview() {
-    return <LeaderboardScreen previewEntries={PREVIEW_LEADERBOARD} />
-}
-
-function BattlePreview() {
-    const [selectedGeneId, setSelectedGeneId] = useState(PREVIEW_GENES[2]!.id)
-
-    return (
-        <BattleScreen
-            viewModel={buildPreviewBattleViewModel(selectedGeneId)}
-            onSelectGene={setSelectedGeneId}
-            onSubmitGeneAction={asyncSuccess}
-            onUseGene={asyncNoop}
-            onEvolveGene={asyncNoop}
-            onActivateSymbiosis={async () => false}
-            onActivateFineDelMondo={async () => false}
-            onLeaveSession={noop}
         />
     )
 }
@@ -111,9 +73,6 @@ function ProfilePreview() {
         <ProfileScreen
             profile={PREVIEW_PROFILE}
             creature={PREVIEW_CREATURE}
-            history={PREVIEW_HISTORY}
-            isLoadingHistory={false}
-            errorMessage={null}
             visualUrl={PREVIEW_VISUAL_HISTORY[2].signedUrl}
             visualVersionNumber={3}
             visualTrait="Arti slanciati"
@@ -152,42 +111,6 @@ function CollectionPreview() {
     )
 }
 
-function DraftPreview() {
-    const [chosen, setChosen] = useState<string | null>(null)
-
-    return (
-        <>
-            <BattlePreview />
-            {chosen ? null : (
-                <EvolutionDraftOverlay
-                    options={['TAIL', 'HEAD_AND_CROWN']}
-                    creatureId={PREVIEW_CREATURE.id}
-                    onChoose={async (targetId) => { setChosen(targetId) }}
-                />
-            )}
-        </>
-    )
-}
-
-/** The clash over a live battle. Continuing plays the next of the three endings. */
-function RoundResultPreview() {
-    const [index, setIndex] = useState(0)
-
-    return (
-        <>
-            <BattlePreview />
-            <RoundResultOverlay
-                key={index}
-                viewModel={PREVIEW_ROUND_CLASHES[index % PREVIEW_ROUND_CLASHES.length]!}
-                onContinue={() => setIndex((current) => current + 1)}
-                isContinueReady
-                isBusy={false}
-                errorMessage={null}
-            />
-        </>
-    )
-}
-
 /** Fixed, or every render would load the drawings again. */
 const loadSprites = async () => {
     const [{ loadSpriteLook }, { loadCreatureSample }] = await Promise.all([import('../survival/sprites/sprite-look'), import('./creature-samples')])
@@ -208,6 +131,21 @@ async function previewHarvest({ saved }: MatchOutcome): Promise<SurvivalDeposit>
     return { energy: { banked: saved, evolutionsLeft: 10, pending: 0 }, credited: saved }
 }
 
+function NestPreview() {
+    return (
+        <NestScreen
+            viewModel={buildPreviewNestViewModel(true)}
+            isUnknown={false}
+            isBusy={false}
+            errorMessage={null}
+            onRaise={noop}
+            onLay={noop}
+            onGrow={noop}
+            onRetry={noop}
+        />
+    )
+}
+
 function EvolutionPreview() {
     return (
         <CreatureVisualProgressionScreen
@@ -223,9 +161,8 @@ const TRANSITION_STOPS = [
     { id: 'home', label: 'Home', render: () => <HomePreview /> },
     { id: 'collection', label: 'Collezione', render: () => <CollectionPreview /> },
     { id: 'profile', label: 'Creatura', render: () => <ProfilePreview /> },
-    { id: 'ranking', label: 'Classifica', render: () => <RankingPreview /> },
     { id: 'creature-evolution', label: 'Evoluzione', render: () => <EvolutionPreview /> },
-    { id: 'battle', label: 'Battaglia', render: () => <BattlePreview /> },
+    { id: 'nest', label: 'Nido', render: () => <NestPreview /> },
 ] as const satisfies ReadonlyArray<{ id: ScreenId; label: string; render: () => React.JSX.Element }>
 
 /**
@@ -253,7 +190,7 @@ const PREVIEW_MOVES_STYLE: React.CSSProperties = {
  *
  * The real transitions all sit behind authentication, so this is the only place the three moves can
  * be watched side by side: cross-fade between the dock's destinations, push into the evolution
- * screen or a battle, pop back out.
+ * screen or the nest, pop back out.
  */
 function TransitionsPreview() {
     const [stopId, setStopId] = useState<ScreenId>('home')
@@ -283,20 +220,12 @@ function TransitionsPreview() {
 
 /** Development-only rendering of the product screens, used for design iteration. */
 export function UiPreview({ route }: { route: UiPreviewRoute }) {
-    if (route === 'battle') {
-        return <BattlePreview />
-    }
-
     if (route === 'profile') {
         return <><ProfilePreview /><PreviewDock screen="profile" /></>
     }
 
     if (route === 'collection') {
         return <><CollectionPreview /><PreviewDock screen="collection" /></>
-    }
-
-    if (route === 'ranking') {
-        return <><RankingPreview /><PreviewDock screen="ranking" /></>
     }
 
     if (route === 'evolution') {
@@ -344,14 +273,6 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
                 ) : null}
             </>
         )
-    }
-
-    if (route === 'draft') {
-        return <DraftPreview />
-    }
-
-    if (route === 'round-result') {
-        return <RoundResultPreview />
     }
 
     if (route === 'survival') {

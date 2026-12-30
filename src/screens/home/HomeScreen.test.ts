@@ -1,41 +1,27 @@
-import { act, createElement, useState } from 'react'
+import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { buildGuestHomeViewModel } from './build-home-view-model'
+import { buildHomeViewModel } from './build-home-view-model'
 import { HomeScreen } from './HomeScreen'
 import type { HomeActions, HomeViewModel } from './types'
 
 function createViewModel(): HomeViewModel {
-    return buildGuestHomeViewModel({
-        nickname: '',
-        roomCode: '',
-        botDifficulty: 'NORMAL',
+    return buildHomeViewModel({
         isOnline: true,
         errorMessage: null,
-        statusMessage: null,
-        isBusy: false,
-        busyAction: null,
+        profile: { id: 'profile', nickname: 'Ada', created_at: '2026-01-01', updated_at: '2026-01-01' },
+        creature: { id: 'creature', profile_id: 'profile', lineage_id: 'lineage', base_creature_key: 'VERDANT_HATCHLING', name: 'Verdante', progression_state: {}, heightMeters: 1.4, created_at: '2026-01-01', updated_at: '2026-01-01' },
     })
 }
 
 function createActions(): HomeActions {
-    return {
-        onNicknameChange: vi.fn(),
-        onRoomCodeChange: vi.fn(),
-        onBotDifficultyChange: vi.fn(),
-        onPlaySurvival: vi.fn(),
-        onCreateGame: vi.fn(),
-        onCreateBotGame: vi.fn(),
-        onJoinGame: vi.fn(),
-        onLeaveSession: vi.fn(),
-        onLogout: vi.fn(),
-    }
+    return { onPlay: vi.fn(), onLogout: vi.fn() }
 }
 
 function createLongLineageViewModel(): HomeViewModel {
     const viewModel = createViewModel()
-    const creature = viewModel.creature!
+    const creature = viewModel.creature
     const forms = [1, 2, 3, 4, 5, 6].map((generation) => ({
         id: `long-${generation}`,
         generation,
@@ -55,7 +41,7 @@ function createLongLineageViewModel(): HomeViewModel {
 
 function createVisualLineageViewModel(): HomeViewModel {
     const viewModel = createViewModel()
-    const creature = viewModel.creature!
+    const creature = viewModel.creature
 
     viewModel.creature = {
         ...creature,
@@ -109,10 +95,6 @@ describe('HomeScreen', () => {
         return actions
     }
 
-    function openPlayModes() {
-        act(() => container.querySelector<HTMLButtonElement>('.home-cta__play')!.click())
-    }
-
     it('renders the hub with the branded logo, one creature and the single call to action', () => {
         render()
 
@@ -123,28 +105,13 @@ describe('HomeScreen', () => {
         expect(container.querySelector('[data-testid="home-creature-stage"]')).not.toBeNull()
         expect(container.querySelectorAll('.home-stage__creature')).toHaveLength(1)
         expect(container.querySelector('.home-cta__play')?.textContent).toContain('GIOCA')
-        expect(container.querySelector('#player-name')).toBeNull()
     })
 
-    it('sends GIOCA to the survival and keeps the duels one link away', () => {
-        const viewModel = { ...createViewModel(), play: { primary: 'survival', hasDuelLink: true } as const }
-        const actions = render(viewModel)
-
-        openPlayModes()
-        expect(actions.onPlaySurvival).toHaveBeenCalledTimes(1)
-        expect(document.querySelector('.play-modes')).toBeNull()
-
-        act(() => container.querySelector<HTMLButtonElement>('.home-cta__duel')!.click())
-        expect(document.querySelector('.play-modes')).not.toBeNull()
-    })
-
-    it('opens the duels from GIOCA, with no second link, while the survival is off', () => {
+    it('goes straight into the forest from GIOCA', () => {
         const actions = render()
 
-        openPlayModes()
-        expect(actions.onPlaySurvival).not.toHaveBeenCalled()
-        expect(document.querySelector('.play-modes')).not.toBeNull()
-        expect(container.querySelector('.home-cta__duel')).toBeNull()
+        act(() => container.querySelector<HTMLButtonElement>('.home-cta__play')!.click())
+        expect(actions.onPlay).toHaveBeenCalledOnce()
     })
 
     it('keeps the account settings behind the player row instead of on the top bar', () => {
@@ -174,112 +141,22 @@ describe('HomeScreen', () => {
         expect(container.querySelector('.ev-menu__popover')).toBeNull()
     })
 
-    it('forwards guest form values and every existing game action', () => {
-        const actions = render()
-        openPlayModes()
-
-        const nickname = document.querySelector('#player-name') as HTMLInputElement
-        const roomCode = document.querySelector('#room-code') as HTMLInputElement
-        const difficulty = document.querySelector('#bot-difficulty') as HTMLSelectElement
-        const buttons = [...document.querySelectorAll<HTMLButtonElement>('.ev-sheet button')]
-        const setInputValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-        const setSelectValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set
-
-        act(() => {
-            setInputValue?.call(nickname, 'Lince')
-            nickname.dispatchEvent(new Event('input', { bubbles: true }))
-            setInputValue?.call(roomCode, 'ABCDE')
-            roomCode.dispatchEvent(new Event('input', { bubbles: true }))
-            setSelectValue?.call(difficulty, 'HARD')
-            difficulty.dispatchEvent(new Event('change', { bubbles: true }))
-            buttons.find((button) => button.textContent?.includes('CREA PARTITA'))?.click()
-            buttons.find((button) => button.textContent?.includes('Gioca contro il bot'))?.click()
-            buttons.find((button) => button.textContent?.trim() === 'ENTRA')?.click()
-            buttons.find((button) => button.textContent?.includes('Pulisci sessione locale'))?.click()
-        })
-
-        expect(actions.onNicknameChange).toHaveBeenCalledWith('Lince')
-        expect(actions.onRoomCodeChange).toHaveBeenCalledWith('ABCDE')
-        expect(actions.onBotDifficultyChange).toHaveBeenCalledWith('HARD')
-        expect(actions.onCreateGame).toHaveBeenCalledTimes(1)
-        expect(actions.onCreateBotGame).toHaveBeenCalledTimes(1)
-        expect(actions.onJoinGame).toHaveBeenCalledTimes(1)
-        expect(actions.onLeaveSession).toHaveBeenCalledTimes(1)
-    })
-
-    it('keeps room-code focus while normalizing typed or pasted input and supports Enter', () => {
-        const onJoinGame = vi.fn()
-
-        function RoomCodeHarness() {
-            const [roomCode, setRoomCode] = useState('')
-            const viewModel = createViewModel()
-            viewModel.playModes.roomCode = roomCode
-            const actions = createActions()
-            actions.onRoomCodeChange = setRoomCode
-            actions.onJoinGame = onJoinGame
-
-            return createElement(HomeScreen, { viewModel, actions })
-        }
-
-        act(() => root.render(createElement(RoomCodeHarness)))
-        openPlayModes()
-
-        const roomCode = document.querySelector('#room-code') as HTMLInputElement
-        const setInputValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-
-        act(() => roomCode.focus())
-        act(() => {
-            setInputValue?.call(roomCode, 'a')
-            roomCode.dispatchEvent(new Event('input', { bubbles: true }))
-        })
-
-        expect(document.querySelector('#room-code')).toBe(roomCode)
-        expect(document.activeElement).toBe(roomCode)
-        expect(roomCode.value).toBe('A')
-
-        act(() => {
-            setInputValue?.call(roomCode, 'ab cde')
-            roomCode.dispatchEvent(new Event('input', { bubbles: true }))
-        })
-
-        expect(document.activeElement).toBe(roomCode)
-        expect(roomCode.value).toBe('ABCDE')
-
-        act(() => roomCode.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
-
-        expect(onJoinGame).toHaveBeenCalledTimes(1)
-    })
-
-    it('renders application notices and disables all game actions while busy', () => {
+    it('says what is wrong', () => {
         const viewModel = createViewModel()
-        viewModel.playModes.isBusy = true
-        viewModel.playModes.busyAction = 'CREATE_BOT'
         viewModel.notices = [
             { id: 'offline', tone: 'warning', message: 'Connessione offline.' },
             { id: 'error', tone: 'error', message: 'Operazione non riuscita.' },
-            { id: 'status', tone: 'success', message: 'Sessione pulita.' },
         ]
-
         render(viewModel)
 
         expect(container.textContent).toContain('Connessione offline.')
         expect(container.textContent).toContain('Operazione non riuscita.')
-        expect(container.textContent).toContain('Sessione pulita.')
-
-        openPlayModes()
-
-        expect(document.querySelector('.ev-sheet')?.textContent).toContain('CREAZIONE...')
-        expect(document.querySelectorAll('.ev-sheet button:disabled')).toHaveLength(3)
     })
 
-    it('supports authenticated data and falls back when a creature image fails', () => {
+    it('shows who is playing and falls back when a creature image fails', () => {
         const viewModel = createViewModel()
-        viewModel.mode = 'authenticated'
-        viewModel.player = { displayName: 'Ada', accountLevel: 4, rating: '1.240', experience: { current: 30, required: 120 } }
         viewModel.creature = {
             name: 'Verdante',
-            level: 4,
-            evolution: { current: 2, total: 5 },
             image: {
                 src: '/assets/missing-creature.png',
                 fallbackSrc: '/assets/battle/creatures/verdant-hatchling.webp',
@@ -299,16 +176,10 @@ describe('HomeScreen', () => {
         }
 
         render(viewModel)
-        openPlayModes()
 
         const creatureImage = container.querySelector('.home-stage__creature') as HTMLImageElement
 
-        expect(document.querySelector('#player-name')).toBeNull()
         expect(container.textContent).toContain('Ada')
-        // The level is the badge on the avatar's ring now, not a line of caption under the creature.
-        expect(container.querySelector('.ev-avatar-progress__level')?.textContent).toBe('4')
-        expect(container.querySelector('.ev-avatar-progress__ring')?.getAttribute('aria-valuenow')).toBe('30')
-
         act(() => creatureImage.dispatchEvent(new Event('error')))
 
         expect(creatureImage.getAttribute('src')).toBe('/assets/battle/creatures/verdant-hatchling.webp')
@@ -427,18 +298,7 @@ describe('HomeScreen', () => {
         })
 
         expect(container.querySelector('[data-testid="home-creature-form-form-1"]')?.getAttribute('aria-hidden')).toBe('false')
-        expect(viewModel.creature?.visualVersions.find((version) => version.isCurrent)?.id).toBe('form-3')
+        expect(viewModel.creature.visualVersions.find((version) => version.isCurrent)?.id).toBe('form-3')
         expect(Object.values(actions).every((action) => !vi.isMockFunction(action) || action.mock.calls.length === 0)).toBe(true)
-    })
-
-    it('closes the play dialog with Escape', () => {
-        render()
-        openPlayModes()
-
-        expect(document.querySelector('[role="dialog"]')).not.toBeNull()
-
-        act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
-
-        expect(document.querySelector('[role="dialog"]')).toBeNull()
     })
 })

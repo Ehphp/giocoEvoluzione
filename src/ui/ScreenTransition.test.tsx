@@ -113,7 +113,7 @@ describe('ScreenTransition', () => {
 
     it('holds the move after the transition ends, so the settled screen does not animate again', () => {
         show('home', 1)
-        show('battle', 3)
+        show('survival', 3)
         expect(swap().dataset.move).toBe('push')
 
         endLeavingAnimation()
@@ -177,7 +177,7 @@ describe('ScreenTransition', () => {
         function WithOverlay({ label }: { label: string }) {
             return (
                 <div data-testid={label}>
-                    <Overlay label="Modalita di partita">
+                    <Overlay label="Impostazioni">
                         <p data-testid={`${label}-sheet`}>contenuto</p>
                     </Overlay>
                 </div>
@@ -187,7 +187,7 @@ describe('ScreenTransition', () => {
         show('home', 1, <WithOverlay label="home" />)
         expect(document.querySelector('[data-testid="home-sheet"]')).not.toBeNull()
 
-        show('battle', 3)
+        show('survival', 3)
 
         // The overlay portals to the body, so no transform on the leaving layer could fade it out:
         // it would sit at full opacity over the arriving screen. It has to withdraw instead.

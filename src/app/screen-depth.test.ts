@@ -5,10 +5,8 @@ import { SCREEN_DEPTH, moveBetweenScreens, type ScreenId } from './screen-depth'
 /**
  * Every screen change the app can actually perform, and the move the player should see.
  *
- * This is the real check on the depth table. Depths read plausibly on their own and still send a
- * route the wrong way: the result screen was one level deeper than the battle, which made perfect
- * sense as a stack and turned "nuova partita" into a backwards pop, because a rematch restarts from
- * the result screen without passing through the home screen.
+ * This is the real check on the depth table: depths read plausibly on their own and can still send a
+ * route the wrong way.
  */
 const NAVIGATION: ReadonlyArray<readonly [ScreenId, ScreenId, 'push' | 'pop' | 'fade', string]> = [
     // Getting into the app.
@@ -19,27 +17,17 @@ const NAVIGATION: ReadonlyArray<readonly [ScreenId, ScreenId, 'push' | 'pop' | '
     // The dock. Every one of these must cross-fade, or the dock slides with the content.
     ['home', 'collection', 'fade', 'dock'],
     ['home', 'profile', 'fade', 'dock'],
-    ['home', 'ranking', 'fade', 'dock'],
     ['collection', 'home', 'fade', 'dock'],
     ['collection', 'profile', 'fade', 'dock'],
-    ['collection', 'ranking', 'fade', 'dock'],
     ['profile', 'home', 'fade', 'dock'],
     ['profile', 'collection', 'fade', 'dock'],
-    ['profile', 'ranking', 'fade', 'dock'],
-    ['ranking', 'home', 'fade', 'dock'],
-    ['ranking', 'collection', 'fade', 'dock'],
-    ['ranking', 'profile', 'fade', 'dock'],
 
     // Drilling into a lineage, and coming back out.
     ['collection', 'creature-evolution', 'push', 'opened a lineage'],
     ['profile', 'creature-evolution', 'push', 'opened the active lineage'],
     ['creature-evolution', 'home', 'pop', 'left the evolution screen'],
 
-    // Into a match.
-    ['home', 'waiting', 'push', 'created a PvP room'],
-    ['home', 'battle', 'push', 'started a bot match'],
-    ['waiting', 'battle', 'push', 'opponent joined'],
-    ['waiting', 'home', 'pop', 'left the room'],
+    // Into the forest.
 
     // The survival run.
     ['home', 'survival', 'push', 'started a run'],
@@ -56,12 +44,6 @@ const NAVIGATION: ReadonlyArray<readonly [ScreenId, ScreenId, 'push' | 'pop' | '
     ['creature-evolution', 'nest', 'fade', 'the cub is grown, back to its brothers'],
     ['nest', 'home', 'pop', 'left the nest'],
 
-    // Finishing one.
-    ['battle', 'result', 'fade', 'the duel resolving, not a deeper place'],
-    ['battle', 'home', 'pop', 'abandoned the match'],
-    ['result', 'home', 'pop', 'left the match'],
-    ['result', 'battle', 'fade', 'rematch: must not read as going back'],
-    ['result', 'waiting', 'pop', 'PvP rematch returns to the room'],
 ]
 
 describe('screen depth', () => {
@@ -70,22 +52,18 @@ describe('screen depth', () => {
     })
 
     it('keeps every dock destination on one level, so the dock never travels', () => {
-        const dockDestinations: ScreenId[] = ['home', 'collection', 'profile', 'ranking']
+        const dockDestinations: ScreenId[] = ['home', 'collection', 'profile']
         const depths = new Set(dockDestinations.map((screen) => SCREEN_DEPTH[screen]))
 
         expect(depths.size).toBe(1)
     })
 
-    it('never pops on the way into a match', () => {
+    it('never pops on the way into something', () => {
         const entering: ReadonlyArray<readonly [ScreenId, ScreenId]> = [
-            ['home', 'waiting'],
-            ['home', 'battle'],
             ['home', 'survival'],
             ['survival', 'creature-evolution'],
             ['survival', 'nest'],
             ['nest', 'creature-evolution'],
-            ['waiting', 'battle'],
-            ['result', 'battle'],
         ]
 
         for (const [from, to] of entering) {

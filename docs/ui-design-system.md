@@ -11,8 +11,8 @@ A bright, painted mobile-game look:
 - a full-bleed painted biome behind everything, lifted with a light wash so panels read on top of it;
 - chunky **cream modules** with a thick light stroke, a soft inner lip and a strong drop shadow;
 - **saturated gradient actions** with a bottom lip so they read as pressable toys;
-- a two-team identity — **green = you**, **purple = opponent** — carried by every duel surface;
-- **gold** reserved for the VS badge and the single primary call to action.
+- **green = you**, **purple = evolution**;
+- **gold** reserved for the single primary call to action.
 
 ## Layers
 
@@ -21,14 +21,13 @@ A bright, painted mobile-game look:
 | Tokens | `src/ui/theme.css` | The only place colours, gradients, radii, shadows, type and spacing are defined. Its top block is the brand palette — re-skinning is that block alone. |
 | Assets | `src/ui/assets.ts` | Every image path the UI renders. Nothing hard-codes `/assets/...`. |
 | Reset | `src/ui/base.css` | Document defaults and element normalisation. |
-| Primitives | `src/ui/components.tsx` + `components.css` | `AppShell`, `Panel`, `Button`, `ActionButton`, `IconButton`, `Chip`, `Pill`, `Badge`, `Avatar`, `ProgressBar`, `Pips`, `Overlay`, `Notice`, `SectionLabel`. Screens compose them and never restyle them from outside. |
-| Icons | `src/ui/icons.tsx` | Lucide, re-exported under product names, plus the hand-drawn `GeneIcon`. Screens never import `lucide-react` directly. |
-| Navigation | `src/ui/Dock.tsx` | The five-slot destination bar. |
+| Primitives | `src/ui/components.tsx` + `components.css` | `AppShell`, `Panel`, `Button`, `IconButton`, `Chip`, `Pill`, `Badge`, `Avatar`, `ProgressBar`, `Overlay`, `Notice`, `SectionLabel`. Screens compose them and never restyle them from outside. |
+| Icons | `src/ui/icons.tsx` | Lucide, re-exported under product names, plus the hand-drawn parts of the body. Screens never import `lucide-react` directly. |
+| Navigation | `src/ui/Dock.tsx` | The destination bar. |
 | Screens | `src/screens/*` | One folder per surface, each owning its own stylesheet. |
 
-Everything under `src/game/`, `shared/`, `src/lib/`, `src/auth/` and
-`src/components/game-v2/{controller,types,gameSelectionAssets}` is game logic and view-model
-plumbing: the refactor re-wires it, it does not change it.
+Everything under `shared/`, `src/lib/` and `src/auth/` is game logic and plumbing: the interface re-wires it, it does not
+change it.
 
 ## Re-skinning
 
@@ -39,34 +38,19 @@ section builds the gradients, strokes, shadows and scales; it rarely needs touch
 
 Artwork is addressed from `src/ui/assets.ts`, which maps every image the UI renders to a file
 under `public/assets/` (`branding/`, `battle/`, `creatures/`, `game-ui/`). Swapping the logo, the
-scenery, a gene glyph or a biome thumbnail is a one-line change there.
+scenery or a base creature is a one-line change there.
 
 **Icons are always icons.** `src/ui/icons.tsx` is the only icon source: Lucide re-exported under
-product names, plus `GeneIcon` for the five adaptations. Never use an emoji or a text character
+product names, plus the hand-drawn parts of the body. Never use an emoji or a text character
 (`×`, `→`, `›`) as an icon — the display face does not carry all of them and they render as tofu.
 
 Exit controls use `IconButton variant="danger"` with `ExitIcon` when signing out of the account.
-The live Battle header exposes its lower-emphasis `BackIcon` action through the player profile menu
-while preserving the same confirmed match-abandonment flow. Abandoning a running match asks for
-confirmation first.
-
-## Per-gene theming
-
-Set `data-gene="FEROCITY | ARMOR | AGILITY | SENSES | CAMOUFLAGE"` on any container and it exposes
-`--gene-color`, `--gene-color-strong` and `--gene-color-soft`. Gene cards, detail sheets and round
-breakdowns all colour themselves from those three variables, so adding an adaptation only means
-adding one token block in `theme.css` and one glyph in `icons.tsx`.
+Leaving a run in the forest asks for confirmation first.
 
 ## The dock
 
-The bar has the five slots from the concept. Only the shipped destinations are live:
-
-- **Battaglia** — home when there is no match, the battle surface during one;
-- **Profilo** — the profile screen, enabled by `capabilities.profile`;
-- **Negozio / Collezione / Classifica** — rendered locked until their capability flips to `true`.
-
-Nothing about the layout changes when those sections ship. During a match the whole dock is locked
-so a tap cannot abandon a running game; the explicit `×` in the battle header remains the way out.
+Four slots: **Negozio** (locked until it ships), **Collezione**, **Bosco** (the home screen) and **Creatura**. A slot renders
+locked until its capability flips to `true`, so nothing moves when it ships.
 
 ## Typography
 
@@ -83,17 +67,10 @@ to the page once Safari's chrome is on screen, and `viewport-fit=cover` adds 47p
 
 Only one block per screen is elastic, and it is always decorative:
 
-- **battle** — the arena (`flex: 1 1 124px; min-height: 48px`). It yields first, so the duel header,
-  the briefing, the gene row and the two actions stay on screen. It is a size container, and below
-  74px of its own height the sprites hide rather than shrink into specks.
-  The briefing keeps its round-ahead split: the wide region is the active biome, a trailing ~24%
-  column previews the next one, and either opens that biome's full affinity table.
-- **home** — the creature stage (`flex: 1 1 180px`), same principle: the identity bar and the
+- **home** — the creature stage (`flex: 1 1 208px`): the identity bar and the
   single call to action never move.
 
-Height tiers then trim chrome progressively — 760px, 680px and 620px on battle; 700px and 540px on
-home. Below 620px the affinity chips drop to the environment sheet, the gene level line hides, and
-the carousel arrows are removed rather than shrunk under a comfortable touch target.
+Height tiers then trim chrome progressively — 700px and 540px on home.
 
 **The document never scrolls — surfaces do.** `html` and `body` resolve their height against the
 *large* viewport, so on mobile they stay taller than the visible area while the browser chrome is
@@ -105,8 +82,7 @@ Scrolling itself is untouched: it just belongs to the surface that needs it, wit
 
 | Surface | Scroller |
 | --- | --- |
-| home, profile, auth, results, evolution, system screens | `AppShell` with `scroll` |
-| battle | `.battle-screen` (only when a very short viewport forces it) |
+| home, profile, auth, evolution, system screens | `AppShell` with `scroll` |
 | transformation lab, background cleanup | their own root, see `technical-screens.css` |
 
 Any new full-screen surface must go through `AppShell` or declare its own
@@ -132,17 +108,16 @@ anything painted below the fold on a surface that cannot scroll to it. Deliberat
 not flagged; unannounced clipping is.
 
     npm run dev
-    npm run audit:mobile -- battle
-    npm run audit:mobile -- battle safe-area
+    npm run audit:mobile -- home
+    npm run audit:mobile -- home safe-area
     npm run audit:mobile -- home landscape
-    npm run audit:mobile -- battle "sheet:.environment-row__next"
 
-`/`, `home`, `battle` and `profile` are clean in portrait, landscape, with notch insets, and with
+`/`, `home`, `profile` and the nest are clean in portrait, landscape, with notch insets, and with
 their overlays open.
 
 ## Development preview
 
-`?ui-preview=home | battle | profile | evolution` renders each screen from deterministic fixtures
+`?ui-preview=<route>` renders each screen from deterministic fixtures
 (`src/dev/uiPreviewFixtures.ts`) with no backend session. It is development-only and is what the
 mobile audit drives. The evolution route still talks to the transformation API, so stub
 `**/functions/v1/**` (and plant a session in `localStorage`) when auditing its later states.

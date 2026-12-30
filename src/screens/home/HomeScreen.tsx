@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { heightOf, portraitShareOf } from '../../../shared/creature-size.ts'
-import { AppShell, AvatarProgress, Button, Notice, Pill, PopoverMenu, ProgressBar } from '../../ui/components'
-import { BattleIcon, ChevronIcon, DnaIcon, ExitIcon, FeedbackOffIcon, FeedbackOnIcon, RankingIcon, SurvivalIcon } from '../../ui/icons'
+import { AppShell, Avatar, Button, Notice, Pill, PopoverMenu, ProgressBar } from '../../ui/components'
+import { ChevronIcon, DnaIcon, ExitIcon, FeedbackOffIcon, FeedbackOnIcon, SurvivalIcon } from '../../ui/icons'
 import { ASSETS, srcSetFor } from '../../ui/assets'
 import { playCue } from '../../ui/feedback/feedback'
 import { useFeedbackPreference } from '../../ui/feedback/use-feedback'
-import { PlayModesSheet } from './parts/PlayModesSheet'
 import { describeSize } from '../../ui/creature-size-copy'
 import { measureCreatureSubject, type CreatureSubject } from '../../lib/creature-subject'
 import type { HomeActions, HomeCreatureImage, HomeViewModel } from './types'
@@ -109,12 +108,11 @@ function CreatureArt({ image, isActive, isFetchable }: { image: HomeCreatureImag
 
 export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
     // --- state -----------------------------------------------------------------
-    const [isPlayModesOpen, setIsPlayModesOpen] = useState(false)
     const [backgroundSource, setBackgroundSource] = useState(viewModel.stage.backgroundSrc)
     // --- derived ---------------------------------------------------------------
     const creatureCarouselRef = useRef<HTMLDivElement>(null)
     const dragStartRef = useRef<{ x: number; scrollLeft: number } | null>(null)
-    const visualVersions = viewModel.creature?.visualVersions ?? []
+    const visualVersions = viewModel.creature.visualVersions
     const currentVisualId = visualVersions.find((version) => version.isCurrent)?.id ?? visualVersions.at(-1)?.id ?? ''
     const currentVisualIndex = visualVersions.findIndex((version) => version.id === currentVisualId)
     const visualVersionKey = visualVersions.map((version) => version.id).join(',')
@@ -126,12 +124,8 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
      */
     const [fetchableVisualIds, setFetchableVisualIds] = useState<ReadonlySet<string>>(() => new Set<string>())
     // --- derived ---------------------------------------------------------------
-    const openPlayModes = useCallback(() => setIsPlayModesOpen(true), [])
-    const closePlayModes = useCallback(() => setIsPlayModesOpen(false), [])
     const { isEnabled: isFeedbackEnabled, toggle: toggleFeedback } = useFeedbackPreference()
-    const PlayIcon = viewModel.play.primary === 'survival' ? SurvivalIcon : BattleIcon
-    const displayName = viewModel.player.displayName ?? 'Allenatore locale'
-    const experience = viewModel.player.experience
+    const { displayName } = viewModel.player
     const selectedVisual = visualVersions.find((version) => version.id === selectedVisualId)
         ?? visualVersions.find((version) => version.isCurrent)
         ?? visualVersions.at(-1)
@@ -200,7 +194,7 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
             className="home-shell"
             scroll
         >
-            <div className="home-screen" aria-busy={viewModel.playModes.isBusy}>
+            <div className="home-screen">
                 {/*
                   * One row for everything that is not the creature: the brand mark, who you are, and
                   * the way out. The logo used to own a row of its own at up to 300px wide and the
@@ -232,28 +226,9 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                         triggerLabel={`Apri le opzioni di ${displayName}`}
                         trigger={
                             <>
-                                <AvatarProgress
-                                    name={displayName}
-                                    src={viewModel.player.avatarUrl}
-                                    size={32}
-                                    level={viewModel.player.accountLevel}
-                                    current={experience?.current ?? 0}
-                                    total={experience?.required ?? 0}
-                                    label={experience
-                                        ? `Esperienza ${experience.current} su ${experience.required}`
-                                        : 'Esperienza non disponibile'}
-                                />
+                                <Avatar name={displayName} src={viewModel.player.avatarUrl} size={32} />
                                 <div className="home-identity__copy">
                                     <strong className="ev-truncate">{displayName}</strong>
-                                    {/* The trophy is the word "Rating": it fits where the word did not. */}
-                                    {viewModel.player.rating ? (
-                                        <span className="home-identity__rank" aria-label={`Punteggio classifica ${viewModel.player.rating}`}>
-                                            <RankingIcon aria-hidden="true" />
-                                            <span className="ev-truncate">{viewModel.player.rating}</span>
-                                        </span>
-                                    ) : (
-                                        <span className="home-identity__rank ev-truncate">Ospite locale</span>
-                                    )}
                                 </div>
                                 <ChevronIcon className="home-identity__more" aria-hidden="true" />
                             </>
@@ -306,78 +281,76 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                     </div>
                 ) : null}
 
-                {viewModel.creature ? (
-                    <section className="home-stage" aria-label={`La tua creatura, ${viewModel.creature.name}`} data-testid="home-creature-stage">
-                        <div className="home-stage__art">
-                            <span className="home-stage__halo" aria-hidden="true" />
-                            <div
-                                ref={creatureCarouselRef}
-                                className="home-stage__carousel"
-                                role="region"
-                                aria-label="Forme sbloccate della creatura"
-                                tabIndex={visualVersions.length > 1 ? 0 : -1}
-                                onScroll={handleCreatureScroll}
-                                onKeyDown={(event) => {
-                                    const selectedIndex = visualVersions.findIndex((version) => version.id === selectedVisual?.id)
+                <section className="home-stage" aria-label={`La tua creatura, ${viewModel.creature.name}`} data-testid="home-creature-stage">
+                    <div className="home-stage__art">
+                        <span className="home-stage__halo" aria-hidden="true" />
+                        <div
+                            ref={creatureCarouselRef}
+                            className="home-stage__carousel"
+                            role="region"
+                            aria-label="Forme sbloccate della creatura"
+                            tabIndex={visualVersions.length > 1 ? 0 : -1}
+                            onScroll={handleCreatureScroll}
+                            onKeyDown={(event) => {
+                                const selectedIndex = visualVersions.findIndex((version) => version.id === selectedVisual?.id)
 
-                                    if (event.key === 'ArrowLeft') {
-                                        event.preventDefault()
-                                        selectVisualAt(Math.max(0, selectedIndex - 1))
-                                    }
-
-                                    if (event.key === 'ArrowRight') {
-                                        event.preventDefault()
-                                        selectVisualAt(Math.min(visualVersions.length - 1, selectedIndex + 1))
-                                    }
-                                }}
-                                onPointerDown={(event) => {
-                                    if (event.pointerType !== 'mouse') return
-                                    /*
-                                     * Without this the browser claims the gesture for its own
-                                     * panning and answers the capture with `pointercancel`, which
-                                     * drops the drag before the first move — so a mouse could pull
-                                     * the carousel exactly once and then never again. Suppressing
-                                     * the default also suppresses the focus that came with it, so
-                                     * the arrow keys get it back by hand.
-                                     */
+                                if (event.key === 'ArrowLeft') {
                                     event.preventDefault()
-                                    event.currentTarget.focus({ preventScroll: true })
-                                    dragStartRef.current = { x: event.clientX, scrollLeft: event.currentTarget.scrollLeft }
-                                    event.currentTarget.setPointerCapture(event.pointerId)
-                                }}
-                                onPointerMove={(event) => {
-                                    const dragStart = dragStartRef.current
+                                    selectVisualAt(Math.max(0, selectedIndex - 1))
+                                }
 
-                                    if (!dragStart || event.pointerType !== 'mouse') return
-                                    event.currentTarget.scrollLeft = dragStart.scrollLeft - (event.clientX - dragStart.x)
-                                }}
-                                onPointerUp={(event) => {
-                                    dragStartRef.current = null
-                                    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-                                        event.currentTarget.releasePointerCapture(event.pointerId)
-                                    }
-                                }}
-                                onPointerCancel={() => { dragStartRef.current = null }}
-                                data-testid="home-creature-carousel"
-                            >
-                                {visualVersions.map((version) => (
-                                    <div
-                                        key={version.id}
-                                        className="home-stage__slide"
-                                        aria-hidden={version.id !== selectedVisual?.id}
-                                        data-testid={`home-creature-form-${version.id}`}
-                                    >
-                                        <CreatureArt
-                                            image={version.image}
-                                            isActive={version.id === selectedVisual?.id}
-                                            isFetchable={fetchableVisualIds.has(version.id)}
-                                        />
-                                    </div>
-                                ))}
-                            </div>
+                                if (event.key === 'ArrowRight') {
+                                    event.preventDefault()
+                                    selectVisualAt(Math.min(visualVersions.length - 1, selectedIndex + 1))
+                                }
+                            }}
+                            onPointerDown={(event) => {
+                                if (event.pointerType !== 'mouse') return
+                                /*
+                                 * Without this the browser claims the gesture for its own
+                                 * panning and answers the capture with `pointercancel`, which
+                                 * drops the drag before the first move — so a mouse could pull
+                                 * the carousel exactly once and then never again. Suppressing
+                                 * the default also suppresses the focus that came with it, so
+                                 * the arrow keys get it back by hand.
+                                 */
+                                event.preventDefault()
+                                event.currentTarget.focus({ preventScroll: true })
+                                dragStartRef.current = { x: event.clientX, scrollLeft: event.currentTarget.scrollLeft }
+                                event.currentTarget.setPointerCapture(event.pointerId)
+                            }}
+                            onPointerMove={(event) => {
+                                const dragStart = dragStartRef.current
+
+                                if (!dragStart || event.pointerType !== 'mouse') return
+                                event.currentTarget.scrollLeft = dragStart.scrollLeft - (event.clientX - dragStart.x)
+                            }}
+                            onPointerUp={(event) => {
+                                dragStartRef.current = null
+                                if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                                    event.currentTarget.releasePointerCapture(event.pointerId)
+                                }
+                            }}
+                            onPointerCancel={() => { dragStartRef.current = null }}
+                            data-testid="home-creature-carousel"
+                        >
+                            {visualVersions.map((version) => (
+                                <div
+                                    key={version.id}
+                                    className="home-stage__slide"
+                                    aria-hidden={version.id !== selectedVisual?.id}
+                                    data-testid={`home-creature-form-${version.id}`}
+                                >
+                                    <CreatureArt
+                                        image={version.image}
+                                        isActive={version.id === selectedVisual?.id}
+                                        isFetchable={fetchableVisualIds.has(version.id)}
+                                    />
+                                </div>
+                            ))}
                         </div>
-                    </section>
-                ) : null}
+                    </div>
+                </section>
 
                 {viewModel.resources.map(({ id, label, value, target, note, isReady, actionLabel = 'Evolvi la creatura' }) => (
                     <div key={id} className="home-resource">
@@ -396,32 +369,11 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                     </div>
                 ))}
 
-                {/* The sheet behind it names the three ways to play, so the button does not have to. */}
-                <Button
-                    tone="gold"
-                    block
-                    className="home-cta__play"
-                    onClick={viewModel.play.primary === 'survival' ? actions.onPlaySurvival : openPlayModes}
-                >
-                    <PlayIcon aria-hidden="true" />
+                <Button tone="gold" block className="home-cta__play" onClick={actions.onPlay}>
+                    <SurvivalIcon aria-hidden="true" />
                     GIOCA
                 </Button>
-                {viewModel.play.hasDuelLink ? (
-                    <Button tone="ghost" size="sm" className="home-cta__duel" onClick={openPlayModes}>
-                        Duelli
-                    </Button>
-                ) : null}
             </div>
-
-            {isPlayModesOpen ? (
-                <PlayModesSheet
-                    mode={viewModel.mode}
-                    playModes={viewModel.playModes}
-                    actions={actions}
-                    onClose={closePlayModes}
-                />
-            ) : null}
-
         </AppShell>
     )
 }

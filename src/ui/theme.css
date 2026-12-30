@@ -26,7 +26,7 @@
     --ev-opponent: #8b4bd6;
     --ev-opponent-dark: #62289f;
 
-    /* Reserved for the VS badge and the single primary call to action. */
+    /* Reserved for the single primary call to action. */
     --ev-gold-light: #ffe27a;
     --ev-gold: #ffb43f;
     --ev-gold-dark: #e2822a;
@@ -78,23 +78,6 @@
     --ev-warn-soft: #fdeecd;
     --ev-bad: #e5544a;
     --ev-bad-soft: #fbdedb;
-
-    /* One hue per adaptation: base, strong (text/badges), soft (fills). */
-    --ev-gene-ferocity: #ff6b4a;
-    --ev-gene-ferocity-strong: #d8331f;
-    --ev-gene-ferocity-soft: #ffe2d9;
-    --ev-gene-armor: #5aa9f0;
-    --ev-gene-armor-strong: #2360b8;
-    --ev-gene-armor-soft: #dcebfb;
-    --ev-gene-agility: #8be04e;
-    --ev-gene-agility-strong: #45992a;
-    --ev-gene-agility-soft: #e5f7d5;
-    --ev-gene-senses: #b07cf5;
-    --ev-gene-senses-strong: #7233bd;
-    --ev-gene-senses-soft: #ece0fd;
-    --ev-gene-camouflage: #3fd0c9;
-    --ev-gene-camouflage-strong: #10897f;
-    --ev-gene-camouflage-soft: #d6f6f3;
 
     /* Typefaces. Both are self-hosted; see src/index.css. */
     --ev-font-display: 'Baloo 2 Variable', 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
@@ -162,7 +145,7 @@
     --ev-shadow-sm: 0 2px 6px rgba(9, 26, 18, .22);
     --ev-shadow-md: 0 8px 20px rgba(9, 26, 18, .3);
     --ev-shadow-lg: 0 16px 38px rgba(6, 20, 14, .42);
-    --ev-shadow-glow-player: 0 0 0 3px color-mix(in srgb, var(--ev-gene-agility) 50%, transparent), 0 10px 26px rgba(69, 153, 42, .45);
+    --ev-shadow-glow-player: 0 0 0 3px color-mix(in srgb, var(--ev-player-light) 50%, transparent), 0 10px 26px rgba(69, 153, 42, .45);
     --ev-shadow-glow-gold: 0 0 22px color-mix(in srgb, var(--ev-gold) 55%, transparent);
     /* Text drawn straight on artwork: keeps light copy legible over any scenery. */
     --ev-shadow-text-on-scene: 0 2px 10px rgba(4, 14, 10, .85), 0 1px 2px rgba(4, 14, 10, .9);
@@ -214,113 +197,6 @@
     --ev-collection-tree-cell: 88px;
     --ev-collection-lineage-tab-width: 176px;
     --ev-home-creature-subject-fill: 1.06;
-    --ev-pips-dot-size: 8px;
-    --ev-pips-gap: 4px;
-    --ev-pips-dot-size-compact: 5px;
-    --ev-pips-gap-compact: 3px;
-    --ev-mutation-slot-size: 32px;
-    --ev-mutation-slot-size-compact: 28px;
-    --ev-mutation-consumed-opacity: .5;
-    --ev-mutation-consumed-grayscale: .85;
-    /*
-     * The VS badge is an oval, not a disc: shortening it is what frees the room for the round dots to
-     * sit under it inside the header, instead of taking a row of their own below it.
-     */
-    --ev-battle-vs-height: 26px;
-    --ev-battle-arena-basis: 156px;
-    --ev-battle-arena-basis-medium: 126px;
-    --ev-battle-arena-basis-compact: 102px;
-    --ev-battle-arena-basis-tight: 68px;
-    /*
-     * Lifts the duel into the arena's middle third rather than pinning it to the floor, freeing the
-     * bottom for the gene-to-action gesture. `cqh` reads off the arena's own box (it is the `size`
-     * container), so the lift scales with however much room the elastic block actually has instead
-     * of a fixed pixel that would either crop on a short viewport or look stranded on a tall one.
-     */
-    /*
-     * Lifts the duel into the arena's middle third rather than pinning it to the floor, freeing the
-     * bottom for the gene-to-action gesture. The header leaves a near-constant ~110px of headroom
-     * above the arena regardless of viewport; `10cqh` is the sprite's own fixed 10% overflow in that
-     * same headroom (the lane already reaches above the arena on purpose), so subtracting it keeps
-     * the lift inside the budget instead of the two together pushing the transparent hit-box past the
-     * screen on viewports tall enough to let the arena itself grow large (tablets).
-     */
-    --ev-battle-creature-lift: clamp(30px, calc(106px - 10cqh), 90px);
-    --ev-battle-decision-overlap: 22px;
-    /*
-     * The round decision is a fixed-size control surface, not a box that grows with its copy.
-     *
-     * Its hint says something different for every adaptation, and it sits under the one elastic block
-     * on the screen — so a hint that wrapped to two lines for one gene and one line for the next moved
-     * the arena, and the creatures jumped every time the player walked the gene row. A definite height
-     * ends that by construction: nothing inside the button can change the height of anything outside it.
-     * The line count is a token too, because a shorter button has to be told to ask for less prose
-     * rather than clip it.
-     */
-    --ev-action-btn-height: 66px;
-    --ev-action-btn-hint-lines: 2;
-    /*
-     * Five tactile genetic samples share the decision board without horizontal scrolling.
-     * The board leaves 26px outside this row. `viewport - 70px` therefore reserves 44px for the
-     * four gaps at the wide end; the clamps then yield 68 / 64 / 58 / 52px at 412 / 390 / 360 /
-     * 320px. The gap contracts before the target does, and the small selected scale prevents a
-     * neighbour or its score badge from being covered.
-     */
-    --ev-gene-orb-size: clamp(52px, calc((100vw - 70px) / 5), 68px);
-    --ev-gene-orb-size-landscape: 52px;
-    --ev-gene-orb-gap: clamp(6px, calc((100vw - 294px) / 10), 11px);
-    --ev-gene-orb-selected-scale: 1.06;
-    --ev-gene-orb-selected-pressed-scale: 1.02;
-    --ev-gene-orb-pressed-scale: .96;
-    --ev-gene-orb-drag-source-scale: .94;
-    --ev-gene-orb-drag-source-opacity: .34;
-    --ev-gene-orb-border-width: 3px;
-    --ev-gene-orb-frame-width: 2px;
-    --ev-gene-orb-shape: 48% 52% 47% 53% / 51% 48% 52% 49%;
-    --ev-gene-orb-icon-ratio: .54;
-    --ev-gene-orb-score-size: clamp(19px, calc(var(--ev-gene-orb-size) * .32), 22px);
-    --ev-gene-orb-score-offset: -2px;
-    --ev-gene-orb-score-border-width: 2px;
-    --ev-gene-orb-status-size: clamp(18px, calc(var(--ev-gene-orb-size) * .3), 21px);
-    --ev-gene-orb-status-icon-ratio: .56;
-    --ev-gene-orb-status-offset: -2px;
-    --ev-gene-orb-exhausted-opacity: .72;
-    --ev-gene-orb-exhausted-saturation: .2;
-    --ev-gene-orb-stud: clamp(7px, calc(var(--ev-gene-orb-size) * .13), 9px);
-    /* The opponent's genes: a readout, not a control, so it may sit under the touch floor. */
-    --ev-opponent-gene-size: 24px;
-    --ev-opponent-gene-stud: 5px;
-    --ev-opponent-gene-stud-gap: 3px;
-    --ev-opponent-genes-landscape-inset: 122px;
-    --ev-opponent-genes-landscape-reserve: 176px;
-    /* The round clash. */
-    --ev-clash-orb-size: 76px;
-    --ev-clash-total-size: 2.5rem;
-    --ev-clash-total-width: 1.2em;
-    --ev-clash-label-width: 88px;
-    --ev-clash-orb-size-compact: 56px;
-    --ev-clash-travel: 22px;
-    --ev-clash-winner-scale: 1.1;
-    --ev-clash-loser-scale: .84;
-    --ev-clash-loser-opacity: .55;
-    --ev-gene-drag-preview-size: 64px;
-    --ev-gene-drag-lift: var(--ev-s-4);
-    --ev-shadow-gene-orb: inset 0 3px 0 color-mix(in srgb, var(--ev-cream-light) 58%, transparent), inset 0 -4px 0 color-mix(in srgb, var(--gene-color-strong) 24%, transparent), var(--ev-shadow-sm);
-    --ev-shadow-gene-orb-selected: 0 0 0 4px color-mix(in srgb, var(--ev-cream-light) 88%, var(--gene-color)), var(--ev-shadow-md), 0 0 18px color-mix(in srgb, var(--gene-color) 52%, transparent);
-    /* Contextual matchup shown while a gene is held. */
-    --ev-gene-matchup-ear-ratio: .45;
-    --ev-gene-matchup-ear-top: -.22;
-    --ev-gene-matchup-ear-left: -.04;
-    --ev-gene-matchup-ear-right: .59;
-    --ev-gene-matchup-ear-clearance: var(--ev-s-4);
-    --ev-gene-drag-muted-opacity: .62;
-    --ev-gene-drop-disabled-opacity: .42;
-    --ev-gene-matchup-ear-border-width: 3px;
-    --ev-gene-matchup-ear-inner-ring-width: 1px;
-    --ev-gene-matchup-content-scale: .78;
-    --ev-gene-matchup-ear-scale: .74;
-    --ev-gene-matchup-ear-icon-size: .55;
-    --ev-gene-matchup-expected-score-size: .56;
     /* Survival. */
     --ev-survival-bar-height: 84px;
     /* The bars on one side, the clock on the other: what lies between them sideways. */
@@ -330,15 +206,12 @@
     --ev-joystick-size: 104px;
     --ev-joystick-knob-size: 50px;
     --ev-joystick-rest-opacity: .6;
-    --ev-z-overlay: 10;
-    --ev-z-debug: 2147483647;
 
     /* Motion. */
     --ev-ease: cubic-bezier(.22, .9, .28, 1);
     --ev-dur-fast: 120ms;
     --ev-dur-base: 220ms;
     --ev-dur-slow: 420ms;
-    --ev-dur-gene-matchup: 180ms;
 
     /*
      * Screen changes.
@@ -379,49 +252,16 @@
     --ev-screen-bloom: .985;
 }
 
-/** Per-gene theming: set `data-gene` on any element to expose its hue as local tokens. */
-[data-gene='FEROCITY'] {
-    --gene-color: var(--ev-gene-ferocity);
-    --gene-color-strong: var(--ev-gene-ferocity-strong);
-    --gene-color-soft: var(--ev-gene-ferocity-soft);
-}
-
-[data-gene='ARMOR'] {
-    --gene-color: var(--ev-gene-armor);
-    --gene-color-strong: var(--ev-gene-armor-strong);
-    --gene-color-soft: var(--ev-gene-armor-soft);
-}
-
-[data-gene='AGILITY'] {
-    --gene-color: var(--ev-gene-agility);
-    --gene-color-strong: var(--ev-gene-agility-strong);
-    --gene-color-soft: var(--ev-gene-agility-soft);
-}
-
-[data-gene='SENSES'] {
-    --gene-color: var(--ev-gene-senses);
-    --gene-color-strong: var(--ev-gene-senses-strong);
-    --gene-color-soft: var(--ev-gene-senses-soft);
-}
-
-[data-gene='CAMOUFLAGE'] {
-    --gene-color: var(--ev-gene-camouflage);
-    --gene-color-strong: var(--ev-gene-camouflage-strong);
-    --gene-color-soft: var(--ev-gene-camouflage-soft);
-}
-
 @media (prefers-reduced-motion: reduce) {
     :root {
         --ev-dur-fast: 1ms;
         --ev-dur-base: 1ms;
         --ev-dur-slow: 1ms;
-        --ev-dur-gene-matchup: 1ms;
         --ev-dur-screen: 1ms;
         /* Collapse the travel too: a 1ms slide is a jump, a 1ms cut is a cut. */
         --ev-screen-shift: 0%;
         --ev-screen-shift-parallax: 0%;
         --ev-screen-bloom: 1;
-        --ev-clash-travel: 0px;
 
         /*
          * The press keeps its sink and its scale. Those are not decoration — they are how a control

@@ -22,7 +22,7 @@ import { chromium, devices } from 'playwright-core'
 const BASE_URL = process.env.PREVIEW_URL ?? 'http://127.0.0.1:5173'
 const EXECUTABLE_PATH = process.env.CHROMIUM_PATH ?? '/usr/bin/chromium'
 const DEVICE_NAME = process.env.PREVIEW_DEVICE ?? 'iPhone 12'
-const ALL_ROUTES = ['home', 'battle', 'collection', 'profile', 'ranking', 'evolution', 'draft', 'round-result', 'survival', 'survival-run', 'survival-hunt', 'survival-result', 'survival-style', 'survival-evolve']
+const ALL_ROUTES = ['home', 'collection', 'profile', 'evolution', 'survival', 'survival-run', 'survival-hunt', 'survival-result', 'survival-style', 'survival-evolve', 'nest', 'nest-empty', 'nest-growing', 'cub-reveal', 'creature-ready', 'transitions']
 
 const [outputDirectory = 'artifacts/preview', ...requestedRoutes] = process.argv.slice(2)
 const routes = requestedRoutes.length > 0 ? requestedRoutes : ALL_ROUTES

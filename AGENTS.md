@@ -23,16 +23,15 @@ The refactor rewired the presentation; it did not change the game. **Keep it tha
 | Design system | `src/ui/**` | edit freely |
 | Screens | `src/screens/**` | edit freely |
 | Dev preview | `src/dev/**` | edit freely |
-| App shell state | `src/app/**` — one hook per concern: route, match session, creature visuals, profile activity | **read and re-wire, do not re-derive** |
-| View models / controllers | `src/screens/battle/controller/**`, `src/screens/<screen>/build-*-view-model.ts` and its `types.ts` | **read and re-wire, do not re-derive** |
+| App shell state | `src/app/**` — one hook per concern: route, connection, creature visuals, energy, nest | **read and re-wire, do not re-derive** |
+| View models / controllers | `src/screens/<screen>/build-*-view-model.ts` and its `types.ts` | **read and re-wire, do not re-derive** |
 | Survival rules | `shared/survival/**` | pure TypeScript: no React, Pixi, Supabase, clock or `Math.random` — see §5 |
 | Survival client | `src/survival/**` | input, clock and PixiJS scene; draws states, never decides them |
-| Presentation config | `src/screens/battle/controller/{gene-selection-assets,creature-orientation}.ts` | tune sizing/paths only |
-| Game rules & data | `shared/**`, `src/game/**`, `src/lib/**`, `src/auth/**`, `supabase/**`, `tools/**` | **do not touch for UI work** |
+| Game rules & data | `shared/**`, `src/lib/**`, `src/auth/**`, `supabase/**`, `tools/**` | **do not touch for UI work** |
 | Evolution screen (flag-gated) | `src/components/creature-visual-progression/**` | keep functional; it wears the design system too (see §4) |
 
 If a screen needs a value the view model does not expose, **add it in the view model**, do not
-recompute rules in a component. Scores, affinities, predictions and labels all come from the
+recompute rules in a component. Prices, sizes, traits and labels all come from the
 model — a component must never re-implement a game rule.
 
 ---
@@ -109,17 +108,14 @@ family is three stops (`-light`, base, `-dark`) because the look is built from t
 gradients. The bottom **DERIVED** half builds gradients, strokes, shadows and scales from it.
 Adding a new colour means adding a family to the palette, never a hex in a component.
 
-Per-gene colour is automatic: put `data-gene="FEROCITY | ARMOR | AGILITY | SENSES | CAMOUFLAGE"`
-on a container and use `var(--gene-color)`, `var(--gene-color-strong)`, `var(--gene-color-soft)`.
-
 ---
 
 ## 4. Compose primitives, do not restyle them
 
 `src/ui/components.tsx` is the vocabulary:
 
-`AppShell` · `Panel` · `Button` · `ActionButton` · `IconButton` · `Chip` · `Pill` · `Badge` ·
-`SectionLabel` · `Avatar` · `ProgressBar` · `Pips` · `Overlay` · `SheetHeader` · `Notice` · `Toast`
+`AppShell` · `Panel` · `Button` · `IconButton` · `Chip` · `Pill` · `Badge` ·
+`SectionLabel` · `Avatar` · `ProgressBar` · `Overlay` · `SheetHeader` · `Notice` · `Toast`
 
 `ScreenTransition` is a primitive too, but it lives in its own file because it wraps whole screens
 rather than sitting inside one — see §5.
@@ -128,8 +124,8 @@ rather than sitting inside one — see §5.
 - Need a new visual behaviour? Add a **variant to the primitive**, not an override in a screen.
 - `Button` tones: `use` · `evolve` · `gold` · `info` · `cream` · `ghost` · `danger`.
   `IconButton` variants: `glass` · `cream` · `danger`.
-- Gold is reserved for the VS badge and the single primary call to action on a screen.
-- Green is always "you" / USA; purple is always the opponent / EVOLVI and everything evolution.
+- Gold is reserved for the single primary call to action on a screen.
+- Green is always "you"; purple is everything evolution.
 
 **The internal tools use the same language.** They are denser than a product screen, but they are
 cream panels with token colour, display headings and the same pressable lip — not a second visual
@@ -137,7 +133,7 @@ system. They style with CSS against the tokens rather than importing `src/ui` pr
 their markup is deliberately dense; the result must still be indistinguishable in *look*.
 
 **Overlays are game layers, not pages.** `Overlay` takes `scrim` and `width`: `scrim="scene"` +
-`width="narrow"` is for content that sits straight on the battlefield with no panel under it, so
+`width="narrow"` is for content that sits straight on the scene with no panel under it, so
 the scene stays visible and readable behind. Reach for `--ev-scrim-focus` and
 `--ev-shadow-text-on-scene` to give loose copy contrast without reintroducing a card edge.
 
@@ -153,7 +149,7 @@ this is.
 
 **A layer opens on top of the screen.** It rises from the bottom over a blurred scrim
 (`.ev-sheet` / `.ev-overlay`, `--ev-dur-base`). That is the `Overlay` primitive of §4 and it needs
-no decision: sheets, confirmations, the round result, the evolution draft are all layers.
+no decision: sheets, confirmations, the end of a run, the choice of an adaptation are all layers.
 
 **A screen replaces another.** It moves horizontally, or cross-fades. Never both, never vertically —
 vertical is spoken for by layers, and reusing it would make a screen change read as a sheet.
@@ -177,11 +173,8 @@ Two invariants the depth table has to satisfy, both pinned by `screen-depth.test
   screen, so a slide would drag it along; a cross-fade of two near-identical docks reads as the dock
   standing still while only the active tab changes. Do not give a dock destination its own depth
   unless you have first hoisted the dock out of the screens.
-- **Nothing pops on the way *into* something.** A depth table can read perfectly as a stack and
-  still send a route backwards. The result screen did: one level deeper than the battle it followed,
-  which turned "nuova partita" into a pop, because a rematch restarts from the result screen without
-  passing through the home screen. It sits level with the battle instead — the duel resolving, not a
-  further place inside it.
+- **Nothing pops on the way *into* something.** A depth table can read perfectly as a stack and still send a route
+  backwards: spending the harvest goes from the run to the nest, so the two sit level.
 
 `screen-depth.test.ts` enumerates every screen change the app can perform and asserts its move. Add
 the rows for a new screen there; that table, not the depth numbers, is what says the criterion still
@@ -209,19 +202,19 @@ without a session.
 
 ### Sound and vibration
 
-One vocabulary, in `src/ui/feedback/cues.ts`: `tap` · `select` · `back` · `confirm` · `evolve` ·
+One vocabulary, in `src/ui/feedback/cues.ts`: `tap` · `back` · `confirm` · `evolve` ·
 `impact` · `win` · `lose` · `alert`. A cue name owns **both** a sound recipe and a vibration pattern,
 so the two can never drift apart. `playCue('confirm')` fires both, or neither if the player has
 switched feedback off.
 
-**Feedback is wired into the primitives, not into screens.** `Button` and `ActionButton` read their
-cue off the `tone` they already carry — tone *is* what the button means (§4), so it is also the right
+**Feedback is wired into the primitives, not into screens.** `Button` reads its
+cue off the `tone` it already carries — tone *is* what the button means (§4), so it is also the right
 source for the sound. `IconButton` follows its variant. Pass `cue` to override, `cue={null}` for
 silence. Do not add a `playCue` next to an `onClick` that a primitive already covers; the reason the
 whole app has feedback from one change is that no call site has to remember.
 
-A screen only plays a cue for something that is not a press: the round clash, an evolution, the
-match verdict. Those live where the moment is (`RoundResultOverlay`, `MatchResultScreen`).
+A screen only plays a cue for something that is not a press: what happens to the player's creature in the forest, a cub that
+is ready.
 
 - **Nothing plays unprompted.** Every cue answers a player action. The `AudioContext` is built on the
   first cue, never at import: one created outside a user gesture stays suspended forever on iOS, so
@@ -230,51 +223,20 @@ match verdict. Those live where the moment is (`RoundResultOverlay`, `MatchResul
   degrade quietly. A game that cannot make a noise still plays.
 - **`navigator.vibrate` does not exist on iOS Safari and will not.** Haptics there need the native
   layer once the app is wrapped for the stores; the swap point is `haptics.ts`, not the call sites.
-- **Verdict cues are for the match, not the round.** Seven fanfares in a duel stop meaning anything.
 - New cue? Add it to *both* tables in `cues.ts` — `cues.test.ts` fails until you do, and also holds
   the length, gain and vibration budgets.
 
 The sounds are synthesised, not sampled: no assets, no download, works offline. That is a starting
 point. Authored samples replace `SOUND_RECIPES` alone — the cue names are the contract.
 
-### The battle screen shows, it does not caption
+### Show, do not caption
 
-The round decision is the densest surface in the app and the arena is the only elastic block on it
-(§7), so anything that spends height or words there costs the creatures. The rule that came out of
-rebuilding it: **if a value can be shown, do not write it.**
+**If a value can be shown, do not write it.** Two traps the old duel screen paid for:
 
-- **The adaptations are orbs.** The round score rides the disc, the level *is* the frame around it,
-  affinity is already inside the score, and the name is the only word left. Level is carried by studs
-  set into the ring, one per level, on its lower-left arc — the score owns the top right and the name
-  the bottom. `MAX_ADAPTATION_LEVEL` is 2 and levels start at 0, so **three** levels need three
-  frames; styling only the top one leaves a raw adaptation looking exactly like an evolved one, which
-  is how that information got lost once already.
-- **The matchup is two glyph pairs**, `attacker → victim`, read twice: this gene beating what it
-  counters, then what counters it beating this gene. No words — the row below is already five glyphs,
-  so the strip reuses that alphabet. It sits *above* the orbs; the explanatory card that used to sit
-  below them separated the genes from the actions they feed.
-- **The briefing is one row.** Biome, its two decisive affinities as glyphs, next biome. The prose
-  moved onto the artwork as a caption. ~40px against the ~100px the card cost.
-- **The round counter is dots**, under the VS badge in a column of its own inside the header.
-- **The opponent's genes are public.** `OpponentGenes` shows what they can still play, in the same
-  glyphs and order as the player's orbs. It hangs over the arena so it costs no height, and it is a
-  readout: nothing in it is tappable. Never show the move they have submitted.
-- **The actions say why, not what.** USA names the matchups still live this round ("Spezza Corazza
-  +2, teme Mimetismo") and never one the opponent has exhausted; EVOLVI leads with its gain, then the
-  cost. A one-line tier cuts the tail, so the first words must stand alone. Copy: `matchup-copy.ts`.
-- **The round is played out, not reported.** `RoundResultOverlay` adds the sum one line at a time and
-  gives the verdict last. Its pace is its own, not the server status, and the result stays up until
-  this player continues (`use-round-result-view.ts`). A round lost to EVOLVI is "ceduto", never a win.
-
-Two things this taught, both worth keeping:
-
-- **A percentage on a grid item resolves against its own grid area**, not the row. `max-width: 42%`
-  on a track that had just sized itself to fit that item capped it at 42% of itself and collapsed its
-  contents to nothing.
-- **Reserve overflow from the tokens that cause it.** The selected orb grows by `scale` from its foot,
-  so it overflows its container upward by exactly the delta; the container's `padding-top` is derived
-  from the size and scale tokens rather than typed as a number, or the two drift and the orb ends up
-  inside the strip above.
+- **A percentage on a grid item resolves against its own grid area**, not the row. `max-width: 42%` on a track that had just
+  sized itself to fit that item collapsed its contents to nothing.
+- **Reserve overflow from the tokens that cause it.** Something that grows by `scale` overflows its container by exactly the
+  delta: derive the padding from the size and scale tokens, or the two drift.
 
 ### The survival run is a scene, not a page
 
@@ -384,14 +346,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 
 ### Presses and lists
 
-**A control is a fixed-size surface.** `--ev-action-btn-height` is a `height`, not a `min-height`,
-and the copy is clamped to `--ev-action-btn-hint-lines` inside it. The round decision's hint says
-something different for every adaptation, and it sits under the elastic arena — so a box that could
-grow with its copy moved the creatures every time the player walked the gene row. Flooring the *text*
-instead only shrank the jump to a pixel: two line boxes measure 26px where
-`font-size * line-height * 2` computes 25px, because the browser rounds each line. Give the control a
-definite height and nothing inside it can move anything outside it, whatever the copy turns out to be.
-A shorter tier asks for fewer lines rather than clipping, and the full text stays in `title` (§7).
+**A control is a fixed-size surface.** Copy that changes must not change its height, or everything around the elastic block
+jumps: give it a definite `height`, not a `min-height`, clamp the copy inside it and keep the full text in `title` (§7).
 
 **A press is asymmetric.** Down is fast and flat (`--ev-dur-press` with `--ev-ease`); up is slower
 and overshoots (`--ev-dur-release` with `--ev-ease-spring`). One transition cannot bend both ways, so
@@ -404,7 +360,7 @@ whole thing down, lip included, reads as sliding. A tone that carries its own el
 (`--ev-btn--cream`, `--ev-btn--ghost`) needs its own pressed elevation, placed *after* the base
 `:active` rule — same specificity, so order decides.
 
-Anything pressable that is not an `ev-btn` — the draft options, the gene cards — wears the same
+Anything pressable that is not an `ev-btn` — the cubs, the adaptations — wears the same
 curves off the same tokens. A second press feel is a second visual system.
 
 **Lists assemble.** Put `ev-stagger` on a container and its direct children cascade in. The delays
@@ -419,7 +375,7 @@ share `--ev-stagger-max`, so a long list arrives instead of trickling. Keep the 
 ## 6. Icons and assets
 
 **Icons come from `src/ui/icons.tsx` only.** It re-exports Lucide under product names, plus the
-hand-drawn `GeneIcon` for the five adaptations.
+hand-drawn `EvolutionTargetIcon` for the parts of the body.
 
 - Do not `import ... from 'lucide-react'` in a screen. Add the re-export instead.
 - **Never use an emoji or a text character as an icon** (`×`, `→`, `›`, `⌂`). The display face
@@ -427,13 +383,10 @@ hand-drawn `GeneIcon` for the five adaptations.
 - Icons size from the container's `font-size` (`svg { width: 1em; height: 1em }` in `base.css`).
   Set `font-size`, never `width`/`height` on an icon.
 - Exit controls use `IconButton variant="danger"` with `ExitIcon` for **logging out of the
-  account**. The live Battle header is the exception: its profile menu uses `BackIcon` while
-  retaining the same confirmed match-abandonment flow. Abandoning a running match must ask for
-  confirmation first.
+  account**. Leaving a run in the forest must ask for confirmation first.
 
 **Image paths come from `src/ui/assets.ts` only.** No `/assets/...` string in a component.
 Files live under `public/assets/{branding,battle,creatures,game-ui}`.
-Environment illustrations are drawn **16:9** and framed 16:9 everywhere.
 
 ### The rasters in `public/` are generated
 
@@ -470,8 +423,8 @@ manifest entry.
 A 390×844 iPhone reports about **390×664** to the page once browser chrome is up, and a notch adds
 47px top + 34px bottom of safe-area inset. Design against that, never against the nominal size.
 
-- **One elastic block per screen, and it is always decorative.** Battle: the arena
-  (`flex: 1 1 124px`). Home: the creature stage. It yields space so headers and controls never do.
+- **One elastic block per screen, and it is always decorative.** Home: the creature
+  stage. It yields space so headers and controls never do.
   Controls, actions and navigation are `flex: 0 0 auto`.
 - Trim with height tiers (`@media (max-height: …)`), dropping decoration before information.
   When something must go under 40px to fit, **remove it instead of shrinking it**.
@@ -545,12 +498,10 @@ npm run assets:check             # shipped artwork is current and inside budget
 # Mobile: emulates iPhone SE/12/14 Pro Max, Pixel 5, Galaxy S9+/Tab S4 with touch and DPR.
 # Fails on anything escaping the viewport or its clipping ancestor, silent truncation,
 # targets under 40px, and content below the fold on a surface that cannot scroll to it.
-npm run audit:mobile -- battle
-npm run audit:mobile -- battle safe-area
-npm run audit:mobile -- battle landscape
-npm run audit:mobile -- battle "sheet:.environment-row__main"
-npm run audit:mobile -- draft            # the battle-start overlay
-npm run audit:mobile -- round-result     # the clash that closes a round
+npm run audit:mobile -- home
+npm run audit:mobile -- home safe-area
+npm run audit:mobile -- home landscape
+npm run audit:mobile -- home "sheet:.home-identity"
 npm run audit:mobile -- survival         # choosing a side
 npm run audit:mobile -- survival-run     # the prey's interface; the canvas itself is not audited
 npm run audit:mobile -- survival-hunt    # the hunter's
@@ -562,16 +513,15 @@ npm run audit:mobile -- creature-ready   # the notice above the dock
 npm run audit:mobile -- nest             # a litter to choose from; nest-empty is the other state
 ```
 
-Routes: `/` (auth), `home`, `battle`, `profile`, `evolution`.
+Routes: `/` (auth) and every `?ui-preview=` below.
 Modes: *(none)* · `safe-area` · `landscape` · `sheet:<css-selector>`.
 
 **A UI change is not finished until the audit passes for every route it touches, in all three
 modes, plus any overlay it can open.**
 
 Inspect screens without a backend session with
-`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|nest|nest-empty|nest-growing|cub-reveal|creature-ready|transitions` (development only,
-fixtures in `src/dev/ui-preview-fixtures.ts`). `draft` is the battle-start overlay over a live
-battle screen; `round-result` is the clash, and continuing plays the next of its three endings;
+`?ui-preview=home|collection|profile|evolution|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|nest|nest-empty|nest-growing|cub-reveal|creature-ready|transitions` (development only,
+fixtures in `src/dev/ui-preview-fixtures.ts`).
 `transitions` is the motion layer of §5, and the only way to watch a screen change
 without logging in.
 The `evolution` route still calls the transformation API — stub `**/functions/v1/**` to reach its

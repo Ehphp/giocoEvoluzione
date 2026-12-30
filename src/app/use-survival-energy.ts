@@ -4,8 +4,8 @@ import { bankSurvivalHarvest, syncSurvivalEnergy, type SurvivalDeposit, type Sur
 
 const UNKNOWN: SurvivalEnergy = { banked: null, evolutionsLeft: null, pending: 0 }
 
-/** The account's energy, kept in step with the server. Null while the survival is off or nobody is in. */
-export function useSurvivalEnergy({ profileId, isEnabled, isOnline }: { profileId: string | undefined; isEnabled: boolean; isOnline: boolean }) {
+/** The account's energy, kept in step with the server. Null while nobody is in. */
+export function useSurvivalEnergy({ profileId, isOnline }: { profileId: string | undefined; isOnline: boolean }) {
     // --- state -----------------------------------------------------------------
     const [energy, setEnergy] = useState<SurvivalEnergy>(UNKNOWN)
 
@@ -22,12 +22,12 @@ export function useSurvivalEnergy({ profileId, isEnabled, isOnline }: { profileI
     // --- effects ---------------------------------------------------------------
     // Coming back online runs this again, which is what sends the harvests left on the phone.
     useEffect(() => {
-        if (!isEnabled || !profileId || !isOnline) return
+        if (!profileId || !isOnline) return
         let isCurrent = true
         void syncSurvivalEnergy(profileId).then((next) => { if (isCurrent) keep(next) })
 
         return () => { isCurrent = false }
-    }, [isEnabled, isOnline, keep, profileId])
+    }, [isOnline, keep, profileId])
 
     useEffect(() => () => setEnergy(UNKNOWN), [profileId])
 
@@ -41,8 +41,8 @@ export function useSurvivalEnergy({ profileId, isEnabled, isOnline }: { profileI
     }, [keep, profileId])
 
     const refresh = useCallback(async () => {
-        if (isEnabled && profileId) keep(await syncSurvivalEnergy(profileId))
-    }, [isEnabled, keep, profileId])
+        if (profileId) keep(await syncSurvivalEnergy(profileId))
+    }, [keep, profileId])
 
     /** Something was paid for: this is what the server left. A litter uses up none of the day's evolutions. */
     const spend = useCallback((banked: number, evolutions = 1) => setEnergy((current) => ({
@@ -51,5 +51,5 @@ export function useSurvivalEnergy({ profileId, isEnabled, isOnline }: { profileI
         evolutionsLeft: current.evolutionsLeft === null ? null : Math.max(0, current.evolutionsLeft - evolutions),
     })), [])
 
-    return { energy: isEnabled && profileId ? energy : null, bank, spend, refresh }
+    return { energy: profileId ? energy : null, bank, spend, refresh }
 }

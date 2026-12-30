@@ -251,71 +251,6 @@
     font-size: var(--ev-fs-sm);
 }
 
-/** Two-line action button: title over a supporting line, with a leading glyph. */
-/* `height`, not `min-height`: see `--ev-action-btn-height` for why that distinction is the fix. */
-.ev-action-btn {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 9px;
-    height: var(--ev-action-btn-height);
-    padding: 9px;
-    text-align: left;
-}
-
-.ev-action-btn__glyph {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: var(--ev-r-pill);
-    font-size: 19px;
-    background: rgba(255, 255, 255, .24);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
-}
-
-.ev-action-btn__copy {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-}
-
-.ev-action-btn__title {
-    font-size: clamp(1rem, 4.6vw, 1.32rem);
-    line-height: 1;
-    letter-spacing: .01em;
-}
-
-/*
- * Clamped to the button's line budget. No reserved height here on purpose: an earlier attempt floored
- * this at `calc(font-size * line-height * 2)`, which computes 25px while two real line boxes measure
- * 26px — the browser rounds each one — so it still shifted by a pixel. The button's definite height is
- * what holds the layout; this only keeps long copy from overflowing it.
- */
-.ev-action-btn__hint {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: var(--ev-action-btn-hint-lines);
-    line-clamp: var(--ev-action-btn-hint-lines);
-    overflow: hidden;
-    font-family: var(--ev-font-ui);
-    font-size: var(--ev-fs-2xs);
-    font-weight: 700;
-    line-height: 1.25;
-    opacity: .94;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
-}
-
-.ev-action-btn__value {
-    display: inline-block;
-    margin-right: 5px;
-    padding: 0 6px;
-    border-radius: var(--ev-r-pill);
-    font-family: var(--ev-font-display);
-    font-size: var(--ev-fs-xs);
-    background: rgba(0, 0, 0, .3);
-}
-
 /** Circular icon button. Sized to stay a comfortable touch target on mobile. */
 .ev-icon-btn {
     display: grid;
@@ -471,12 +406,6 @@
     border-color: rgba(229, 84, 74, .5);
 }
 
-.ev-chip--gene {
-    color: var(--gene-color-strong, var(--ev-ink));
-    background: var(--gene-color-soft, var(--ev-cream-deep));
-    border-color: color-mix(in srgb, var(--gene-color, #fff) 45%, transparent);
-}
-
 /** Dark translucent status pill used over artwork. */
 .ev-pill {
     display: inline-flex;
@@ -594,55 +523,6 @@
 /* -------------------------------------------------------------------------- */
 
 /* The box is the portrait plus a band of ring on every side. */
-.ev-avatar-progress {
-    --ev-ring-band: 4px;
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: calc(var(--ev-avatar-size, 46px) + var(--ev-ring-band) * 2);
-    height: calc(var(--ev-avatar-size, 46px) + var(--ev-ring-band) * 2);
-    flex: 0 0 auto;
-}
-
-/*
- * `closest-side` is what makes the band a constant width: it pins the gradient ray to half the box,
- * so the hole is always exactly `--ev-ring-band` short of the edge whatever size the avatar is.
- * Without it the ray runs to the corner and the ring thins out as the avatar grows.
- */
-.ev-avatar-progress__ring {
-    position: absolute;
-    inset: 0;
-    border-radius: var(--ev-r-pill);
-    background: conic-gradient(
-        var(--ev-player-light) calc(var(--ev-ring-ratio, 0) * 360deg),
-        rgba(6, 20, 15, .45) 0
-    );
-    mask: radial-gradient(
-        closest-side circle,
-        transparent calc(100% - var(--ev-ring-band)),
-        #000 calc(100% - var(--ev-ring-band))
-    );
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45));
-}
-
-/* On the rim at four-thirty, where it overlaps the ring rather than the face. */
-.ev-avatar-progress__level {
-    position: absolute;
-    right: -2px;
-    bottom: -2px;
-    min-width: 17px;
-    padding: 0 3px;
-    border-radius: var(--ev-r-pill);
-    color: #24160a;
-    font-family: var(--ev-font-display);
-    font-size: var(--ev-fs-2xs);
-    font-weight: 800;
-    line-height: 17px;
-    text-align: center;
-    background: var(--ev-grad-gold);
-    border: 1.5px solid rgba(255, 255, 255, .78);
-    box-shadow: var(--ev-shadow-sm);
-}
 
 .ev-progress {
     position: relative;
@@ -681,34 +561,6 @@
 
 .ev-progress--red .ev-progress__fill {
     background: var(--ev-grad-danger);
-}
-
-/** Row of small round markers, e.g. rounds played or slots filled. */
-.ev-pips {
-    display: flex;
-    gap: var(--ev-pips-gap);
-}
-
-.ev-pips__dot {
-    width: var(--ev-pips-dot-size);
-    height: var(--ev-pips-dot-size);
-    border-radius: var(--ev-r-pill);
-    background: rgba(255, 255, 255, .26);
-    box-shadow: inset 0 1px 1px rgba(0, 0, 0, .3);
-}
-
-.ev-pips__dot.is-on {
-    background: var(--ev-pip-color, #fff);
-    box-shadow: 0 0 6px var(--ev-pip-color, #fff);
-}
-
-.ev-pips--compact {
-    gap: var(--ev-pips-gap-compact);
-}
-
-.ev-pips--compact .ev-pips__dot {
-    width: var(--ev-pips-dot-size-compact);
-    height: var(--ev-pips-dot-size-compact);
 }
 
 /* -------------------------------------------------------------------------- */

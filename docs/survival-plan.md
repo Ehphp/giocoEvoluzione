@@ -1,16 +1,7 @@
 # Survival: piano approvato
 
-EVORI diventa un survival evolutivo con vista dall'alto. Il duello a turni resta nel codice, dietro
-un flag. Questo documento raccoglie le decisioni prese il 28 dicembre 2026.
-
-## Flag
-
-| Variabile | Effetto |
-|---|---|
-| `VITE_SURVIVAL_ENABLED=true` | GIOCA apre il survival |
-| `VITE_DUEL_ENABLED=false` | toglie anche il link "Duelli" sotto GIOCA |
-
-Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad allora il link resta.
+EVORI diventa un survival evolutivo con vista dall'alto. Il duello a turni è stato tolto
+dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il 28 dicembre 2026.
 
 ## Decisioni
 
@@ -102,7 +93,7 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
 
 - 300 energia aprono un'evoluzione vera, su un tratto a scelta. Una partita ne porta al massimo 300; le
   evoluzioni pagate con energia sono al massimo 10 al giorno (ora italiana) e l'energia in più resta per i giorni dopo.
-- L'energia è dell'account, non della singola creatura. Le vittorie nei duelli già accumulate valgono ancora.
+- L'energia è dell'account, non della singola creatura. Le vittorie accumulate nei duelli non si convertono.
 - Se la generazione fallisce si riprova senza pagare di nuovo; se si scarta la proposta l'energia è spesa.
 
 ## Evoluzioni vere nel bosco

@@ -9,8 +9,8 @@ import { useCreatureVisuals } from './use-creature-visuals'
  * Pins how often the collection thumbnails are fetched.
  *
  * Each lineage costs two edge calls, and `lineages` arrives as a fresh array from every profile
- * refresh — of which there are seven triggers, most of them unrelated to artwork (a match result, a
- * combat-mutation loadout). Keying the loader on the array identity meant refetching the whole
+ * refresh — of which there are seven triggers, most of them unrelated to artwork (a grown cub, a
+ * new lineage). Keying the loader on the array identity meant refetching the whole
  * collection whenever any of them fired.
  *
  * What has to stay true is the other half: the lineage record carries no version number, so a newly
@@ -57,7 +57,7 @@ function lineage(id: string, creatureId: string): CreatureLineageRecord {
         base_creature_key: 'VERDANT_HATCHLING',
         created_at: '2026-01-01T00:00:00.000Z',
         updated_at: '2026-01-01T00:00:00.000Z',
-        creature: { id: creatureId, lineage_id: id, base_creature_key: 'VERDANT_HATCHLING', level: 4 } as PlayerCreatureRecord,
+        creature: { id: creatureId, lineage_id: id, base_creature_key: 'VERDANT_HATCHLING' } as PlayerCreatureRecord,
     }
 }
 

@@ -18,19 +18,17 @@
 export type Cue =
     /** Any ordinary press: navigating, opening a sheet, picking from a list. */
     | 'tap'
-    /** Moving the selection without committing to it — the gene carousel. */
-    | 'select'
     /** Leaving a screen, closing a sheet. */
     | 'back'
-    /** Committing: using a gene, confirming, starting a match. */
+    /** Committing: confirming, starting a run. */
     | 'confirm'
-    /** Anything evolution: evolving a gene, choosing a draft target. */
+    /** Anything evolution: choosing an adaptation, raising a cub. */
     | 'evolve'
-    /** A round resolving — the moment the two choices meet. */
+    /** A blow landing. */
     | 'impact'
-    /** Winning a match. */
+    /** Coming home with the harvest. */
     | 'win'
-    /** Losing a match. */
+    /** Dying in the forest. */
     | 'lose'
     /** A destructive control, or a refused action. */
     | 'alert'
@@ -77,11 +75,6 @@ export const SOUND_RECIPES: Readonly<Record<Cue, SoundRecipe>> = {
     // A blip, not a note. Anything longer than ~60ms starts to feel like a delay on the press.
     tap: {
         tones: [{ wave: 'triangle', from: 520, gain: .16, attack: .004, decay: .05 }],
-    },
-
-    // Quieter and higher than `tap`: it fires repeatedly while scrolling a carousel.
-    select: {
-        tones: [{ wave: 'sine', from: 720, gain: .1, attack: .003, decay: .035 }],
     },
 
     // The mirror of `confirm` — falling instead of rising.
@@ -147,7 +140,6 @@ export const SOUND_RECIPES: Readonly<Record<Cue, SoundRecipe>> = {
  */
 export const HAPTIC_PATTERNS: Readonly<Record<Cue, HapticPattern>> = {
     tap: 8,
-    select: 5,
     back: 8,
     confirm: 14,
     evolve: [10, 40, 10, 40, 22],

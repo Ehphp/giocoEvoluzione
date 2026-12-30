@@ -153,47 +153,6 @@ export function Button({ tone = 'use', block = false, size = 'md', className = '
     )
 }
 
-type ActionButtonProps = {
-    tone: ButtonTone
-    title: string
-    hint: string
-    value?: string
-    glyph: ReactNode
-    className?: string
-    cue?: Cue | null
-} & ButtonHTMLAttributes<HTMLButtonElement>
-
-/** Large two-line call to action used for the round decision. */
-export function ActionButton({ tone, title, hint, value, glyph, className = '', cue, onClick, ...rest }: ActionButtonProps) {
-    const resolvedCue = cue === undefined ? TONE_CUES[tone] : cue
-
-    return (
-        <button
-            type="button"
-            className={`ev-btn ev-btn--${tone} ev-action-btn ${className}`}
-            /*
-             * The hint is clamped to the button's line budget, and a short screen gives it one line.
-             * §7 allows that only while the full text stays reachable, so it lives here.
-             */
-            title={hint}
-            onClick={(event) => {
-                if (resolvedCue) playCue(resolvedCue)
-                onClick?.(event)
-            }}
-            {...rest}
-        >
-            <span className="ev-action-btn__glyph" aria-hidden="true">{glyph}</span>
-            <span className="ev-action-btn__copy">
-                <span className="ev-action-btn__title">{title}</span>
-                <span className="ev-action-btn__hint">
-                    {value ? <strong className="ev-action-btn__value">{value}</strong> : null}
-                    {hint}
-                </span>
-            </span>
-        </button>
-    )
-}
-
 type IconButtonProps = {
     label: string
     variant?: 'glass' | 'cream' | 'danger'
@@ -308,7 +267,7 @@ export function PopoverMenu({ label, triggerLabel, trigger, className = '', trig
 /* Chips, pills, badges                                                        */
 /* -------------------------------------------------------------------------- */
 
-export type ChipTone = 'neutral' | 'good' | 'info' | 'warn' | 'bad' | 'gene'
+export type ChipTone = 'neutral' | 'good' | 'info' | 'warn' | 'bad'
 
 export function Chip({ tone = 'neutral', icon, children, className = '' }: { tone?: ChipTone; icon?: ReactNode; children: ReactNode; className?: string }) {
     return (
@@ -358,52 +317,6 @@ export function Avatar({ name, src, size, className = '', style }: { name: strin
 /* Progress                                                                    */
 /* -------------------------------------------------------------------------- */
 
-/**
- * An avatar wearing its own experience: the progress is a ring around the portrait and the level
- * sits on the rim, so the whole of "who you are and how far along you are" costs one round object
- * instead of a portrait plus a bar plus a caption.
- *
- * The ring is a masked conic gradient rather than an SVG arc — it follows `--ev-avatar-size` with
- * no arc-length arithmetic, and there is no stroke to keep in step with the border the avatar
- * already draws.
- */
-export function AvatarProgress({ name, src, size, level, current, total, label }: {
-    name: string
-    src?: string | null
-    size?: number
-    level?: number
-    current: number
-    total: number
-    /** Names the progress for assistive tech, e.g. "Esperienza 120 su 400". */
-    label: string
-}) {
-    const ratio = total > 0 ? Math.min(1, Math.max(0, current / total)) : 0
-
-    return (
-        <span
-            className="ev-avatar-progress"
-            style={{
-                ['--ev-ring-ratio' as string]: ratio,
-                ...(size ? { ['--ev-avatar-size' as string]: `${size}px` } : null),
-            }}
-        >
-            <span
-                className="ev-avatar-progress__ring"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={total}
-                aria-valuenow={current}
-                aria-label={label}
-            />
-            {/* Size is inherited through `--ev-avatar-size`, so the portrait fills the ring's core. */}
-            <Avatar name={name} src={src} />
-            {level === undefined ? null : (
-                <strong className="ev-avatar-progress__level" aria-label={`Livello ${level}`}>{level}</strong>
-            )}
-        </span>
-    )
-}
-
 type ProgressBarProps = {
     current: number
     total: number
@@ -429,16 +342,6 @@ export function ProgressBar({ current, total, tone = 'green', parts = [], label 
                 {parts.map(({ color, share }) => <span key={color} className="ev-progress__part" style={{ flexGrow: share, background: color }} />)}
             </div>
         </div>
-    )
-}
-
-export function Pips({ total, filled, color, label, size = 'md' }: { total: number; filled: number; color?: string; label: string; size?: 'md' | 'compact' }) {
-    return (
-        <span className={`ev-pips ${size === 'compact' ? 'ev-pips--compact' : ''}`} role="img" aria-label={label} style={color ? { ['--ev-pip-color' as string]: color } : undefined}>
-            {Array.from({ length: total }, (_, index) => (
-                <span key={index} className={`ev-pips__dot ${index < filled ? 'is-on' : ''}`} />
-            ))}
-        </span>
     )
 }
 
@@ -556,7 +459,7 @@ type ConfirmDialogProps = {
 }
 
 /**
- * "Are you sure?" for anything the player cannot undo — abandoning a match, signing out.
+ * "Are you sure?" for anything the player cannot undo — leaving a run, signing out.
  *
  * One component rather than one per screen, because the point of asking is that the player learns
  * the shape of the question: the same red mark, the same two stacked buttons in the same order,

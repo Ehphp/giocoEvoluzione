@@ -1,5 +1,15 @@
 # TODO Supabase
 
+## 2026-12-30 — Duelli: togliere il resto dal progetto: DA FARE
+
+L'app non usa più niente di tutto questo. Da fare solo quando la versione senza duelli è online, dopo un salvataggio.
+
+- [ ] Staccare da `games` i percorsi delle evoluzioni: `creature_visual_progress_events` e `creature_evolution_target_progress_events`.
+- [ ] Togliere `games`, `players`, `round_actions`, `round_results`, `match_rewards`, `competitive_rating_events` e le loro funzioni.
+- [ ] Togliere le colonne `skill_rating`, `level`, `experience`, `combat_mutation_loadout`, dopo aver controllato chi le legge.
+- [ ] Togliere la Edge Function `resolve-round` e il segreto `COMBAT_MUTATION_RNG_SECRET`. Le istruzioni più sotto che ne parlano non valgono più.
+- [ ] Togliere `supabase/schema.sql` e `supabase/tests/database/combat_mutations_production_hardening.test.sql`, che descrivono le vecchie tabelle.
+
 ## 2026-12-30 — Zampe contate dal disegno e meno piante: FATTO
 
 - [x] Pubblicate insieme il 2026-12-30 (19:13) `generate-creature-transformation`, `fal-creature-transformation-finalizer` e

@@ -5,34 +5,13 @@ import { hasSupabaseConfig } from './lib/supabase'
 import { useAuth } from './auth/AuthProvider'
 import { AuthScreen } from './screens/auth/AuthScreen'
 import { HomeScreen } from './screens/home/HomeScreen'
-import { buildAuthenticatedHomeViewModel, buildGuestHomeViewModel, forebearsOf, massOfVersion } from './screens/home/build-home-view-model'
-import { buildMatchResultViewModel } from './screens/results/build-match-result-view-model'
-import { MatchResultScreen } from './screens/results/MatchResultScreen'
-import { BattleScreen } from './screens/battle/BattleScreen'
-import { RoundResultOverlay } from './screens/battle/parts/RoundResultOverlay'
-import { EvolutionDraftOverlay } from './screens/battle/parts/EvolutionDraftOverlay'
-import { BootScreen, MissingConfigScreen, MissingResultScreen, WaitingRoomScreen } from './screens/system/SystemScreens'
-import { buildRoundClashViewModel } from './screens/battle/controller/build-round-clash-view-model'
-import { useRoundResultView } from './app/use-round-result-view'
-import { useGeneSelectionV2Controller } from './screens/battle/controller/use-gene-selection-v2-controller'
-import { useGameCreatureVisualResource } from './screens/battle/controller/use-game-creature-visual-resource'
+import { buildHomeViewModel, forebearsOf, massOfVersion } from './screens/home/build-home-view-model'
+import { BootScreen, MissingConfigScreen } from './screens/system/SystemScreens'
 import { SurvivalScreen } from './screens/survival/SurvivalScreen'
 import { ProfileScreen } from './screens/profile/ProfileScreen'
 import { ConnectedCollectionScreen } from './screens/collection/ConnectedCollectionScreen'
-import { LeaderboardScreen } from './screens/ranking/LeaderboardScreen'
 import { CreatureVisualProgressionScreen } from './components/creature-visual-progression/CreatureVisualProgressionScreen'
-import type { EvolutionTargetId } from '../shared/creature-transformations/evolution-targets.ts'
-import { setMyCreatureCombatMutationLoadout } from './lib/profile-api'
-import type { CombatMutationLoadout } from '../shared/game-rules/types.ts'
-import type { GameSnapshot, PlayerRecord } from './lib/game-api'
-import {
-  DEFAULT_BATTLE_OPPONENT_CREATURE,
-  DEFAULT_BATTLE_PLAYER_CREATURE,
-  type CreatureVisual,
-  type CreatureVisualSource,
-} from './screens/battle/controller/gene-selection-assets'
 import { isCreatureVisualProgressionEnabled, useEvolutionRoute } from './app/use-evolution-route'
-import { PLAY_MODES } from './app/play-modes'
 import { loadScenery } from './app/load-scenery'
 import { isIllustratedRunEnabled, useCreatureRig } from './app/use-creature-rig'
 import { useCreatureVisuals } from './app/use-creature-visuals'
@@ -46,8 +25,7 @@ import type { MatchOutcome } from '../shared/survival/match.ts'
 import { useCreatureBecoming } from './app/use-creature-becoming'
 import { useSurvivalEnergy } from './app/use-survival-energy'
 import { useUnfinishedDrawings } from './app/use-unfinished-drawings'
-import { useProfileActivity } from './app/use-profile-activity'
-import { useMatchSession, type BattleSubmitAction } from './app/use-match-session'
+import { useIsOnline } from './app/use-is-online'
 import { ConfirmDialog, Toast } from './ui/components'
 import { Dock } from './ui/Dock'
 import { ScreenTransition } from './ui/ScreenTransition'
@@ -59,29 +37,6 @@ import { isColdStart, shouldShowAuthScreen } from './app/cold-start'
 const NO_VISUALS: readonly [] = []
 
 type ResolvedScreen = Readonly<{ id: ScreenId; node: ReactNode }>
-
-function getPlayerScore(snapshot: GameSnapshot, player: PlayerRecord | null): number {
-  if (!player) {
-    return 0
-  }
-
-  return player.slot === 1 ? snapshot.game.player_1_score : snapshot.game.player_2_score
-}
-
-function mergeBattleCreatureVisual(
-  baseVisual: CreatureVisual | null | undefined,
-  fallbackVisual: CreatureVisual,
-  source: CreatureVisualSource | null | undefined,
-): CreatureVisual | null {
-  if (source === null) {
-    return null
-  }
-
-  return {
-    ...(baseVisual ?? fallbackVisual),
-    ...(source ?? {}),
-  }
-}
 
 function App() {
   const auth = useAuth()
@@ -97,24 +52,12 @@ function App() {
   const nestLineage = auth.lineages.find(({ id }) => id === (nestLineageId ?? evolutionTarget?.lineageId)) ?? auth.activeLineage ?? null
   const authStatus = auth.status
   const profileId = auth.profile?.id
-  const profileNickname = auth.profile?.nickname
   const refreshProfile = auth.refreshProfile
-  const session = useMatchSession({ profile: auth.profile, activeCreature, profileNickname })
-  const {
-    snapshot, isLoading, isBusy, busyAction, errorMessage, setErrorMessage, statusMessage,
-    isOnline, nickname, setNickname, roomCode, setRoomCode, botDifficulty, setBotDifficulty,
-  } = session
-  const { setStatusMessage } = session
+  const isOnline = useIsOnline()
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const { energy: survivalEnergy, bank: bankHarvest, spend: spendEnergy, refresh: refreshEnergy } = useSurvivalEnergy({
     profileId,
-    isEnabled: PLAY_MODES.primary === 'survival',
     isOnline,
-  })
-  const { history, isLoadingHistory, historyError, matchReward, reset: resetProfileActivity } = useProfileActivity({
-    profileId,
-    isProfileScreenOpen: currentScreen === 'profile',
-    finishedGameId: snapshot?.game.status === 'FINISHED' ? snapshot.game.id : undefined,
-    refreshProfile,
   })
   const { officialVisual, visualProgress, lineageVisuals, onVisualChanged, selectVisualVersion } = useCreatureVisuals({
     profile: auth.profile,
@@ -122,12 +65,6 @@ function App() {
     lineages: auth.lineages,
     refreshProfile,
   })
-  const { resource: gameVisualResource } = useGameCreatureVisualResource({
-    enabled: isCreatureVisualProgressionEnabled && Boolean(auth.profile),
-    snapshot,
-    refreshKey: auth.profile,
-  })
-
   const { readyCreatureId, dismiss: dismissReadyCreature } = useUnfinishedDrawings({
     profileId,
     isEnabled: isCreatureVisualProgressionEnabled,
@@ -137,21 +74,9 @@ function App() {
   const readyLineage = auth.lineages.find(({ creature }) => creature.id === readyCreatureId) ?? null
 
   useEffect(() => {
-    if (authStatus === 'unauthenticated') {
-      session.reset()
-      setCurrentScreen('home')
-    }
-  }, [authStatus, session, setCurrentScreen])
+    if (authStatus === 'unauthenticated') setCurrentScreen('home')
+  }, [authStatus, setCurrentScreen])
 
-  const myScore = snapshot ? getPlayerScore(snapshot, snapshot.me) : 0
-  const opponentScore = snapshot ? getPlayerScore(snapshot, snapshot.opponent) : 0
-  const isGameScreen = snapshot?.game.status === 'CHOOSING'
-    || snapshot?.game.status === 'REVEALING'
-    || snapshot?.game.status === 'ROUND_RESULT'
-  const resultViewModel = useMemo(
-    () => snapshot ? buildMatchResultViewModel(snapshot, myScore, opponentScore) : null,
-    [myScore, opponentScore, snapshot],
-  )
   const { becoming, refresh: refreshBecoming } = useCreatureBecoming({
     creatureId: activeCreature?.id,
     isEnabled: Boolean(survivalEnergy) && isCreatureVisualProgressionEnabled,
@@ -178,25 +103,14 @@ function App() {
   )
   const creatureSize = creatureMass === null ? HATCHLING_DRAWN_SCALE : drawnScaleOf(creatureMass)
   const creatureRig = useCreatureRig(officialVisual?.versionId ?? null)
-  const homeViewModel = useMemo(() => {
-    const input = {
-      nickname,
-      roomCode,
-      botDifficulty,
-      isOnline,
-      errorMessage,
-      statusMessage,
-      isBusy,
-      busyAction,
-      play: PLAY_MODES,
-      survivalEnergy,
-      becoming,
-      nest,
-    }
-
-    return auth.profile && activeCreature
-      ? buildAuthenticatedHomeViewModel({
-        ...input,
+  const homeViewModel = useMemo(
+    () => auth.profile && activeCreature
+      ? buildHomeViewModel({
+        isOnline,
+        errorMessage,
+        survivalEnergy,
+        becoming,
+        nest,
         profile: auth.profile,
         creature: activeCreature,
         officialVisualUrl: officialVisual?.signedUrl,
@@ -205,8 +119,9 @@ function App() {
         visualHistory: visualProgress?.history,
         currentVisualVersionId: visualProgress?.currentVersion.id ?? officialVisual?.versionId,
       })
-      : buildGuestHomeViewModel(input)
-  }, [activeCreature, auth.profile, becoming, botDifficulty, busyAction, errorMessage, isBusy, isOnline, nest, nickname, officialVisual?.signedUrl, officialVisual?.versionId, officialVisual?.versionNumber, officialVisual?.visualTraitId, roomCode, statusMessage, survivalEnergy, visualProgress])
+      : null,
+    [activeCreature, auth.profile, becoming, errorMessage, isOnline, nest, officialVisual?.signedUrl, officialVisual?.versionId, officialVisual?.versionNumber, officialVisual?.visualTraitId, survivalEnergy, visualProgress],
+  )
 
   function handleOpenCreatureEvolution(lineageId: string) {
     const target = auth.lineages.find((lineage) => lineage.id === lineageId)
@@ -252,21 +167,13 @@ function App() {
     ? () => handleOpenCreatureEvolution(auth.activeLineage!.id)
     : undefined
 
-  async function handleSetCreatureCombatMutationLoadout(loadout: CombatMutationLoadout) {
-    if (!activeCreature) return
-    await setMyCreatureCombatMutationLoadout(activeCreature.id, loadout)
-    await refreshProfile()
-  }
-
   /**
    * Signing out is asked for on four screens and confirmed in one place, so the question reads the
    * same wherever it is triggered — and so the confirmation survives the screen unmounting under it.
    */
   async function handleLogout() {
     setIsLogoutConfirmOpen(false)
-    session.reset()
     setCurrentScreen('home')
-    resetProfileActivity()
 
     try {
       await auth.signOut()
@@ -275,25 +182,12 @@ function App() {
     }
   }
 
-  async function handleCopyRoomCode() {
-    if (!snapshot?.game.room_code) {
-      return
-    }
-
-    try {
-      await navigator.clipboard.writeText(snapshot.game.room_code)
-      setStatusMessage('Codice copiato.')
-    } catch {
-      setErrorMessage('Copia automatica non disponibile: seleziona il codice e copialo manualmente.')
-    }
-  }
-
   /**
    * Picks the screen to show. Returns it with its identity rather than rendering it directly, so
    * the transition layer can tell a genuine screen change from an ordinary re-render.
    */
   function resolveScreen(): ResolvedScreen {
-    if (isColdStart({ isRestoringSession: isLoading, authStatus: auth.status, hasProfile: Boolean(auth.profile) })) {
+    if (isColdStart({ authStatus: auth.status, hasProfile: Boolean(auth.profile) })) {
       return { id: 'boot', node: <BootScreen /> }
     }
 
@@ -302,11 +196,10 @@ function App() {
     }
 
     if (shouldShowAuthScreen({
-      hasActiveMatch: Boolean(snapshot),
       authStatus: auth.status,
       hasProfile: Boolean(auth.profile),
       hasActiveCreature: Boolean(activeCreature),
-    })) {
+    }) || !homeViewModel) {
       return {
         id: 'auth',
         node: (
@@ -319,7 +212,7 @@ function App() {
       }
     }
 
-    if (!snapshot && currentScreen === 'creature-evolution' && isCreatureVisualProgressionEnabled && !isNestEnabled && evolutionCreature) {
+    if (currentScreen === 'creature-evolution' && isCreatureVisualProgressionEnabled && !isNestEnabled && evolutionCreature) {
       return {
         id: 'creature-evolution',
         node: (
@@ -336,7 +229,7 @@ function App() {
 
     // An old link to the evolution of a creature leads to its nest.
     const isNestAsked = currentScreen === 'nest' || (isNestEnabled && currentScreen === 'creature-evolution')
-    if (!snapshot && isNestAsked && nestLineage && survivalEnergy) {
+    if (isNestAsked && nestLineage && survivalEnergy) {
       const isActive = nestLineage.id === auth.activeLineage?.id
       const visuals = lineageVisuals[nestLineage.id]
 
@@ -361,27 +254,23 @@ function App() {
       }
     }
 
-    if (!snapshot && currentScreen === 'profile' && auth.profile && activeCreature) {
+    if (currentScreen === 'profile' && auth.profile && activeCreature) {
       return {
         id: 'profile',
         node: (
           <ProfileScreen
             profile={auth.profile}
             creature={activeCreature}
-            history={history}
-            isLoadingHistory={isLoadingHistory}
-            errorMessage={historyError}
             visualUrl={officialVisual?.signedUrl}
             visualVersionNumber={visualProgress?.currentVersion.versionNumber ?? officialVisual?.versionNumber}
             visualTrait={visualProgress?.currentVersion.visualTraitId ?? null}
-            onSetCombatMutationLoadout={handleSetCreatureCombatMutationLoadout}
             onOpenEvolution={isCreatureVisualProgressionEnabled && auth.activeLineage ? () => handleOpenCreatureEvolution(auth.activeLineage!.id) : undefined}
           />
         ),
       }
     }
 
-    if (!snapshot && currentScreen === 'collection' && auth.profile && activeCreature) {
+    if (currentScreen === 'collection' && auth.profile && activeCreature) {
       return {
         id: 'collection',
         node: (
@@ -405,7 +294,7 @@ function App() {
       }
     }
 
-    if (!snapshot && currentScreen === 'survival' && PLAY_MODES.primary === 'survival') {
+    if (currentScreen === 'survival') {
       return {
         id: 'survival',
         node: (
@@ -424,97 +313,19 @@ function App() {
       }
     }
 
-    if (!snapshot && currentScreen === 'ranking' && auth.profile) {
-      return {
-        id: 'ranking',
-        node: (
-          <LeaderboardScreen />
-        ),
-      }
+    return {
+      id: 'home',
+      node: (
+        <HomeScreen
+          viewModel={homeViewModel}
+          actions={{
+            onPlay: () => setCurrentScreen('survival'),
+            onEvolve: handleEvolveActiveCreature,
+            onLogout: () => setIsLogoutConfirmOpen(true),
+          }}
+        />
+      ),
     }
-
-    if (!snapshot) {
-      return {
-        id: 'home',
-        node: (
-          <HomeScreen
-            viewModel={homeViewModel}
-            actions={{
-              onNicknameChange: setNickname,
-              onRoomCodeChange: (value) => setRoomCode(value.toUpperCase()),
-              onBotDifficultyChange: setBotDifficulty,
-              onPlaySurvival: () => setCurrentScreen('survival'),
-              onEvolve: handleEvolveActiveCreature,
-              onCreateGame: () => void session.createPvpGame(),
-              onCreateBotGame: () => void session.createBotGame(),
-              onJoinGame: () => void session.joinRoom(),
-              onLeaveSession: session.leaveSession,
-              onLogout: () => setIsLogoutConfirmOpen(true),
-            }}
-          />
-        ),
-      }
-    }
-
-    if (snapshot.game.status === 'WAITING') {
-      return {
-        id: 'waiting',
-        node: (
-          <WaitingRoomScreen
-            roomCode={snapshot.game.room_code}
-            nickname={snapshot.me?.nickname ?? 'Il tuo profilo'}
-            isOnline={isOnline}
-            errorMessage={errorMessage}
-            statusMessage={statusMessage}
-            onCopyRoomCode={() => void handleCopyRoomCode()}
-            onLeaveSession={session.leaveSession}
-          />
-        ),
-      }
-    }
-
-    // One identity for the whole duel: the rounds inside it are not screen changes.
-    if (isGameScreen) {
-      return {
-        id: 'battle',
-        node: (
-          <ConnectedBattleScreen
-            snapshot={snapshot}
-            myScore={myScore}
-            opponentScore={opponentScore}
-            onSubmitAction={session.submitAction}
-            onChooseEvolutionTarget={session.chooseEvolutionTarget}
-            onLeaveSession={session.leaveSession}
-            onContinue={() => void session.advanceRound()}
-            isBusy={isBusy}
-            errorMessage={errorMessage}
-            playerVisual={gameVisualResource.player.visual ? { src: gameVisualResource.player.visual.signedUrl, alt: 'Creatura del giocatore', nativeFacing: 'right', offsetX: 0, offsetY: 18 } : undefined}
-            opponentVisual={gameVisualResource.opponent.visual
-              ? { src: gameVisualResource.opponent.visual.signedUrl, alt: 'Creatura avversaria', nativeFacing: 'right', offsetX: 0, offsetY: 18 }
-              : gameVisualResource.opponent.status === 'loading' ? null : undefined}
-          />
-        ),
-      }
-    }
-
-    if (resultViewModel) {
-      return {
-        id: 'result',
-        node: (
-          <MatchResultScreen
-            viewModel={resultViewModel}
-            onLeaveSession={session.leaveSession}
-            onNewGame={() => void session.newMatch()}
-            isBusy={isBusy}
-            errorMessage={errorMessage}
-            reward={matchReward}
-            creature={activeCreature}
-          />
-        ),
-      }
-    }
-
-    return { id: 'missing-result', node: <MissingResultScreen onLeaveSession={session.leaveSession} /> }
   }
 
   const screen = resolveScreen()
@@ -535,12 +346,11 @@ function App() {
       {dock.isShown ? (
         <Dock
           active={dock.active}
-          /* Battle is always reachable; the rest need an account behind them. No shop has shipped. */
-          capabilities={{ shop: false, collection: isSignedIn, ranking: isSignedIn, profile: isSignedIn }}
+          /* Home is always reachable; the rest need an account behind them. No shop has shipped. */
+          capabilities={{ shop: false, collection: isSignedIn, profile: isSignedIn }}
           onNavigate={(tab) => {
-            if (tab === 'battle') setCurrentScreen('home')
+            if (tab === 'play') setCurrentScreen('home')
             if (tab === 'collection') setCurrentScreen('collection')
-            if (tab === 'ranking') setCurrentScreen('ranking')
             if (tab === 'profile') setCurrentScreen('profile')
           }}
         />
@@ -578,94 +388,6 @@ function App() {
           cancelLabel="Resta collegato"
           onConfirm={() => void handleLogout()}
           onCancel={() => setIsLogoutConfirmOpen(false)}
-        />
-      ) : null}
-    </>
-  )
-}
-
-type ConnectedBattleScreenProps = {
-  snapshot: GameSnapshot
-  myScore: number
-  opponentScore: number
-  onSubmitAction: (action: BattleSubmitAction) => Promise<boolean>
-  onChooseEvolutionTarget: (evolutionTargetId: EvolutionTargetId) => Promise<void>
-  onLeaveSession: () => void
-  onContinue: () => void
-  isBusy: boolean
-  errorMessage: string | null
-  playerVisual?: CreatureVisualSource
-  opponentVisual?: CreatureVisualSource | null
-}
-
-/** Binds the battle presentation to the round controller and the reveal overlay. */
-function ConnectedBattleScreen({
-  snapshot,
-  myScore,
-  opponentScore,
-  onSubmitAction,
-  onChooseEvolutionTarget,
-  onLeaveSession,
-  onContinue,
-  isBusy,
-  errorMessage,
-  playerVisual,
-  opponentVisual,
-}: ConnectedBattleScreenProps) {
-  const { viewModel, onSelectGene, onSubmitGeneAction, onUseGene, onEvolveGene, onActivateSymbiosis, onActivateFineDelMondo } = useGeneSelectionV2Controller({
-    snapshot,
-    myScore,
-    opponentScore,
-    onSubmitAction,
-  })
-  const roundResult = useRoundResultView(snapshot, onContinue)
-  // The draft blocks the first round: the server must know which counter a win credits.
-  const draftOptions = snapshot.me?.evolution_draft_options ?? []
-  const isDraftOpen = Boolean(snapshot.me) && !snapshot.me?.chosen_evolution_target_id && draftOptions.length > 0
-
-  return (
-    <>
-      <BattleScreen
-        viewModel={{
-          ...viewModel,
-          player: {
-            ...viewModel.player,
-            creatureVisual: mergeBattleCreatureVisual(
-              viewModel.player.creatureVisual,
-              DEFAULT_BATTLE_PLAYER_CREATURE,
-              playerVisual,
-            ),
-          },
-          opponent: {
-            ...viewModel.opponent,
-            creatureVisual: mergeBattleCreatureVisual(
-              viewModel.opponent.creatureVisual,
-              DEFAULT_BATTLE_OPPONENT_CREATURE,
-              opponentVisual,
-            ),
-          },
-        }}
-        onSelectGene={onSelectGene}
-        onSubmitGeneAction={onSubmitGeneAction}
-        onUseGene={onUseGene}
-        onEvolveGene={onEvolveGene}
-        onActivateSymbiosis={onActivateSymbiosis}
-        onActivateFineDelMondo={onActivateFineDelMondo}
-        onLeaveSession={onLeaveSession}
-        isInteractionLocked={Boolean(roundResult.snapshot) || isDraftOpen}
-        debugPhase={snapshot.game.status}
-      />
-      {isDraftOpen ? (
-        <EvolutionDraftOverlay options={draftOptions} creatureId={snapshot.me?.creature_id} onChoose={onChooseEvolutionTarget} />
-      ) : null}
-      {!isDraftOpen && roundResult.snapshot ? (
-        <RoundResultOverlay
-          key={roundResult.snapshot.currentRoundResult?.id ?? 'pending'}
-          viewModel={buildRoundClashViewModel(roundResult.snapshot)}
-          onContinue={roundResult.onContinue}
-          isContinueReady={roundResult.isContinueReady}
-          isBusy={isBusy}
-          errorMessage={errorMessage}
         />
       ) : null}
     </>

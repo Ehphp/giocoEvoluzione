@@ -1,25 +1,22 @@
 import { Badge } from './components'
 import { playCue } from './feedback/feedback'
-import { BattleIcon, CollectionIcon, CreatureIcon, LockIcon, RankingIcon, ShopIcon } from './icons'
+import { CollectionIcon, CreatureIcon, ForestIcon, LockIcon, ShopIcon } from './icons'
 
 /**
  * Primary destination bar.
  *
- * The five slots mirror the product concept; the three shipped surfaces (play, profile) are
- * live and the rest render locked until their capability is enabled, so no layout changes
- * are needed when they ship.
+ * A slot renders locked until its capability is enabled, so nothing moves when the shop ships.
  *
- * Icons only. The labels repeated what five unmistakable glyphs already said and cost the dock a
+ * Icons only. The labels repeated what unmistakable glyphs already said and cost the dock a
  * whole line of height; they live on as the accessible name of each button, which is where a
  * screen reader looks for them anyway.
  */
 
-export type DockTab = 'shop' | 'collection' | 'battle' | 'ranking' | 'profile'
+export type DockTab = 'shop' | 'collection' | 'play' | 'profile'
 
 export type DockCapabilities = {
     shop?: boolean
     collection?: boolean
-    ranking?: boolean
     profile?: boolean
 }
 
@@ -32,8 +29,7 @@ type DockItem = {
 const DOCK_ITEMS: DockItem[] = [
     { id: 'shop', label: 'Negozio', icon: <ShopIcon /> },
     { id: 'collection', label: 'Collezione', icon: <CollectionIcon /> },
-    { id: 'battle', label: 'Battaglia', icon: <BattleIcon /> },
-    { id: 'ranking', label: 'Classifica', icon: <RankingIcon /> },
+    { id: 'play', label: 'Bosco', icon: <ForestIcon /> },
     { id: 'profile', label: 'Creatura', icon: <CreatureIcon /> },
 ]
 
@@ -43,7 +39,7 @@ type DockProps = {
     capabilities: DockCapabilities
     onNavigate: (tab: DockTab) => void
     badges?: Partial<Record<DockTab, number>>
-    /** Locks every destination except the active one, e.g. while a match is running. */
+    /** Locks every destination except the active one. */
     locked?: boolean
 }
 
@@ -64,7 +60,7 @@ export function Dock({ active, capabilities, onNavigate, badges, locked = false 
                 {activeIndex >= 0 ? <span className="ev-dock__pill" aria-hidden="true" /> : null}
                 {DOCK_ITEMS.map((item) => {
                     const isActive = item.id === active
-                    const isAvailable = item.id === 'battle' ? true : Boolean(capabilities[item.id])
+                    const isAvailable = item.id === 'play' ? true : Boolean(capabilities[item.id])
                     const isDisabled = isActive || !isAvailable || locked
                     const badge = badges?.[item.id]
 

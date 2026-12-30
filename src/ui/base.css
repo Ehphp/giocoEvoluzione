@@ -91,7 +91,7 @@ img {
 
 /**
  * Icons are sized by their container's `font-size`, never by a width/height prop, so a single
- * rule keeps Lucide and the hand-drawn gene glyphs interchangeable.
+ * rule keeps Lucide and the hand-drawn glyphs interchangeable.
  */
 svg {
     flex: none;

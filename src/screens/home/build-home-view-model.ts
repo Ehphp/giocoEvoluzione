@@ -2,33 +2,31 @@ import { massOf, type GrownForm } from '../../../shared/creature-size.ts'
 import { familyOf } from '../../../shared/breeding/family-tree.ts'
 import { nextPriceOf } from '../../../shared/breeding/nest.ts'
 import { DAILY_EVOLUTION_LIMIT, EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
-import type { HomeBusyAction, HomeNotice, HomeViewModel } from './types'
+import type { HomeNotice, HomeViewModel } from './types'
 import type { PlayerCreatureRecord, ProfileRecord } from '../../lib/profile-api'
 import type { CreatureBecoming } from '../../lib/creature-becoming-api'
 import type { CreatureNest } from '../../lib/creature-nest-api'
-import { getExperienceProgress } from '../../lib/progression'
 import type { SurvivalEnergy } from '../../lib/survival-energy'
 import { MUTATION_COPY } from '../../ui/mutation-copy'
 import { ASSETS } from '../../ui/assets'
 import { buildCreatureVisualVersions, type CreatureVisualVersionSource } from '../../components/creature-visual-progression/visual-versions'
 
-export type BuildGuestHomeViewModelInput = {
-    nickname: string
-    roomCode: string
-    botDifficulty: 'EASY' | 'NORMAL' | 'HARD'
+export type BuildHomeViewModelInput = {
     isOnline: boolean
     errorMessage: string | null
-    statusMessage: string | null
-    isBusy: boolean
-    busyAction: HomeBusyAction
-    /** Defaults to the duel, the mode that needs no flag. */
-    play?: HomeViewModel['play']
-    /** Energy brought home from the survival. Not given while the survival is off. */
+    /** Energy brought home from the survival. Not given until it is known. */
     survivalEnergy?: SurvivalEnergy | null
     /** What the creature's life in the forest is turning it into. */
     becoming?: CreatureBecoming | null
     /** Where its young are. Not given while evolution happens to the creature itself. */
     nest?: CreatureNest | null
+    profile: ProfileRecord
+    creature: PlayerCreatureRecord
+    officialVisualUrl?: string | null
+    visualVersionNumber?: number | null
+    visualTrait?: string | null
+    visualHistory?: ReadonlyArray<CreatureVisualVersionSource>
+    currentVisualVersionId?: string | null
 }
 
 const HOME_BACKGROUND_FALLBACK = ASSETS.scenery.fallback
@@ -120,20 +118,7 @@ export function grownFormsOf(history: ReadonlyArray<CreatureVisualVersionSource>
     }))
 }
 
-export function buildGuestHomeViewModel({
-    nickname,
-    roomCode,
-    botDifficulty,
-    isOnline,
-    errorMessage,
-    statusMessage,
-    isBusy,
-    busyAction,
-    play = { primary: 'duel', hasDuelLink: false },
-    survivalEnergy,
-    becoming,
-    nest,
-}: BuildGuestHomeViewModelInput): HomeViewModel {
+function describeProblems({ isOnline, errorMessage }: BuildHomeViewModelInput): HomeNotice[] {
     const notices: HomeNotice[] = []
 
     if (!isOnline) {
@@ -144,95 +129,12 @@ export function buildGuestHomeViewModel({
         })
     }
 
-    if (errorMessage) {
-        notices.push({ id: 'error', tone: 'error', message: errorMessage })
-    }
+    if (errorMessage) notices.push({ id: 'error', tone: 'error', message: errorMessage })
 
-    if (statusMessage) {
-        notices.push({ id: 'status', tone: 'success', message: statusMessage })
-    }
-
-    return {
-        mode: 'guest',
-        player: {
-            displayName: nickname.trim() || null,
-        },
-        creature: {
-            name: 'La tua creatura',
-            image: {
-                src: PLAYER_CREATURE_FALLBACK,
-                fallbackSrc: PLAYER_CREATURE_FALLBACK,
-                alt: 'Creatura verde del giocatore',
-                scale: 1,
-            },
-            visualVersions: [{
-                id: 'guest-creature',
-                generation: 1,
-                name: 'Forma iniziale',
-                image: {
-                    src: PLAYER_CREATURE_FALLBACK,
-                    fallbackSrc: PLAYER_CREATURE_FALLBACK,
-                    alt: 'Creatura verde del giocatore',
-                    scale: 1,
-                },
-                isCurrent: true,
-            }],
-        },
-        stage: {
-            backgroundSrc: ASSETS.scenery.forest,
-            backgroundFallbackSrc: HOME_BACKGROUND_FALLBACK,
-        },
-        resources: survivalEnergy ? [buildEnergyResource(survivalEnergy, becoming, nest)] : [],
-        shortcuts: [],
-        navigation: [
-            { id: 'play', label: 'Gioca', available: true },
-            { id: 'collection', label: 'Collezione', available: false },
-            { id: 'rankings', label: 'Classifica', available: false },
-            { id: 'profile', label: 'Creatura', available: false },
-        ],
-        playModes: {
-            nickname,
-            roomCode,
-            botDifficulty,
-            isBusy,
-            busyAction,
-        },
-        play,
-        notices,
-        capabilities: {
-            profile: false,
-            collection: false,
-            rankings: false,
-            rewards: false,
-            settings: false,
-        },
-    }
+    return notices
 }
 
-export function buildAuthenticatedHomeViewModel(input: BuildGuestHomeViewModelInput & {
-    profile: ProfileRecord
-    creature: PlayerCreatureRecord
-    officialVisualUrl?: string | null
-    visualVersionNumber?: number | null
-    visualTrait?: string | null
-    visualHistory?: ReadonlyArray<CreatureVisualVersionSource>
-    currentVisualVersionId?: string | null
-}): HomeViewModel {
-    const base = buildGuestHomeViewModel({
-        nickname: input.profile.nickname,
-        roomCode: input.roomCode,
-        botDifficulty: input.botDifficulty,
-        isOnline: input.isOnline,
-        errorMessage: input.errorMessage,
-        statusMessage: input.statusMessage,
-        isBusy: input.isBusy,
-        busyAction: input.busyAction,
-        play: input.play,
-        survivalEnergy: input.survivalEnergy,
-        becoming: input.becoming,
-        nest: input.nest,
-    })
-    const experience = getExperienceProgress(input.creature.experience)
+export function buildHomeViewModel(input: BuildHomeViewModelInput): HomeViewModel {
     const visualVersions = buildCreatureVisualVersions({
         history: input.visualHistory,
         currentVersionId: input.currentVisualVersionId,
@@ -267,30 +169,18 @@ export function buildAuthenticatedHomeViewModel(input: BuildGuestHomeViewModelIn
     const currentVisual = visualVersions.find((version) => version.isCurrent) ?? visualVersions.at(-1)!
 
     return {
-        ...base,
-        mode: 'authenticated',
-        player: {
-            displayName: input.profile.nickname,
-            accountLevel: input.creature.level,
-            experience,
-            rating: new Intl.NumberFormat('it-IT').format(input.profile.skill_rating),
-        },
+        player: { displayName: input.profile.nickname },
         creature: {
-            ...base.creature!,
-            image: currentVisual.image,
-            visualVersions,
             id: input.creature.id,
             name: input.creature.name ?? 'Creatura iniziale',
-            level: input.creature.level,
-            experience,
+            image: currentVisual.image,
+            visualVersions,
         },
-        navigation: base.navigation.map((item) => item.id === 'profile' || item.id === 'rankings' || item.id === 'collection' ? { ...item, available: true } : item),
-        capabilities: {
-            ...base.capabilities,
-            profile: true,
-            collection: true,
-            rankings: true,
-            rewards: true,
+        stage: {
+            backgroundSrc: ASSETS.scenery.forest,
+            backgroundFallbackSrc: HOME_BACKGROUND_FALLBACK,
         },
+        resources: input.survivalEnergy ? [buildEnergyResource(input.survivalEnergy, input.becoming, input.nest)] : [],
+        notices: describeProblems(input),
     }
 }

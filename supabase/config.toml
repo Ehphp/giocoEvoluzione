@@ -416,9 +416,6 @@ enabled = true
 
 
 
-[functions.resolve-round]
-verify_jwt = true
-
 [functions.generate-creature-transformation]
 verify_jwt = true
 

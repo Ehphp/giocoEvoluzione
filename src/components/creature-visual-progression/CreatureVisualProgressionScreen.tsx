@@ -9,7 +9,6 @@ import type { PlayerCreatureRecord } from '../../lib/profile-api'
 import { CreatureTransformationApiError, adoptCreatureTransformation, createVisualTransformationIdempotencyKey, generateUnlockedCreatureTransformation, getCreatureTransformationRequestStatus, getCreatureVisualProgress, getCurrentCreatureVisual } from '../../lib/creature-transformations-api'
 import { finishCreatureDrawing } from '../../lib/finish-creature-drawing'
 
-import { GAME_SELECTION_ASSETS } from '../../screens/battle/controller/gene-selection-assets'
 import { ASSETS, withResolvedCreatureImage } from '../../ui/assets'
 import { fetchEvolutionTargetProgress, openEvolutionTrackFromReadyTarget, openEvolutionTrackWithEnergy, type EvolutionTargetProgressRecord } from '../../lib/evolution-progress-api'
 import { fetchCreatureBecoming, openLivedEvolution, type CreatureBecoming } from '../../lib/creature-becoming-api'
@@ -224,7 +223,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
     return (
         <AppShell
             sceneryUrl={ASSETS.scenery.forest}
-            sceneryFallbackUrl={GAME_SELECTION_ASSETS.backgroundFallback}
+            sceneryFallbackUrl={ASSETS.scenery.fallback}
             docked
             scroll
         >

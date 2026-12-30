@@ -33,27 +33,25 @@ describe('Dock', () => {
     }
 
     it('carries every destination name without printing one, and says which are not shipped', () => {
-        const { items } = render('battle', {})
+        const { items } = render('play', {})
 
         // Icon-only slots: the label lives on as the accessible name, which is where it is asserted.
         expect(items.map((item) => item.getAttribute('aria-label'))).toEqual([
             'Negozio — disponibile presto',
             'Collezione — disponibile presto',
-            'Battaglia',
-            'Classifica — disponibile presto',
+            'Bosco',
             'Creatura — disponibile presto',
         ])
         expect(items.every((item) => item.textContent === '')).toBe(true)
-        expect(items.find((item) => item.classList.contains('is-active'))?.getAttribute('aria-label')).toBe('Battaglia')
+        expect(items.find((item) => item.classList.contains('is-active'))?.getAttribute('aria-label')).toBe('Bosco')
         expect(items.every((item) => item.disabled)).toBe(true)
     })
 
     it.each([
-        ['profile', 4],
-        ['ranking', 3],
+        ['profile', 3],
         ['collection', 1],
     ] as const)('opens %s once its capability is available', (tab, index) => {
-        const { onNavigate, items } = render('battle', { [tab]: true })
+        const { onNavigate, items } = render('play', { [tab]: true })
 
         expect(items[index]!.disabled).toBe(false)
         act(() => items[index]!.click())
@@ -63,11 +61,11 @@ describe('Dock', () => {
 
     it('offers every destination, and no pill, on a screen that is not one of them', () => {
         // A sub-route shows the dock with nothing current: that is what replaces its back button.
-        const { items } = render(null, { collection: true, profile: true, ranking: true })
+        const { items } = render(null, { collection: true, profile: true })
 
         expect(container.querySelector('.ev-dock__pill')).toBeNull()
         expect(items.some((item) => item.classList.contains('is-active'))).toBe(false)
-        expect(items.filter((item) => !item.disabled)).toHaveLength(4)
+        expect(items.filter((item) => !item.disabled)).toHaveLength(3)
     })
 
     it('places the travelling pill on the active slot, so it has somewhere to travel from', () => {
@@ -76,12 +74,12 @@ describe('Dock', () => {
         // browser by the preview screenshots.
         const bar = () => container.querySelector<HTMLDivElement>('.ev-dock__bar')!
 
-        render('battle', { collection: true, profile: true, ranking: true })
+        render('play', { collection: true, profile: true })
         expect(container.querySelector('.ev-dock__pill')).not.toBeNull()
-        expect(bar().style.getPropertyValue('--ev-dock-slots')).toBe('5')
+        expect(bar().style.getPropertyValue('--ev-dock-slots')).toBe('4')
         expect(bar().style.getPropertyValue('--ev-dock-active')).toBe('2')
 
-        render('profile', { collection: true, profile: true, ranking: true })
-        expect(bar().style.getPropertyValue('--ev-dock-active')).toBe('4')
+        render('profile', { collection: true, profile: true })
+        expect(bar().style.getPropertyValue('--ev-dock-active')).toBe('3')
     })
 })

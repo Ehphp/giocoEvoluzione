@@ -13,12 +13,14 @@ Lista di lavoro del gioco. Quello che va fatto a mano sul progetto Supabase rest
 
 Prima il codice, poi il database: finché un'app vecchia è aperta, le tabelle servono ancora.
 
-- [ ] App: schermate battaglia, risultato, attesa e classifica, voce "Classifica" nella barra, collegamento al duello, sessione di partita.
-- [ ] Profilo e home: livello, esperienza, punteggio, partite giocate, mutazioni di combattimento.
-- [ ] Codice: `shared/game-rules`, `src/game`, `src/lib/game-api.ts`, `src/lib/progression.ts`, anteprime, strumenti `audit-*` del duello.
-- [ ] Immagini, suoni, documenti e regole di `AGENTS.md` che parlano solo del duello.
-- [ ] `VITE_DUEL_ENABLED` sparisce, `VITE_SURVIVAL_ENABLED` non serve più: il bosco è il gioco.
-- [ ] Funzione `resolve-round`: toglierla dal codice e dal progetto.
+- [x] App: schermate battaglia, risultato, attesa e classifica, voce "Classifica" nella barra, collegamento al duello, sessione di partita.
+- [x] Profilo e home: livello, esperienza, punteggio, partite giocate, mutazioni di combattimento.
+- [x] Codice: `shared/game-rules`, `src/game`, `src/lib/game-api.ts`, `src/lib/progression.ts`, anteprime, strumenti `audit-*` del duello.
+- [x] Immagini, suoni, documenti e regole di `AGENTS.md` che parlano solo del duello.
+- [x] `VITE_DUEL_ENABLED` sparisce, `VITE_SURVIVAL_ENABLED` non serve più: il bosco è il gioco.
+- [x] Funzione `resolve-round`: tolta dal codice.
+- [ ] Funzione `resolve-round`: toglierla anche dal progetto, con il segreto `COMBAT_MUTATION_RNG_SECRET`.
+- [ ] Pagina Evoluzione, visibile solo a nido spento: parla ancora delle vittorie nei duelli. Va tolta insieme al loro percorso nel database.
 - [ ] Database: `games`, `players`, `round_actions`, `round_results`, `match_rewards`, `competitive_rating_events` e le loro funzioni.
       Prima un salvataggio. Attenzione: `creature_visual_progress_events` e `creature_evolution_target_progress_events` puntano a
       `games`, e il percorso delle evoluzioni nasce da lì. Va staccato senza perdere creature, energia e nidi.

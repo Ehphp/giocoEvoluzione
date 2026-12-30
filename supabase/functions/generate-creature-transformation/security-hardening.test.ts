@@ -23,7 +23,6 @@ const finalizer = readFileSync(
 
 describe('security hardening regression controls', () => {
     it('disables public signup, keeps user routes on JWT and makes Fal callbacks explicit exceptions', () => {
-        expect(config).toMatch(/\[functions\.resolve-round\][\s\S]*verify_jwt\s*=\s*true/)
         expect(config).toMatch(/\[functions\.generate-creature-transformation\][\s\S]*verify_jwt\s*=\s*true/)
         expect(config).toMatch(/\[functions\.fal-creature-transformation-webhook\][\s\S]*verify_jwt\s*=\s*false/)
         expect(config).toMatch(/\[functions\.fal-creature-transformation-finalizer\][\s\S]*verify_jwt\s*=\s*false/)

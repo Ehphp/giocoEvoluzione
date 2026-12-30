@@ -13,7 +13,7 @@ type StyleTestProps = { onLeave: () => void }
 
 const PORTRAITS: Partial<Record<ArchetypeId, string>> = {
     VERDANT: ASSETS.creatures.default,
-    AMETHYST: ASSETS.creatures.opponent,
+    AMETHYST: ASSETS.creatures.amethyst,
 }
 
 const PACES: ReadonlyArray<{ id: StylePace; label: string }> = [

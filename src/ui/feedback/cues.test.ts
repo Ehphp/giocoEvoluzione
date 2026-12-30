@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { HAPTIC_PATTERNS, SOUND_RECIPES, type Cue } from './cues'
 
 /** Every cue the vocabulary declares. Kept literal so adding a `Cue` fails here until it is wired. */
-const CUES: readonly Cue[] = ['tap', 'select', 'back', 'confirm', 'evolve', 'impact', 'win', 'lose', 'alert']
+const CUES: readonly Cue[] = ['tap', 'back', 'confirm', 'evolve', 'impact', 'win', 'lose', 'alert']
 
 describe('feedback cues', () => {
     it('gives every cue both a sound and a vibration', () => {

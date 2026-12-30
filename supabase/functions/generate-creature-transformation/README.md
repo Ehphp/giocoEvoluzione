@@ -230,7 +230,7 @@ Il flag browser mostra solo il controllo; il server resta autorevole e rifiuta `
 2. Applicare `202608040001_creature_visual_progression.sql` dopo le migration Fase 6.
 3. La migration crea il catalogo base, inizializza le versioni condivise e aggiorna `player_creatures.current_visual_version_id`.
 4. Per un riesecuzione controllata, eseguire solo con service role `select public.backfill_creature_visual_base_versions();`.
-5. Deployare sia `generate-creature-transformation` sia `resolve-round`.
+5. Deployare `generate-creature-transformation`.
 
 Il backfill non duplica il PNG per profilo. Le versioni adottate riferiscono l'oggetto Storage esistente: una futura cleanup non deve eliminare alcun `result_path` presente in `creature_visual_versions`.
 

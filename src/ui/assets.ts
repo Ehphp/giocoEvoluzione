@@ -5,9 +5,9 @@
  * and nothing hard-codes a path. Files live under `public/assets/`:
  *
  *   branding/      logo and brand marks
- *   battle/        arena backgrounds and creature sprites
+ *   battle/        scenery and creature sprites
  *   creatures/     base creature art
- *   game-ui/       interface art: gene glyphs, biome thumbnails, placeholders
+ *   game-ui/       interface art: placeholders
  *
  * Paths are absolute so they resolve identically from any route.
  *
@@ -39,38 +39,12 @@ export const ASSETS = {
     creatures: {
         default: DEFAULT_CREATURE_IMAGE,
         player: DEFAULT_CREATURE_IMAGE,
-        opponent: '/assets/battle/creatures/amethyst-hatchling.webp',
+        amethyst: '/assets/battle/creatures/amethyst-hatchling.webp',
         base: DEFAULT_CREATURE_IMAGE,
         /** What lineages born since the inked style start from. */
         inkedBase: INKED_HATCHLING_IMAGE,
     },
 
-    /** Fallbacks used when a signed or generated asset is unavailable. */
-    placeholders: {
-        playerAvatar: '/assets/game-ui/placeholders/player-avatar.svg',
-        opponentAvatar: '/assets/game-ui/placeholders/opponent-avatar.svg',
-        environment: '/assets/game-ui/placeholders/environment.svg',
-        gene: '/assets/game-ui/placeholders/gene.svg',
-    },
-
-    /** Gene glyph artwork, keyed by the catalogue asset key. */
-    genes: {
-        resilience: '/assets/game-ui/genes/gene-resilience.svg',
-        mobility: '/assets/game-ui/genes/gene-mobility.svg',
-        senses: '/assets/game-ui/genes/gene-senses.svg',
-        metabolism: '/assets/game-ui/genes/gene-metabolism.svg',
-        aquatic: '/assets/game-ui/genes/gene-aquatic.svg',
-    },
-
-    /** Biome thumbnails, keyed by the environmental-crisis art key. */
-    environments: {
-        'event-volcanic-ash-wave': '/assets/game-ui/environments/volcanic-ash-wave.svg',
-        'event-prolonged-eclipse': '/assets/game-ui/environments/prolonged-eclipse.svg',
-        'event-predator-pack-migration': '/assets/game-ui/environments/predator-pack-migration.svg',
-        'event-heat-spike': '/assets/game-ui/environments/heat-spike.svg',
-        'event-nutrient-collapse': '/assets/game-ui/environments/nutrient-collapse.svg',
-        'event-flash-flood': '/assets/game-ui/environments/flash-flood.svg',
-    } as Record<string, string>,
 } as const
 
 /**
@@ -78,7 +52,7 @@ export const ASSETS = {
  * `ASSETS`. Mirrors the widths in `tools/optimize-assets.ts`; `assets:check` keeps the files honest.
  *
  * Keyed by URL rather than exposed as an object per asset, because a `src` reaches a component
- * through several hands — `GAME_SELECTION_ASSETS`, a view model's `background`, a signed Supabase
+ * through several hands — a view model's `backgroundSrc`, a signed Supabase
  * URL — and only some of those are ours. A lookup answers for the ones that are and shrugs at the
  * rest, which is what lets `AppShell` serve every screen's scenery responsively without a single
  * call site knowing about it.
@@ -135,5 +109,3 @@ export function withResolvedCreatureImage<T extends { signedUrl: string, version
     const sha256 = /[a-f0-9]{64}(?=\.png)/.exec(visual.signedUrl)?.[0] ?? ''
     return { ...visual, signedUrl: SHIPPED_BASE_IMAGES[sha256] ?? ASSETS.creatures.default }
 }
-
-export type GeneAssetKey = keyof typeof ASSETS.genes

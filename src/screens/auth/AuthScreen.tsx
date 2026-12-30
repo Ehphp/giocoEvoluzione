@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 
-import { GAME_SELECTION_ASSETS } from '../battle/controller/gene-selection-assets'
 import { ASSETS } from '../../ui/assets'
 import { AppShell, Button, Notice, Panel } from '../../ui/components'
 
@@ -51,7 +50,7 @@ export function AuthScreen({ initialError = null, onSignIn, onSignUp }: AuthScre
     return (
         <AppShell
             sceneryUrl={ASSETS.scenery.forest}
-            sceneryFallbackUrl={GAME_SELECTION_ASSETS.backgroundFallback}
+            sceneryFallbackUrl={ASSETS.scenery.fallback}
             scroll
         >
             <section className="auth-screen" aria-labelledby="auth-title">
@@ -62,7 +61,7 @@ export function AuthScreen({ initialError = null, onSignIn, onSignUp }: AuthScre
                         <span className="ev-eyebrow">{mode === 'sign-in' ? 'Bentornato' : 'Nuovo allenatore'}</span>
                         <h1 id="auth-title">{mode === 'sign-in' ? 'Accedi' : 'Crea il tuo profilo'}</h1>
                         <p>{mode === 'sign-in'
-                            ? 'Ritrova creatura, partite e progressi.'
+                            ? 'Ritrova creature, nido ed energia.'
                             : 'La tua creatura iniziale nasce insieme al profilo.'}</p>
                     </div>
 
