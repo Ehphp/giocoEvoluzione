@@ -1,5 +1,17 @@
 # TODO Supabase
 
+## 2026-12-30 — Le evoluzioni passano a GPT Image 2.6 Flare
+
+- [x] Pubblicate `generate-creature-transformation`, `fal-creature-transformation-webhook` e
+      `fal-creature-transformation-finalizer` dal commit `6e6e987`. Nessun secret nuovo: stessa chiave fal.
+- [ ] Controllare la prima evoluzione vera: il passaggio da fal non era provabile in locale.
+- [ ] Correggere `SEEDREAM_ESTIMATED_COST_PER_GENERATION` (registra 0,004 $, il costo reale è circa 0,05 $).
+      Prima alzare `SEEDREAM_MAX_ESTIMATED_COST_PER_GENERATION` e `CREATURE_TRANSFORMATION_DAILY_BUDGET_USD`,
+      altrimenti le generazioni si bloccano.
+
+Per tornare indietro: ripubblicare le tre funzioni da `53d334c` (Seedream, prompt nuovi) o da `15418de`
+(Seedream, prompt vecchi).
+
 ## 2026-12-30 — La parte evoluta sostituisce la vecchia: deploy FATTO il 2026-12-30
 
 ```bash
