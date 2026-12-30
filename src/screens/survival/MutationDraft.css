@@ -41,6 +41,12 @@
     font-size: var(--ev-fs-xl);
 }
 
+.mutation-draft__dna {
+    width: var(--ev-s-3);
+    height: var(--ev-s-3);
+    border-radius: var(--ev-r-pill);
+}
+
 /* Sideways the three stand next to each other. */
 @media (max-height: 540px) {
     .mutation-draft__options {

@@ -17,7 +17,8 @@ const OBSTACLE_SPECS: ReadonlyArray<Readonly<{ kind: ObstacleKind; count: number
 ]
 const GRASS_COUNT = 34
 const GRASS_RADIUS = { minimum: 90, maximum: 190 }
-const PASTURE_COUNT = 34
+const PASTURE_COUNT = 24
+const FUNGI_COUNT = 10
 const BERRIES_COUNT = 18
 const FOOD_SPACING = 190
 const FOOD_CLEARANCE = 46
@@ -78,8 +79,18 @@ function berrySpot(random: RandomSource, grass: readonly GrassPatch[]): Vector {
     return { x: patch.position.x + Math.cos(angle) * distance, y: patch.position.y + Math.sin(angle) * distance }
 }
 
+/** Mushrooms grow in the shade, just past the roots. */
+function fungiSpot(random: RandomSource, trees: readonly Obstacle[]): Vector {
+    const tree = trees[Math.floor(random() * trees.length)]!
+    const angle = random() * Math.PI * 2
+    const distance = tree.radius + randomBetween(random, FOOD_CLEARANCE, FOOD_CLEARANCE + 24)
+
+    return { x: tree.position.x + Math.cos(angle) * distance, y: tree.position.y + Math.sin(angle) * distance }
+}
+
 function createFoodSites(random: RandomSource, spawn: Vector, obstacles: readonly Obstacle[], grass: readonly GrassPatch[]): FoodSite[] {
     const sites: FoodSite[] = []
+    const trees = obstacles.filter(({ kind }) => kind === 'TREE')
 
     function place(kind: FoodSite['kind'], count: number, pick: () => Vector) {
         for (let index = 0; index < count; index += 1) {
@@ -103,6 +114,7 @@ function createFoodSites(random: RandomSource, spawn: Vector, obstacles: readonl
 
     place('BERRIES', BERRIES_COUNT, () => berrySpot(random, grass))
     place('PASTURE', PASTURE_COUNT, () => placeAnywhere(random, FOOD_SPACING / 2))
+    place('FUNGI', FUNGI_COUNT, () => fungiSpot(random, trees))
 
     return sites
 }

@@ -1,6 +1,8 @@
+import type { FeatId } from '../../../shared/survival/types.ts'
 import type { HudStatus, SurvivalHud } from '../../survival/hud'
 import { Pill, ProgressBar } from '../../ui/components'
 import { BoltIcon } from '../../ui/icons'
+import { DNA_COPY, FEAT_COPY } from '../../ui/mutation-copy'
 
 import './SurvivalMeters.css'
 
@@ -29,7 +31,13 @@ export function SurvivalMeters({ hud }: { hud: SurvivalHud }) {
                 {hud.growth === null ? null : (
                     <>
                         <span aria-hidden="true">Adattamento</span>
-                        <ProgressBar current={hud.growth} total={100} tone="purple" label="Prossimo adattamento" />
+                        <ProgressBar
+                            current={hud.growth}
+                            total={100}
+                            tone="purple"
+                            parts={hud.dna.map(({ id, share }) => ({ color: DNA_COPY[id].color, share }))}
+                            label={['Prossimo adattamento', ...hud.dna.slice(0, 2).map(({ id }) => DNA_COPY[id].name)].join(', ')}
+                        />
                     </>
                 )}
             </div>
@@ -42,6 +50,9 @@ export function SurvivalMeters({ hud }: { hud: SurvivalHud }) {
     )
 }
 
-export function SurvivalStatus({ status }: { status: HudStatus }) {
+/** A feat is news for a few seconds, and it comes before the rest: it changes the next adaptation. */
+export function SurvivalStatus({ status, feat }: { status: HudStatus; feat: FeatId | null }) {
+    if (feat) return <Pill>{FEAT_COPY[feat].name}: {FEAT_COPY[feat].effect}</Pill>
+
     return status ? <Pill>{STATUS_LABELS[status]}</Pill> : null
 }

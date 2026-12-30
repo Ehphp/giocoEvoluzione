@@ -1,11 +1,14 @@
 import { ARCHETYPES, PLAYER_ARCHETYPES, buildBody } from './archetypes.ts'
+import { BLOOD_DNA, dnaOfAnimal, dnaOfFood, drawOffer, withDna } from './dna.ts'
+import { NEW_TRIALS, noteFeats } from './feats.ts'
 import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
 import { glide, moveBody, resolveCollisions, type Motion } from './locomotion.ts'
-import { drawOffer, hasEarnedEvolution } from './mutations.ts'
-import { canHear, isHidden, isInView } from './perception.ts'
+import { hasEarnedEvolution } from './mutations.ts'
+import { canHear, isInView } from './perception.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
 import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_GROWTH, FOOD_REACH, STRIKES, foodEfficiency } from './species.ts'
 import type {
+    Adaptation,
     ArchetypeId,
     CreatureAction,
     CreatureCommand,
@@ -35,10 +38,11 @@ const WINDED_UNTIL = 25
 const HUNGER_DAMAGE = 2.5
 const HEALING = 1.4
 const HEALING_ENERGY = 45
-const HUNGRY_ENERGY = 30
 /** How far past its own body, and how far off its nose, a strike still connects. */
 const STRIKE_REACH = 16
 const STRIKE_ANGLE = Math.PI / 3
+/** This close to a blow that found nobody, whoever has just jumped aside was its target. It is a run away by then. */
+const EVASION_RANGE = 330
 const ARRIVAL_TICKS = 12 * TICKS_PER_SECOND
 const ARRIVAL_DISTANCE = 850
 export const PRESSURE_TICKS = 75 * TICKS_PER_SECOND
@@ -60,18 +64,22 @@ function createCreature(
     heading: number,
     genes: readonly MutationId[] = [],
     traits: readonly InnateTrait[] = [],
+    adaptations: readonly Adaptation[] = [],
 ): CreatureState {
-    const body = buildBody(archetype, genes, traits)
+    const body = buildBody(archetype, genes, traits, adaptations)
 
     return {
         id,
         archetype,
         species: ARCHETYPES[archetype].species,
         genes,
+        adaptations,
         traits,
         body,
         offer: null,
-        habits: { running: 0, hiding: 0, wounds: 0, hunger: 0 },
+        dna: {},
+        trials: NEW_TRIALS,
+        feat: null,
         position,
         heading,
         speed: 0,
@@ -93,32 +101,28 @@ function createCreature(
 
 /** Takes a mutation that was really on offer. The wounds stay in proportion to the new body. */
 function evolve(creature: CreatureState, mutation: MutationId | null): CreatureState {
-    if (!mutation || !creature.offer?.includes(mutation)) return creature
+    const adaptation = creature.offer?.find((card) => card.mutation === mutation)
 
-    const genes = [...creature.genes, mutation]
-    const body = buildBody(creature.archetype, genes, creature.traits)
+    if (!adaptation) return creature
 
-    return { ...creature, genes, body, offer: null, health: creature.health / creature.body.health * body.health, energy: Math.min(creature.energy, body.maxEnergy) }
+    const genes = [...creature.genes, adaptation.mutation]
+    const adaptations = [...creature.adaptations, adaptation]
+    const body = buildBody(creature.archetype, genes, creature.traits, adaptations)
+
+    return { ...creature, genes, adaptations, body, offer: null, dna: {}, health: creature.health / creature.body.health * body.health, energy: Math.min(creature.energy, body.maxEnergy) }
 }
 
-/** Notes how it lived this tick, and puts mutations on offer once enough has been eaten. */
-function growUp(creature: CreatureState, map: WorldMap, tick: number, isWounded: boolean): CreatureState {
-    const { habits } = creature
-    const lived = {
-        ...creature,
-        habits: {
-            running: habits.running + (creature.loudTicks === LOUD_TICKS ? 1 : 0),
-            hiding: habits.hiding + (isHidden(creature) ? 1 : 0),
-            wounds: habits.wounds + (isWounded ? 1 : 0),
-            hunger: habits.hunger + (creature.energy < HUNGRY_ENERGY ? 1 : 0),
-        },
-    }
-
-    if (creature.offer || !hasEarnedEvolution(creature)) return lived
+/** Puts adaptations on offer once enough has been eaten. The latest feat goes into them. */
+function growUp(creature: CreatureState, map: WorldMap, tick: number): CreatureState {
+    if (creature.offer || !hasEarnedEvolution(creature)) return creature
 
     const random = createRandom(map.seed ^ Math.imul(tick, 0x9e3779b1) ^ Math.imul(Math.round(creature.position.x), 0x85ebca6b))
 
-    return { ...lived, offer: drawOffer(lived, ARCHETYPES[creature.archetype].genes, random) }
+    return {
+        ...creature,
+        offer: drawOffer(creature, ARCHETYPES[creature.archetype].genes, random),
+        feat: creature.feat && { ...creature.feat, isSpent: true },
+    }
 }
 
 /** A free spot away from everyone it should not land on. Falls back to the last try. */
@@ -143,16 +147,17 @@ function findArrivalSpot(random: RandomSource, archetype: ArchetypeId, map: Worl
     return position
 }
 
-/** `playerGenes` starts the player already evolved, which is how the audit weighs one mutation. */
+/** `playerGenes` starts the player already evolved, `playerAdaptations` tells the feats behind them: how the audit weighs one. */
 export function createSurvivalState(
     map: WorldMap,
     playerSpecies: SpeciesId,
     bots: readonly ArchetypeId[],
     playerGenes: readonly MutationId[] = [],
     playerTraits: readonly InnateTrait[] = [],
+    playerAdaptations: readonly Adaptation[] = [],
 ): SurvivalState {
     const random = createRandom(map.seed ^ 0x2545f491)
-    const creatures = [createCreature(PLAYER_ID, PLAYER_ARCHETYPES[playerSpecies], map.spawn, 0, playerGenes, playerTraits)]
+    const creatures = [createCreature(PLAYER_ID, PLAYER_ARCHETYPES[playerSpecies], map.spawn, 0, playerGenes, playerTraits, playerAdaptations)]
     let nextId = 1
 
     for (const archetype of bots) {
@@ -344,10 +349,14 @@ function resolveStrikes(creatures: CreatureState[], before: readonly CreatureSta
         const strike = STRIKES[action.kind]
         const targetBefore = before.find(({ id }) => id === target.id) ?? target
         const attackerBefore = before.find(({ id }) => id === attacker.id) ?? attacker
-        const isAmbush = strike.ambushFactor > 1 && !isInView(targetBefore, attackerBefore) && !canHear(targetBefore, attackerBefore)
+        const isAmbush = !isInView(targetBefore, attackerBefore) && !canHear(targetBefore, attackerBefore)
         const damage = Math.round(strike.damage * attacker.body.strikePower * target.body.damageTaken * (isAmbush ? strike.ambushFactor : 1))
 
-        creatures[index] = { ...attacker, action: { ...action, hasLanded: true, ticksLeft: 1 } }
+        creatures[index] = {
+            ...attacker,
+            action: { ...action, hasLanded: true, ticksLeft: 1 },
+            dna: withDna(attacker.dna, dnaOfAnimal(target.archetype), BLOOD_DNA),
+        }
         creatures[targetIndex] = {
             ...target,
             health: Math.max(0, target.health - damage),
@@ -355,9 +364,24 @@ function resolveStrikes(creatures: CreatureState[], before: readonly CreatureSta
             // A hard enough blow breaks a wind-up: that is how a charge answers a bite.
             action: target.action?.phase === 'WINDUP' ? null : target.action,
             lastHurtBy: attacker.species,
+            dna: withDna(target.dna, dnaOfAnimal(attacker.archetype), BLOOD_DNA),
         }
         events.push({ type: 'HIT', attackerId: attacker.id, targetId: target.id, position: target.position, damage, isAmbush })
     }
+}
+
+/** Who was missed by a blow this tick because it jumped aside in time. */
+function findEvaders(creatures: readonly CreatureState[], before: readonly CreatureState[]): ReadonlySet<string> {
+    const missed = creatures.filter(({ id, action }) => (
+        action && action.kind !== 'DODGE' && action.phase === 'RECOVERY' && !action.hasLanded
+        && before.find((creature) => creature.id === id)?.action?.phase === 'STRIKE'
+    ))
+
+    return new Set(creatures
+        .filter((creature) => creature.dodgeCooldown > 0 && missed.some((attacker) => (
+            attacker.species !== creature.species && distanceBetween(attacker.position, creature.position) <= EVASION_RANGE
+        )))
+        .map(({ id }) => id))
 }
 
 function feed(creatures: CreatureState[], foods: FoodState[], commands: ReadonlyMap<string, CreatureCommand>) {
@@ -381,7 +405,7 @@ function feed(creatures: CreatureState[], foods: FoodState[], commands: Readonly
         const gained = bite * foodEfficiency(creature.body, food.kind)
 
         foods[foodIndex] = { ...food, energy: food.energy - bite }
-        creatures[index] = { ...creature, isEating: true, energy: Math.min(creature.body.maxEnergy, creature.energy + gained), eaten: creature.eaten + gained }
+        creatures[index] = { ...creature, isEating: true, energy: Math.min(creature.body.maxEnergy, creature.energy + gained), eaten: creature.eaten + gained, dna: withDna(creature.dna, dnaOfFood(food), gained) }
     }
 }
 
@@ -432,12 +456,17 @@ export function stepSurvival(
     feed(creatures, foods, commands)
 
     const alive: CreatureState[] = []
+    const evaders = findEvaders(creatures, state.creatures)
 
     for (const creature of creatures.map(applyHunger)) {
         const wasHit = events.some((event) => event.type === 'HIT' && event.targetId === creature.id)
 
         if (creature.health > 0) {
-            alive.push(growUp(creature, map, tick, wasHit))
+            const lived = noteFeats(creature, creatures, tick, {
+                hasAmbushed: events.some((event) => event.type === 'HIT' && event.attackerId === creature.id && event.isAmbush),
+                hasEvaded: evaders.has(creature.id),
+            })
+            alive.push(growUp(lived, map, tick))
             continue
         }
 
@@ -447,7 +476,7 @@ export function stepSurvival(
             position: creature.position,
             killedBy: wasHit && creature.lastHurtBy ? creature.lastHurtBy : 'HUNGER',
         })
-        foods.push({ id: `carcass-${creature.id}`, kind: 'CARCASS', position: creature.position, energy: creature.body.carcassEnergy })
+        foods.push({ id: `carcass-${creature.id}`, kind: 'CARCASS', archetype: creature.archetype, position: creature.position, energy: creature.body.carcassEnergy })
         if (creature.id !== PLAYER_ID) arrivals.push({ archetype: creature.archetype, tick: tick + ARRIVAL_TICKS })
     }
 

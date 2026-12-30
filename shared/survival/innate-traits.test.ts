@@ -55,7 +55,7 @@ describe('innate traits', () => {
         expect(match.player.health).toBe(match.player.body.health)
         expect(match.state.creatures.slice(1).every((bot) => bot.traits.length === 0)).toBe(true)
 
-        const offered = { ...match.player, offer: ['LONG_LEGS' as const] }
+        const offered = { ...match.player, offer: [{ mutation: 'LONG_LEGS' as const, dna: 'MEADOW' as const, feat: null }] }
         match = { ...match, state: { ...match.state, creatures: [offered, ...match.state.creatures.slice(1)] } }
         match = stepMatch(match, { ...IDLE_COMMAND, evolve: 'LONG_LEGS' })
         expect(match.player.genes).toEqual(['LONG_LEGS'])

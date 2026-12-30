@@ -19,7 +19,7 @@ const TRAITS = [innateTraitFor('TAIL')]
 
 const HUD: SurvivalHud = {
     species: 'GRAZER', health: 80, maxHealth: 100, energy: 60, maxEnergy: 100, harvest: 60, seconds: 40, status: null,
-    growth: 40, genes: [], offer: null, outcome: null,
+    growth: 40, genes: [], dna: [{ id: 'MEADOW', share: 0.7 }, { id: 'BERRY', share: 0.3 }], feat: null, offer: null, outcome: null,
 }
 
 /** Node's own `localStorage` shadows jsdom's and is switched off: a map does the job. */
@@ -148,12 +148,12 @@ describe('SurvivalScreen', () => {
         await choose('Onnivoro')
         expect(lastRun().species).toBe('FORAGER')
         expect(button('Adattati')).toBeUndefined()
-        await act(async () => lastRun().onHud({ ...HUD, offer: [{ id: 'SMALL', reason: 'hunger' }, { id: 'FAT', reason: null }] }))
+        await act(async () => lastRun().onHud({ ...HUD, offer: [{ mutation: 'SMALL', dna: 'BERRY', feat: 'FASTING' }, { mutation: 'FAT', dna: 'BERRY', feat: 'FASTING' }] }))
         await act(async () => button('Adattati')!.click())
         expect(run.setPaused).toHaveBeenLastCalledWith(true)
-        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Perché hai patito la fame')
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('DNA di bacche')
 
-        await act(async () => button('Taglia piccola')!.click())
+        await act(async () => button('Taglia piccola del digiuno')!.click())
         expect(lastRun().input.evolve).toBe('SMALL')
         expect(run.setPaused).toHaveBeenLastCalledWith(false)
         expect(document.querySelector('[role="dialog"]')).toBeNull()
@@ -161,7 +161,7 @@ describe('SurvivalScreen', () => {
 
     it('opens the evolution on touch, and lets no click through to the choices under it', async () => {
         await choose('Preda')
-        await act(async () => lastRun().onHud({ ...HUD, offer: [{ id: 'SMALL', reason: null }] }))
+        await act(async () => lastRun().onHud({ ...HUD, offer: [{ mutation: 'SMALL', dna: 'BERRY', feat: null }] }))
         await vi.waitFor(() => expect(button('Adattati')).toBeDefined())
         const lift = new Event('touchend', { bubbles: true, cancelable: true })
         await act(async () => { button('Adattati')!.dispatchEvent(lift) })
@@ -171,7 +171,7 @@ describe('SurvivalScreen', () => {
 
     it('keeps the harvest once, however often the end is reported', async () => {
         await choose('Preda')
-        const end = { ...HUD, outcome: { result: 'RETURNED' as const, killedBy: null, seconds: 90, harvest: 61, saved: 61, kills: 0, genes: ['LONG_LEGS' as const], keptGenes: ['LONG_LEGS' as const] } }
+        const end = { ...HUD, outcome: { result: 'RETURNED' as const, killedBy: null, seconds: 90, harvest: 61, saved: 61, kills: 0, genes: ['LONG_LEGS' as const], adaptations: [{ mutation: 'LONG_LEGS' as const, dna: 'MEADOW' as const, feat: null }], keptGenes: ['LONG_LEGS' as const] } }
         await act(async () => lastRun().onHud(end))
         await act(async () => lastRun().onHud({ ...end }))
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Sei tornato alla tana')
@@ -185,10 +185,10 @@ describe('SurvivalScreen', () => {
         await choose('Preda')
         const { seed } = lastRun()
         await act(async () => lastRun().onHud({
-            ...HUD, health: 0, outcome: { result: 'DIED', killedBy: 'HUNTER', seconds: 90, harvest: 61, saved: 20, kills: 0, genes: ['LARGE'], keptGenes: [] },
+            ...HUD, health: 0, outcome: { result: 'DIED', killedBy: 'HUNTER', seconds: 90, harvest: 61, saved: 20, kills: 0, genes: ['LARGE'], adaptations: [{ mutation: 'LARGE', dna: 'BERRY', feat: 'AMBUSH' }], keptGenes: [] },
         }))
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ti ha preso un predatore')
-        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Grande mole')
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Grande mole da agguato')
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ne hai persa 41')
         expect(onHarvest.mock.calls).toEqual([[expect.objectContaining({ saved: 20, keptGenes: [] })]])
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Nessun segno')
@@ -202,7 +202,7 @@ describe('SurvivalScreen', () => {
     })
 
     it('says when the harvest is still on the phone or more than one run can bring', async () => {
-        const ended = { ...HUD, outcome: { result: 'RETURNED' as const, killedBy: null, seconds: 90, harvest: 61, saved: 61, kills: 0, genes: ['LONG_LEGS' as const], keptGenes: ['LONG_LEGS' as const] } }
+        const ended = { ...HUD, outcome: { result: 'RETURNED' as const, killedBy: null, seconds: 90, harvest: 61, saved: 61, kills: 0, genes: ['LONG_LEGS' as const], adaptations: [{ mutation: 'LONG_LEGS' as const, dna: 'MEADOW' as const, feat: null }], keptGenes: ['LONG_LEGS' as const] } }
         onHarvest.mockResolvedValueOnce({ energy: { banked: null, evolutionsLeft: 10, pending: 61 }, credited: null })
         await choose('Preda')
         await act(async () => lastRun().onHud(ended))

@@ -280,7 +280,7 @@ export function decideBot(creature: CreatureState, mind: BotMind, state: Surviva
     const random = createRandom(seed)
     const percept = perceive(creature, state.creatures)
     const decision = DECISIONS[creature.species](creature, mind, percept, state, map, random)
-    const evolve = creature.offer?.[Math.floor(random() * creature.offer.length)] ?? null
+    const evolve = creature.offer?.[Math.floor(random() * creature.offer.length)]?.mutation ?? null
     const command = { ...decision.command, evolve }
     const isPushing = Math.hypot(command.move.x, command.move.y) > 0.2
     const isStuck = isPushing && creature.speed < 18 && !creature.action && creature.stunTicks === 0

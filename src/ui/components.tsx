@@ -404,7 +404,16 @@ export function AvatarProgress({ name, src, size, level, current, total, label }
     )
 }
 
-export function ProgressBar({ current, total, tone = 'green', label }: { current: number; total: number; tone?: 'green' | 'gold' | 'red' | 'purple'; label?: string }) {
+type ProgressBarProps = {
+    current: number
+    total: number
+    tone?: 'green' | 'gold' | 'red' | 'purple'
+    /** What the filled part is made of, in order. Takes the place of the tone. */
+    parts?: readonly Readonly<{ color: string; share: number }>[]
+    label?: string
+}
+
+export function ProgressBar({ current, total, tone = 'green', parts = [], label }: ProgressBarProps) {
     const ratio = total > 0 ? Math.min(1, Math.max(0, current / total)) : 0
 
     return (
@@ -416,7 +425,9 @@ export function ProgressBar({ current, total, tone = 'green', label }: { current
             aria-valuenow={current}
             aria-label={label}
         >
-            <div className="ev-progress__fill" style={{ width: `${ratio * 100}%` }} />
+            <div className="ev-progress__fill" style={{ width: `${ratio * 100}%` }}>
+                {parts.map(({ color, share }) => <span key={color} className="ev-progress__part" style={{ flexGrow: share, background: color }} />)}
+            </div>
         </div>
     )
 }

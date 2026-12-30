@@ -3,8 +3,9 @@ import { NEW_MIND, decideBot, goTo } from '../shared/survival/bot-mind.ts'
 import { createMatch, stepMatch } from '../shared/survival/match.ts'
 import { INNATE_COST_IDS, INNATE_GAIN_IDS, innateTraitFor } from '../shared/survival/innate-traits.ts'
 import { MUTATIONS } from '../shared/survival/mutations.ts'
+import { FEAT_IDS } from '../shared/survival/feats.ts'
 import { TICKS_PER_SECOND } from '../shared/survival/simulation.ts'
-import type { InnateTrait, MutationId, SpeciesId } from '../shared/survival/types.ts'
+import type { Adaptation, InnateTrait, MutationId, SpeciesId } from '../shared/survival/types.ts'
 import { createWorldMap } from '../shared/survival/world-map.ts'
 
 /**
@@ -20,6 +21,8 @@ import { createWorldMap } from '../shared/survival/world-map.ts'
  * Instead of genes, traits of real evolutions can be weighed together, by body part: `TAIL+BODY_SHAPE`, or
  * `TAIL:STRONG:SLOW` for a pair that is not the usual one.
  *
+ * A feat is weighed on a mutation, against the mutation alone: `LARGE:AMBUSH`.
+ *
  * A bot is not a person: this finds broken numbers, it does not say whether the game is fun.
  */
 
@@ -31,8 +34,8 @@ const wantedHarvest = Number(process.argv[6] ?? 120)
 /** A player that finds nothing more would otherwise wander for ever. */
 const LONGEST_TICKS = 15 * 60 * TICKS_PER_SECOND
 
-function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[], traits: readonly InnateTrait[]) {
-    let match = createMatch(createWorldMap(seed), species, genes, traits)
+function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[], traits: readonly InnateTrait[], adaptations: readonly Adaptation[]) {
+    let match = createMatch(createWorldMap(seed), species, genes, traits, adaptations)
     let mind = NEW_MIND
     const deaths: Record<string, number> = {}
     let hits = 0
@@ -54,13 +57,13 @@ function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[
         }
     }
 
-    const outcome = match.outcome ?? { result: 'LOST' as const, killedBy: null, harvest: Math.floor(match.player.eaten), saved: 0, kills: match.kills, genes: match.player.genes }
+    const outcome = match.outcome ?? { result: 'LOST' as const, killedBy: null, harvest: Math.floor(match.player.eaten), saved: 0, kills: match.kills, genes: match.player.genes, adaptations: match.player.adaptations }
 
     return { outcome, deaths, hits, ambushes, minutes: match.state.tick / TICKS_PER_SECOND / 60 }
 }
 
-function audit(species: SpeciesId, genes: readonly MutationId[], traits: readonly InnateTrait[] = []) {
-    const results = Array.from({ length: matches }, (_, index) => playMatch(species, firstSeed + index, genes, traits))
+function audit(species: SpeciesId, genes: readonly MutationId[], traits: readonly InnateTrait[] = [], adaptations: readonly Adaptation[] = []) {
+    const results = Array.from({ length: matches }, (_, index) => playMatch(species, firstSeed + index, genes, traits, adaptations))
     const total = (pick: (result: (typeof results)[number]) => number) => results.reduce((sum, result) => sum + pick(result), 0)
 
     return { results, total, survived: total(({ outcome }) => Number(outcome.result === 'RETURNED')) / matches }
@@ -75,6 +78,20 @@ function parseTraits(words: string): readonly InnateTrait[] {
 
         return [innateTraitFor(target, { gain, cost })]
     })
+}
+
+/** `LARGE:AMBUSH`, or null when the words are something else. The DNA changes nothing by itself. */
+function parseAdaptation(words: string): Adaptation | null {
+    const [mutation, feat] = words.split(':')
+    const id = FEAT_IDS.find((known) => known === feat)
+
+    return mutation && mutation in MUTATIONS && id ? { mutation: mutation as MutationId, dna: 'MEADOW', feat: id } : null
+}
+
+function countBy(names: readonly string[]): string {
+    const counts = Object.entries(Object.groupBy(names, (name) => name)).map(([name, list]) => [name, list!.length] as const)
+
+    return counts.sort((one, other) => other[1] - one[1]).map(([name, count]) => `${name} ${count}`).join(', ')
 }
 
 function percent(share: number): string {
@@ -96,6 +113,10 @@ for (const species of ['GRAZER', 'HUNTER', 'FORAGER'] as const) {
     console.log(`  ends      ${Object.entries(ends).map(([end, list]) => `${end} ${list!.length}`).join(', ')}`)
     console.log(`  average   ${(minutes / matches * 60).toFixed(0)}s, gathered ${average(({ outcome }) => outcome.harvest)}, saved ${average(({ outcome }) => outcome.saved)}, kills ${average(({ outcome }) => outcome.kills)}, evolutions ${average(({ outcome }) => outcome.genes.length)}`)
     console.log(`  per minute, whole forest: hits ${perMinute(({ hits }) => hits)}, ambushes ${perMinute(({ ambushes }) => ambushes)}, killed by ${(['HUNTER', 'GRAZER', 'FORAGER', 'HUNGER'] as const).map((by) => `${by} ${perMinute(({ deaths }) => deaths[by] ?? 0)}`).join(', ')}`)
+    const grown = results.flatMap(({ outcome }) => outcome.adaptations)
+    console.log(`  grown     ${countBy(grown.map(({ mutation }) => mutation))}`)
+    console.log(`  from      ${countBy(grown.map(({ dna }) => dna))}`)
+    console.log(`  feats     ${countBy(grown.map(({ feat }) => feat ?? 'none'))}`)
     console.log(`  cost      ${cost.toFixed(3)} ms per tick`)
 
     for (const [id, { species: growers }] of Object.entries(MUTATIONS)) {
@@ -105,6 +126,12 @@ for (const species of ['GRAZER', 'HUNTER', 'FORAGER'] as const) {
     }
 
     for (const words of weighed) {
+        const adaptation = parseAdaptation(words)
+        if (adaptation) {
+            const result = audit(species, [adaptation.mutation], [], [adaptation])
+            console.log(`  ${words.padEnd(22)} ${percent(result.survived).padStart(4)}  saved ${(result.total(({ outcome }) => outcome.saved) / matches).toFixed(0)}`)
+            continue
+        }
         const traits = parseTraits(words)
         if (!traits.length) continue
         const result = audit(species, [], traits)

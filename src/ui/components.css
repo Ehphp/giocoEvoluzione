@@ -661,6 +661,16 @@
     transition: width var(--ev-dur-slow) var(--ev-ease);
 }
 
+.ev-progress__fill:has(.ev-progress__part) {
+    display: flex;
+    overflow: hidden;
+}
+
+.ev-progress__part {
+    flex: 0 1 0;
+    min-width: 0;
+}
+
 .ev-progress--gold .ev-progress__fill {
     background: var(--ev-grad-gold);
 }

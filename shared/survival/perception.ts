@@ -7,8 +7,6 @@ export const QUIET_SPEED = 100
 const TOUCH_RANGE = 85
 const WALK_NOISE = 210
 const SPRINT_NOISE = 640
-/** Share of the usual distance a still, camouflaged body is noticed from. */
-const CAMOUFLAGE_SIGHT = 0.4
 /** A head in the food sees less of what is coming. */
 const EATING_SIGHT = 0.55
 
@@ -37,7 +35,7 @@ export function isInView(observer: CreatureState, target: CreatureState): boolea
     const { fieldOfView, sightRange } = observer.body
     const range = sightRange
         * (observer.isEating ? EATING_SIGHT : 1)
-        * (target.body.isCamouflaged && isQuiet(target) ? CAMOUFLAGE_SIGHT : 1)
+        * (isQuiet(target) ? target.body.camouflage : 1)
 
     return !isHidden(target)
         && distanceBetween(observer.position, target.position) <= range

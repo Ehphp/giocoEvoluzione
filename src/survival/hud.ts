@@ -1,14 +1,15 @@
 import { harvestOf, isInDen, type MatchOutcome, type SurvivalMatch } from '../../shared/survival/match.ts'
 import { isHidden } from '../../shared/survival/perception.ts'
 import { PRESSURE_TICKS, TICKS_PER_SECOND, isPressureTick } from '../../shared/survival/simulation.ts'
-import { EVOLUTION_COSTS, habitBehind } from '../../shared/survival/mutations.ts'
+import { rankDna } from '../../shared/survival/dna.ts'
+import { EVOLUTION_COSTS } from '../../shared/survival/mutations.ts'
 import { DODGE } from '../../shared/survival/species.ts'
-import type { Habits, MutationId, SpeciesId } from '../../shared/survival/types.ts'
+import type { Adaptation, Dna, DnaId, FeatId, MutationId, SpeciesId } from '../../shared/survival/types.ts'
 import { isOverFood } from './player-aids.ts'
 
 export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | null
 
-export type MutationOffer = Readonly<{ id: MutationId; reason: keyof Habits | null }>
+export type DnaShare = Readonly<{ id: DnaId; share: number }>
 
 /** Everything the interface shows of a run, rounded so it only changes when something visible does. */
 export type SurvivalHud = Readonly<{
@@ -24,7 +25,11 @@ export type SurvivalHud = Readonly<{
     /** Progress to the next adaptation, 0 to 100. Null once there are none left. */
     growth: number | null
     genes: readonly MutationId[]
-    offer: readonly MutationOffer[] | null
+    /** What the next adaptation is made of so far, most first. */
+    dna: readonly DnaShare[]
+    /** A feat just pulled off, for as long as it is news. */
+    feat: FeatId | null
+    offer: readonly Adaptation[] | null
     outcome: MatchOutcome | null
 }>
 
@@ -39,6 +44,15 @@ function growthOf(eaten: number, evolutions: number): number | null {
     const from = EVOLUTION_COSTS[evolutions - 1] ?? 0
 
     return Math.min(100, Math.max(0, Math.floor((eaten - from) / (cost - from) * 100)))
+}
+
+/** In tenths, so the bar changes colour now and then and not at every bite. */
+function dnaShares(dna: Dna): readonly DnaShare[] {
+    const total = Object.values(dna).reduce((sum, amount) => sum + amount, 0)
+
+    return rankDna(dna)
+        .map((id) => ({ id, share: Math.round((dna[id] ?? 0) / total * 10) / 10 }))
+        .filter(({ share }) => share > 0)
 }
 
 /** The most urgent thing to say, one at a time. */
@@ -72,13 +86,15 @@ export function buildHud(match: SurvivalMatch): SurvivalHud {
         status: statusOf(match),
         growth: growthOf(player.eaten, player.genes.length),
         genes: player.genes,
-        offer: player.offer?.map((id) => ({ id, reason: habitBehind(id, player.habits) })) ?? null,
+        dna: dnaShares(player.dna),
+        feat: player.feat && state.tick - player.feat.tick < NEWS_TICKS ? player.feat.id : null,
+        offer: player.offer,
         outcome,
     }
 }
 
 export function isSameHud(a: SurvivalHud | null, b: SurvivalHud): boolean {
     return a !== null
-        && a.offer?.map(({ id }) => id).join() === b.offer?.map(({ id }) => id).join()
-        && (Object.keys(b) as (keyof SurvivalHud)[]).every((key) => key === 'offer' || a[key] === b[key])
+        && a.dna.map(({ id, share }) => `${id}${share}`).join() === b.dna.map(({ id, share }) => `${id}${share}`).join()
+        && (Object.keys(b) as (keyof SurvivalHud)[]).every((key) => key === 'dna' || a[key] === b[key])
 }

@@ -35,6 +35,8 @@ const RULES = [
     'Più resti fuori, più predatori arrivano.',
     'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
     'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',
+    'Ciò che mangi e chi combatti danno DNA diverso: colora la barra Adattamento e decide cosa ti viene proposto.',
+    'Un agguato, una fuga per un soffio, due morsi schivati, un nascondiglio o un digiuno segnano il prossimo adattamento.',
     'Ogni adattamento ha un pregio e un costo, e finisce con la partita.',
     'Se lo riporti alla tana, può passare alla prossima evoluzione.',
 ]

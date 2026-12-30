@@ -3,6 +3,7 @@ import 'pixi.js/graphics'
 import { Application, Container } from 'pixi.js'
 
 import { buildBody } from '../../shared/survival/archetypes.ts'
+import { NEW_TRIALS } from '../../shared/survival/feats.ts'
 import { shortestTurn } from '../../shared/survival/geometry.ts'
 import { SPECIES } from '../../shared/survival/species.ts'
 import type { ArchetypeId, CreatureAction, CreatureState } from '../../shared/survival/types.ts'
@@ -93,7 +94,7 @@ export async function startSpriteStage(host: HTMLElement, first: SpriteView, onF
         const paneY = view.crowd || isWide ? height / 2 : paneHeight * (index + 0.5)
         const state: CreatureState = {
             id: `${index}`, archetype: walker.archetype, species: 'GRAZER', genes: [], traits: [], body, offer: null,
-            habits: { running: 0, hiding: 0, wounds: 0, hunger: 0 },
+            adaptations: [], dna: {}, trials: NEW_TRIALS, feat: null,
             position: {
                 x: paneX / zoom + (isStill && !view.crowd ? 0 : Math.cos(walker.angle) * radiusX),
                 y: paneY / zoom + 20 + (isStill && !view.crowd ? 0 : Math.sin(walker.angle) * radiusY),

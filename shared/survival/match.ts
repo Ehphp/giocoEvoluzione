@@ -1,7 +1,7 @@
 import { NEW_MIND, decideBot, type BotMind } from './bot-mind.ts'
 import { distanceBetween } from './geometry.ts'
 import { PLAYER_ID, TICKS_PER_SECOND, createSurvivalState, stepSurvival } from './simulation.ts'
-import type { ArchetypeId, CreatureCommand, CreatureState, InnateTrait, MutationId, SpeciesId, SurvivalState, WorldMap } from './types.ts'
+import type { Adaptation, ArchetypeId, CreatureCommand, CreatureState, InnateTrait, MutationId, SpeciesId, SurvivalState, WorldMap } from './types.ts'
 
 export const DEN_RADIUS = 92
 /** How long the player has to stand in the den for the harvest to be safe. */
@@ -26,6 +26,8 @@ export type MatchOutcome = Readonly<{
     saved: number
     kills: number
     genes: readonly MutationId[]
+    /** The same, with the DNA and the feat behind each. */
+    adaptations: readonly Adaptation[]
     /** The adaptations that leave a mark on the real creature: all of them, or none after dying. */
     keptGenes: readonly MutationId[]
 }>
@@ -48,8 +50,9 @@ export function createMatch(
     playerSpecies: SpeciesId,
     playerGenes: readonly MutationId[] = [],
     playerTraits: readonly InnateTrait[] = [],
+    playerAdaptations: readonly Adaptation[] = [],
 ): SurvivalMatch {
-    const state = createSurvivalState(map, playerSpecies, BOTS[playerSpecies], playerGenes, playerTraits)
+    const state = createSurvivalState(map, playerSpecies, BOTS[playerSpecies], playerGenes, playerTraits, playerAdaptations)
 
     return { map, state, minds: new Map(), kills: 0, player: state.creatures[0]!, returnTicks: 0, outcome: null }
 }
@@ -108,6 +111,7 @@ export function stepMatch(match: SurvivalMatch, playerCommand: CreatureCommand):
             saved: death ? Math.floor(harvest * SAVED_SHARE) : harvest,
             kills,
             genes: player.genes,
+            adaptations: player.adaptations,
             keptGenes: death ? [] : player.genes,
         } : null,
     }

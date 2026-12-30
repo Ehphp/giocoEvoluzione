@@ -1,13 +1,12 @@
-import type { MutationId } from '../../../shared/survival/types.ts'
-import type { MutationOffer } from '../../survival/hud'
+import type { Adaptation, MutationId } from '../../../shared/survival/types.ts'
 import { Chip, Overlay, Panel, SheetHeader } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
-import { HABIT_COPY, MUTATION_COPY } from '../../ui/mutation-copy'
+import { DNA_COPY, FEAT_COPY, MUTATION_COPY, nameAdaptation } from '../../ui/mutation-copy'
 
 import './MutationDraft.css'
 
 type MutationDraftProps = {
-    offer: readonly MutationOffer[]
+    offer: readonly Adaptation[]
     onChoose: (mutation: MutationId) => void
     onClose: () => void
 }
@@ -19,20 +18,21 @@ export function MutationDraft({ offer, onChoose, onClose }: MutationDraftProps) 
             <Panel className="mutation-draft">
                 <SheetHeader title="Come ti adatti?" onClose={onClose} />
                 <div className="mutation-draft__options ev-stagger">
-                    {offer.map(({ id, reason }) => (
+                    {offer.map(({ mutation, dna, feat }) => (
                         <button
-                            key={id}
+                            key={mutation}
                             type="button"
                             className="mutation-draft__option"
                             onClick={() => {
                                 playCue('evolve')
-                                onChoose(id)
+                                onChoose(mutation)
                             }}
                         >
-                            <strong>{MUTATION_COPY[id].name}</strong>
-                            <span className="mutation-draft__gain">{MUTATION_COPY[id].gain}</span>
-                            <span className="mutation-draft__cost">Costo: {MUTATION_COPY[id].cost.toLowerCase()}</span>
-                            {reason ? <Chip>{HABIT_COPY[reason]}</Chip> : null}
+                            <strong>{nameAdaptation({ mutation, feat })}</strong>
+                            <span className="mutation-draft__gain">{MUTATION_COPY[mutation].gain}</span>
+                            <span className="mutation-draft__cost">Costo: {MUTATION_COPY[mutation].cost.toLowerCase()}</span>
+                            {feat ? <span>{FEAT_COPY[feat].name}: {FEAT_COPY[feat].effect}</span> : null}
+                            <Chip icon={<span className="mutation-draft__dna" style={{ background: DNA_COPY[dna].color }} />}>{DNA_COPY[dna].name}</Chip>
                         </button>
                     ))}
                 </div>

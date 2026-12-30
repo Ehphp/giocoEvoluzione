@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBody } from './archetypes.ts'
+import { OFFER_SIZE } from './dna.ts'
 import { shortestTurn } from './geometry.ts'
 import { DEN_RADIUS, RETURN_TICKS, createMatch, stepMatch, type SurvivalMatch } from './match.ts'
-import { EVOLUTION_COSTS, MUTATIONS, OFFER_SIZE, drawOffer } from './mutations.ts'
+import { EVOLUTION_COSTS, MUTATIONS } from './mutations.ts'
 import { isInView, perceive } from './perception.ts'
 import { createRandom } from './random.ts'
 import { IDLE_COMMAND, PLAYER_ID, PRESSURE_TICKS, createSurvivalState, isPressureTick, stepSurvival } from './simulation.ts'
@@ -276,11 +277,11 @@ describe('mutations', () => {
         expect(player(run(EMPTY_MAP, { x: 0, y: 0 }, 1, grown(cost! - 1))).offer).toBeNull()
 
         const { offer } = player(run(EMPTY_MAP, { x: 0, y: 0 }, 1, grown(cost!)))
-        expect(new Set(offer).size).toBe(OFFER_SIZE)
+        expect(new Set(offer!.map(({ mutation }) => mutation)).size).toBe(OFFER_SIZE)
     })
 
     it('changes the body, keeps wounds in proportion and refuses what was not offered', () => {
-        const state = grown(40, { offer: ['LARGE', 'FAT', 'ARMOR'], health: 50 })
+        const state = grown(40, { offer: (['LARGE', 'FAT', 'ARMOR'] as const).map((mutation) => ({ mutation, dna: 'BERRY' as const, feat: null })), health: 50 })
         const pick = (evolve: MutationId) => player(stepSurvival(state, new Map([[PLAYER_ID, { ...IDLE_COMMAND, evolve }]]), EMPTY_MAP))
         const large = pick('LARGE')
 
@@ -288,15 +289,6 @@ describe('mutations', () => {
         expect(large.body.health).toBeCloseTo(150)
         expect(large.health / large.body.health).toBeCloseTo(0.5, 1)
         expect(pick('SMALL').genes).toEqual([])
-    })
-
-    it('leans towards how the creature has lived', () => {
-        const [plain] = start(EMPTY_MAP).creatures
-        const runner = { ...plain!, habits: { ...plain!.habits, running: 1000 } }
-        const count = (creature: CreatureState) => Array.from({ length: 400 }, (_, seed) => drawOffer(creature, [], createRandom(seed)))
-            .filter((offer) => offer.includes('LONG_LEGS')).length
-
-        expect(count(runner)).toBeGreaterThan(count(plain!) * 1.3)
     })
 
     it('makes the armoured one tougher and slower than the plain one', () => {

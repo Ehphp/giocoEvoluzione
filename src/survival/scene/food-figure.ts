@@ -30,11 +30,18 @@ function drawPieces(food: FoodState): Graphics[] {
         }
 
         const angle = random() * Math.PI * 2
-        const distance = Math.sqrt(random()) * (food.kind === 'BERRIES' ? 25 : 44)
+        const distance = Math.sqrt(random()) * (food.kind === 'BERRIES' ? 25 : food.kind === 'FUNGI' ? 34 : 44)
         const x = Math.cos(angle) * distance
         const y = Math.sin(angle) * distance
 
         if (food.kind === 'BERRIES') return piece.circle(x, y, 4.6).fill(SCENE_PALETTE.berry)
+
+        if (food.kind === 'FUNGI') {
+            return piece
+                .roundRect(x - 2.5, y - 2, 5, 10, 2).fill(SCENE_PALETTE.fungusStem)
+                .ellipse(x, y - 4, 9, 6).fill(SCENE_PALETTE.fungusCap)
+                .circle(x - 3, y - 5, 1.6).circle(x + 3, y - 4, 1.3).fill(SCENE_PALETTE.fungusDot)
+        }
 
         piece.poly([x - 8, y + 6, x - 5, y - 8, x, y + 1, x + 5, y - 10, x + 8, y + 6]).fill(SCENE_PALETTE.pasture)
         if (index % 3 === 0) piece.circle(x, y - 6, 2.6).fill(SCENE_PALETTE.pastureFlower)
@@ -44,7 +51,7 @@ function drawPieces(food: FoodState): Graphics[] {
 }
 
 function drawBase(food: FoodState): Graphics | null {
-    if (food.kind === 'PASTURE') return null
+    if (food.kind === 'PASTURE' || food.kind === 'FUNGI') return null
     if (food.kind === 'CARCASS') return new Graphics().ellipse(0, 0, 31, 18).fill(SCENE_PALETTE.flesh)
 
     return new Graphics()

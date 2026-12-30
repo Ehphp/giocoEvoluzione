@@ -4,6 +4,7 @@ import { Application, Container, Graphics } from 'pixi.js'
 
 import { shortestTurn } from '../../shared/survival/geometry.ts'
 import { buildBody } from '../../shared/survival/archetypes.ts'
+import { NEW_TRIALS } from '../../shared/survival/feats.ts'
 import { SPECIES } from '../../shared/survival/species.ts'
 import type { ArchetypeId, CreatureState } from '../../shared/survival/types.ts'
 import { cameraZoom } from './scene/camera.ts'
@@ -37,7 +38,7 @@ const PACE_SPEED: Readonly<Record<StylePace, number>> = {
 
 function posed(id: ArchetypeId, position: CreatureState['position'], heading: number, speed: number): CreatureState {
     return {
-        id, archetype: id, species: 'GRAZER', genes: [], traits: [], body: buildBody(id, []), offer: null, habits: { running: 0, hiding: 0, wounds: 0, hunger: 0 }, position, heading, speed, isInGrass: false, health: buildBody(id, []).health, energy: 100, stamina: 100,
+        id, archetype: id, species: 'GRAZER', genes: [], traits: [], body: buildBody(id, []), offer: null, adaptations: [], dna: {}, trials: NEW_TRIALS, feat: null, position, heading, speed, isInGrass: false, health: buildBody(id, []).health, energy: 100, stamina: 100,
         isWinded: false, isEating: false, action: null, strikeCooldown: 0, dodgeCooldown: 0, loudTicks: 0, stunTicks: 0, eaten: 0, lastHurtBy: null,
     }
 }

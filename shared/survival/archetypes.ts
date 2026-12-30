@@ -1,7 +1,8 @@
+import { FEATS } from './feats.ts'
 import { applyInnateTraits } from './innate-traits.ts'
-import { MUTATIONS } from './mutations.ts'
+import { applyMutation } from './mutations.ts'
 import { SPECIES } from './species.ts'
-import type { ArchetypeId, BodyProfile, InnateTrait, MutationId, SpeciesId } from './types.ts'
+import type { Adaptation, ArchetypeId, BodyProfile, InnateTrait, MutationId, SpeciesId } from './types.ts'
 
 export type Archetype = Readonly<{
     species: SpeciesId
@@ -27,8 +28,17 @@ export const PLAYER_ARCHETYPES: Readonly<Record<SpeciesId, ArchetypeId>> = Objec
     GRAZER: 'VERDANT', HUNTER: 'STALKER', FORAGER: 'SCROUNGER',
 })
 
-export function buildBody(archetype: ArchetypeId, genes: readonly MutationId[], traits: readonly InnateTrait[] = []): BodyProfile {
+export function buildBody(
+    archetype: ArchetypeId,
+    genes: readonly MutationId[],
+    traits: readonly InnateTrait[] = [],
+    adaptations: readonly Adaptation[] = [],
+): BodyProfile {
     const { species, genes: innate } = ARCHETYPES[archetype]
 
-    return [...innate, ...genes].reduce<BodyProfile>((body, gene) => MUTATIONS[gene].apply(body), applyInnateTraits(SPECIES[species], traits))
+    return [...innate, ...genes].reduce<BodyProfile>((body, gene) => {
+        const feat = adaptations.find(({ mutation }) => mutation === gene)?.feat
+
+        return feat ? FEATS[feat].apply(applyMutation(body, gene, FEATS[feat])) : applyMutation(body, gene)
+    }, applyInnateTraits(SPECIES[species], traits))
 }

@@ -8,7 +8,7 @@ import type { SurvivalDeposit } from '../../lib/survival-energy'
 import { Button, Chip, Overlay, Panel, ProgressBar } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
 
-import { MUTATION_COPY } from '../../ui/mutation-copy'
+import { nameAdaptation } from '../../ui/mutation-copy'
 
 import './SurvivalResult.css'
 
@@ -96,10 +96,10 @@ export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, cu
                         <dd>{outcome.kills}</dd>
                     </div>
                 </dl>
-                {outcome.genes.length > 0 ? (
+                {outcome.adaptations.length > 0 ? (
                     <div className="survival-result__marks">
                         <ul className="survival-result__genes" aria-label="Adattamenti">
-                            {outcome.genes.map((gene) => <li key={gene}><Chip>{MUTATION_COPY[gene].name}</Chip></li>)}
+                            {outcome.adaptations.map((adaptation) => <li key={adaptation.mutation}><Chip>{nameAdaptation(adaptation)}</Chip></li>)}
                         </ul>
                         <span>
                             {outcome.keptGenes.length > 0

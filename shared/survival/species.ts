@@ -42,7 +42,7 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
         sightRange: 620,
         hearing: 1,
         noise: 1,
-        isCamouflaged: false,
+        camouflage: 1,
         strike: 'CHARGE',
         strikePower: 1,
         canDodge: true,
@@ -65,7 +65,7 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
         sightRange: 760,
         hearing: 1,
         noise: 1,
-        isCamouflaged: false,
+        camouflage: 1,
         strike: 'BITE',
         strikePower: 1,
         canDodge: false,
@@ -88,7 +88,7 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
         sightRange: 680,
         hearing: 1.2,
         noise: 1,
-        isCamouflaged: false,
+        camouflage: 1,
         strike: 'BITE',
         strikePower: 0.7,
         canDodge: true,
@@ -112,15 +112,15 @@ export const STRIKES: Readonly<Record<StrikeId, StrikeProfile>> = Object.freeze(
 export const DODGE = Object.freeze({ ticks: 5, speed: 520, cooldownTicks: 34, staminaCost: 20 })
 
 /** How much energy one second of eating takes off each food. */
-export const BITE_SIZE: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 7, BERRIES: 15, CARCASS: 20 })
+export const BITE_SIZE: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 7, BERRIES: 15, FUNGI: 11, CARCASS: 20 })
 
 /** Energy per second a food gains, up to its capacity. A carcass loses it instead. */
-export const FOOD_GROWTH: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 0.35, BERRIES: 0.3, CARCASS: -0.7 })
+export const FOOD_GROWTH: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 0.35, BERRIES: 0.3, FUNGI: 0.35, CARCASS: -0.7 })
 
-export const FOOD_CAPACITY: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 40, BERRIES: 34, CARCASS: 120 })
+export const FOOD_CAPACITY: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 40, BERRIES: 34, FUNGI: 38, CARCASS: 120 })
 
 /** How far from its centre a food can be eaten. */
-export const FOOD_REACH: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 62, BERRIES: 54, CARCASS: 58 })
+export const FOOD_REACH: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 62, BERRIES: 54, FUNGI: 56, CARCASS: 58 })
 
 export function foodEfficiency(body: BodyProfile, food: FoodKind): number {
     return food === 'CARCASS' ? body.meatEfficiency : body.plantEfficiency

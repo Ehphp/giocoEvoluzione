@@ -41,6 +41,15 @@
     --ev-danger: #d94236;
     --ev-danger-dark: #a92a20;
 
+    /* The kinds of DNA gathered in the forest, told apart in one thin bar. */
+    --ev-dna-meadow: #8fd14f;
+    --ev-dna-berry: #ef5a6f;
+    --ev-dna-fungus: #e8b98a;
+    --ev-dna-amethyst: #b07cf5;
+    --ev-dna-runner: #ffc94d;
+    --ev-dna-armored: #6fb3e8;
+    --ev-dna-predator: #ff7a3d;
+
     /* Paper: the cream module surface. */
     --ev-cream-light: #fffbf0;
     --ev-cream: #fdf7e8;

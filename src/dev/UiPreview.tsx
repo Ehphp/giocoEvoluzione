@@ -357,7 +357,11 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     if (route === 'survival-evolve') {
         return (
             <MutationDraft
-                offer={[{ id: 'LONG_LEGS', reason: 'running' }, { id: 'MIXED_STOMACH', reason: null }, { id: 'ARMOR', reason: 'wounds' }]}
+                offer={[
+                    { mutation: 'LONG_LEGS', dna: 'MEADOW', feat: 'DODGE' },
+                    { mutation: 'BIG_LUNGS', dna: 'MEADOW', feat: 'DODGE' },
+                    { mutation: 'MIXED_STOMACH', dna: 'FUNGUS', feat: 'DODGE' },
+                ]}
                 onChoose={noop}
                 onClose={noop}
             />
@@ -372,7 +376,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
         return (
             <SurvivalResult
                 species="GRAZER"
-                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, harvest: 132, saved: 44, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'], keptGenes: [] }}
+                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, harvest: 132, saved: 44, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'], adaptations: [{ mutation: 'LONG_LEGS', dna: 'MEADOW', feat: 'CLOSE_CALL' }, { mutation: 'KEEN_EARS', dna: 'FUNGUS', feat: null }], keptGenes: [] }}
                 deposit={{ energy: { banked: 312, evolutionsLeft: 10, pending: 0 }, credited: 44 }}
                 onEvolveCreature={noop}
                 onRetry={noop}

@@ -249,7 +249,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, lo
 
             {isPlaying && hud && hasMoved ? (
                 <div className="survival-screen__status" role="status">
-                    {hud.status || !isSprintHintShown ? <SurvivalStatus status={hud.status} /> : (
+                    {hud.status || hud.feat || !isSprintHintShown ? <SurvivalStatus status={hud.status} feat={hud.feat} /> : (
                         <Pill>
                             <span className="survival-screen__hint-touch">Spingi oltre l&rsquo;anello per correre</span>
                             <span className="survival-screen__hint-keys">Tieni premuto Maiusc per correre</span>

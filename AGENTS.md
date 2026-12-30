@@ -331,8 +331,11 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   Function `lay-creature-litter`, never by the app. Raising a cub opens an evolution track, so growth, adoption and the
   tree stay those of `creature-visual-progression`. Generations are births, never version numbers: ask
   `shared/breeding/family-tree.ts`, or brothers count as parent and child. See the nest with `?ui-preview=nest` and `nest-empty`.
-- **Balance is `species.ts` and `mutations.ts`**, checked with `npm run audit:survival` before and after a
-  change. Add `genes` to weigh each mutation.
+- **Food says what an adaptation is about, a feat leaves its sign on it** (`dna.ts`, `feats.ts`). Two cards come from the
+  DNA there is most of, one from the next; the latest feat marks all three, once. Every DNA must leave each species three
+  cards to choose from: a test holds it. Names and colours are in `src/ui/mutation-copy.ts`; build a name with `nameAdaptation`.
+- **Balance is `species.ts`, `mutations.ts` and `feats.ts`**, checked with `npm run audit:survival` before and after a
+  change. Add `genes` to weigh each mutation, `LARGE:AMBUSH` to weigh a feat.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one
   shared skeleton. A new creature is a new row, never a new drawing, and never changes a rule.
 - **How big a creature is comes from `shared/creature-size.ts`**, for the home and the forest alike: its evolutions

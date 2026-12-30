@@ -52,7 +52,7 @@ describe('the order of the forest', () => {
     })
 
     it('lets a bush stand and keeps grass and carcasses on the ground', () => {
-        const kinds = (['BERRIES', 'PASTURE', 'CARCASS'] as const).filter((kind) => createFoodFigure({ id: kind, kind, position: { x: 3, y: 9 }, energy: 10 }).isStanding)
+        const kinds = (['BERRIES', 'PASTURE', 'FUNGI', 'CARCASS'] as const).filter((kind) => createFoodFigure({ id: kind, kind, position: { x: 3, y: 9 }, energy: 10 }).isStanding)
         expect(kinds).toEqual(['BERRIES'])
     })
 })

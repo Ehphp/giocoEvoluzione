@@ -12,7 +12,7 @@ export type Obstacle = Readonly<{ kind: ObstacleKind; position: Vector; radius: 
 export type GrassPatch = Readonly<{ position: Vector; radius: number }>
 
 /** Where something edible grows, and how much of it. */
-export type FoodSite = Readonly<{ kind: 'PASTURE' | 'BERRIES'; position: Vector }>
+export type FoodSite = Readonly<{ kind: 'PASTURE' | 'BERRIES' | 'FUNGI'; position: Vector }>
 
 export type WorldMap = Readonly<{
     seed: number
@@ -41,8 +41,19 @@ export type InnateTrait = Readonly<{ target: EvolutionTargetId; gain: InnateGain
 /** A kind of animal: a diet and what it is born with. Its look is the scene's business. */
 export type ArchetypeId = 'VERDANT' | 'AMETHYST' | 'RUNNER' | 'ARMORED' | 'STALKER' | 'SCROUNGER'
 
-/** How a creature has been living, which leans on what it may evolve. */
-export type Habits = Readonly<{ running: number; hiding: number; wounds: number; hunger: number }>
+/** Where what it eats and fights comes from: the kinds of DNA an adaptation grows out of. */
+export type DnaId = 'MEADOW' | 'BERRY' | 'FUNGUS' | 'AMETHYST' | 'RUNNER' | 'ARMORED' | 'PREDATOR'
+/** How much of each kind was taken in, in units of food. */
+export type Dna = Readonly<Partial<Record<DnaId, number>>>
+
+/** Something hard it pulled off, which leaves its sign on the next adaptation. */
+export type FeatId = 'AMBUSH' | 'CLOSE_CALL' | 'DODGE' | 'SHADOW' | 'FASTING'
+
+/** Progress towards each feat. */
+export type Trials = Readonly<{ evaded: number; hidden: number; hungry: number; isNearDeath: boolean }>
+
+/** An adaptation grown in a run: what it is, the DNA behind it and the feat that marked it. */
+export type Adaptation = Readonly<{ mutation: MutationId; dna: DnaId; feat: FeatId | null }>
 
 export type StrikeId = 'BITE' | 'CHARGE'
 
@@ -80,8 +91,8 @@ export type BodyProfile = Readonly<{
     /** Multiplies how far it hears, and how far it is heard. */
     hearing: number
     noise: number
-    /** Quiet, it is noticed only from close by even in the open. */
-    isCamouflaged: boolean
+    /** Share of the usual distance it is noticed from while quiet in the open. 1 is no camouflage. */
+    camouflage: number
     strike: StrikeId
     strikePower: number
     canDodge: boolean
@@ -112,11 +123,17 @@ export type CreatureState = Readonly<{
     genes: readonly MutationId[]
     /** Brought from outside: the player's real evolutions. Bots have none. */
     traits: readonly InnateTrait[]
-    /** Derived from archetype, traits and genes, kept here so nothing works it out twice. */
+    /** The genes picked during the run, with their story. The body reads the feats from here. */
+    adaptations: readonly Adaptation[]
+    /** Derived from archetype, traits, genes and feats, kept here so nothing works it out twice. */
     body: BodyProfile
-    /** The mutations it may pick from right now. */
-    offer: readonly MutationId[] | null
-    habits: Habits
+    /** The adaptations it may pick from right now. */
+    offer: readonly Adaptation[] | null
+    /** Taken in since the last adaptation. */
+    dna: Dna
+    trials: Trials
+    /** The latest feat, and whether an offer has already used it. */
+    feat: Readonly<{ id: FeatId; tick: number; isSpent: boolean }> | null
     position: Vector
     /** Radians, 0 facing right, growing clockwise because y grows downwards. */
     heading: number
@@ -161,6 +178,8 @@ export type FoodKind = FoodSite['kind'] | 'CARCASS'
 export type FoodState = Readonly<{
     id: string
     kind: FoodKind
+    /** Whose carcass it is. */
+    archetype?: ArchetypeId
     position: Vector
     energy: number
 }>

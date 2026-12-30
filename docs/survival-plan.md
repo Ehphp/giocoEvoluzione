@@ -66,8 +66,10 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
   `mutations.ts`. Regole, percezione e bot leggono solo il corpo, mai il nome della specie.
 - **Evoluzione:** mangiando se ne guadagnano fino a tre per partita. Se ne sceglie una fra tre.
 - **Ogni mutazione ha un costo.** Un test lo impone.
-- **Le abitudini pesano, non decidono:** correre, nascondersi, essere feriti o patire la fame
-  triplica la probabilità delle mutazioni collegate, e la scelta dice perché.
+- **Il cibo decide di cosa parla l'adattamento** (`dna.ts`): erba, bacche, funghi e carcasse danno DNA diversi, e un
+  colpo ne scambia un po' fra chi lo dà e chi lo riceve. Due carte vengono dal DNA più abbondante, una dal secondo.
+- **L'impresa lascia il segno** (`feats.ts`): agguato, salvo per un soffio, due morsi schivati, nascosto dal pericolo,
+  digiuno. L'ultima compiuta tocca il pregio, il costo o il corpo del prossimo adattamento, una volta sola.
 - **La scelta mette in pausa.** Vale solo finché si gioca in locale: online servirà un'altra forma.
 - **Bot:** sei tipi (`archetypes.ts`). Il comportamento nasce dal corpo: chi è corazzato affronta il
   predatore, chi è piccolo rende poco e spesso viene ignorato. Anche i bot si evolvono.
