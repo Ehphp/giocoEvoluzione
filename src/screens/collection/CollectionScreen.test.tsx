@@ -54,6 +54,27 @@ describe('what the collection tells', () => {
         expect(rows).toBe(3)
     })
 
+    it('draws every branch from its own parent, however many forms there are', () => {
+        // The family of a real player: nineteen, played on the fifteenth.
+        const parents = [null, 1, 1, 2, 4, 5, 6, 7, 7, 6, 6, 11, 11, 11, 3, 3, 15, 15, 15]
+        const history = parents.map((parent, index) => form(index + 1, parent))
+        const { specimens } = buildCollectionViewModel({ creature: CREATURE, visualHistory: history, currentVisualVersionId: 'v15' })
+        const { places } = layOutFamily(specimens)
+        const placeOf = (id: string | null) => places.find(({ specimen }) => specimen.id === id)
+
+        expect(places).toHaveLength(19)
+        expect(new Set(places.map(({ column, row }) => `${column}:${row}`)).size).toBe(19)
+        expect(places.every((place) => place.specimen.parentId === null || placeOf(place.specimen.parentId)!.column === place.column - 1)).toBe(true)
+        expect(['v1', 'v3', 'v15'].map((id) => placeOf(id)!.row)).toEqual([0, 0, 0])
+    })
+
+    it('leaves a branch on its own when its parent did not reach us', () => {
+        const { specimens } = buildCollectionViewModel({ creature: CREATURE, visualHistory: [form(4, 2), form(5, 4), form(15, 3)], currentVisualVersionId: 'v15' })
+        expect(specimens.map(({ parentId }) => parentId)).toEqual([null, 'v4', null])
+        expect(layOutFamily(specimens)).toMatchObject({ columns: 2, rows: 2 })
+        expect(layOutFamily(specimens).places).toHaveLength(3)
+    })
+
     it('speaks of the nest only when there is one', () => {
         expect(build(null).nestLabel).toBeNull()
         expect(build().nestLabel).toBe('Il nido è vuoto')

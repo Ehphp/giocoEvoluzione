@@ -40,17 +40,14 @@ describe('Dock', () => {
             'Negozio — disponibile presto',
             'Collezione — disponibile presto',
             'Bosco',
-            'Creatura — disponibile presto',
         ])
         expect(items.every((item) => item.textContent === '')).toBe(true)
         expect(items.find((item) => item.classList.contains('is-active'))?.getAttribute('aria-label')).toBe('Bosco')
         expect(items.every((item) => item.disabled)).toBe(true)
     })
 
-    it.each([
-        ['profile', 3],
-        ['collection', 1],
-    ] as const)('opens %s once its capability is available', (tab, index) => {
+    it('opens a destination once its capability is available', () => {
+        const [tab, index] = ['collection', 1] as const
         const { onNavigate, items } = render('play', { [tab]: true })
 
         expect(items[index]!.disabled).toBe(false)
@@ -61,11 +58,11 @@ describe('Dock', () => {
 
     it('offers every destination, and no pill, on a screen that is not one of them', () => {
         // A sub-route shows the dock with nothing current: that is what replaces its back button.
-        const { items } = render(null, { collection: true, profile: true })
+        const { items } = render(null, { collection: true })
 
         expect(container.querySelector('.ev-dock__pill')).toBeNull()
         expect(items.some((item) => item.classList.contains('is-active'))).toBe(false)
-        expect(items.filter((item) => !item.disabled)).toHaveLength(3)
+        expect(items.filter((item) => !item.disabled)).toHaveLength(2)
     })
 
     it('places the travelling pill on the active slot, so it has somewhere to travel from', () => {
@@ -74,12 +71,12 @@ describe('Dock', () => {
         // browser by the preview screenshots.
         const bar = () => container.querySelector<HTMLDivElement>('.ev-dock__bar')!
 
-        render('play', { collection: true, profile: true })
+        render('play', { collection: true })
         expect(container.querySelector('.ev-dock__pill')).not.toBeNull()
-        expect(bar().style.getPropertyValue('--ev-dock-slots')).toBe('4')
+        expect(bar().style.getPropertyValue('--ev-dock-slots')).toBe('3')
         expect(bar().style.getPropertyValue('--ev-dock-active')).toBe('2')
 
-        render('profile', { collection: true, profile: true })
-        expect(bar().style.getPropertyValue('--ev-dock-active')).toBe('3')
+        render('collection', { collection: true })
+        expect(bar().style.getPropertyValue('--ev-dock-active')).toBe('1')
     })
 })

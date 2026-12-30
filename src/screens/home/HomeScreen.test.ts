@@ -72,6 +72,23 @@ function createVisualLineageViewModel(): HomeViewModel {
     return viewModel
 }
 
+describe('the creatures the home goes through', () => {
+    it('are the one being played and its ancestors, never its brothers', () => {
+        const born = (versionNumber: number, parent: number | null) => ({
+            id: `v${versionNumber}`, versionNumber, visualTraitId: null, conceptName: null, signedUrl: `/v${versionNumber}.png`, previousVersionId: parent === null ? null : `v${parent}`,
+        })
+        const { creature } = buildHomeViewModel({
+            isOnline: true, errorMessage: null, currentVisualVersionId: 'v5',
+            profile: { id: 'profile', nickname: 'Ada', created_at: '2026-01-01', updated_at: '2026-01-01' },
+            creature: { id: 'creature', profile_id: 'profile', lineage_id: 'lineage', base_creature_key: 'VERDANT_HATCHLING', name: 'Verdante', progression_state: {}, heightMeters: 1.4, created_at: '2026-01-01', updated_at: '2026-01-01' },
+            visualHistory: [born(1, null), born(2, 1), born(3, 1), born(4, 2), born(5, 3), born(6, 5)],
+        })
+
+        expect(creature.visualVersions.map(({ id, generation }) => [id, generation])).toEqual([['v1', 0], ['v3', 1], ['v5', 2]])
+        expect(creature.visualVersions.at(-1)?.isCurrent).toBe(true)
+    })
+})
+
 describe('HomeScreen', () => {
     let container: HTMLDivElement
     let root: Root

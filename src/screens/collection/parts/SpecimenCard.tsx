@@ -1,30 +1,51 @@
 import type { ReactNode } from 'react'
 
 import { fallbackToDefaultCreatureImage } from '../../../ui/assets'
-import { Chip, Panel } from '../../../ui/components'
-import { DnaIcon } from '../../../ui/icons'
+import { Panel, Pill } from '../../../ui/components'
+import { EvolutionTargetIcon } from '../../../ui/icons'
 import type { Specimen } from '../types'
 
-/** Everything about one of the species: where it comes from, how it was born, what it is worth. */
+/** Everything about one of the species: how it looks, where it comes from, what it is worth. */
 export function SpecimenCard({ specimen, children }: { specimen: Specimen; children: ReactNode }) {
+    const facts = [
+        { label: 'Generazione', value: String(specimen.generation) },
+        { label: 'Peso', value: specimen.sizeLabel },
+        ...specimen.mutation ? [{ label: 'Nato con', value: specimen.mutation }] : [],
+    ]
+
     return (
         <Panel className="specimen">
-            <div className="specimen__copy">
-                <span className="ev-eyebrow">{specimen.isActive ? 'In uso' : 'Esemplare'} · Gen. {specimen.generation}</span>
+            <div className="specimen__stage">
+                <img src={specimen.image} alt={specimen.name} onError={(event) => fallbackToDefaultCreatureImage(event.currentTarget)} />
+                {specimen.isActive ? <Pill className="specimen__badge">In uso</Pill> : null}
+            </div>
+            <div className="specimen__name">
                 <h2 id="specimen-title">{specimen.name}</h2>
                 <p>{specimen.originLabel}</p>
-                <div className="specimen__chips">
-                    {specimen.mutation ? <Chip icon={<DnaIcon />}>{specimen.mutation}</Chip> : null}
-                    <Chip>{specimen.sizeLabel}</Chip>
-                </div>
             </div>
-            <span className="specimen__art">
-                <img src={specimen.image} alt={specimen.name} onError={(event) => fallbackToDefaultCreatureImage(event.currentTarget)} />
-            </span>
+            <dl className="specimen__facts">
+                {facts.map(({ label, value }) => (
+                    <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                    </div>
+                ))}
+            </dl>
             {specimen.traits.length > 0 ? (
                 <div className="specimen__traits">
-                    <strong>Nel bosco</strong>
-                    <ul>{specimen.traits.map((trait) => <li key={trait}>{trait}</li>)}</ul>
+                    <h3>Nel bosco</h3>
+                    <ul>
+                        {specimen.traits.map(({ target, part, gain, cost }) => (
+                            <li key={target}>
+                                <EvolutionTargetIcon target={target} aria-hidden="true" />
+                                <div>
+                                    <strong>{part}</strong>
+                                    <span data-side="gain">{gain}</span>
+                                    <span data-side="cost">{cost}</span>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             ) : null}
             {children}

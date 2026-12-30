@@ -17,7 +17,7 @@ describe('a family', () => {
         expect(family.get('v3')).toEqual({ parentId: 'v2', generation: 2, bloodline: ['v3', 'v2', 'v1'] })
     })
 
-    it('survives a parent that is not in the list', () => {
-        expect(familyOf([member(1, null), member(3, 'v2')]).get('v3')?.parentId).toBe('v1')
+    it('gives nobody a parent that is not its own when the real one is missing', () => {
+        expect(familyOf([member(1, null), member(3, 'v2')]).get('v3')).toEqual({ parentId: null, generation: 0, bloodline: ['v3'] })
     })
 })

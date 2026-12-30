@@ -1,5 +1,11 @@
 # TODO Supabase
 
+## 2026-12-30 — Albero di famiglia intero: DA FARE
+
+Il server mandava solo gli ultimi 16 esemplari di una specie: oltre, l'albero perdeva i primi. Il limite ora è 500.
+
+- [ ] Pubblicare `generate-creature-transformation`. Finché manca, le specie con più di 16 esemplari restano senza i primi.
+
 ## 2026-12-30 — Duelli: togliere il resto dal progetto: DA FARE
 
 L'app non usa più niente di tutto questo. Da fare solo quando la versione senza duelli è online, dopo un salvataggio.

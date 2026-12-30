@@ -16,15 +16,10 @@ const NAVIGATION: ReadonlyArray<readonly [ScreenId, ScreenId, 'push' | 'pop' | '
 
     // The dock. Every one of these must cross-fade, or the dock slides with the content.
     ['home', 'collection', 'fade', 'dock'],
-    ['home', 'profile', 'fade', 'dock'],
     ['collection', 'home', 'fade', 'dock'],
-    ['collection', 'profile', 'fade', 'dock'],
-    ['profile', 'home', 'fade', 'dock'],
-    ['profile', 'collection', 'fade', 'dock'],
 
     // Drilling into a lineage, and coming back out.
     ['collection', 'creature-evolution', 'push', 'opened a lineage'],
-    ['profile', 'creature-evolution', 'push', 'opened the active lineage'],
     ['creature-evolution', 'home', 'pop', 'left the evolution screen'],
 
     // Into the forest.
@@ -38,7 +33,6 @@ const NAVIGATION: ReadonlyArray<readonly [ScreenId, ScreenId, 'push' | 'pop' | '
     // The nest.
     ['home', 'nest', 'push', 'went to see the cubs'],
     ['collection', 'nest', 'push', 'opened the nest of a lineage'],
-    ['profile', 'nest', 'push', 'opened the nest of the active lineage'],
     ['survival', 'nest', 'fade', 'spent the harvest of the run on young'],
     ['nest', 'creature-evolution', 'fade', 'raised a cub'],
     ['creature-evolution', 'nest', 'fade', 'the cub is grown, back to its brothers'],
@@ -52,7 +46,7 @@ describe('screen depth', () => {
     })
 
     it('keeps every dock destination on one level, so the dock never travels', () => {
-        const dockDestinations: ScreenId[] = ['home', 'collection', 'profile']
+        const dockDestinations: ScreenId[] = ['home', 'collection']
         const depths = new Set(dockDestinations.map((screen) => SCREEN_DEPTH[screen]))
 
         expect(depths.size).toBe(1)

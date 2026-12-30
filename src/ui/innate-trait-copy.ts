@@ -24,6 +24,11 @@ const COST_COPY: Readonly<Record<InnateCostId, string>> = {
     LOUD: 'fai più rumore',
 }
 
+/** The two sides apart, for whoever shows them on two lines. */
+export function describeInnateSides({ gain, cost }: Pick<InnateTrait, 'gain' | 'cost'>): Readonly<{ gain: string; cost: string }> {
+    return { gain: GAIN_COPY[gain], cost: COST_COPY[cost] }
+}
+
 /** Both sides of the bargain, always: "corri più veloce, ma curvi più largo". */
 export function describeInnateTrait({ gain, cost }: Pick<InnateTrait, 'gain' | 'cost'>): string {
     return `${GAIN_COPY[gain]}, ma ${COST_COPY[cost]}`

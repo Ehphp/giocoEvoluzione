@@ -1,7 +1,11 @@
+import type { EvolutionTargetId } from '../../../shared/creature-transformations/evolution-targets.ts'
 import type { CreatureVisualVersionSource } from '../../components/creature-visual-progression/visual-versions'
 import type { CreatureBecoming } from '../../lib/creature-becoming-api'
 import type { CreatureNest } from '../../lib/creature-nest-api'
 import type { PlayerCreatureRecord } from '../../lib/profile-api'
+
+/** What one part of the body is worth in the forest. */
+export type SpecimenTrait = Readonly<{ target: EvolutionTargetId; part: string; gain: string; cost: string }>
 
 export type Specimen = Readonly<{
     id: string
@@ -17,7 +21,7 @@ export type Specimen = Readonly<{
     mutation: string | null
     sizeLabel: string
     /** What it takes into the forest, its ancestors' legacy included. */
-    traits: readonly string[]
+    traits: readonly SpecimenTrait[]
     /** The one being played. */
     isActive: boolean
     /** It is the one being played or one of its ancestors. */

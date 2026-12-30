@@ -182,7 +182,6 @@ export const ShopIcon = Store
 export const CollectionIcon = Backpack
 export const ForestIcon = Trees
 /* The dock destination is the creature, not the account — a paw reads as one without picking a species. */
-export const CreatureIcon = PawPrint
 export const SurvivalIcon = PawPrint
 export const BerryIcon = Cherry
 export const BiteIcon = Bone

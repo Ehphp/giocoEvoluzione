@@ -194,6 +194,7 @@
     --ev-scroll-max-compact: 260px;
     --ev-collection-timeline-art-size: 54px;
     --ev-collection-specimen-art: 40%;
+    --ev-collection-specimen-stage: clamp(150px, 30dvh, 260px);
     --ev-collection-tree-cell: 88px;
     --ev-collection-lineage-tab-width: 176px;
     --ev-home-creature-subject-fill: 1.06;

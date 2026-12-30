@@ -17,7 +17,6 @@ export const SCREEN_DEPTH = {
     auth: 1,
     home: 1,
     collection: 1,
-    profile: 1,
     /** Level with the survival: a run that filled the den leads straight here, and that is no way back. */
     'creature-evolution': 3,
     /** Beside the growth of a cub: the two lead to each other, and neither is a way back. */

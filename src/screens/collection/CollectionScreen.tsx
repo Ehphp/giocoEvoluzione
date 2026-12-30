@@ -169,11 +169,6 @@ export function CollectionScreen({
                     </SpecimenCard>
                 </section>
 
-                <section className="collection-section" aria-label="Albero di famiglia">
-                    <SectionLabel>Albero di famiglia</SectionLabel>
-                    <FamilyTree specimens={viewModel.specimens} selectedId={selected.id} onSelect={setSelectedId} />
-                </section>
-
                 {onOpenEvolution ? (
                     <Panel className="collection-nest">
                         <p>{viewModel.nestLabel ?? 'Fai crescere questa specie'}</p>
@@ -182,6 +177,11 @@ export function CollectionScreen({
                         </Button>
                     </Panel>
                 ) : null}
+
+                <section className="collection-section" aria-label="Albero di famiglia">
+                    <SectionLabel>Albero di famiglia</SectionLabel>
+                    <FamilyTree specimens={viewModel.specimens} selectedId={selected.id} onSelect={setSelectedId} />
+                </section>
 
                 {onDeleteLineage && species.length > 1 ? (
                     <Button tone="ghost" size="sm" className="collection-delete" disabled={isBusy} onClick={() => setIsConfirmingDelete(true)}>

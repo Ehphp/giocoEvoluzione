@@ -135,7 +135,7 @@ function describeProblems({ isOnline, errorMessage }: BuildHomeViewModelInput): 
 }
 
 export function buildHomeViewModel(input: BuildHomeViewModelInput): HomeViewModel {
-    const visualVersions = buildCreatureVisualVersions({
+    const family = buildCreatureVisualVersions({
         history: input.visualHistory,
         currentVersionId: input.currentVisualVersionId,
         currentVersionNumber: input.visualVersionNumber,
@@ -146,9 +146,12 @@ export function buildHomeViewModel(input: BuildHomeViewModelInput): HomeViewMode
             conceptName: null,
             signedUrl: input.officialVisualUrl ?? PLAYER_CREATURE_FALLBACK,
         },
-    }).map((version) => ({
+    })
+    const bloodline = family.find(({ isCurrent }) => isCurrent)?.bloodline ?? []
+    // Swiping goes back from parent to parent. Brothers are in the collection, where a tree can show whose they are.
+    const visualVersions = family.filter(({ id }) => bloodline.includes(id)).map((version) => ({
         id: version.id,
-        generation: version.generation + 1,
+        generation: version.generation,
         name: version.name,
         image: {
             src: version.signedUrl,

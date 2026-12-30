@@ -8,7 +8,6 @@ import { SpriteTest } from './SpriteTest'
 import { SurvivalResult } from '../screens/survival/SurvivalResult'
 import { CubReveal } from '../screens/nest/CubReveal'
 import { NestScreen } from '../screens/nest/NestScreen'
-import { ProfileScreen } from '../screens/profile/ProfileScreen'
 import { CollectionScreen } from '../screens/collection/CollectionScreen'
 import { CreatureVisualProgressionScreen } from '../components/creature-visual-progression/CreatureVisualProgressionScreen'
 import { innateTraitFor } from '../../shared/survival/innate-traits.ts'
@@ -50,7 +49,7 @@ function PreviewDock({ screen }: { screen: ScreenId }) {
     return (
         <Dock
             active={dock.active}
-            capabilities={{ collection: true, profile: true }}
+            capabilities={{ collection: true }}
             onNavigate={noop}
         />
     )
@@ -65,19 +64,6 @@ function HomePreview() {
                 onLogout: noop,
                 onEvolve: noop,
             }}
-        />
-    )
-}
-
-function ProfilePreview() {
-    return (
-        <ProfileScreen
-            profile={PREVIEW_PROFILE}
-            creature={PREVIEW_CREATURE}
-            visualUrl={PREVIEW_VISUAL_HISTORY[2].signedUrl}
-            visualVersionNumber={3}
-            visualTrait="Arti slanciati"
-            onOpenEvolution={noop}
         />
     )
 }
@@ -170,7 +156,6 @@ function EvolutionPreview() {
 const TRANSITION_STOPS = [
     { id: 'home', label: 'Home', render: () => <HomePreview /> },
     { id: 'collection', label: 'Collezione', render: () => <CollectionPreview /> },
-    { id: 'profile', label: 'Creatura', render: () => <ProfilePreview /> },
     { id: 'creature-evolution', label: 'Evoluzione', render: () => <EvolutionPreview /> },
     { id: 'nest', label: 'Nido', render: () => <NestPreview /> },
 ] as const satisfies ReadonlyArray<{ id: ScreenId; label: string; render: () => React.JSX.Element }>
@@ -230,10 +215,6 @@ function TransitionsPreview() {
 
 /** Development-only rendering of the product screens, used for design iteration. */
 export function UiPreview({ route }: { route: UiPreviewRoute }) {
-    if (route === 'profile') {
-        return <><ProfilePreview /><PreviewDock screen="profile" /></>
-    }
-
     if (route === 'collection') {
         return <><CollectionPreview /><PreviewDock screen="collection" /></>
     }

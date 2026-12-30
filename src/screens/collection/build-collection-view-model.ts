@@ -5,7 +5,7 @@ import { buildCreatureVisualVersions } from '../../components/creature-visual-pr
 import type { CreatureNest } from '../../lib/creature-nest-api'
 import { ASSETS } from '../../ui/assets'
 import { describeMass } from '../../ui/creature-size-copy'
-import { describeInnateTrait } from '../../ui/innate-trait-copy'
+import { describeInnateSides } from '../../ui/innate-trait-copy'
 import { nameAdaptation } from '../../ui/mutation-copy'
 import { massOfVersion } from '../home/build-home-view-model'
 import type { CollectionViewModel, CollectionViewModelInput, Specimen } from './types'
@@ -65,7 +65,11 @@ export function buildCollectionViewModel({
                 version,
                 heightMeters: version.isCurrent ? creature.heightMeters : undefined,
             })),
-            traits: innateTraitsOf(withLivedTraits(family, becoming?.forms ?? []), version.versionNumber).map(describeInnateTrait),
+            traits: innateTraitsOf(withLivedTraits(family, becoming?.forms ?? []), version.versionNumber).map((trait) => ({
+                target: trait.target,
+                part: EVOLUTION_TARGET_BY_ID[trait.target].label,
+                ...describeInnateSides(trait),
+            })),
             isActive: version.isCurrent,
             isInBloodline: active?.bloodline.includes(version.id) ?? false,
         }

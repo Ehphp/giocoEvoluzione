@@ -36,7 +36,7 @@ const PREFETCHED_NEIGHBOURS = 1
  * request at all — the slide is sized by the carousel rather than by the image, so an empty one
  * still holds its place in the scroll snap.
  */
-function CreatureArt({ image, isActive, isFetchable }: { image: HomeCreatureImage; isActive: boolean; isFetchable: boolean }) {
+function CreatureArt({ image, generation, isActive, isFetchable }: { image: HomeCreatureImage; generation: number; isActive: boolean; isFetchable: boolean }) {
     const [source, setSource] = useState(image.src)
     const [hasFailed, setHasFailed] = useState(false)
     const [subject, setSubject] = useState<CreatureSubject | null>(null)
@@ -101,7 +101,9 @@ function CreatureArt({ image, isActive, isFetchable }: { image: HomeCreatureImag
                     setHasFailed(true)
                 }}
             />
-            {height && image.massKg ? <Pill className="home-stage__size">{describeSize(height, image.massKg)}</Pill> : null}
+            <Pill className="home-stage__size">
+                {[`Gen. ${generation}`, ...height && image.massKg ? [describeSize(height, image.massKg)] : []].join(' \u00b7 ')}
+            </Pill>
         </>
     )
 }
@@ -288,7 +290,7 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                             ref={creatureCarouselRef}
                             className="home-stage__carousel"
                             role="region"
-                            aria-label="Forme sbloccate della creatura"
+                            aria-label="La creatura e i suoi antenati"
                             tabIndex={visualVersions.length > 1 ? 0 : -1}
                             onScroll={handleCreatureScroll}
                             onKeyDown={(event) => {
@@ -343,6 +345,7 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                                 >
                                     <CreatureArt
                                         image={version.image}
+                                        generation={version.generation}
                                         isActive={version.id === selectedVisual?.id}
                                         isFetchable={fetchableVisualIds.has(version.id)}
                                     />

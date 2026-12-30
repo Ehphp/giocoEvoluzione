@@ -92,50 +92,17 @@
 
 .specimen {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--ev-collection-specimen-art);
     gap: var(--ev-s-3);
-    align-items: center;
 }
 
-.specimen__copy {
-    display: grid;
-    gap: var(--ev-s-2);
-    min-width: 0;
-}
-
-.specimen__copy h2,
-.specimen__copy p {
-    margin: 0;
-}
-
-.specimen__copy h2 {
-    font-size: var(--ev-fs-xl);
-    line-height: 1.2;
-}
-
-.specimen__copy p,
-.specimen__action small {
-    color: var(--ev-ink-muted);
-    font-size: var(--ev-fs-sm);
-}
-
-.specimen__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--ev-s-1);
-}
-
-.specimen__chips .ev-chip {
-    max-width: 100%;
-}
-
-.specimen__art {
+.specimen__stage {
     position: relative;
-    width: 100%;
-    aspect-ratio: 1;
+    height: var(--ev-collection-specimen-stage);
+    border-radius: var(--ev-r-lg);
+    background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--ev-player-light) 40%, transparent), transparent 68%);
 }
 
-.specimen__art img {
+.specimen__stage img {
     position: absolute;
     inset: 0;
     display: block;
@@ -145,28 +112,138 @@
     filter: drop-shadow(var(--ev-shadow-sm));
 }
 
+.specimen__badge {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.specimen__name {
+    text-align: center;
+}
+
+.specimen__name h2,
+.specimen__name p {
+    margin: 0;
+}
+
+.specimen__name h2 {
+    font-size: var(--ev-fs-2xl);
+    line-height: 1.2;
+}
+
+.specimen__name p,
+.specimen__action small {
+    color: var(--ev-ink-muted);
+    font-size: var(--ev-fs-sm);
+}
+
+/* The last one, the only one that can be long, takes a line of its own when it has to. */
+.specimen__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ev-s-2);
+    margin: 0;
+}
+
+.specimen__facts > div {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: var(--ev-s-2) var(--ev-s-3);
+    border-radius: var(--ev-r-md);
+    background: color-mix(in srgb, var(--ev-player-light) 18%, transparent);
+    text-align: center;
+}
+
+.specimen__facts dt {
+    color: var(--ev-ink-muted);
+    font-size: var(--ev-fs-xs);
+    font-weight: 800;
+}
+
+.specimen__facts dd {
+    margin: 0;
+    font-family: var(--ev-font-display);
+    font-size: var(--ev-fs-lg);
+    font-weight: 700;
+}
+
 .specimen__traits,
 .specimen__action {
     display: grid;
-    grid-column: 1 / -1;
-    gap: var(--ev-s-1);
+    gap: var(--ev-s-2);
 }
 
-.specimen__traits {
-    font-size: var(--ev-fs-md);
+.specimen__traits h3 {
+    margin: 0;
+    font-size: var(--ev-fs-lg);
 }
 
 .specimen__traits ul {
     display: grid;
-    gap: var(--ev-s-1);
+    gap: var(--ev-s-2);
     margin: 0;
-    padding-inline-start: var(--ev-s-4);
+    padding: 0;
+    list-style: none;
 }
 
 .specimen__traits li {
-    list-style: disc;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--ev-s-3);
+    align-items: center;
 }
 
-.specimen__traits li::first-letter {
-    text-transform: uppercase;
+.specimen__traits li > svg {
+    color: var(--ev-opponent-dark);
+    font-size: var(--ev-fs-2xl);
+}
+
+.specimen__traits li > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--ev-s-3);
+    font-size: var(--ev-fs-sm);
+}
+
+.specimen__traits li strong {
+    flex: 1 0 100%;
+    font-size: var(--ev-fs-md);
+}
+
+.specimen__traits [data-side]::before {
+    font-weight: 900;
+}
+
+.specimen__traits [data-side='gain'] {
+    color: var(--ev-player-dark);
+}
+
+.specimen__traits [data-side='gain']::before {
+    content: '+ ';
+}
+
+.specimen__traits [data-side='cost'] {
+    color: var(--ev-danger-dark);
+}
+
+.specimen__traits [data-side='cost']::before {
+    content: '\2212  ';
+}
+
+/* Sideways the portrait stands beside what is said of it. */
+@media (orientation: landscape) and (max-height: 540px) {
+    .specimen {
+        grid-template-columns: var(--ev-collection-specimen-art) minmax(0, 1fr);
+    }
+
+    .specimen__stage {
+        grid-row: 1 / span 6;
+        height: 100%;
+        min-height: var(--ev-collection-specimen-stage);
+    }
+
+    .specimen > :not(.specimen__stage) {
+        grid-column: 2;
+    }
 }

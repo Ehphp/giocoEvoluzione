@@ -39,8 +39,14 @@ function arrange(specimen: Specimen, specimens: readonly Specimen[]): Block {
  * being played comes first, so it always runs straight along the top.
  */
 export function layOutFamily(specimens: readonly Specimen[]): FamilyLayout {
-    const founder = specimens.find(({ parentId }) => parentId === null)
-    const places = founder ? arrange(founder, specimens) : []
+    // One founder, unless part of the family did not reach us: then each branch starts where it can.
+    const places = specimens
+        .filter(({ parentId }) => parentId === null)
+        .reduce<Block>((block, founder) => {
+            const down = Math.max(-1, ...block.map(({ row }) => row)) + 1
+
+            return [...block, ...arrange(founder, specimens).map((place) => ({ ...place, row: place.row + down }))]
+        }, [])
 
     return {
         places,

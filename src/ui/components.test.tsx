@@ -95,7 +95,7 @@ describe('primitive feedback', () => {
     it('taps for every dock destination', () => {
         const onNavigate = vi.fn()
         act(() => root.render(
-            <Dock active="play" capabilities={{ collection: true, profile: true }} onNavigate={onNavigate} />,
+            <Dock active="play" capabilities={{ collection: true }} onNavigate={onNavigate} />,
         ))
         click('.ev-dock__item:not(.is-active):not([disabled])')
 

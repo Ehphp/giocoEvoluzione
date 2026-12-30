@@ -1,6 +1,6 @@
 import { Badge } from './components'
 import { playCue } from './feedback/feedback'
-import { CollectionIcon, CreatureIcon, ForestIcon, LockIcon, ShopIcon } from './icons'
+import { CollectionIcon, ForestIcon, LockIcon, ShopIcon } from './icons'
 
 /**
  * Primary destination bar.
@@ -12,12 +12,11 @@ import { CollectionIcon, CreatureIcon, ForestIcon, LockIcon, ShopIcon } from './
  * screen reader looks for them anyway.
  */
 
-export type DockTab = 'shop' | 'collection' | 'play' | 'profile'
+export type DockTab = 'shop' | 'collection' | 'play'
 
 export type DockCapabilities = {
     shop?: boolean
     collection?: boolean
-    profile?: boolean
 }
 
 type DockItem = {
@@ -30,7 +29,6 @@ const DOCK_ITEMS: DockItem[] = [
     { id: 'shop', label: 'Negozio', icon: <ShopIcon /> },
     { id: 'collection', label: 'Collezione', icon: <CollectionIcon /> },
     { id: 'play', label: 'Bosco', icon: <ForestIcon /> },
-    { id: 'profile', label: 'Creatura', icon: <CreatureIcon /> },
 ]
 
 type DockProps = {

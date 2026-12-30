@@ -293,7 +293,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   unless `VITE_NEST_ENABLED` is exactly `false`. Run `npm run audit:breeding` before and after changing a number there; the
   prices are repeated in the migration `creature_nest`, and a test holds them together. What is born is decided by the Edge
   Function `lay-creature-litter`, never by the app. Raising a cub opens an evolution track, so growth, adoption and the
-  tree stay those of `creature-visual-progression`. Generations are births, never version numbers: ask
+  tree stay those of `creature-visual-progression`. The home goes through one bloodline, parent to parent; brothers are only in the
+  tree of the collection. A tree needs every form: a parent that is missing stays missing, nobody is put in its place. Generations are births, never version numbers: ask
   `shared/breeding/family-tree.ts`, or brothers count as parent and child. See the nest with `?ui-preview=nest` and `nest-empty`.
 - **The story of an adaptation reaches the cub**: a mark remembers its DNA and feat, a cub that takes after its parent inherits
   them, and `describeLivedStory` turns them into the shapes of the new part. At least one cub of a litter is always lived. A new
@@ -524,7 +525,7 @@ Modes: *(none)* · `safe-area` · `landscape` · `sheet:<css-selector>`.
 modes, plus any overlay it can open.**
 
 Inspect screens without a backend session with
-`?ui-preview=home|collection|profile|evolution|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|nest|nest-empty|nest-growing|cub-reveal|creature-ready|transitions` (development only,
+`?ui-preview=home|collection|evolution|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|nest|nest-empty|nest-growing|cub-reveal|creature-ready|transitions` (development only,
 fixtures in `src/dev/ui-preview-fixtures.ts`).
 `transitions` is the motion layer of §5, and the only way to watch a screen change
 without logging in.

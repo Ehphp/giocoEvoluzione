@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 export type EvolutionRouteTarget = Readonly<{ lineageId: string; creatureId: string }>
 
 /** The screens the app shell can show. */
-export type CurrentScreen = 'home' | 'collection' | 'profile' | 'creature-evolution' | 'nest' | 'survival'
+export type CurrentScreen = 'home' | 'collection' | 'creature-evolution' | 'nest' | 'survival'
 
 const CREATURE_VISUAL_PROGRESSION_HASH = '#creature-evolution'
 

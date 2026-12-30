@@ -8,7 +8,6 @@ import { HomeScreen } from './screens/home/HomeScreen'
 import { buildHomeViewModel, forebearsOf, massOfVersion } from './screens/home/build-home-view-model'
 import { BootScreen, MissingConfigScreen } from './screens/system/SystemScreens'
 import { SurvivalScreen } from './screens/survival/SurvivalScreen'
-import { ProfileScreen } from './screens/profile/ProfileScreen'
 import { ConnectedCollectionScreen } from './screens/collection/ConnectedCollectionScreen'
 import { CreatureVisualProgressionScreen } from './components/creature-visual-progression/CreatureVisualProgressionScreen'
 import { isCreatureVisualProgressionEnabled, useEvolutionRoute } from './app/use-evolution-route'
@@ -254,22 +253,6 @@ function App() {
       }
     }
 
-    if (currentScreen === 'profile' && auth.profile && activeCreature) {
-      return {
-        id: 'profile',
-        node: (
-          <ProfileScreen
-            profile={auth.profile}
-            creature={activeCreature}
-            visualUrl={officialVisual?.signedUrl}
-            visualVersionNumber={visualProgress?.currentVersion.versionNumber ?? officialVisual?.versionNumber}
-            visualTrait={visualProgress?.currentVersion.visualTraitId ?? null}
-            onOpenEvolution={isCreatureVisualProgressionEnabled && auth.activeLineage ? () => handleOpenCreatureEvolution(auth.activeLineage!.id) : undefined}
-          />
-        ),
-      }
-    }
-
     if (currentScreen === 'collection' && auth.profile && activeCreature) {
       return {
         id: 'collection',
@@ -347,11 +330,10 @@ function App() {
         <Dock
           active={dock.active}
           /* Home is always reachable; the rest need an account behind them. No shop has shipped. */
-          capabilities={{ shop: false, collection: isSignedIn, profile: isSignedIn }}
+          capabilities={{ shop: false, collection: isSignedIn }}
           onNavigate={(tab) => {
             if (tab === 'play') setCurrentScreen('home')
             if (tab === 'collection') setCurrentScreen('collection')
-            if (tab === 'profile') setCurrentScreen('profile')
           }}
         />
       ) : null}

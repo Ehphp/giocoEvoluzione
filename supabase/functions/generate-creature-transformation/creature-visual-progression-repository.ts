@@ -29,6 +29,9 @@ export type GameVisualParticipant = Readonly<{ profileId: string; creatureId: st
 export type StoredExperimentOnlyResult = Readonly<{ requestId: string; warnings: string[] }>
 export type StoredVisualGenerationFailure = Readonly<{ requestId: string; code: string; message: string }>
 
+/** More forms than a species is expected to have for a long while, at twenty-five births a day at most. */
+export const VISUAL_HISTORY_LIMIT = 500
+
 export class CreatureVisualProgressionRepositoryError extends Error {
     readonly code: string
     constructor(code: string, message: string, options?: { cause?: unknown }) {
@@ -297,11 +300,10 @@ export class SupabaseCreatureVisualProgressionRepository {
             .select('*')
             .eq('profile_id', input.profileId)
             .eq('creature_id', input.creatureId).in!('status', ['ACTIVE', 'SUPERSEDED'])
-            // Decrescente perche' il limite deve tagliare le forme piu' vecchie: in ordine crescente
-            // oltre la sedicesima versione lo strip perdeva proprio quella attiva, e il selettore
-            // "Usa questa forma" smetteva di funzionare.
+            // The newest first, so that whatever a limit cuts is never the form in use. Without its older forms
+            // a family tree has children and no parents, so the limit is only there to keep the answer finite.
             .order('version_number', { ascending: false })
-            .limit(16)
+            .limit(VISUAL_HISTORY_LIMIT)
         if (error)
             throw new CreatureVisualProgressionRepositoryError(
                 'CURRENT_VISUAL_UNAVAILABLE',

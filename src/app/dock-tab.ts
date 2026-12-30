@@ -20,7 +20,6 @@ import type { ScreenId } from './screen-depth'
 const DOCK_SLOT: Partial<Record<ScreenId, DockTab | null>> = {
     home: 'play',
     collection: 'collection',
-    profile: 'profile',
     'creature-evolution': null,
     nest: null,
 }
