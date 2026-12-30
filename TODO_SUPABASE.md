@@ -1,10 +1,10 @@
 # TODO Supabase
 
-## 2026-12-30 — Il bosco dice il bisogno, non la forma: DA FARE
+## 2026-12-30 — Il bosco dice il bisogno, non la forma: FATTO il 2026-12-30
 
 Il disegno riceve la parte del corpo e il bisogno vissuto, non più un pezzo da catalogo. Nessuna migration.
 
-- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
+- [x] Pubblicate `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
 
 ## 2026-12-30 — Zampe palmate: FATTO il 2026-12-30
 
