@@ -1,8 +1,8 @@
 # TODO Supabase
 
-## 2026-12-30 — Zampe contate dal disegno e meno piante: DA FARE
+## 2026-12-30 — Zampe contate dal disegno e meno piante: FATTO
 
-- [ ] Pubblicare insieme `generate-creature-transformation`, `fal-creature-transformation-finalizer` e
+- [x] Pubblicate insieme il 2026-12-30 (19:13) `generate-creature-transformation`, `fal-creature-transformation-finalizer` e
       `fal-creature-transformation-webhook`: chi legge l'ispezione deve conoscere il campo nuovo `drawnBodyPlanId`, o la scarta.
       Nessuna migration. Usa `OPENAI_API_KEY`, già presente; il modello si cambia con `CREATURE_LIMB_COUNT_MODEL`.
 
