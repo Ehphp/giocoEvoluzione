@@ -5,13 +5,14 @@ import { INNATE_COST_IDS, INNATE_GAIN_IDS, innateTraitFor } from '../shared/surv
 import { MUTATIONS } from '../shared/survival/mutations.ts'
 import { FEAT_IDS } from '../shared/survival/feats.ts'
 import { TICKS_PER_SECOND } from '../shared/survival/simulation.ts'
-import type { Adaptation, InnateTrait, MutationId, SpeciesId } from '../shared/survival/types.ts'
+import { MILD_CLIMATE, SEASON_IDS, SEASON_SECONDS, climateAt, timeInSeason } from '../shared/survival/seasons.ts'
+import type { Adaptation, Climate, InnateTrait, MutationId, SpeciesId } from '../shared/survival/types.ts'
 import { createWorldMap } from '../shared/survival/world-map.ts'
 
 /**
  * Plays whole matches without graphics, with a bot in the player's place, and prints how they end.
  *
- *   npm run audit:survival -- [matches] [first seed] [GRAZER|HUNTER|FORAGER] [genes|ID,ID] [harvest]
+ *   npm run audit:survival -- [matches] [first seed] [GRAZER|HUNTER|FORAGER] [genes|ID,ID] [harvest] [season]
  *
  * The player goes home once it has gathered `harvest`, 120 unless given.
  *
@@ -23,6 +24,9 @@ import { createWorldMap } from '../shared/survival/world-map.ts'
  *
  * A feat is weighed on a mutation, against the mutation alone: `LARGE:AMBUSH`.
  *
+ * With a season, `WINTER`, the whole run is played in it. Without, there is none: the numbers seasons are weighed against.
+ * Leave the genes empty with `-`.
+ *
  * A bot is not a person: this finds broken numbers, it does not say whether the game is fun.
  */
 
@@ -31,11 +35,21 @@ const firstSeed = Number(process.argv[3] ?? 1)
 const only = process.argv[4] as SpeciesId | undefined
 const weighed = process.argv[5]?.split(',') ?? []
 const wantedHarvest = Number(process.argv[6] ?? 120)
+const season = SEASON_IDS.find((id) => id === process.argv[7])
+/** The first seconds of a season still look like the one before. */
+const SETTLED_SECONDS = 20
 /** A player that finds nothing more would otherwise wander for ever. */
 const LONGEST_TICKS = 15 * 60 * TICKS_PER_SECOND
 
+/** The season as it goes by, over and over: its showers count too. */
+function climateOf(tick: number): Climate {
+    if (!season) return MILD_CLIMATE
+
+    return climateAt(timeInSeason(season, SETTLED_SECONDS + tick / TICKS_PER_SECOND % (SEASON_SECONDS - SETTLED_SECONDS)))
+}
+
 function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[], traits: readonly InnateTrait[], adaptations: readonly Adaptation[]) {
-    let match = createMatch(createWorldMap(seed), species, genes, traits, adaptations)
+    let match = createMatch({ ...createWorldMap(seed), climate: climateOf(0) }, species, genes, traits, adaptations)
     let mind = NEW_MIND
     const deaths: Record<string, number> = {}
     let hits = 0
@@ -46,7 +60,7 @@ function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[
         const decision = decideBot(player, mind, match.state, match.map, seed ^ Math.imul(match.state.tick + 7, 0x27d4eb2f))
         mind = decision.mind
         const isGoingHome = player.eaten >= wantedHarvest && !(mind.threat && match.state.tick < mind.threatUntil)
-        match = stepMatch(match, isGoingHome ? { ...goTo(player, match.map.spawn, match.map), evolve: decision.command.evolve } : decision.command)
+        match = stepMatch(match, isGoingHome ? { ...goTo(player, match.map.spawn, match.map), evolve: decision.command.evolve } : decision.command, climateOf(match.state.tick))
 
         for (const event of match.state.events) {
             if (event.type === 'HIT') {

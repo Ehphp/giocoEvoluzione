@@ -12,6 +12,7 @@ import { ProfileScreen } from '../screens/profile/ProfileScreen'
 import { CollectionScreen } from '../screens/collection/CollectionScreen'
 import { CreatureVisualProgressionScreen } from '../components/creature-visual-progression/CreatureVisualProgressionScreen'
 import { innateTraitFor } from '../../shared/survival/innate-traits.ts'
+import { SEASON_IDS, timeInSeason } from '../../shared/survival/seasons.ts'
 import type { MatchOutcome } from '../../shared/survival/match.ts'
 import type { SurvivalDeposit } from '../lib/survival-energy'
 import { ScreenTransition } from '../ui/ScreenTransition'
@@ -123,6 +124,15 @@ const loadSprites = async () => {
 const loadPreviewScenery = async () => (await import('../survival/scenery/forest-scenery')).loadForestScenery({
     showsCollisions: new URLSearchParams(window.location.search).has('collisions'),
 })
+
+/** `&season=WINTER&at=300` starts there, in seconds, and goes on from it. Without, the real time. */
+const readPreviewTime = (() => {
+    const query = new URLSearchParams(window.location.search)
+    const season = SEASON_IDS.find((id) => id === query.get('season'))
+    const openedAt = Date.now()
+
+    return season ? () => timeInSeason(season, Number(query.get('at') ?? 60)) + Date.now() - openedAt : Date.now
+})()
 
 const PREVIEW_TRAITS = [innateTraitFor('LIMBS_AND_FEET'), innateTraitFor('TAIL'), innateTraitFor('DORSAL_STRUCTURES')]
 
@@ -276,7 +286,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     }
 
     if (route === 'survival') {
-        return <SurvivalScreen traits={PREVIEW_TRAITS} seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onHarvest={previewHarvest} onLeave={noop} />
+        return <SurvivalScreen traits={PREVIEW_TRAITS} readTime={readPreviewTime} seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-sprites') {
@@ -286,13 +296,14 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     if (route === 'survival-sprites-run' || route === 'survival-scenery') {
         const query = new URLSearchParams(window.location.search)
 
-        return <SurvivalScreen traits={PREVIEW_TRAITS} seed={Number(query.get('seed')) || PREVIEW_SURVIVAL_SEED} size={Number(query.get('size')) || undefined} showsFrameRate loadLook={loadSprites} loadScenery={route === 'survival-scenery' ? loadPreviewScenery : undefined} onHarvest={previewHarvest} onLeave={noop} />
+        return <SurvivalScreen traits={PREVIEW_TRAITS} readTime={readPreviewTime} seed={Number(query.get('seed')) || PREVIEW_SURVIVAL_SEED} size={Number(query.get('size')) || undefined} showsFrameRate loadLook={loadSprites} loadScenery={route === 'survival-scenery' ? loadPreviewScenery : undefined} onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-run' || route === 'survival-hunt') {
         return (
             <SurvivalScreen
                 traits={PREVIEW_TRAITS}
+                readTime={readPreviewTime}
                 seed={PREVIEW_SURVIVAL_SEED}
                 initialSpecies={route === 'survival-run' ? 'GRAZER' : 'HUNTER'}
                 showsFrameRate

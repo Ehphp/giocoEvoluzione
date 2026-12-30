@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import { MILD_CLIMATE } from './seasons.ts'
 import { NEW_MIND, decideBot } from './bot-mind.ts'
 import { isInView, perceive } from './perception.ts'
 import { createSurvivalState } from './simulation.ts'
 import type { CreatureState, WorldMap } from './types.ts'
 
 const ROCK = { kind: 'ROCK', position: { x: 2150, y: 2000 }, radius: 50 } as const
-const OPEN: WorldMap = { seed: 0, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [] }
+const OPEN: WorldMap = { seed: 0, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [], climate: MILD_CLIMATE }
 const MAP: WorldMap = { ...OPEN, obstacles: [ROCK] }
 const state = createSurvivalState(OPEN, 'HUNTER', ['AMETHYST'])
 const hunter: CreatureState = { ...state.creatures[0]!, position: { x: 2000, y: 2000 }, heading: 0, energy: 40 }

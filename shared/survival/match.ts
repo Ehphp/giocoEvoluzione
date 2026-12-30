@@ -1,7 +1,7 @@
 import { NEW_MIND, decideBot, type BotMind } from './bot-mind.ts'
 import { distanceBetween } from './geometry.ts'
 import { PLAYER_ID, TICKS_PER_SECOND, createSurvivalState, stepSurvival } from './simulation.ts'
-import type { Adaptation, ArchetypeId, CreatureCommand, CreatureState, InnateTrait, MutationId, SpeciesId, SurvivalState, WorldMap } from './types.ts'
+import type { Adaptation, ArchetypeId, Climate, CreatureCommand, CreatureState, InnateTrait, MutationId, SpeciesId, SurvivalState, WorldMap } from './types.ts'
 
 export const DEN_RADIUS = 92
 /** How long the player has to stand in the den for the harvest to be safe. */
@@ -72,32 +72,33 @@ export function harvestOf({ eaten }: CreatureState): number {
     return Math.floor(eaten)
 }
 
-/** One tick of a whole match: bots decide, the world moves, and the end is noticed. */
-export function stepMatch(match: SurvivalMatch, playerCommand: CreatureCommand): SurvivalMatch {
+/** One tick of a whole match: bots decide, the world moves, and the end is noticed. The climate stays as it was unless a new one is given. */
+export function stepMatch(match: SurvivalMatch, playerCommand: CreatureCommand, climate: Climate = match.map.climate): SurvivalMatch {
     if (match.outcome) return match
 
+    const map = climate === match.map.climate ? match.map : { ...match.map, climate }
     const commands = new Map<string, CreatureCommand>([[PLAYER_ID, playerCommand]])
     const minds = new Map<string, BotMind>()
 
     for (const [index, creature] of match.state.creatures.entries()) {
         if (creature.id === PLAYER_ID) continue
 
-        const seed = match.map.seed ^ Math.imul(match.state.tick + 1, 0x9e3779b1) ^ Math.imul(index + 1, 0x85ebca6b)
-        const decision = decideBot(creature, match.minds.get(creature.id) ?? NEW_MIND, match.state, match.map, seed)
+        const seed = map.seed ^ Math.imul(match.state.tick + 1, 0x9e3779b1) ^ Math.imul(index + 1, 0x85ebca6b)
+        const decision = decideBot(creature, match.minds.get(creature.id) ?? NEW_MIND, match.state, map, seed)
         commands.set(creature.id, decision.command)
         minds.set(creature.id, decision.mind)
     }
 
-    const state = stepSurvival(match.state, commands, match.map)
+    const state = stepSurvival(match.state, commands, map)
     const player = state.creatures.find(({ id }) => id === PLAYER_ID) ?? match.player
     const kills = match.kills + countKills(state)
     const death = state.events.find((event) => event.type === 'DIED' && event.creatureId === PLAYER_ID)
-    const isReturning = !death && harvestOf(player) > 0 && player.speed <= STANDING_SPEED && isInDen(player, match.map)
+    const isReturning = !death && harvestOf(player) > 0 && player.speed <= STANDING_SPEED && isInDen(player, map)
     const returnTicks = isReturning ? match.returnTicks + 1 : 0
     const harvest = harvestOf(player)
 
     return {
-        map: match.map,
+        map,
         state,
         minds,
         kills,

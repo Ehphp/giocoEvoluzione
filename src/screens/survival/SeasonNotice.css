@@ -1,0 +1,22 @@
+/** The season outside, above the three diets. */
+
+.season-notice {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ev-s-3);
+    font-size: var(--ev-fs-md);
+}
+
+.season-notice > svg {
+    font-size: var(--ev-fs-2xl);
+}
+
+.season-notice h2 {
+    font-size: var(--ev-fs-lg);
+}
+
+.season-notice h2 small {
+    font-family: var(--ev-font-ui);
+    font-size: var(--ev-fs-sm);
+}

@@ -14,6 +14,31 @@ export type GrassPatch = Readonly<{ position: Vector; radius: number }>
 /** Where something edible grows, and how much of it. */
 export type FoodSite = Readonly<{ kind: 'PASTURE' | 'BERRIES' | 'FUNGI'; position: Vector }>
 
+export type SeasonId = 'SPRING' | 'SUMMER' | 'AUTUMN' | 'WINTER'
+
+/** What the season does to the forest. One is the usual amount of everything. */
+export type Climate = Readonly<{
+    season: SeasonId
+    /** How much of each season there is in what one sees: they add up to one. */
+    weights: Readonly<Record<SeasonId, number>>
+    /** 0 to 1, what one sees coming down. */
+    rain: number
+    /** Multiplies how far a step is heard: rain covers it, snow creaks. */
+    sound: number
+    /** How much of each food there is, and how fast it is back. */
+    pasture: number
+    berries: number
+    fungi: number
+    /** How fast a carcass goes. */
+    carcassDecay: number
+    /** Share of the tall grass that still hides somebody. */
+    grassCover: number
+    /** Multiplies what being alive costs. */
+    hunger: number
+    /** 0 to 1. In the heat breath comes back slowly, except in the shade of a tree. */
+    heat: number
+}>
+
 export type WorldMap = Readonly<{
     seed: number
     width: number
@@ -23,6 +48,8 @@ export type WorldMap = Readonly<{
     obstacles: readonly Obstacle[]
     grass: readonly GrassPatch[]
     foodSites: readonly FoodSite[]
+    /** The only part of the forest that changes during a run. */
+    climate: Climate
 }>
 
 /** The three diets: plants, meat, and a bit of both. */

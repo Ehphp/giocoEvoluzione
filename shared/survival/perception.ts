@@ -11,6 +11,9 @@ const SPRINT_NOISE = 640
 /** A head in the food sees less of what is coming. */
 const EATING_SIGHT = 0.55
 
+/** The part of the forest the senses depend on. */
+export type Surroundings = Pick<WorldMap, 'obstacles' | 'climate'>
+
 export type Percept = Readonly<{
     seen: readonly CreatureState[]
     /** Not seen, but running or walking loudly enough to tell where from. */
@@ -44,8 +47,8 @@ export function isInView(observer: CreatureState, target: CreatureState, { obsta
         && !isBehindCover(observer.position, target.position, obstacles)
 }
 
-export function canHear(observer: CreatureState, target: CreatureState): boolean {
-    return distanceBetween(observer.position, target.position) <= noiseRange(target) * observer.body.hearing
+export function canHear(observer: CreatureState, target: CreatureState, { climate }: Pick<WorldMap, 'climate'>): boolean {
+    return distanceBetween(observer.position, target.position) <= noiseRange(target) * observer.body.hearing * climate.sound
 }
 
 /**
@@ -54,14 +57,14 @@ export function canHear(observer: CreatureState, target: CreatureState): boolean
  * The player's screen and every bot are fed by this same function: a bot never knows something a
  * player in its place would not, and online the server will send no more than this.
  */
-export function perceive(observer: CreatureState, creatures: readonly CreatureState[], map: Pick<WorldMap, 'obstacles'>): Percept {
+export function perceive(observer: CreatureState, creatures: readonly CreatureState[], map: Surroundings): Percept {
     const seen: CreatureState[] = []
     const heard: Vector[] = []
 
     for (const target of creatures) {
         if (target.id === observer.id) continue
         if (isInView(observer, target, map) || distanceBetween(observer.position, target.position) <= TOUCH_RANGE) seen.push(target)
-        else if (canHear(observer, target)) heard.push(target.position)
+        else if (canHear(observer, target, map)) heard.push(target.position)
     }
 
     return { seen, heard }

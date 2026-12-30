@@ -8,11 +8,14 @@ import { BackIcon, BerryIcon, BiteIcon, ChevronIcon, NatureIcon } from '../../ui
 import { playCue } from '../../ui/feedback/feedback'
 import { describeInnateTrait } from '../../ui/innate-trait-copy'
 
+import { SeasonNotice } from './SeasonNotice'
 import './RoleChoice.css'
 
 type RoleChoiceProps = {
     /** What the creature brings from its real evolutions. Null while it is not known. */
     traits: readonly InnateTrait[] | null
+    /** The time that decides the season. */
+    readTime: () => number
     onChoose: (species: SpeciesId) => void
     onOpenStyleTest: () => void
     onLeave: () => void
@@ -35,13 +38,14 @@ const RULES = [
     'Più resti fuori, più predatori arrivano.',
     'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
     'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',
+    'La stagione cambia ogni dieci minuti, uguale per tutti, anche mentre giochi.',
     'Ciò che mangi e chi combatti danno DNA diverso: colora la barra Adattamento e decide cosa ti viene proposto.',
     'Un agguato, una fuga per un soffio, due morsi schivati, un nascondiglio o un digiuno segnano il prossimo adattamento.',
     'Ogni adattamento ha un pregio e un costo, e finisce con la partita.',
     'Se lo riporti alla tana, può passare alla prossima evoluzione.',
 ]
 
-export function RoleChoice({ traits, onChoose, onOpenStyleTest, onLeave }: RoleChoiceProps) {
+export function RoleChoice({ traits, readTime, onChoose, onOpenStyleTest, onLeave }: RoleChoiceProps) {
     return (
         <AppShell sceneryUrl={ASSETS.scenery.forest} sceneryFallbackUrl={ASSETS.scenery.fallback} scroll>
             <main className="role-choice">
@@ -51,6 +55,7 @@ export function RoleChoice({ traits, onChoose, onOpenStyleTest, onLeave }: RoleC
                     </IconButton>
                     <h1>Chi vuoi essere?</h1>
                 </header>
+                <SeasonNotice readTime={readTime} />
                 <div className="role-choice__roles ev-stagger">
                     {ROLES.map(({ species, name, summary, icon: Icon }) => (
                         <button

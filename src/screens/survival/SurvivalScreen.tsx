@@ -6,6 +6,7 @@ import { createRunInput, listenToKeyboard, resetInput } from '../../survival/run
 import type { CreatureLook } from '../../survival/scene/creature-look'
 import type { Scenery } from '../../survival/scene/scenery'
 import type { RunMoment, SurvivalRun as RunHandle } from '../../survival/start-survival-run'
+import { climateAt } from '../../../shared/survival/seasons.ts'
 import { HATCHLING_DRAWN_SCALE } from '../../../shared/creature-size.ts'
 import type { MatchOutcome } from '../../../shared/survival/match.ts'
 import type { InnateTrait, MutationId, SpeciesId } from '../../../shared/survival/types.ts'
@@ -29,6 +30,8 @@ type SurvivalScreenProps = {
     initialSpecies?: SpeciesId
     /** Shows the frame rate, for judging performance on a real phone. */
     showsFrameRate?: boolean
+    /** The time that decides the season. Only the previews pass one of their own. */
+    readTime?: () => number
     /** Draws the player's own creature. Without it, or if it fails, creatures are seen from above. */
     loadLook?: () => Promise<CreatureLook>
     /** Draws the forest. Without it, or if it fails, code does. Only shows behind the player's own look. */
@@ -52,6 +55,7 @@ type SurvivalRunProps = {
     traits: readonly InnateTrait[]
     size: number
     showsFrameRate: boolean
+    readTime: () => number
     loadLook?: () => Promise<CreatureLook>
     loadScenery?: () => Promise<Scenery>
     onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
@@ -76,7 +80,7 @@ function announce(moment: RunMoment) {
 }
 
 /** One run from its first tick to its result. Playing again mounts a new one. */
-function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, loadScenery, onHarvest, onEvolveCreature, cubsInNest, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
+function SurvivalRun({ seed, species, traits, size, showsFrameRate, readTime, loadLook, loadScenery, onHarvest, onEvolveCreature, cubsInNest, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
     // --- state -----------------------------------------------------------------
     const [input] = useState(createRunInput)
     /** Fixed when the run starts: the profile reloading in the background must not restart it. */
@@ -127,6 +131,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, lo
                     traits: startingTraits,
                     size: startingSize,
                     input,
+                    readClimate: () => climateAt(readTime()),
                     onHud: (next) => {
                         if (!isCurrent) return
                         setHud(next)
@@ -160,7 +165,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, lo
             runRef.current?.destroy()
             runRef.current = null
         }
-    }, [attempt, input, seed, showsFrameRate, species, startingSize, startingTraits])
+    }, [attempt, input, readTime, seed, showsFrameRate, species, startingSize, startingTraits])
 
     useEffect(() => {
         isPausedRef.current = isPaused
@@ -249,7 +254,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, lo
 
             {isPlaying && hud && hasMoved ? (
                 <div className="survival-screen__status" role="status">
-                    {hud.status || hud.feat || !isSprintHintShown ? <SurvivalStatus status={hud.status} feat={hud.feat} /> : (
+                    {hud.status || hud.feat || !isSprintHintShown ? <SurvivalStatus status={hud.status} season={hud.season} feat={hud.feat} /> : (
                         <Pill>
                             <span className="survival-screen__hint-touch">Spingi oltre l&rsquo;anello per correre</span>
                             <span className="survival-screen__hint-keys">Tieni premuto Maiusc per correre</span>
@@ -299,13 +304,13 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, loadLook, lo
     )
 }
 
-export function SurvivalScreen({ seed, initialSpecies, traits, size = HATCHLING_DRAWN_SCALE, showsFrameRate = false, loadLook, loadScenery, onHarvest, onEvolveCreature, cubsInNest, onLeave }: SurvivalScreenProps) {
+export function SurvivalScreen({ seed, initialSpecies, traits, size = HATCHLING_DRAWN_SCALE, showsFrameRate = false, readTime = Date.now, loadLook, loadScenery, onHarvest, onEvolveCreature, cubsInNest, onLeave }: SurvivalScreenProps) {
     const [species, setSpecies] = useState<SpeciesId | null>(initialSpecies ?? null)
     const [isStyleTestOpen, setIsStyleTestOpen] = useState(false)
     const [runSeed, setRunSeed] = useState(() => seed ?? drawSeed())
 
     if (isStyleTestOpen) return <StyleTest onLeave={() => setIsStyleTestOpen(false)} />
-    if (!species) return <RoleChoice traits={traits} onChoose={setSpecies} onOpenStyleTest={() => setIsStyleTestOpen(true)} onLeave={onLeave} />
+    if (!species) return <RoleChoice traits={traits} readTime={readTime} onChoose={setSpecies} onOpenStyleTest={() => setIsStyleTestOpen(true)} onLeave={onLeave} />
 
     return (
         <SurvivalRun
@@ -315,6 +320,7 @@ export function SurvivalScreen({ seed, initialSpecies, traits, size = HATCHLING_
             traits={traits ?? []}
             size={size}
             showsFrameRate={showsFrameRate}
+            readTime={readTime}
             loadLook={loadLook}
             loadScenery={loadScenery}
             onHarvest={onHarvest}

@@ -1,12 +1,13 @@
-import type { FeatId } from '../../../shared/survival/types.ts'
+import type { FeatId, SeasonId } from '../../../shared/survival/types.ts'
 import type { HudStatus, SurvivalHud } from '../../survival/hud'
 import { Pill, ProgressBar } from '../../ui/components'
 import { BoltIcon } from '../../ui/icons'
 import { DNA_COPY, FEAT_COPY } from '../../ui/mutation-copy'
+import { SEASON_COPY } from '../../ui/season-copy'
 
 import './SurvivalMeters.css'
 
-const STATUS_LABELS: Readonly<Record<NonNullable<HudStatus>, string>> = {
+const STATUS_LABELS: Readonly<Record<Exclude<HudStatus, 'NEW_SEASON' | null>, string>> = {
     RETURNING: 'Resta fermo: stai rientrando',
     AT_DEN: 'Fermati per mettere al sicuro l\u2019energia',
     NEW_HUNTER: 'Un altro predatore entra nel bosco',
@@ -17,6 +18,8 @@ const STATUS_LABELS: Readonly<Record<NonNullable<HudStatus>, string>> = {
     EXPOSED: 'Senza fiato: non riesci a schivare',
     HUNGRY: 'Hai fame',
     STARVING: 'Stai morendo di fame',
+    HOT: 'Fa caldo: riprendi fiato all\u2019ombra',
+    RAINING: 'Piove: i passi si sentono meno',
 }
 
 /** What changes slowly, and what is at stake. Breath changes fast, so it is drawn around the creature, where the eyes are. */
@@ -51,8 +54,10 @@ export function SurvivalMeters({ hud }: { hud: SurvivalHud }) {
 }
 
 /** A feat is news for a few seconds, and it comes before the rest: it changes the next adaptation. */
-export function SurvivalStatus({ status, feat }: { status: HudStatus; feat: FeatId | null }) {
+export function SurvivalStatus({ status, season, feat }: { status: HudStatus; season: SeasonId; feat: FeatId | null }) {
     if (feat) return <Pill>{FEAT_COPY[feat].name}: {FEAT_COPY[feat].effect}</Pill>
+
+    if (status === 'NEW_SEASON') return <Pill>{SEASON_COPY[season].arrival}</Pill>
 
     return status ? <Pill>{STATUS_LABELS[status]}</Pill> : null
 }

@@ -78,6 +78,26 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
   evoluzioni".
 - `npm run audit:survival -- 32 1 GRAZER none 120` misura quante volte si rientra con 120.
 
+## Stagioni (in prova)
+
+- Una stagione ogni dieci minuti reali, uguale per tutti: la decide l'ora (`shared/survival/seasons.ts`). Le regole
+  ricevono il clima a ogni passo e non leggono l'ora. Il cambio dura venti secondi.
+- Primavera: prati veloci, e la pioggia copre i passi. Estate: al sole il fiato torna piano, all'ombra degli
+  alberi no; le carcasse durano poco. Autunno: bacche e funghi, erba più rada. Inverno: poco cibo, più fame, e sulla
+  neve i passi si sentono da lontano.
+- Meno erba da sola rende il bosco più facile, perché sono i predatori a usarla per gli agguati: è la neve che
+  scricchiola a rimettere l'inverno in pari.
+- `npm run audit:survival -- 40 1 GRAZER - 120 WINTER` gioca partite intere in una stagione. Quante riportano 120, su
+  150 partite (114 per l'inverno):
+
+| | Senza stagioni | Primavera | Estate | Autunno | Inverno |
+| --- | --- | --- | --- | --- | --- |
+| Preda | 46% | 40% | 45% | 46% | 47% |
+| Predatore | 49% | 58% | 52% | 46% | 58% |
+| Onnivoro | 31% | 32% | 31% | 40% | 35% |
+
+- Si guardano con `?ui-preview=survival-run&season=WINTER&at=300`, in secondi dall'inizio della stagione.
+
 ## Comandi a una mano
 
 - Telefono verticale, un pollice, destro o sinistro. In orizzontale funziona allo stesso modo.

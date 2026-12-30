@@ -1,10 +1,11 @@
 import { Container, Graphics, TilingSprite, type Texture } from 'pixi.js'
 
 import { createRandom, randomBetween, type RandomSource } from '../../../shared/survival/random.ts'
-import type { GrassPatch, Obstacle, Vector, WorldMap } from '../../../shared/survival/types.ts'
+import type { Climate, GrassPatch, Obstacle, Vector, WorldMap } from '../../../shared/survival/types.ts'
 import { coversBox, coversStanding, type Cover, type Prop, type Standing } from '../scene/cover.ts'
 import { SCENE_PALETTE } from '../scene/scene-palette.ts'
-import { HIDDEN_LEAVES_ALPHA, HIDDEN_STEM_ALPHA, type Terrain } from '../scene/terrain.ts'
+import { blendSeasonTints } from '../scene/season-colors.ts'
+import { HIDDEN_LEAVES_ALPHA, HIDDEN_STEM_ALPHA, drawFallen, type Terrain } from '../scene/terrain.ts'
 import { GROUND_TILE } from './atlas/forest-layout.ts'
 import { drawContactShadow } from './contact-shadow.ts'
 import type { ForestAtlas } from './forest-frames.ts'
@@ -25,6 +26,9 @@ const SOIL_ALPHA = 0.6
 const FERNS = 150
 /** Decoration never touches what means something: food, tall grass, the way into the den. */
 const CLEARANCE = { food: 74, meadow: 46, den: 190, obstacle: 22 }
+
+/** Snow over a ground that is too dark to be tinted white. */
+const SNOW_ALPHA = 0.5
 
 const isWithin = (one: Vector, other: Vector, distance: number) => Math.hypot(one.x - other.x, one.y - other.y) < distance
 
@@ -177,12 +181,37 @@ export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: Worl
     const shadows: readonly Prop[] = [...patches.map(({ floor }) => floor), ...[...trees, ...rocks, ...ferns, den].map(({ shadow }) => shadow)]
 
     low.addChild(...shadows.map(({ view }) => view))
+    const fallen = drawFallen(map, random)
+    const snow = new Graphics().rect(0, 0, map.width, map.height).fill(SCENE_PALETTE.snow)
+    const floorScales = patches.map(({ floor }) => floor.view.scale.x)
+
+    ground.addChild(snow, ...fallen.views)
+
+    function dress(climate: Climate) {
+        const tints = blendSeasonTints(climate.weights)
+
+        ground.tint = tints.ground
+        snow.alpha = climate.weights.WINTER * SNOW_ALPHA
+        snow.visible = climate.weights.WINTER > 0
+        fallen.dress(climate)
+        for (const { tree } of trees) tree.parts[0]!.view.tint = tints.leaves
+        for (const [index, { floor, tufts }] of patches.entries()) {
+            const { position, radius } = map.grass[index]!
+            floor.view.scale.set(floorScales[index]! * climate.grassCover)
+            for (const { view, position: at } of tufts) {
+                view.tint = tints.grass
+                view.renderable = isWithin(at, position, radius * climate.grassCover - 14)
+            }
+        }
+    }
+
     if (showsCollisions) high.addChild(drawCollisions(map))
 
     return {
         ground,
         low,
         high,
+        dress,
         standIn: (layer) => { (layer ?? high).addChild(...standing.map(({ view }) => view)) },
         props: [...soils, ...shadows, ...standing],
         covers,

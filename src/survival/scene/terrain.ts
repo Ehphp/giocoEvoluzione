@@ -1,9 +1,10 @@
 import { Container, Graphics } from 'pixi.js'
 
 import { createRandom, randomBetween, type RandomSource } from '../../../shared/survival/random.ts'
-import type { GrassPatch, Obstacle, WorldMap } from '../../../shared/survival/types.ts'
+import type { Climate, GrassPatch, Obstacle, WorldMap } from '../../../shared/survival/types.ts'
 import { coversFromAbove, coversStanding, type Cover, type Crown, type Prop } from './cover.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
+import { blendSeasonColors } from './season-colors.ts'
 
 /** A tree above its roots: those, on the ground, are what stops you and always show. */
 type Canopy = Prop & Crown & Readonly<{ leaves: Container; stem: Container }>
@@ -21,10 +22,16 @@ export type Terrain = Readonly<{
      * when seen from above.
      */
     standIn: (layer: Container | null) => void
+    /** Puts on the season. The tall grass is drawn as wide as it still hides. */
+    dress: (climate: Climate) => void
 }>
 
 const SHADOW = { x: 12, y: 15 }
 const GROUND_PATCHES = 90
+/** What lies on the ground in one season alone. */
+const SCATTERED = 420
+/** Painted in greys, coloured by the season: how much darker than its lightest tone each part is. */
+const SHADES = { full: 0xffffff, ground: 0xebebeb, leaves: 0xcccccc, grass: 0xb0b0b0 }
 const CANOPY_RATIO = 3.1
 /** Bare trunk between the ground and the leaves of a standing tree, in trunk radii. */
 const BARE_TRUNK = 1.5
@@ -48,21 +55,52 @@ function litFacet(shape: readonly number[], radius: number): number[] {
 }
 
 function drawGround(map: WorldMap, random: RandomSource): Graphics {
-    const ground = new Graphics().rect(0, 0, map.width, map.height).fill(SCENE_PALETTE.ground)
+    const ground = new Graphics().rect(0, 0, map.width, map.height).fill(SHADES.full)
 
     for (let index = 0; index < GROUND_PATCHES; index += 1) {
         const radius = randomBetween(random, 70, 190)
         const x = randomBetween(random, radius * 1.1, map.width - radius * 1.1)
         const y = randomBetween(random, radius * 1.1, map.height - radius * 1.1)
         const shape = facetedShape(random, radius, 9).map((value, axis) => value + (axis % 2 === 0 ? x : y))
-        ground.poly(shape).fill(SCENE_PALETTE.groundPatch)
+        ground.poly(shape).fill(SHADES.ground)
     }
 
     return ground
 }
 
+/** Petals in spring and leaves in autumn: flat, small, and never where something means food. */
+function scatter(map: WorldMap, random: RandomSource, color: number, size: number): Graphics {
+    const view = new Graphics()
+
+    for (let index = 0; index < SCATTERED; index += 1) {
+        const x = randomBetween(random, 20, map.width - 20)
+        const y = randomBetween(random, 20, map.height - 20)
+        const turn = random() * Math.PI
+        const [dx, dy] = [Math.cos(turn) * size, Math.sin(turn) * size]
+        if (map.foodSites.some(({ position }) => Math.hypot(position.x - x, position.y - y) < 80)) continue
+        view.poly([x - dx, y - dy, x + dy * 0.5, y - dx * 0.5, x + dx, y + dy, x - dy * 0.5, y + dx * 0.5])
+    }
+
+    return view.fill({ color, alpha: 0.75 })
+}
+
+export function drawFallen(map: WorldMap, random: RandomSource) {
+    const petals = scatter(map, random, SCENE_PALETTE.blossom, 5)
+    const leaves = scatter(map, random, SCENE_PALETTE.fallenLeaf, 8)
+
+    return {
+        views: [petals, leaves],
+        dress({ weights }: Climate) {
+            for (const [view, weight] of [[petals, weights.SPRING], [leaves, weights.AUTUMN]] as const) {
+                view.alpha = weight
+                view.visible = weight > 0
+            }
+        },
+    }
+}
+
 function drawGrass(patch: GrassPatch, random: RandomSource): Prop {
-    const view = new Graphics().poly(facetedShape(random, patch.radius, 14)).fill({ color: SCENE_PALETTE.grass, alpha: 0.9 })
+    const view = new Graphics().poly(facetedShape(random, patch.radius, 14)).fill({ color: SHADES.grass, alpha: 0.9 })
     const blades = Math.round(patch.radius / 4)
 
     for (let index = 0; index < blades; index += 1) {
@@ -73,24 +111,27 @@ function drawGrass(patch: GrassPatch, random: RandomSource): Prop {
         view.poly([x - 5, y + 5, x, y - 15, x + 5, y + 5])
     }
 
-    view.fill(SCENE_PALETTE.grassBlade)
+    view.fill(SHADES.full)
     view.position.set(patch.position.x, patch.position.y)
 
     return { view, position: patch.position, reach: patch.radius * 1.1 }
 }
 
-function drawRock({ position, radius }: Obstacle, random: RandomSource): Prop {
+function drawRock({ position, radius }: Obstacle, random: RandomSource): Prop & Readonly<{ snow: Graphics }> {
     const shape = facetedShape(random, radius, 8)
-    const view = new Graphics()
+    const snow = new Graphics().poly(litFacet(shape, radius)).fill(SCENE_PALETTE.snow)
+    const view = new Container()
+    const stone = new Graphics()
         .poly(shape.map((value, axis) => value + (axis % 2 === 0 ? SHADOW.x : SHADOW.y)))
         .fill({ color: SCENE_PALETTE.shadow, alpha: 0.34 })
         .poly(shape).fill(SCENE_PALETTE.rock)
         .poly(litFacet(shape, radius)).fill(SCENE_PALETTE.rockFacet)
 
+    view.addChild(stone, snow)
     view.position.set(position.x, position.y)
     view.zIndex = position.y
 
-    return { view, position, reach: radius + SHADOW.y * 2 }
+    return { view, position, reach: radius + SHADOW.y * 2, snow }
 }
 
 function drawTree({ position, radius }: Obstacle, random: RandomSource): Readonly<{ trunk: Prop; canopy: Canopy }> {
@@ -102,8 +143,8 @@ function drawTree({ position, radius }: Obstacle, random: RandomSource): Readonl
         .circle(0, 0, radius).fill(SCENE_PALETTE.trunk)
     const lift = crown + radius * BARE_TRUNK
     const leaves = new Graphics()
-        .poly(shape).fill(SCENE_PALETTE.canopy)
-        .poly(litFacet(shape, crown)).fill(SCENE_PALETTE.canopyFacet)
+        .poly(shape).fill(SHADES.leaves)
+        .poly(litFacet(shape, crown)).fill(SHADES.full)
     const stem = new Graphics()
         .poly([-radius * 0.7, 0, -radius * 0.38, -lift, radius * 0.38, -lift, radius * 0.7, 0]).fill(SCENE_PALETTE.trunk)
     const canopy = new Container()
@@ -140,7 +181,10 @@ export function createTerrain(map: WorldMap): Terrain {
         parts: [{ view: canopy.leaves, hiddenAlpha: HIDDEN_LEAVES_ALPHA }, { view: canopy.stem, hiddenAlpha: HIDDEN_STEM_ALPHA }],
     }))
 
-    ground.addChild(drawGround(map, random))
+    const soil = drawGround(map, random)
+    const fallen = drawFallen(map, random)
+
+    ground.addChild(soil, ...fallen.views)
     low.addChild(...[...grass, ...trunks, ...rocks].map(({ view }) => view))
     high.addChild(...canopies.map(({ view }) => view))
 
@@ -157,5 +201,18 @@ export function createTerrain(map: WorldMap): Terrain {
         for (const { view } of rocks) rocksHome.addChild(view)
     }
 
-    return { ground, low, high, standIn, props: [...grass, ...trunks, ...rocks, ...canopies], covers }
+    function dress(climate: Climate) {
+        const colors = blendSeasonColors(climate.weights)
+
+        soil.tint = colors.ground
+        fallen.dress(climate)
+        for (const { view } of grass) {
+            view.tint = colors.grass
+            view.scale.set(climate.grassCover)
+        }
+        for (const { leaves } of canopies) leaves.tint = colors.leaves
+        for (const { snow } of rocks) snow.alpha = climate.weights.WINTER
+    }
+
+    return { ground, low, high, standIn, dress, props: [...grass, ...trunks, ...rocks, ...canopies], covers }
 }

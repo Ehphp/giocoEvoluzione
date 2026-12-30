@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { MILD_CLIMATE } from '../../../shared/survival/seasons.ts'
 import { createSurvivalState } from '../../../shared/survival/simulation.ts'
 import type { WorldMap } from '../../../shared/survival/types.ts'
 import { Texture } from 'pixi.js'
@@ -10,7 +11,7 @@ import { HATCHLING_RIG } from './hatchling-rig.ts'
 import { createSpriteFigure } from './sprite-figure.ts'
 import { createRigMesh } from './sprite-rig.ts'
 
-const MAP: WorldMap = { seed: 1, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [] }
+const MAP: WorldMap = { seed: 1, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [], climate: MILD_CLIMATE }
 const [BODY] = createSurvivalState(MAP, 'GRAZER', []).creatures
 const FRAME = 1 / 60
 const RIGHT = 0

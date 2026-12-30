@@ -1,3 +1,4 @@
+import { MILD_CLIMATE } from './seasons.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
 import { distanceBetween } from './geometry.ts'
 import type { FoodSite, GrassPatch, Obstacle, ObstacleKind, Vector, WorldMap } from './types.ts'
@@ -134,5 +135,6 @@ export function createWorldMap(seed: number): WorldMap {
         obstacles,
         grass,
         foodSites: createFoodSites(random, spawn, obstacles, grass),
+        climate: MILD_CLIMATE,
     }
 }

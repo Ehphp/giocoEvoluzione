@@ -3,9 +3,10 @@ import 'pixi.js/graphics'
 import { Application, Container } from 'pixi.js'
 
 import { HATCHLING_DRAWN_SCALE } from '../../../shared/creature-size.ts'
+import { SEASON_IDS } from '../../../shared/survival/seasons.ts'
 import { shortestTurn } from '../../../shared/survival/geometry.ts'
 import type { Percept } from '../../../shared/survival/perception.ts'
-import type { CreatureState, MutationId, SurvivalEvent, SurvivalState, Vector, WorldMap } from '../../../shared/survival/types.ts'
+import type { Climate, CreatureState, MutationId, SurvivalEvent, SurvivalState, Vector, WorldMap } from '../../../shared/survival/types.ts'
 import type { WorldPointer } from '../player-aids.ts'
 import { cameraFocus, cameraZoom } from './camera.ts'
 import { FOOD_NOTICE_DISTANCE, type Cover, type Standing } from './cover.ts'
@@ -15,6 +16,7 @@ import type { FoodFigure } from './food-figure.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 import { FACETED_SCENERY, type Scenery } from './scenery.ts'
 import { createSenses } from './senses.ts'
+import { createWeather } from './weather.ts'
 
 /** Past 2 the extra pixels cost heat and nobody sees them on a phone. */
 const MAX_RESOLUTION = 2
@@ -27,6 +29,7 @@ const STANDING_FOOD = { height: 24, halfWidth: 12 }
 export type SceneFrame = Readonly<{
     previous: SurvivalState
     current: SurvivalState
+    climate: Climate
     /** Kept apart from the state, which no longer holds the player once it is dead. */
     player: CreatureState
     percept: Percept
@@ -89,6 +92,7 @@ export async function createSurvivalScene(
     const foods = new Container()
     const creatures = new Container()
     const senses = createSenses(map.obstacles)
+    const weather = createWeather(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
     const figures = new Map<string, CreatureFigure>()
     const figureGenes = new Map<string, readonly MutationId[]>()
     const foodFigures = new Map<string, FoodFigure>()
@@ -98,9 +102,11 @@ export async function createSurvivalScene(
     let terrain = scenery.createTerrain(map)
     let den = scenery.createDen(map.spawn)
     let seconds = 0
+    /** The season the forest is wearing. Null when it has just been drawn. */
+    let worn: Climate | null = null
 
     layOut()
-    app.stage.addChild(world, senses.noises, senses.pointers)
+    app.stage.addChild(world, weather.view, senses.noises, senses.pointers)
 
     /** From the bottom up. What stands is in the layer of the creatures, sorted with them. */
     function layOut() {
@@ -119,9 +125,17 @@ export async function createSurvivalScene(
             scenery = wanted
             terrain = scenery.createTerrain(map)
             den = scenery.createDen(map.spawn)
+            worn = null
         }
         layOut()
         for (const figure of foodFigures.values()) layerOf(figure).addChild(figure.view)
+    }
+
+    /** Only when the colours move: for most of a season they do not. */
+    function wearSeason(climate: Climate) {
+        if (worn && SEASON_IDS.every((id) => worn?.weights[id] === climate.weights[id])) return
+        worn = climate
+        terrain.dress(climate)
     }
 
     /** The figure of a creature, put together again when it has evolved: the parts are the genes. */
@@ -241,6 +255,8 @@ export async function createSurvivalScene(
         )
 
         seconds += frame.frameSeconds
+        wearSeason(frame.climate)
+        weather.update(frame.climate, { width, height }, { x: x * zoom, y: y * zoom }, seconds)
         world.scale.set(zoom)
         world.position.set(focus.x - x * zoom, focus.y - y * zoom)
         den.update(frame.returnShare)

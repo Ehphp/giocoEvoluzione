@@ -1,3 +1,5 @@
+import type { SeasonId } from '../../../shared/survival/types.ts'
+
 /**
  * The colours of the game world, the counterpart of `theme.css` for what WebGL draws.
  *
@@ -5,16 +7,14 @@
  */
 export const SCENE_PALETTE = {
     beyond: 0x26302b,
+    /** The stage where creatures are looked at. The forest takes its colours from the season. */
     ground: 0x6f7d5c,
     groundPatch: 0x66744f,
     grass: 0x4f6442,
-    grassBlade: 0x7d8f5b,
     shadow: 0x1d2620,
     rock: 0x8b8a80,
     rockFacet: 0xa5a498,
     trunk: 0x5a4a3a,
-    canopy: 0x3f5540,
-    canopyFacet: 0x506a4c,
     eye: 0x232628,
     pasture: 0x9db36a,
     pastureFlower: 0xd9d6b0,
@@ -34,7 +34,31 @@ export const SCENE_PALETTE = {
     den: 0x3d3128,
     denEarth: 0x8a7050,
     denGlow: 0xf0b04a,
+    blossom: 0xf2d3dc,
+    fallenLeaf: 0xc9803a,
+    rain: 0xc8dbe0,
+    rainShade: 0x2b3a44,
+    snow: 0xf4f7f6,
+    sunMote: 0xf6e6a8,
 } as const
+
+/** What the seasons repaint: the lightest tone of each, which the scene darkens for the parts below it. */
+export type SeasonColors = Readonly<{ ground: number; grass: number; leaves: number }>
+
+export const SEASON_COLORS: Readonly<Record<SeasonId, SeasonColors>> = {
+    SPRING: { ground: 0x6f8359, grass: 0x82995a, leaves: 0x587a4c },
+    SUMMER: { ground: 0x8c8a58, grass: 0x97994f, leaves: 0x4d6a42 },
+    AUTUMN: { ground: 0x7d7150, grass: 0xa28a4e, leaves: 0xb0693a },
+    WINTER: { ground: 0xb4bfbe, grass: 0x8f9a85, leaves: 0xc9d3d0 },
+}
+
+/** The same for the illustrated forest: laid over drawings that have their own colours, spring being theirs. */
+export const SEASON_TINTS: Readonly<Record<SeasonId, SeasonColors>> = {
+    SPRING: { ground: 0xffffff, grass: 0xffffff, leaves: 0xffffff },
+    SUMMER: { ground: 0xfff0c4, grass: 0xfff2b0, leaves: 0xfff6d0 },
+    AUTUMN: { ground: 0xf0d2a8, grass: 0xffcf8c, leaves: 0xffa860 },
+    WINTER: { ground: 0xe2ecf4, grass: 0xdce4e8, leaves: 0xd4e2ee },
+}
 
 /**
  * One coat per creature: `base` is the flank, `light` the back the sun reaches, `dark` the limbs and

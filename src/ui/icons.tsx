@@ -1,5 +1,8 @@
 import type { SVGProps } from 'react'
 import {
+    Flower2,
+    Snowflake,
+    Sun,
     ArrowLeft,
     Backpack,
     Bone,
@@ -192,6 +195,10 @@ export const LockIcon = Lock
 export const SparkIcon = Sparkles
 export const BackIcon = ArrowLeft
 export const NatureIcon = Leaf
+export const SpringIcon = Flower2
+export const SummerIcon = Sun
+export const AutumnIcon = Leaf
+export const WinterIcon = Snowflake
 export const AddIcon = Plus
 /** Sound *and* vibration: one preference covers both — see `src/ui/feedback/feedback.ts`. */
 export const FeedbackOnIcon = Volume2

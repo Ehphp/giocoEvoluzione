@@ -1,7 +1,7 @@
 import { RETURN_TICKS, createMatch, stepMatch } from '../../shared/survival/match.ts'
 import { perceive } from '../../shared/survival/perception.ts'
 import { PLAYER_ID, TICKS_PER_SECOND, TICK_SECONDS } from '../../shared/survival/simulation.ts'
-import type { InnateTrait, SpeciesId, SurvivalEvent, SurvivalState, WorldMap } from '../../shared/survival/types.ts'
+import type { Climate, InnateTrait, SpeciesId, SurvivalEvent, SurvivalState, WorldMap } from '../../shared/survival/types.ts'
 import { createWorldMap } from '../../shared/survival/world-map.ts'
 import { advanceClock } from './fixed-clock.ts'
 import { buildHud, isSameHud, type SurvivalHud } from './hud.ts'
@@ -36,6 +36,8 @@ type SurvivalRunOptions = Readonly<{
     /** How big the player's creature has grown, 1 being the usual. Only drawn. */
     size: number
     input: RunInput
+    /** The season outside, asked at every tick: the rules never read a clock. */
+    readClimate: () => Climate
     onHud: (hud: SurvivalHud) => void
     onMoment: (moment: RunMoment) => void
     onFrameRate?: (framesPerSecond: number) => void
@@ -63,8 +65,8 @@ function momentsOf(events: readonly SurvivalEvent[], state: SurvivalState, map: 
  * This module is the only one that pulls PixiJS in, and it is loaded on demand: nobody who stays on
  * the home screen downloads the renderer.
  */
-export async function startSurvivalRun({ host, seed, species, traits, size, input, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
-    const map = createWorldMap(seed)
+export async function startSurvivalRun({ host, seed, species, traits, size, input, readClimate, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
+    const map = { ...createWorldMap(seed), climate: readClimate() }
     let match = createMatch(map, species, [], traits)
     const scene = await createSurvivalScene(host, map, TICKS_PER_SECOND, size)
     let previous = match.state
@@ -88,10 +90,10 @@ export async function startSurvivalRun({ host, seed, species, traits, size, inpu
     function runTick() {
         previous = match.state
         const command = actOnInstinct(takeCommand(input), match.player, percept)
-        match = stepMatch(match, aimStrike(command, match.player, percept))
-        percept = perceive(match.player, match.state.creatures, map)
+        match = stepMatch(match, aimStrike(command, match.player, percept), readClimate())
+        percept = perceive(match.player, match.state.creatures, match.map)
         scene.react(match.state.events)
-        for (const moment of momentsOf(match.state.events, match.state, map)) onMoment(moment)
+        for (const moment of momentsOf(match.state.events, match.state, match.map)) onMoment(moment)
         if (match.outcome || match.state.tick % HUD_EVERY_TICKS === 0) reportHud()
     }
 
@@ -118,7 +120,7 @@ export async function startSurvivalRun({ host, seed, species, traits, size, inpu
         // Once it is over the last picture holds still behind the result.
         if (match.outcome) previous = match.state
         const pointers = match.outcome ? [] : findPointers(match.player, percept, match.state.foods, map.spawn)
-        scene.draw({ previous, current: match.state, player: match.player, percept, pointers, returnShare: match.returnTicks / RETURN_TICKS, blend: clock.blend, frameSeconds })
+        scene.draw({ previous, current: match.state, climate: match.map.climate, player: match.player, percept, pointers, returnShare: match.returnTicks / RETURN_TICKS, blend: clock.blend, frameSeconds })
     })
 
     host.append(scene.canvas)

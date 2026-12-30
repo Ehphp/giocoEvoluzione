@@ -29,11 +29,12 @@ Restano: creature, evoluzioni, nido, collezione, energia, account.
 
 ## 3. Stagioni
 
-- [ ] Orologio comune: una stagione ogni dieci minuti reali, uguale per tutti. Entra nella partita come dato, le regole non leggono l'ora.
-- [ ] Stagione in corso e tempo rimasto visibili prima di entrare nel bosco.
-- [ ] Colori, pioggia, foglie, neve; passaggio graduale se cambia durante una partita.
-- [ ] Primavera: cibo più veloce, la pioggia copre i passi. Estate: caldo. Autunno: funghi e bacche, erba meno fitta. Inverno: fame, poca erba.
-- [ ] Bilanciamento con `npm run audit:survival`, una stagione alla volta.
+- [x] Orologio comune: una stagione ogni dieci minuti reali, uguale per tutti. Entra nella partita come dato, le regole non leggono l'ora.
+- [x] Stagione in corso e tempo rimasto visibili prima di entrare nel bosco.
+- [x] Colori, pioggia, foglie, neve; passaggio graduale se cambia durante una partita.
+- [x] Primavera: cibo più veloce, la pioggia copre i passi. Estate: caldo. Autunno: funghi e bacche, erba meno fitta. Inverno: fame, poca erba.
+- [x] Bilanciamento con `npm run audit:survival`, una stagione alla volta.
+- [ ] Prova su un telefono vero: fluidità con pioggia e neve, colori leggibili all'aperto.
 
 ## 4. Acqua e sete
 

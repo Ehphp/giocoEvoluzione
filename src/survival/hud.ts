@@ -1,13 +1,13 @@
 import { harvestOf, isInDen, type MatchOutcome, type SurvivalMatch } from '../../shared/survival/match.ts'
 import { isHidden } from '../../shared/survival/perception.ts'
-import { PRESSURE_TICKS, TICKS_PER_SECOND, isPressureTick } from '../../shared/survival/simulation.ts'
+import { PRESSURE_TICKS, TICKS_PER_SECOND, isInShade, isPressureTick } from '../../shared/survival/simulation.ts'
 import { rankDna } from '../../shared/survival/dna.ts'
 import { EVOLUTION_COSTS } from '../../shared/survival/mutations.ts'
 import { DODGE } from '../../shared/survival/species.ts'
-import type { Adaptation, Dna, DnaId, FeatId, MutationId, SpeciesId } from '../../shared/survival/types.ts'
+import type { Adaptation, Dna, DnaId, FeatId, MutationId, SeasonId, SpeciesId } from '../../shared/survival/types.ts'
 import { isOverFood } from './player-aids.ts'
 
-export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | null
+export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'RAINING' | null
 
 export type DnaShare = Readonly<{ id: DnaId; share: number }>
 
@@ -21,6 +21,7 @@ export type SurvivalHud = Readonly<{
     /** Energy gathered so far: what is at stake. */
     harvest: number
     seconds: number
+    season: SeasonId
     status: HudStatus
     /** Progress to the next adaptation, 0 to 100. Null once there are none left. */
     growth: number | null
@@ -34,6 +35,10 @@ export type SurvivalHud = Readonly<{
 }>
 
 const HUNGRY_AT = 25
+/** Share of the change during which a new season is news. */
+const NEW_SEASON_UNTIL = 0.3
+/** Below this much breath, a creature in the sun is told about the shade. */
+const HOT_STAMINA = 45
 const NEWS_TICKS = 4 * TICKS_PER_SECOND
 
 /** Food eaten since the last evolution, as a share of what the next one asks for. */
@@ -61,14 +66,18 @@ function statusOf({ player, state, map, returnTicks }: SurvivalMatch): HudStatus
     if (player.energy === 0) return 'STARVING'
     if (harvestOf(player) > 0 && isInDen(player, map)) return 'AT_DEN'
     if (state.tick >= PRESSURE_TICKS && state.tick % PRESSURE_TICKS < NEWS_TICKS && isPressureTick(state.tick - state.tick % PRESSURE_TICKS)) return 'NEW_HUNTER'
+    if (map.climate.weights[map.climate.season] < NEW_SEASON_UNTIL) return 'NEW_SEASON'
     if (player.isEating) return 'EATING'
     // Out of breath nothing jumps aside any more: the one thing a prey has to know.
     if (player.body.canDodge && player.stamina < DODGE.staminaCost) return 'EXPOSED'
+    if (map.climate.heat > 0.5 && player.stamina < HOT_STAMINA && !isInShade(player.position, map)) return 'HOT'
     if (player.isWinded) return 'WINDED'
     if (isOverFood(player, state.foods)) return 'OVER_FOOD'
     if (isHidden(player)) return 'HIDDEN'
 
-    return player.energy <= HUNGRY_AT ? 'HUNGRY' : null
+    if (player.energy <= HUNGRY_AT) return 'HUNGRY'
+
+    return map.climate.rain > 0.5 ? 'RAINING' : null
 }
 
 export function buildHud(match: SurvivalMatch): SurvivalHud {
@@ -83,6 +92,7 @@ export function buildHud(match: SurvivalMatch): SurvivalHud {
         maxEnergy: Math.round(player.body.maxEnergy),
         harvest: harvestOf(player),
         seconds: Math.floor(state.tick / TICKS_PER_SECOND),
+        season: match.map.climate.season,
         status: statusOf(match),
         growth: growthOf(player.eaten, player.genes.length),
         genes: player.genes,

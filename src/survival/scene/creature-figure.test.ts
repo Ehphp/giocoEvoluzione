@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import { MILD_CLIMATE } from '../../../shared/survival/seasons.ts'
 import { MUTATIONS } from '../../../shared/survival/mutations.ts'
 import { createSurvivalState } from '../../../shared/survival/simulation.ts'
 import type { MutationId, WorldMap } from '../../../shared/survival/types.ts'
 import { CREATURE_DESIGNS, CREATURE_DESIGN_IDS, evolveDesign } from './creature-design'
 import { createCreatureFigure } from './creature-figure'
 
-const MAP: WorldMap = { seed: 1, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [] }
+const MAP: WorldMap = { seed: 1, width: 4000, height: 4000, spawn: { x: 2000, y: 2000 }, obstacles: [], grass: [], foodSites: [], climate: MILD_CLIMATE }
 const [BODY] = createSurvivalState(MAP, 'GRAZER', []).creatures
 
 describe('creature looks', () => {

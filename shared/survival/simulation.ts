@@ -10,9 +10,11 @@ import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_GROWTH, FOOD_REACH, STRIKES, food
 import type {
     Adaptation,
     ArchetypeId,
+    Climate,
     CreatureAction,
     CreatureCommand,
     CreatureState,
+    FoodKind,
     FoodState,
     InnateTrait,
     MutationId,
@@ -48,6 +50,10 @@ const ARRIVAL_DISTANCE = 850
 export const PRESSURE_TICKS = 75 * TICKS_PER_SECOND
 const MAX_PRESSURE = 8
 const PLACEMENT_ATTEMPTS = 40
+/** How far the leaves of a tree reach, in trunk radii. */
+export const CROWN_RATIO = 3.1
+/** Share of the breath that does not come back under the summer sun. */
+const HEAT_TOLL = 0.4
 
 export const IDLE_COMMAND: CreatureCommand = Object.freeze({
     move: Object.freeze({ x: 0, y: 0 }),
@@ -177,12 +183,24 @@ export function createSurvivalState(
             id: `site-${index}`,
             kind: site.kind,
             position: site.position,
-            energy: FOOD_CAPACITY[site.kind] * randomBetween(random, 0.5, 1),
+            energy: FOOD_CAPACITY[site.kind] * abundanceOf(site.kind, map.climate) * randomBetween(random, 0.5, 1),
         })),
         arrivals: [],
         nextId,
         events: [],
     }
+}
+
+/** In the shade of a crown: the same circle the scene draws as its shadow. */
+export function isInShade(position: Vector, { obstacles }: Pick<WorldMap, 'obstacles'>): boolean {
+    return obstacles.some((tree) => tree.kind === 'TREE' && distanceBetween(position, tree.position) <= tree.radius * CROWN_RATIO)
+}
+
+/** Share of its breath a creature gets back here. */
+function easeOf(position: Vector, map: WorldMap): number {
+    const { heat } = map.climate
+
+    return heat === 0 || isInShade(position, map) ? 1 : 1 - HEAT_TOLL * heat
 }
 
 function canStrike(creature: CreatureState): boolean {
@@ -275,7 +293,7 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
 
     const aimed = action?.phase === 'WINDUP' ? { ...action, heading: motion.heading } : action
     const stamina = clamp(
-        acting.stamina + (isSprinting ? -body.staminaDrain : action ? 0 : body.staminaRecovery) * TICK_SECONDS,
+        acting.stamina + (isSprinting ? -body.staminaDrain : action ? 0 : body.staminaRecovery * easeOf(acting.position, map)) * TICK_SECONDS,
         0,
         FULL_METER,
     )
@@ -286,7 +304,7 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
         action: aimed ? nextAction(aimed) : null,
         stamina,
         isWinded: stamina === 0 || (acting.isWinded && stamina < WINDED_UNTIL),
-        energy: Math.max(0, acting.energy - (body.restingCost + (isSprinting ? body.sprintCost : 0)) * TICK_SECONDS),
+        energy: Math.max(0, acting.energy - (body.restingCost * map.climate.hunger + (isSprinting ? body.sprintCost : 0)) * TICK_SECONDS),
         isEating: false,
         strikeCooldown: Math.max(0, acting.strikeCooldown - 1),
         dodgeCooldown: Math.max(0, acting.dodgeCooldown - 1),
@@ -349,7 +367,7 @@ function resolveStrikes(creatures: CreatureState[], before: readonly CreatureSta
         const strike = STRIKES[action.kind]
         const targetBefore = before.find(({ id }) => id === target.id) ?? target
         const attackerBefore = before.find(({ id }) => id === attacker.id) ?? attacker
-        const isAmbush = !isInView(targetBefore, attackerBefore, map) && !canHear(targetBefore, attackerBefore)
+        const isAmbush = !isInView(targetBefore, attackerBefore, map) && !canHear(targetBefore, attackerBefore, map)
         const damage = Math.round(strike.damage * attacker.body.strikePower * target.body.damageTaken * (isAmbush ? strike.ambushFactor : 1))
 
         creatures[index] = {
@@ -422,8 +440,16 @@ export function isPressureTick(tick: number): boolean {
     return tick > 0 && tick % PRESSURE_TICKS === 0 && tick <= PRESSURE_TICKS * MAX_PRESSURE
 }
 
-function growFood(food: FoodState): FoodState {
-    return { ...food, energy: clamp(food.energy + FOOD_GROWTH[food.kind] * TICK_SECONDS, 0, FOOD_CAPACITY[food.kind]) }
+/** How much of a food the season allows. A carcass is not grown: only how fast it goes changes. */
+function abundanceOf(kind: FoodKind, climate: Climate): number {
+    return { PASTURE: climate.pasture, BERRIES: climate.berries, FUNGI: climate.fungi, CARCASS: 1 }[kind]
+}
+
+function growFood(food: FoodState, climate: Climate): FoodState {
+    const abundance = abundanceOf(food.kind, climate)
+    const growth = FOOD_GROWTH[food.kind] * (food.kind === 'CARCASS' ? climate.carcassDecay : abundance)
+
+    return { ...food, energy: clamp(food.energy + growth * TICK_SECONDS, 0, FOOD_CAPACITY[food.kind] * abundance) }
 }
 
 /**
@@ -440,7 +466,7 @@ export function stepSurvival(
     const tick = state.tick + 1
     const events: SurvivalEvent[] = []
     const creatures = state.creatures.map((creature) => advanceBody(creature, commands.get(creature.id) ?? IDLE_COMMAND, map))
-    const foods = state.foods.map(growFood).filter((food) => food.kind !== 'CARCASS' || food.energy > 0.5)
+    const foods = state.foods.map((food) => growFood(food, map.climate)).filter((food) => food.kind !== 'CARCASS' || food.energy > 0.5)
     const arrivals = [...state.arrivals]
     if (isPressureTick(tick)) arrivals.push({ archetype: 'STALKER', tick })
     let { nextId } = state

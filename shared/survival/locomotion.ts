@@ -13,7 +13,7 @@ function approach(current: number, target: number, step: number): number {
 }
 
 function isInGrass(position: Vector, map: WorldMap): boolean {
-    return map.grass.some((patch) => distanceBetween(position, patch.position) < patch.radius)
+    return map.grass.some((patch) => distanceBetween(position, patch.position) < patch.radius * map.climate.grassCover)
 }
 
 /** Slides a body out of whatever it overlaps, so a graze follows the trunk instead of sticking. */

@@ -1,3 +1,5 @@
+import { buildHud } from './hud'
+import { climateAt, timeInSeason } from '../../shared/survival/seasons.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createMatch } from '../../shared/survival/match'
@@ -96,6 +98,24 @@ describe('commands', () => {
         expect(trailingBase({ x: 100, y: 100 }, { x: 160, y: 100 }, 50)).toEqual({ x: 100, y: 100 })
         const base = trailingBase({ x: 100, y: 100 }, { x: 300, y: 100 }, 50)
         expect(300 - base.x).toBeCloseTo(80)
+    })
+})
+
+describe('what the interface says of a season', () => {
+    const inSeason = (season: 'SPRING' | 'SUMMER' | 'WINTER', secondsIn: number, change = {}) => {
+        const match = createMatch({ ...createWorldMap(7), climate: climateAt(timeInSeason(season, secondsIn)) }, 'GRAZER')
+
+        return buildHud({ ...match, player: { ...match.player, position: { x: -900, y: -900 }, ...change } })
+    }
+
+    it('announces a new one only while it is news', () => {
+        expect(inSeason('WINTER', 3)).toMatchObject({ status: 'NEW_SEASON', season: 'WINTER' })
+        expect(inSeason('WINTER', 60).status).toBeNull()
+    })
+
+    it('says why breath is slow in the sun, and that rain covers steps', () => {
+        expect(inSeason('SUMMER', 60, { stamina: 35 }).status).toBe('HOT')
+        expect(inSeason('SPRING', 100).status).toBe('RAINING')
     })
 })
 

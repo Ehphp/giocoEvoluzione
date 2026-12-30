@@ -301,6 +301,10 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **Food says what an adaptation is about, a feat leaves its sign on it** (`dna.ts`, `feats.ts`). Two cards come from the
   DNA there is most of, one from the next; the latest feat marks all three, once. Every DNA must leave each species three
   cards to choose from: a test holds it. Names and colours are in `src/ui/mutation-copy.ts`; build a name with `nameAdaptation`.
+- **The season comes from the time of day** (`seasons.ts`), ten minutes each, the same for everyone. It reaches the rules as
+  `map.climate`, handed in at every tick: nothing in `shared/survival` reads a clock. Whatever a season changes is a field of
+  `Climate`, bots included, and the scene draws it from the same numbers: tall grass is as wide as it still hides. What falls
+  from the sky (`weather.ts`) is only drawn. Add `&season=WINTER&at=300` to a survival preview, and `WINTER` to the audit.
 - **Balance is `species.ts`, `mutations.ts` and `feats.ts`**, checked with `npm run audit:survival` before and after a
   change. Add `genes` to weigh each mutation, `LARGE:AMBUSH` to weigh a feat.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one
