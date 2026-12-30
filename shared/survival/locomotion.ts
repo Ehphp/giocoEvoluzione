@@ -1,14 +1,18 @@
 import { clamp, distanceBetween, shortestTurn } from './geometry.ts'
-import { isWading, keepOnBank } from './water.ts'
+import { headingAshore, isInDeep, isOnIce, isWading, keepOnBank } from './water.ts'
 import type { LocomotionProfile, Vector, WorldMap } from './types.ts'
 
 const GRASS_SPEED = 0.72
 const WADING_SPEED = 0.68
+/** On the ice: starting, stopping and turning, as a share of what they are on the ground. */
+const ICE_GRIP = 0.35
+/** How fast the current takes whoever cannot swim, or no longer can, back to the bank. */
+const DRIFT_SPEED = 90
 /** Below this the input is a resting thumb, not a direction. */
 const MINIMUM_INPUT = 0.01
 const COLLISION_PASSES = 2
 
-export type Motion = Readonly<{ position: Vector; heading: number; speed: number; isInGrass: boolean; isWading: boolean }>
+export type Motion = Readonly<{ position: Vector; heading: number; speed: number; isInGrass: boolean; isWading: boolean; isSwimming: boolean }>
 
 function approach(current: number, target: number, step: number): number {
     return current < target ? Math.min(target, current + step) : Math.max(target, current - step)
@@ -18,8 +22,8 @@ function isInGrass(position: Vector, map: WorldMap): boolean {
     return map.grass.some((patch) => distanceBetween(position, patch.position) < patch.radius * map.climate.grassCover)
 }
 
-/** Slides a body out of whatever it overlaps, so a graze follows the trunk instead of sticking. */
-export function resolveCollisions(position: Vector, radius: number, map: WorldMap): Vector {
+/** Slides a body out of whatever it overlaps, so a graze follows the trunk instead of sticking. The deep stops whoever is not `isAfloat`. */
+export function resolveCollisions(position: Vector, radius: number, map: WorldMap, isAfloat = false): Vector {
     let { x, y } = position
 
     for (let pass = 0; pass < COLLISION_PASSES; pass += 1) {
@@ -42,7 +46,7 @@ export function resolveCollisions(position: Vector, radius: number, map: WorldMa
             y = obstacle.position.y + ny * reach
         }
 
-        const dry = keepOnBank({ x, y }, radius, map)
+        const dry = isAfloat ? { x, y } : keepOnBank({ x, y }, radius, map)
         x = clamp(dry.x, radius, map.width - radius)
         y = clamp(dry.y, radius, map.height - radius)
     }
@@ -50,12 +54,17 @@ export function resolveCollisions(position: Vector, radius: number, map: WorldMa
     return { x, y }
 }
 
+/** Whoever swims, and whoever the ice broke under: the current brings that one ashore, a bank does not throw it out. */
+export function canFloat(position: Vector, { swimSpeed }: LocomotionProfile, map: WorldMap): boolean {
+    return swimSpeed > 0 || isInDeep(position, map)
+}
+
 /** Travels in a straight line at a given speed: what is left of movement once a lunge has started. */
 export function glide(motion: Motion, heading: number, speed: number, profile: LocomotionProfile, map: WorldMap, seconds: number): Motion {
     const position = resolveCollisions({
         x: motion.position.x + Math.cos(heading) * speed * seconds,
         y: motion.position.y + Math.sin(heading) * speed * seconds,
-    }, profile.bodyRadius, map)
+    }, profile.bodyRadius, map, canFloat(motion.position, profile, map))
 
     return {
         position,
@@ -64,6 +73,7 @@ export function glide(motion: Motion, heading: number, speed: number, profile: L
         speed: Math.min(speed, distanceBetween(position, motion.position) / seconds),
         isInGrass: isInGrass(position, map),
         isWading: isWading(position, map),
+        isSwimming: isInDeep(position, map),
     }
 }
 
@@ -71,7 +81,8 @@ export function glide(motion: Motion, heading: number, speed: number, profile: L
  * Moves one body for one step.
  *
  * The body walks where it faces, not where the thumb points: it has to turn first, and turns slower
- * the faster it runs. That gap between wanting and going is what a chase is made of.
+ * the faster it runs. That gap between wanting and going is what a chase is made of. In the deep there is one
+ * pace only, and whoever `isSpent` is carried ashore.
  */
 export function moveBody(
     motion: Motion,
@@ -80,19 +91,25 @@ export function moveBody(
     profile: LocomotionProfile,
     map: WorldMap,
     seconds: number,
+    isSpent = false,
 ): Motion {
+    if (map.river && motion.isSwimming && (isSpent || profile.swimSpeed === 0)) {
+        return glide(motion, headingAshore(motion.position, map.river), DRIFT_SPEED, profile, map, seconds)
+    }
+
+    const grip = isOnIce(motion.position, map) ? ICE_GRIP : 1
     const input = Math.min(1, Math.hypot(move.x, move.y))
     const isMoving = input > MINIMUM_INPUT
     const speedShare = clamp(motion.speed / profile.sprintSpeed, 0, 1)
-    const turnRate = profile.turnRate * (1 - speedShare * (1 - profile.turnRateAtSpeed))
+    const turnRate = profile.turnRate * (grip + 1) / 2 * (1 - speedShare * (1 - profile.turnRateAtSpeed))
     const wantedTurn = isMoving ? shortestTurn(motion.heading, Math.atan2(move.y, move.x)) : 0
     const turn = clamp(wantedTurn, -turnRate * seconds, turnRate * seconds)
     const heading = shortestTurn(0, motion.heading + turn)
     // Facing away from the wanted direction is a reason to slow down and turn, not to run off.
     const alignment = Math.max(0, Math.cos(wantedTurn - turn))
-    const topSpeed = isSprinting ? profile.sprintSpeed : profile.walkSpeed * input
+    const topSpeed = motion.isSwimming ? profile.swimSpeed * input : isSprinting ? profile.sprintSpeed : profile.walkSpeed * input
     const targetSpeed = isMoving ? topSpeed * alignment * (motion.isInGrass ? GRASS_SPEED : 1) * (motion.isWading ? WADING_SPEED : 1) : 0
-    const rate = targetSpeed > motion.speed ? profile.acceleration : profile.braking
+    const rate = (targetSpeed > motion.speed ? profile.acceleration : profile.braking) * grip
     const speed = approach(motion.speed, targetSpeed, rate * seconds)
 
     return { ...glide(motion, heading, speed, profile, map, seconds), heading }

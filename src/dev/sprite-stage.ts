@@ -99,7 +99,7 @@ export async function startSpriteStage(host: HTMLElement, first: SpriteView, onF
                 x: paneX / zoom + (isStill && !view.crowd ? 0 : Math.cos(walker.angle) * radiusX),
                 y: paneY / zoom + 20 + (isStill && !view.crowd ? 0 : Math.sin(walker.angle) * radiusY),
             },
-            heading, speed, isInGrass: false, isWading: false, water: 100, isDrinking: false, health: body.health, energy: 100, stamina: 100, isWinded: false,
+            heading, speed, isInGrass: false, isWading: false, isSwimming: false, water: 100, isDrinking: false, health: body.health, energy: 100, stamina: 100, isWinded: false,
             isEating: view.act === 'EAT', action: view.act === 'STRIKE' ? strikeAt(actSeconds, heading) : null,
             strikeCooldown: 0, dodgeCooldown: 0, loudTicks: 0, stunTicks: view.act === 'HURT' && actSeconds < 0.3 ? 1 : 0, eaten: 0, lastHurtBy: null,
         }

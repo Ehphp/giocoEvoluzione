@@ -55,6 +55,8 @@ export type Climate = Readonly<{
     heat: number
     /** How full the water is, as a share of its size. */
     river: number
+    /** How frozen the river is, 0 to 1. */
+    ice: number
     ponds: number
     puddles: number
     /** Multiplies how fast one gets thirsty. */
@@ -81,9 +83,9 @@ export type SpeciesId = 'GRAZER' | 'HUNTER' | 'FORAGER'
 
 export type MutationId =
     | 'LONG_LEGS' | 'BIG_LUNGS' | 'ARMOR' | 'HORNS' | 'STRONG_JAWS' | 'LARGE'
-    | 'SMALL' | 'FAT' | 'CAMOUFLAGE' | 'KEEN_EARS' | 'WIDE_EYES' | 'MIXED_STOMACH' | 'LONG_TAIL'
+    | 'SMALL' | 'FAT' | 'CAMOUFLAGE' | 'KEEN_EARS' | 'WIDE_EYES' | 'MIXED_STOMACH' | 'LONG_TAIL' | 'WEBBED_FEET'
 
-export type InnateGainId = 'SWIFT' | 'NIMBLE' | 'TIRELESS' | 'STRONG' | 'ROBUST' | 'TOUGH' | 'THRIFTY' | 'ALERT' | 'WATCHFUL' | 'SILENT'
+export type InnateGainId = 'SWIFT' | 'NIMBLE' | 'TIRELESS' | 'STRONG' | 'ROBUST' | 'TOUGH' | 'THRIFTY' | 'ALERT' | 'WATCHFUL' | 'SILENT' | 'AQUATIC'
 export type InnateCostId = 'SLOW' | 'CLUMSY' | 'BREATHLESS' | 'FRAGILE' | 'HUNGRY' | 'SHORT_SIGHTED' | 'LOUD'
 
 /** What one real evolution of the player's creature is worth in the forest: a gain and its cost. */
@@ -121,6 +123,8 @@ export type LocomotionProfile = Readonly<{
     turnRate: number
     /** Share of the turn rate left at a full sprint: what makes a fast animal take wide curves. */
     turnRateAtSpeed: number
+    /** Units per second in deep water. Zero for whoever stops at the bank. */
+    swimSpeed: number
 }>
 
 /** What a body can do: its species as a start, then every gene on top. */
@@ -192,6 +196,8 @@ export type CreatureState = Readonly<{
     isInGrass: boolean
     /** In shallow water: slower, and louder. */
     isWading: boolean
+    /** In the deep: it costs breath, and leaves none for biting or dodging. */
+    isSwimming: boolean
     /** Out of `body.health`, as energy is out of `body.maxEnergy`. Stamina is out of 100. */
     health: number
     /** The long-term reserve: hours of food. */

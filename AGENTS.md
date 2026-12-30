@@ -308,7 +308,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   from the sky (`weather.ts`) is only drawn. Add `&season=WINTER&at=300` to a survival preview, and `WINTER` to the audit.
 - **Water is a place, not a wall** (`water.ts`): one river with three fords, ponds and puddles. Whatever walks somewhere asks
   `bearingTo` and `walkingDistance`, never a straight line, or it ends up pushing against the bank. The scene draws the water
-  from the same functions, as wide as the season makes it. Thirst only slows breath: nobody dies of it.
+  from the same functions, as wide as the season makes it. Thirst only slows breath: nobody dies of it. Swimming is `locomotion.swimSpeed`,
+  zero for whoever stops at the bank; out of breath, the current brings one ashore. `climate.ice` turns the river into a floor.
 - **Balance is `species.ts`, `mutations.ts` and `feats.ts`**, checked with `npm run audit:survival` before and after a
   change. Add `genes` to weigh each mutation, `LARGE:AMBUSH` to weigh a feat.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one

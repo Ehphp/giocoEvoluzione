@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -8,7 +8,10 @@ describe('lived evolution migration', () => {
     const migration = readFileSync(resolve('supabase/migrations/202612290001_lived_evolution.sql'), 'utf8')
 
     it('puts every adaptation on the part the game shows', () => {
-        const parts = [...migration.matchAll(/when '([A-Z_]+)' then '([A-Z_]+)'/g)].map(([, id, target]) => [id, target])
+        // The function is written whole each time an adaptation is added: the last one is what the database runs.
+        const files = readdirSync(resolve('supabase/migrations')).sort().map((name) => readFileSync(resolve('supabase/migrations', name), 'utf8'))
+        const latest = files.findLast((sql) => sql.includes('function public.survival_adaptation_target('))!
+        const parts = [...latest.matchAll(/when '([A-Z_]+)' then '([A-Z_]+)'/g)].map(([, id, target]) => [id, target])
         expect(Object.fromEntries(parts)).toEqual(Object.fromEntries(Object.entries(LIVED_ADAPTATIONS).map(([id, { target }]) => [id, target])))
     })
 

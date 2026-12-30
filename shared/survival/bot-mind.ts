@@ -48,6 +48,7 @@ const LURKING_DISTANCE = 190
 const THIRSTY = 35
 const QUENCHED = 90
 const RUSH_RANGE = 205
+const CROSSING_BREATH = 50
 
 export const NEW_MIND: BotMind = Object.freeze({
     threat: null, threatUntil: 0, restUntil: 0, quarry: null, quarryUntil: 0, wander: null, stuckTicks: 0, detourUntil: 0, detourSide: 1,
@@ -66,6 +67,19 @@ function nearest<T extends { position: Vector }>(from: Vector, items: readonly T
     }
 
     return best
+}
+
+/** Whether it would take to the water now: it swims, and has the breath to reach the other side. */
+function canCross({ body, isSwimming, isWinded, stamina }: CreatureState): boolean {
+    return body.locomotion.swimSpeed > 0 && (isSwimming || (!isWinded && stamina > CROSSING_BREATH))
+}
+
+function bearing(creature: CreatureState, to: Vector, map: WorldMap): number {
+    return bearingTo(creature.position, to, map, canCross(creature))
+}
+
+function wayTo(creature: CreatureState, to: Vector, map: WorldMap): number {
+    return walkingDistance(creature.position, to, map, canCross(creature))
 }
 
 /** Bends a wanted direction around trunks and away from the edge of the map. */
@@ -91,7 +105,7 @@ function steer(creature: CreatureState, heading: number, map: WorldMap): number 
         y += wanted.x * side * push
     }
 
-    const banked = followBank(creature.position, { x, y }, AVOIDANCE_RANGE, map)
+    const banked = canCross(creature) ? { x, y } : followBank(creature.position, { x, y }, AVOIDANCE_RANGE, map)
     x = banked.x
     y = banked.y
 
@@ -122,7 +136,7 @@ function wander(creature: CreatureState, mind: BotMind, map: WorldMap, random: R
         ? mind.wander
         : strollTarget(map, random, lurks)
 
-    return { mind: { ...mind, wander: target }, command: head(creature, bearingTo(creature.position, target, map), map, pace) }
+    return { mind: { ...mind, wander: target }, command: head(creature, bearing(creature, target, map), map, pace) }
 }
 
 function bestFood(creature: CreatureState, foods: readonly FoodState[], range: number, shunned: Vector | null, map: WorldMap): FoodState | null {
@@ -130,7 +144,7 @@ function bestFood(creature: CreatureState, foods: readonly FoodState[], range: n
     let bestValue = 0
 
     for (const food of foods) {
-        const distance = walkingDistance(creature.position, food.position, map)
+        const distance = wayTo(creature, food.position, map)
 
         if (distance > range || foodEfficiency(creature.body, food.kind) === 0 || food.energy < 5) continue
         if (shunned && distanceBetween(shunned, food.position) < FEAR_RANGE) continue
@@ -147,13 +161,13 @@ function bestFood(creature: CreatureState, foods: readonly FoodState[], range: n
 
 /** Walks somewhere and stops there. The audit takes its player home with it. */
 export function goTo(creature: CreatureState, position: Vector, map: WorldMap): CreatureCommand {
-    return distanceBetween(creature.position, position) < 40 ? IDLE_COMMAND : head(creature, bearingTo(creature.position, position, map), map)
+    return distanceBetween(creature.position, position) < 40 ? IDLE_COMMAND : head(creature, bearing(creature, position, map), map)
 }
 
 function goEat(creature: CreatureState, food: FoodState, map: WorldMap): CreatureCommand {
     return distanceBetween(creature.position, food.position) < FOOD_REACH[food.kind] * 0.6
         ? IDLE_COMMAND
-        : head(creature, bearingTo(creature.position, food.position, map), map, 0.85)
+        : head(creature, bearing(creature, food.position, map), map, 0.85)
 }
 
 /** Off to the water when it is dry, and there until it has had enough. Null when it can wait. */
@@ -167,7 +181,7 @@ function goDrink(creature: CreatureState, mind: BotMind, map: WorldMap): BotDeci
 
     return {
         mind: { ...mind, wander: null },
-        command: canDrink(creature.position, bodyRadius, map) ? IDLE_COMMAND : { ...IDLE_COMMAND, move: fromHeading(bearingTo(creature.position, spot, map), 0.85) },
+        command: canDrink(creature.position, bodyRadius, map) ? IDLE_COMMAND : { ...IDLE_COMMAND, move: fromHeading(bearing(creature, spot, map), 0.85) },
     }
 }
 
@@ -218,7 +232,7 @@ function bestPrey(creature: CreatureState, prey: readonly CreatureState[], map: 
 
     for (const target of prey) {
         const { carcassEnergy, damageTaken, strikePower } = target.body
-        const value = carcassEnergy * damageTaken / strikePower / ((target.health + 40) * (220 + walkingDistance(creature.position, target.position, map)))
+        const value = carcassEnergy * damageTaken / strikePower / ((target.health + 40) * (220 + wayTo(creature, target.position, map)))
 
         if (value > bestValue) {
             best = target
@@ -237,7 +251,7 @@ function chase(creature: CreatureState, prey: CreatureState, mind: BotMind, map:
         x: prey.position.x + Math.cos(prey.heading) * prey.speed * lead,
         y: prey.position.y + Math.sin(prey.heading) * prey.speed * lead,
     }
-    const heading = bearingTo(creature.position, aim, map)
+    const heading = bearing(creature, aim, map)
     const isFacing = Math.abs(shortestTurn(creature.heading, heading)) < 0.4
     const isRushing = gap < RUSH_RANGE || prey.loudTicks > 0
 
@@ -269,7 +283,7 @@ function decideGrazer(creature: CreatureState, mind: BotMind, percept: Percept, 
     // Full and calm: drift towards the others. Nobody orders a herd, it just forms.
     const companion = nearest(creature.position, percept.seen.filter(({ species }) => species === 'GRAZER'))
     if (companion && distanceBetween(companion.position, creature.position) > 190) {
-        return { mind, command: head(creature, bearingTo(creature.position, companion.position, map), map, 0.5) }
+        return { mind, command: head(creature, bearing(creature, companion.position, map), map, 0.5) }
     }
 
     return wander(creature, mind, map, random, 0.5)
@@ -293,12 +307,12 @@ function decideHunter(creature: CreatureState, mind: BotMind, percept: Percept, 
     if (isHunting && rested.quarry && state.tick < rested.quarryUntil) {
         // Out of sight is not out of mind: it goes and looks where it lost it.
         if (distanceBetween(creature.position, rested.quarry) > SEARCHED_RANGE) {
-            return { mind: { ...rested, wander: null }, command: head(creature, bearingTo(creature.position, rested.quarry, map), map, 0.8) }
+            return { mind: { ...rested, wander: null }, command: head(creature, bearing(creature, rested.quarry, map), map, 0.8) }
         }
     }
 
     const heard = percept.heard[0]
-    if (heard && isHunting) return { mind: rested, command: head(creature, bearingTo(creature.position, heard, map), map, 0.8) }
+    if (heard && isHunting) return { mind: rested, command: head(creature, bearing(creature, heard, map), map, 0.8) }
 
     return wander(creature, rested, map, random, 0.6, true)
 }

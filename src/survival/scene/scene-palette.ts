@@ -38,6 +38,8 @@ export const SCENE_PALETTE = {
     fallenLeaf: 0xc9803a,
     water: 0x3f7f96,
     shallow: 0x74aeb0,
+    ice: 0xdcebf0,
+    iceCrack: 0xa9c6d2,
     riverBed: 0x8a7a5a,
     thirst: 0x7cc4e0,
     rain: 0xc8dbe0,

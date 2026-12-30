@@ -3,6 +3,7 @@ import { Container, Graphics } from 'pixi.js'
 import type { CreatureState } from '../../../shared/survival/types.ts'
 import type { CreatureFigure } from '../scene/creature-figure.ts'
 import { SCENE_PALETTE } from '../scene/scene-palette.ts'
+import { createWaterline } from '../scene/waterline.ts'
 import { advanceFacing, faceOf, turnWidth } from './facing.ts'
 import { STANDING, advanceGait, type Gait } from './gait.ts'
 import type { SpriteBody } from './sprite-body.ts'
@@ -22,12 +23,15 @@ const DEPTH_REACH = 0.8
 const TAIL_STIFFNESS = 90
 const TAIL_DAMPING = 11
 const TAIL_JOINTS = 5
+/** How much lower a swimmer sits. The waterline hides what is under. */
+const SWIMMING_SINK = 14
 const REST = { x: 0, y: 0, turn: 0, stretch: 1, headX: 0, headY: 0, headTurn: 0 }
 
 type Mood = typeof REST
 
 /** What the whole body is doing, on top of its stride. */
-function moodOf({ action, isEating, stunTicks }: CreatureState): Mood {
+function moodOf({ action, isEating, isSwimming, stunTicks }: CreatureState): Mood {
+    if (isSwimming) return { ...REST, y: SWIMMING_SINK, headY: -8 }
     if (action?.kind === 'DODGE') return { ...REST, y: -26, turn: -0.12, stretch: 1.1, headX: -8, headTurn: -0.1 }
     if (action?.phase === 'WINDUP') return { x: -22, y: 16, turn: 0.1, stretch: 0.9, headX: -20, headY: 14, headTurn: -0.2 }
     if (action?.phase === 'STRIKE') return { x: 30, y: -8, turn: -0.05, stretch: 1.14, headX: 34, headY: 6, headTurn: 0.22 }
@@ -52,6 +56,7 @@ export function createSpriteFigure({ body: drawing, scale, isPlayer }: SpriteFig
     const warning = new Graphics()
         .moveTo(0, 0).arc(0, 0, 74, -0.55, 0.55).closePath().fill({ color: SCENE_PALETTE.danger, alpha: 0.5 })
         .circle(0, 0, 50).stroke({ color: SCENE_PALETTE.hurt, width: 4 })
+    const waterline = createWaterline(44 * scale, 20 * scale)
     const breathRing = new Graphics()
     const healthBar = new Container()
     const healthFill = new Graphics().rect(0, 0, HEALTH_BAR_WIDTH, 5).fill(SCENE_PALETTE.health)
@@ -71,7 +76,7 @@ export function createSpriteFigure({ body: drawing, scale, isPlayer }: SpriteFig
     healthBar.addChild(new Graphics().roundRect(-2, -2, HEALTH_BAR_WIDTH + 4, 9, 4).fill({ color: SCENE_PALETTE.healthBack, alpha: 0.7 }), healthFill)
     warning.visible = false
     if (isPlayer) view.addChild(breathRing)
-    view.addChild(shadow, pointer, warning, body, healthBar)
+    view.addChild(shadow, pointer, warning, body, waterline.view, healthBar)
     view.alpha = isPlayer ? 1 : 0
 
     function drawBreath({ stamina, isWinded }: CreatureState) {
@@ -145,6 +150,7 @@ export function createSpriteFigure({ body: drawing, scale, isPlayer }: SpriteFig
         pointer.rotation = heading
         warning.rotation = heading
         warning.visible = isWindingUp
+        waterline.update(creature, breath)
         shadow.scale.set(1 - Math.abs(depth) * 0.15, 1 + Math.abs(depth) * 0.25)
 
         if (isPlayer) drawBreath(creature)

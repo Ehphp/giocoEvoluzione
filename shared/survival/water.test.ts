@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
+import { buildBody } from './archetypes.ts'
 import { NEW_MIND, decideBot } from './bot-mind.ts'
 import { distanceBetween } from './geometry.ts'
+import { innateTraitFor } from './innate-traits.ts'
+import { LIVED_ADAPTATIONS } from './lived-adaptations.ts'
 import { resolveCollisions } from './locomotion.ts'
 import { noiseRange } from './perception.ts'
 import { MILD_CLIMATE, climateAt, timeInSeason } from './seasons.ts'
-import { IDLE_COMMAND, PLAYER_ID, createSurvivalState, stepSurvival } from './simulation.ts'
+import { IDLE_COMMAND, PLAYER_ID, availableActions, createSurvivalState, stepSurvival } from './simulation.ts'
 import type { CreatureState, River, SurvivalState, WorldMap } from './types.ts'
-import { asideOf, canDrink, isWading, nearestDrink, pointAlong, poolsNow, walkingDistance } from './water.ts'
+import { asideOf, canDrink, isFrozen, isWading, nearestDrink, pointAlong, poolsNow, walkingDistance } from './water.ts'
 import { createWorldMap } from './world-map.ts'
 
 const BODY = 26
@@ -72,6 +75,66 @@ describe('the river', () => {
             state = stepSurvival(state, new Map([[PLAYER_ID, decision.command]]), map)
         }
         expect(distanceBetween(state.creatures[0]!.position, foodSites[0].position)).toBeLessThan(80)
+    })
+})
+
+describe('swimming', () => {
+    const FEET = { genes: ['WEBBED_FEET'], body: buildBody('VERDANT', ['WEBBED_FEET']) } as const
+    const BANK = { position: { x: 1880, y: 1000 } }
+    const EAST = { x: 1, y: 0 }
+
+    it('takes whoever has webbed feet across the deep, for breath', () => {
+        const swimmer = run(16, MAP, { ...BANK, ...FEET }, EAST)
+        expect(swimmer.isSwimming).toBe(true)
+        expect(swimmer.stamina).toBeLessThan(100)
+        expect(run(80, MAP, { ...BANK, ...FEET }, EAST).position.x).toBeGreaterThan(2080)
+        expect(run(80, MAP, BANK, EAST).position.x).toBeLessThan(1920)
+    })
+
+    it('is born with the omnivore and with a cub of webbed feet, and slower than with the adaptation', () => {
+        const speeds = [buildBody('SCROUNGER', []), buildBody('VERDANT', [], [innateTraitFor('LIMBS_AND_FEET', LIVED_ADAPTATIONS.WEBBED_FEET)]), FEET.body].map(({ locomotion }) => locomotion.swimSpeed)
+        expect(speeds[0]).toBeGreaterThan(0)
+        expect(speeds).toEqual(speeds.toSorted((a, b) => a - b))
+    })
+
+    it('gives no breath back in the water, and carries ashore whoever ran out of it, unharmed', () => {
+        const spent = { ...FEET, position: { x: 1960, y: 1000 }, stamina: 2 }
+        const ashore = run(60, MAP, spent)
+        expect(ashore.isSwimming).toBe(false)
+        expect(ashore.position.x).toBeLessThan(1920)
+        expect(ashore.health).toBe(run(60, MAP, BANK).health)
+        expect(run(20, MAP, { ...FEET, position: { x: 1960, y: 1000 }, stamina: 60 }).stamina).toBeLessThan(60)
+    })
+
+    it('leaves nothing for biting, dodging or running', () => {
+        expect(availableActions(run(10, MAP, { ...FEET, position: { x: 2000, y: 1000 } }))).toEqual({ strike: false, dodge: false, sprint: false })
+    })
+
+    it('makes the way straight for whoever can', () => {
+        const [here, there] = [{ x: 1800, y: 1000 }, { x: 2200, y: 1000 }]
+        expect(walkingDistance(here, there, MAP, true)).toBe(400)
+    })
+})
+
+describe('the ice', () => {
+    const frozen = { ...MAP, climate: climateAt(timeInSeason('WINTER', 200)) }
+
+    it('bears anybody, gives nothing to drink, and only in winter', () => {
+        const crossed = run(90, frozen, { position: { x: 1850, y: 1000 } }, { x: 1, y: 0 })
+        expect(crossed.position.x).toBeGreaterThan(2080)
+        expect(canDrink({ x: 1915, y: 1000 }, BODY, frozen)).toBe(false)
+        expect(isFrozen({ climate: climateAt(timeInSeason('AUTUMN', 200)) })).toBe(false)
+    })
+
+    it('is slippery: it takes longer to stop', () => {
+        const slide = (map: WorldMap) => run(8, map, { position: { x: 2000, y: 1000 }, speed: 180 }).speed
+        expect(slide(frozen)).toBeGreaterThan(slide({ ...MAP, river: null }))
+    })
+
+    it('hands whoever it breaks under back to the bank, a little at a time', () => {
+        const start = { position: { x: 1990, y: 1000 } }
+        expect(Math.abs(run(1, MAP, start).position.x - 1990)).toBeLessThan(10)
+        expect(run(60, MAP, start).position.x).toBeLessThan(1920)
     })
 })
 

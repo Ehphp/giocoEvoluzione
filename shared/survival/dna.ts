@@ -9,11 +9,11 @@ import type { Adaptation, ArchetypeId, CreatureState, Dna, DnaId, FoodState, Mut
  * both sides carry some of the other away, which is the only way a plant eater gets to horns and armour.
  */
 export const DNA_ADAPTATIONS: Readonly<Record<DnaId, readonly MutationId[]>> = Object.freeze({
-    MEADOW: ['LONG_LEGS', 'BIG_LUNGS', 'LONG_TAIL'],
+    MEADOW: ['LONG_LEGS', 'BIG_LUNGS', 'LONG_TAIL', 'WEBBED_FEET'],
     BERRY: ['FAT', 'SMALL', 'LARGE'],
     FUNGUS: ['CAMOUFLAGE', 'MIXED_STOMACH', 'KEEN_EARS'],
-    AMETHYST: ['KEEN_EARS', 'WIDE_EYES', 'CAMOUFLAGE'],
-    RUNNER: ['LONG_TAIL', 'LONG_LEGS', 'SMALL'],
+    AMETHYST: ['KEEN_EARS', 'WIDE_EYES', 'CAMOUFLAGE', 'WEBBED_FEET'],
+    RUNNER: ['LONG_TAIL', 'LONG_LEGS', 'SMALL', 'WEBBED_FEET'],
     ARMORED: ['ARMOR', 'HORNS', 'LARGE', 'BIG_LUNGS'],
     PREDATOR: ['STRONG_JAWS', 'LARGE', 'HORNS', 'ARMOR', 'FAT'],
 })

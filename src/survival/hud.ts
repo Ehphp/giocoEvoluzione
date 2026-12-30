@@ -4,11 +4,11 @@ import { PRESSURE_TICKS, TICKS_PER_SECOND, isInShade, isPressureTick } from '../
 import { rankDna } from '../../shared/survival/dna.ts'
 import { EVOLUTION_COSTS } from '../../shared/survival/mutations.ts'
 import { DODGE } from '../../shared/survival/species.ts'
-import { canDrink } from '../../shared/survival/water.ts'
+import { canDrink, isOnIce } from '../../shared/survival/water.ts'
 import type { Adaptation, Dna, DnaId, FeatId, MutationId, SeasonId, SpeciesId } from '../../shared/survival/types.ts'
 import { THIRST_SHOWN, isOverFood } from './player-aids.ts'
 
-export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'DRINKING' | 'OVER_WATER' | 'THIRSTY' | 'RAINING' | null
+export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'DRINKING' | 'OVER_WATER' | 'THIRSTY' | 'SWIMMING' | 'ADRIFT' | 'ON_ICE' | 'RAINING' | null
 
 export type DnaShare = Readonly<{ id: DnaId; share: number }>
 
@@ -70,6 +70,7 @@ function statusOf({ player, state, map, returnTicks }: SurvivalMatch): HudStatus
     if (harvestOf(player) > 0 && isInDen(player, map)) return 'AT_DEN'
     if (state.tick >= PRESSURE_TICKS && state.tick % PRESSURE_TICKS < NEWS_TICKS && isPressureTick(state.tick - state.tick % PRESSURE_TICKS)) return 'NEW_HUNTER'
     if (map.climate.weights[map.climate.season] < NEW_SEASON_UNTIL) return 'NEW_SEASON'
+    if (player.isSwimming) return player.isWinded || player.body.locomotion.swimSpeed === 0 ? 'ADRIFT' : 'SWIMMING'
     if (player.isEating) return 'EATING'
     if (player.isDrinking) return 'DRINKING'
     // Out of breath nothing jumps aside any more: the one thing a prey has to know.
@@ -79,6 +80,7 @@ function statusOf({ player, state, map, returnTicks }: SurvivalMatch): HudStatus
     if (isOverFood(player, state.foods)) return 'OVER_FOOD'
     if (player.water < THIRST_SHOWN && canDrink(player.position, player.body.locomotion.bodyRadius, map)) return 'OVER_WATER'
     if (isHidden(player)) return 'HIDDEN'
+    if (isOnIce(player.position, map)) return 'ON_ICE'
 
     if (player.energy <= HUNGRY_AT) return 'HUNGRY'
     if (player.water <= HUNGRY_AT) return 'THIRSTY'

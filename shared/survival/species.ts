@@ -23,13 +23,13 @@ export type StrikeProfile = Readonly<{
  *
  * The hunter is faster but runs out of breath first, so it has to start close: a chase that begins
  * far away is lost before it begins. The grazer sees almost all around and lasts longer. The
- * forager eats everything, none of it well, and is the best at nothing. Every
+ * forager eats everything, none of it well, and is the best at nothing, but it can swim. Every
  * number here is balance, checked by `npm run audit:survival`.
  */
 export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
     GRAZER: Object.freeze({
         locomotion: Object.freeze({
-            bodyRadius: 24, walkSpeed: 185, sprintSpeed: 300, acceleration: 640, braking: 900, turnRate: 9, turnRateAtSpeed: 0.62,
+            bodyRadius: 24, walkSpeed: 185, sprintSpeed: 300, acceleration: 640, braking: 900, turnRate: 9, turnRateAtSpeed: 0.62, swimSpeed: 0,
         }),
         health: 100,
         damageTaken: 1,
@@ -52,7 +52,7 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
     }),
     HUNTER: Object.freeze({
         locomotion: Object.freeze({
-            bodyRadius: 26, walkSpeed: 190, sprintSpeed: 350, acceleration: 700, braking: 900, turnRate: 8, turnRateAtSpeed: 0.4,
+            bodyRadius: 26, walkSpeed: 190, sprintSpeed: 350, acceleration: 700, braking: 900, turnRate: 8, turnRateAtSpeed: 0.4, swimSpeed: 0,
         }),
         health: 110,
         damageTaken: 1,
@@ -75,7 +75,7 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
     }),
     FORAGER: Object.freeze({
         locomotion: Object.freeze({
-            bodyRadius: 25, walkSpeed: 188, sprintSpeed: 322, acceleration: 660, braking: 900, turnRate: 8.5, turnRateAtSpeed: 0.52,
+            bodyRadius: 25, walkSpeed: 188, sprintSpeed: 322, acceleration: 660, braking: 900, turnRate: 8.5, turnRateAtSpeed: 0.52, swimSpeed: 95,
         }),
         health: 115,
         damageTaken: 1,

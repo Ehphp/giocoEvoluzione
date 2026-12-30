@@ -18,6 +18,7 @@ export const MUTATION_COPY: Readonly<Record<MutationId, MutationCopy>> = {
     KEEN_EARS: { name: 'Orecchie grandi', isPlural: true, gain: 'Senti gli altri da più lontano', cost: 'Vedi un po\u2019 meno lontano' },
     WIDE_EYES: { name: 'Occhi laterali', isPlural: true, gain: 'Vedi molto di più ai lati', cost: 'Vedi meno lontano' },
     LONG_TAIL: { name: 'Coda lunga', gain: 'Curvi molto più stretto', cost: 'Scattare ti stanca un po\u2019 di più' },
+    WEBBED_FEET: { name: 'Zampe palmate', isPlural: true, gain: 'Attraversi il fiume a nuoto', cost: 'Corri un po\u2019 più piano' },
     MIXED_STOMACH: { name: 'Stomaco misto', gain: 'Mangi sia piante sia carcasse', cost: 'Il tuo cibo ti sazia meno' },
 }
 

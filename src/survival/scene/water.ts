@@ -80,6 +80,25 @@ function drawFordStones(river: River, seed: number): Graphics {
     return stones.fill({ color: SCENE_PALETTE.rockFacet, alpha: 0.8 })
 }
 
+/** The frozen river, as a lid: whoever dresses the water fades it in. */
+function drawCracks(river: River, length: number, seed: number): Graphics {
+    const random = createRandom(seed ^ 0x3b1f5e2d)
+    const cracks = new Graphics()
+
+    for (let along = 60; along < length; along += randomBetween(random, 70, 130)) {
+        let aside = randomBetween(random, -0.7, 0.7)
+        const start = pointAlong(river, along, aside * river.halfWidth)
+        cracks.moveTo(start.x, start.y)
+        for (let joint = 1; joint <= 3; joint += 1) {
+            aside = Math.max(-0.85, Math.min(0.85, aside + randomBetween(random, -0.5, 0.5)))
+            const { x, y } = pointAlong(river, along + joint * randomBetween(random, 14, 30), aside * river.halfWidth)
+            cracks.lineTo(x, y)
+        }
+    }
+
+    return cracks.stroke({ color: SCENE_PALETTE.iceCrack, width: 2.5 })
+}
+
 /** The river and the pools. `isStill` is for whoever asked their device for less motion. */
 export function createWater(map: WorldMap, isStill: boolean): WaterView {
     const { river, seed } = map
@@ -97,7 +116,11 @@ export function createWater(map: WorldMap, isStill: boolean): WaterView {
     let halfWidth = river?.halfWidth ?? 0
 
     view.addChild(...pools.map((pool) => pool.view), banks, ...streaks.map((streak) => streak.view))
-    if (river) view.addChild(drawFordStones(river, seed))
+    const lid = new Container()
+    if (river) {
+        lid.addChild(new Graphics().poly(bandOf(river, river.halfWidth, 0, length)).fill(SCENE_PALETTE.ice), drawCracks(river, length, seed))
+        view.addChild(drawFordStones(river, seed), lid)
+    }
 
     return {
         view,
@@ -108,6 +131,8 @@ export function createWater(map: WorldMap, isStill: boolean): WaterView {
                 pool.visible = level > 0
             }
             if (!river) return
+            lid.alpha = climate.ice * 0.92
+            lid.visible = climate.ice > 0
             halfWidth = river.halfWidth * climate.river
             banks.clear()
                 .poly(bandOf(river, river.halfWidth * 1.08, 0, length)).fill(SCENE_PALETTE.riverBed)

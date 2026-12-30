@@ -25,6 +25,7 @@ export type LivedAdaptationDirection = Readonly<{
 
 export const LIVED_ADAPTATION_DIRECTIONS: Readonly<Record<MutationId, LivedAdaptationDirection>> = Object.freeze({
     LONG_LEGS: { feature: 'longer, leaner running legs within the existing stance', functions: ['PROPULSION', 'ACCELERATION'] },
+    WEBBED_FEET: { feature: 'broad webbed feet: the existing feet grow wider, with skin stretched between their long spread toes, fit for swimming', functions: ['AQUATIC_ADAPTATION', 'PROPULSION'] },
     LONG_TAIL: { feature: 'a somewhat longer, much more muscular single tail that steers the body in tight turns', functions: ['BALANCE', 'MANEUVERABILITY'] },
     HORNS: { feature: 'prominent horns growing from the existing skull', functions: ['DEFENSE', 'IMPACT_RESISTANCE'], partNames: ['horn', 'horns', 'antlers'] },
     STRONG_JAWS: {

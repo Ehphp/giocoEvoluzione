@@ -8,7 +8,7 @@ export const QUIET_SPEED = 100
 const TOUCH_RANGE = 85
 const WALK_NOISE = 210
 const SPRINT_NOISE = 640
-/** Walking through water splashes. */
+/** Walking through water splashes, and so does swimming fast. */
 const SPLASH = 1.6
 /** A head in the food, or in the water, sees less of what is coming. */
 const EATING_SIGHT = 0.55
@@ -33,7 +33,7 @@ export function isHidden(creature: CreatureState): boolean {
 export function noiseRange(creature: CreatureState): number {
     if (creature.loudTicks > 0) return SPRINT_NOISE * creature.body.noise
 
-    return creature.speed > QUIET_SPEED && !creature.action ? WALK_NOISE * creature.body.noise * (creature.isWading ? SPLASH : 1) : 0
+    return creature.speed > QUIET_SPEED && !creature.action ? WALK_NOISE * creature.body.noise * (creature.isWading || creature.isSwimming ? SPLASH : 1) : 0
 }
 
 /** Whether a creature is in the open, inside the observer's field of view and behind nothing solid. */

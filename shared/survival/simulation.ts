@@ -2,7 +2,7 @@ import { ARCHETYPES, PLAYER_ARCHETYPES, buildBody } from './archetypes.ts'
 import { BLOOD_DNA, dnaOfAnimal, dnaOfFood, drawOffer, withDna } from './dna.ts'
 import { NEW_TRIALS, noteFeats } from './feats.ts'
 import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
-import { glide, moveBody, resolveCollisions, type Motion } from './locomotion.ts'
+import { canFloat, glide, moveBody, resolveCollisions, type Motion } from './locomotion.ts'
 import { hasEarnedEvolution } from './mutations.ts'
 import { canHear, isInView } from './perception.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
@@ -37,6 +37,8 @@ const STARTING_WATER = 80
 const THIRST = 0.42
 const RUNNING_THIRST = 0.5
 const DRINKING = 24
+/** Breath per second it takes to swim. Nobody gets any back in the water. */
+const SWIMMING_DRAIN = 17
 /** Below this much water breath starts to come back slower, down to this share of it. */
 const PARCHED = 25
 const PARCHED_BREATH = 0.45
@@ -100,6 +102,7 @@ function createCreature(
         speed: 0,
         isInGrass: false,
         isWading: false,
+        isSwimming: false,
         health: body.health,
         energy: STARTING_ENERGY,
         water: STARTING_WATER,
@@ -230,12 +233,12 @@ function canDodge(creature: CreatureState): boolean {
 
 /** What the player may do right now, for the buttons to say. */
 export function availableActions(creature: CreatureState): Readonly<{ strike: boolean; dodge: boolean; sprint: boolean }> {
-    const isFree = !creature.action && creature.stunTicks === 0
+    const isFree = !creature.action && creature.stunTicks === 0 && !creature.isSwimming
 
     return {
         strike: isFree && canStrike(creature),
         dodge: isFree && canDodge(creature),
-        sprint: creature.stunTicks === 0 && !creature.isWinded,
+        sprint: creature.stunTicks === 0 && !creature.isWinded && !creature.isSwimming,
     }
 }
 
@@ -294,7 +297,7 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
     const { action } = acting
     const isFree = !action && acting.stunTicks === 0
     const isPushing = Math.hypot(command.move.x, command.move.y) > STANDING_INPUT
-    const isSprinting = isFree && command.isSprinting && isPushing && !acting.isWinded
+    const isSprinting = isFree && command.isSprinting && isPushing && !acting.isWinded && !acting.isSwimming
     const { locomotion } = body
     let motion: Motion
 
@@ -305,12 +308,12 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
         const speed = action.kind === 'DODGE' ? DODGE.speed : STRIKES[action.kind].speed
         motion = glide(acting, action.heading, speed, locomotion, map, TICK_SECONDS)
     } else {
-        motion = moveBody(acting, isFree ? command.move : IDLE_COMMAND.move, isSprinting, locomotion, map, TICK_SECONDS)
+        motion = moveBody(acting, isFree ? command.move : IDLE_COMMAND.move, isSprinting, locomotion, map, TICK_SECONDS, acting.isWinded)
     }
 
     const aimed = action?.phase === 'WINDUP' ? { ...action, heading: motion.heading } : action
     const stamina = clamp(
-        acting.stamina + (isSprinting ? -body.staminaDrain : action ? 0 : body.staminaRecovery * easeOf(acting.position, map) * breathOf(acting.water)) * TICK_SECONDS,
+        acting.stamina + (motion.isSwimming ? -SWIMMING_DRAIN : isSprinting ? -body.staminaDrain : action ? 0 : body.staminaRecovery * easeOf(acting.position, map) * breathOf(acting.water)) * TICK_SECONDS,
         0,
         FULL_METER,
     )
@@ -344,8 +347,8 @@ function separate(creatures: CreatureState[], map: WorldMap) {
             if (distance >= reach) continue
 
             const push = fromHeading(distance === 0 ? 0 : headingTo(a.position, b.position), (reach - distance) / 2)
-            creatures[first] = { ...a, position: resolveCollisions({ x: a.position.x - push.x, y: a.position.y - push.y }, a.body.locomotion.bodyRadius, map) }
-            creatures[second] = { ...b, position: resolveCollisions({ x: b.position.x + push.x, y: b.position.y + push.y }, b.body.locomotion.bodyRadius, map) }
+            creatures[first] = { ...a, position: resolveCollisions({ x: a.position.x - push.x, y: a.position.y - push.y }, a.body.locomotion.bodyRadius, map, canFloat(a.position, a.body.locomotion, map)) }
+            creatures[second] = { ...b, position: resolveCollisions({ x: b.position.x + push.x, y: b.position.y + push.y }, b.body.locomotion.bodyRadius, map, canFloat(b.position, b.body.locomotion, map)) }
         }
     }
 }

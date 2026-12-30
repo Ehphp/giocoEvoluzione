@@ -8,7 +8,7 @@ import type { DnaId, FeatId, InnateCostId, InnateGainId, MutationId } from './ty
  *
  * One brought back to the den leaves a mark on its part of the body. The part with most marks is the
  * one that evolves, drawn after those adaptations, and it keeps a lighter version of their bargain for
- * ever. The database holds the same parts (`202612290001_lived_evolution.sql`) because it is the one
+ * ever. The database holds the same parts (`survival_adaptation_target`) because it is the one
  * that decides: `lived-evolution-migration.test.ts` holds the two equal.
  */
 export type LivedAdaptation = Readonly<{ target: EvolutionTargetId; gain: InnateGainId; cost: InnateCostId }>
@@ -21,6 +21,7 @@ export type LivedForm = Readonly<{ trackId: string; versionId: string | null; ad
 
 export const LIVED_ADAPTATIONS: Readonly<Record<MutationId, LivedAdaptation>> = Object.freeze({
     LONG_LEGS: { target: 'LIMBS_AND_FEET', gain: 'SWIFT', cost: 'CLUMSY' },
+    WEBBED_FEET: { target: 'LIMBS_AND_FEET', gain: 'AQUATIC', cost: 'SLOW' },
     LONG_TAIL: { target: 'TAIL', gain: 'NIMBLE', cost: 'BREATHLESS' },
     HORNS: { target: 'HEAD_AND_CROWN', gain: 'STRONG', cost: 'HUNGRY' },
     STRONG_JAWS: { target: 'HEAD_AND_CROWN', gain: 'STRONG', cost: 'HUNGRY' },

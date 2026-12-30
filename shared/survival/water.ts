@@ -19,6 +19,8 @@ const FORD_HALF_LENGTH = 105
 const FORDS = [0.17, 0.5, 0.83]
 const FORD_SHIFT = 0.06
 const POOL_ATTEMPTS = 40
+/** From here on the ice bears whoever steps on it. */
+const SOLID_ICE = 0.7
 /** Past the edge of the water, how far a mouth still reaches it. */
 const DRINKING_REACH = 34
 /** This far inside a ford one is already across, and turns to where it was going. */
@@ -65,18 +67,43 @@ function fordAt({ fords }: River, along: number): Ford | undefined {
     return fords.find(({ at, halfLength }) => Math.abs(along - at) <= halfLength)
 }
 
+/** Frozen over: a floor like any other, only slippery, and nothing to drink. */
+export function isFrozen({ climate }: Pick<WorldMap, 'climate'>): boolean {
+    return climate.ice >= SOLID_ICE
+}
+
+function isInRiver(position: Vector, map: Watered): boolean {
+    return map.river !== null && Math.abs(asideOf(map.river, position)) < halfWidthOf(map.river, map)
+}
+
+export function isOnIce(position: Vector, map: Watered): boolean {
+    return isFrozen(map) && isInRiver(position, map)
+}
+
+/** Where one has to swim. */
+export function isInDeep(position: Vector, map: Watered): boolean {
+    return !isFrozen(map) && isInRiver(position, map) && !fordAt(map.river!, alongOf(map.river!, position))
+}
+
+/** The shortest way out of the water. */
+export function headingAshore(position: Vector, river: River): number {
+    const bank = pointAlong(river, alongOf(river, position), (asideOf(river, position) < 0 ? -1 : 1) * river.halfWidth * 2)
+
+    return headingTo(position, bank)
+}
+
 /** Shallow water: it can be walked through, slowly and with a splash. */
 export function isWading(position: Vector, map: Watered): boolean {
     const { river } = map
 
-    if (river && Math.abs(asideOf(river, position)) < halfWidthOf(river, map) && fordAt(river, alongOf(river, position))) return true
+    if (river && !isFrozen(map) && isInRiver(position, map) && fordAt(river, alongOf(river, position))) return true
 
     return map.pools.some((pool) => distanceBetween(position, pool.position) < radiusOf(pool, map))
 }
 
 /** How far the nearest water is from there. Nothing to drink is infinitely far. */
 export function distanceToWater(position: Vector, map: Watered): number {
-    const river = map.river ? Math.max(0, Math.abs(asideOf(map.river, position)) - halfWidthOf(map.river, map)) : Infinity
+    const river = map.river && !isFrozen(map) ? Math.max(0, Math.abs(asideOf(map.river, position)) - halfWidthOf(map.river, map)) : Infinity
 
     return Math.min(river, ...poolsNow(map).map((pool) => Math.max(0, distanceBetween(position, pool.position) - pool.radius)))
 }
@@ -89,7 +116,7 @@ export function canDrink(position: Vector, bodyRadius: number, map: Watered): bo
 export function keepOnBank(position: Vector, radius: number, map: Watered): Vector {
     const { river } = map
 
-    if (!river) return position
+    if (!river || isFrozen(map)) return position
     const aside = asideOf(river, position)
     const reach = halfWidthOf(river, map) + radius
 
@@ -107,8 +134,10 @@ export function keepOnBank(position: Vector, radius: number, map: Watered): Vect
 }
 
 /** The ford that makes the way shortest, when the two are on opposite banks. */
-function fordBetween(from: Vector, to: Vector, { river }: Watered): Vector | null {
-    if (!river || asideOf(river, from) * asideOf(river, to) >= 0) return null
+function fordBetween(from: Vector, to: Vector, map: Watered, swims: boolean): Vector | null {
+    const { river } = map
+
+    if (!river || swims || isFrozen(map) || asideOf(river, from) * asideOf(river, to) >= 0) return null
     let best: Vector | null = null
     let shortest = Infinity
 
@@ -124,17 +153,17 @@ function fordBetween(from: Vector, to: Vector, { river }: Watered): Vector | nul
     return best
 }
 
-/** How long the way is on foot. */
-export function walkingDistance(from: Vector, to: Vector, map: Watered): number {
-    const ford = fordBetween(from, to, map)
+/** How long the way is on foot, or straight for whoever `swims`. */
+export function walkingDistance(from: Vector, to: Vector, map: Watered, swims = false): number {
+    const ford = fordBetween(from, to, map, swims)
 
     return ford ? distanceBetween(from, ford) + distanceBetween(ford, to) : distanceBetween(from, to)
 }
 
-/** Which way to set off to get there on foot: straight, or by the ford. */
-export function bearingTo(from: Vector, to: Vector, map: Watered): number {
+/** Which way to set off to get there on foot: straight, or by the ford. Whoever `swims` goes straight. */
+export function bearingTo(from: Vector, to: Vector, map: Watered, swims = false): number {
     const { river } = map
-    const ford = fordBetween(from, to, map)
+    const ford = fordBetween(from, to, map, swims)
 
     if (!river || !ford) return headingTo(from, to)
     const along = alongOf(river, from)
@@ -154,7 +183,7 @@ export function bearingTo(from: Vector, to: Vector, map: Watered): number {
 export function followBank(from: Vector, wanted: Vector, range: number, map: Watered): Vector {
     const { river } = map
 
-    if (!river) return wanted
+    if (!river || isFrozen(map)) return wanted
     const aside = asideOf(river, from)
     const along = alongOf(river, from)
     const gap = Math.abs(aside) - halfWidthOf(river, map)
@@ -176,7 +205,7 @@ export function followBank(from: Vector, wanted: Vector, range: number, map: Wat
 export function nearestDrink(from: Vector, bodyRadius: number, map: Watered): Vector | null {
     const spots = poolsNow(map).map(({ position }) => position)
 
-    if (map.river) {
+    if (map.river && !isFrozen(map)) {
         const bank = asideOf(map.river, from) < 0 ? -1 : 1
         spots.push(pointAlong(map.river, alongOf(map.river, from), bank * (halfWidthOf(map.river, map) + bodyRadius + 4)))
     }

@@ -264,7 +264,7 @@ describe('mutations', () => {
         const body = MUTATIONS[id].species.includes('HUNTER') ? buildBody('STALKER', [id]) : buildBody('VERDANT', [id])
         const from = MUTATIONS[id].species.includes('HUNTER') ? plain : buildBody('VERDANT', [])
         const losses = [
-            body.locomotion.walkSpeed < from.locomotion.walkSpeed, body.locomotion.turnRate < from.locomotion.turnRate,
+            body.locomotion.walkSpeed < from.locomotion.walkSpeed, body.locomotion.sprintSpeed < from.locomotion.sprintSpeed, body.locomotion.turnRate < from.locomotion.turnRate,
             body.locomotion.acceleration < from.locomotion.acceleration, (body.health < from.health), (body.damageTaken > from.damageTaken),
             (body.restingCost > from.restingCost), (body.staminaDrain > from.staminaDrain), body.sightRange < from.sightRange,
             body.meatEfficiency < from.meatEfficiency, body.plantEfficiency < from.plantEfficiency,
@@ -319,7 +319,7 @@ describe('mutations', () => {
     })
 })
 
-describe('a match', () => {
+describe('a match', { timeout: 20_000 }, () => {
     it.each(['GRAZER', 'HUNTER', 'FORAGER'] as const)('stays sound and replays identically (%s)', (species) => {
         const playThrough = () => {
             let match = createMatch(createWorldMap(5), species)

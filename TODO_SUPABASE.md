@@ -1,10 +1,17 @@
 # TODO Supabase
 
-## 2026-12-30 — Albero di famiglia intero: DA FARE
+## 2026-12-30 — Zampe palmate: DA FARE
+
+Finché manca, chi riporta alla tana le zampe palmate salva l'energia, ma il cucciolo non le eredita.
+
+- [ ] Prima la migration `202612300007_webbed_feet.sql`: aggiunge una riga a `survival_adaptation_target`.
+- [ ] Poi pubblicare `lay-creature-litter` e `generate-creature-transformation`, che devono conoscere il nome nuovo.
+
+## 2026-12-30 — Albero di famiglia intero: FATTO
 
 Il server mandava solo gli ultimi 16 esemplari di una specie: oltre, l'albero perdeva i primi. Il limite ora è 500.
 
-- [ ] Pubblicare `generate-creature-transformation`. Finché manca, le specie con più di 16 esemplari restano senza i primi.
+- [x] Pubblicata `generate-creature-transformation` il 2026-12-30.
 
 ## 2026-12-30 — Duelli: togliere il resto dal progetto: DA FARE
 

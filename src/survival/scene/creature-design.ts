@@ -81,6 +81,7 @@ const MUTATION_LOOKS: Readonly<Record<MutationId, (design: CreatureDesign) => Pa
     KEEN_EARS: () => ({ ears: 'LONG' }),
     WIDE_EYES: ({ eyes }) => ({ eyes: eyes * 1.4 }),
     LONG_TAIL: ({ tail }) => ({ tail: tail * 1.5 }),
+    WEBBED_FEET: ({ legWidth }) => ({ legWidth: legWidth * 1.4 }),
     MIXED_STOMACH: ({ bulk, tail }) => ({ bulk: bulk * 1.08, tail: tail * 1.2 }),
 }
 

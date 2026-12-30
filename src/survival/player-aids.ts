@@ -144,7 +144,7 @@ export function findPointers(player: CreatureState, percept: Percept, foods: rea
     let mealDistance = SMELL_RANGE
 
     for (const food of foods) {
-        const distance = walkingDistance(player.position, food.position, map)
+        const distance = walkingDistance(player.position, food.position, map, player.body.locomotion.swimSpeed > 0)
 
         if (distance > mealDistance || !isEdible(player, food)) continue
         meal = food

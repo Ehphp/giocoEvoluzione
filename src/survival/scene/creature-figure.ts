@@ -5,6 +5,7 @@ import type { CreatureState } from '../../../shared/survival/types.ts'
 import type { CreatureDesign } from './creature-design.ts'
 import { LIMB_UNIT, drawChest, drawFoot, drawHead, drawHips, drawLimb, drawTailLink, drawTailTip } from './creature-parts.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
+import { createWaterline } from './waterline.ts'
 
 const NO_TINT = 0xffffff
 const FLASH_SECONDS = 0.16
@@ -104,6 +105,7 @@ export function createCreatureFigure(design: CreatureDesign, isPlayer: boolean):
     let flashLeft = 0
     let isSettled = false
     let drawnBreath = ''
+    const waterline = createWaterline(44 * design.scale, 36 * design.scale)
     const breathRing = new Graphics()
 
     if (isPlayer) view.addChild(breathRing)
@@ -134,7 +136,7 @@ export function createCreatureFigure(design: CreatureDesign, isPlayer: boolean):
     healthBar.position.set(-HEALTH_BAR_WIDTH / 2, -52)
     healthBar.addChild(new Graphics().roundRect(-2, -2, HEALTH_BAR_WIDTH + 4, 9, 4).fill({ color: SCENE_PALETTE.healthBack, alpha: 0.7 }), healthFill)
     warning.visible = false
-    view.addChild(shadow, warning, rig, healthBar)
+    view.addChild(shadow, waterline.view, warning, rig, healthBar)
     view.alpha = isPlayer ? 1 : 0
 
     /** Steps are worked out on the ground and drawn on the body, so a planted foot never slides. */
@@ -248,6 +250,7 @@ export function createCreatureFigure(design: CreatureDesign, isPlayer: boolean):
         rig.rotation = creature.heading
         rig.tint = flashLeft > 0 ? SCENE_PALETTE.hurt : NO_TINT
         warning.visible = isWindingUp
+        waterline.update(creature, breath)
         shadow.rotation = creature.heading
         shadow.position.set(SHADOW_OFFSET.x * design.scale, SHADOW_OFFSET.y * design.scale)
 

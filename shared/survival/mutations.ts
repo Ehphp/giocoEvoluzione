@@ -97,6 +97,11 @@ export const MUTATIONS: Readonly<Record<MutationId, Mutation>> = Object.freeze({
         gain: (body) => withLocomotion(body, { turnRate: 1.3, turnRateAtSpeed: 1.3, acceleration: 1.3 }),
         cost: (body) => ({ ...body, staminaDrain: body.staminaDrain * 1.04 }),
     },
+    WEBBED_FEET: {
+        species: EVERYONE,
+        gain: (body) => ({ ...body, locomotion: { ...body.locomotion, swimSpeed: Math.max(body.locomotion.swimSpeed * 1.4, 150) } }),
+        cost: (body) => withLocomotion(body, { sprintSpeed: 0.97 }),
+    },
     MIXED_STOMACH: {
         // Not for hunters: nothing hunts them, so one that can graze has no reason to ever hunt.
         species: ['GRAZER'],
