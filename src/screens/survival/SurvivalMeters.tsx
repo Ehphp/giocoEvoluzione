@@ -28,13 +28,15 @@ export function SurvivalMeters({ hud }: { hud: SurvivalHud }) {
                 <ProgressBar current={hud.energy} total={hud.maxEnergy} tone="gold" label="Cibo" />
                 {hud.growth === null ? null : (
                     <>
-                        <span aria-hidden="true">DNA</span>
+                        <span aria-hidden="true">Adattamento</span>
                         <ProgressBar current={hud.growth} total={100} tone="purple" label="Prossimo adattamento" />
                     </>
                 )}
             </div>
             <Pill icon={<BoltIcon aria-hidden="true" />}>
-                <span aria-label={`Energia raccolta: ${hud.harvest}`}>{hud.harvest}</span>
+                <span className="survival-meters__harvest" aria-label={`Energia raccolta: ${hud.harvest}`}>
+                    {hud.harvest} <small>energia</small>
+                </span>
             </Pill>
         </div>
     )

@@ -312,6 +312,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   Nothing may make dying the quicker way home. `match.ts` decides what is saved, the screen stores it.
 - **Two words, two things.** An *evoluzione* is real, paid with energy and permanent; an *adattamento* is
   picked during a run and dies with it. Never call one by the name of the other in the interface.
+- **Same for the counters of a run.** *Vita* is health, *cibo* is the hunger bar, *energia* is only what is carried home
+  and spent on evolutions. Eating feeds all of them, so a text that says "energia" for hunger makes the game unreadable.
 - **A real evolution is worth one gain and one cost in the forest** (`innate-traits.ts`), for the last three
   parts evolved. Whoever chooses the pair picks names from the closed lists, never numbers, and anything
   invalid falls back to the table. The words are in `src/ui/innate-trait-copy.ts`.

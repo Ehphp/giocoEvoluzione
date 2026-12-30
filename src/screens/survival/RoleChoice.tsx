@@ -29,13 +29,14 @@ const ROLES: readonly Role[] = [
 const RULES = [
     'Basta un pollice: trascina per muoverti, alzalo per fermarti. Attacchi e schivi da solo.',
     'Schivi solo i morsi che vedi arrivare, e solo se ti resta fiato: non sprecarlo correndo.',
-    'Raccogli energia: fermati sul cibo per mangiare.',
-    'Torna alla tana, freccia dorata, e fermati: l\u2019energia è al sicuro. Se muori ne salvi un terzo.',
+    'Fermati sul cibo per mangiare: ti sfama, ti avvicina al prossimo adattamento e ti dà energia.',
+    'Se il cibo finisce perdi vita. Se finisce la vita la partita è persa.',
+    'Torna alla tana, freccia dorata, e fermati: l\u2019energia è al sicuro e paga le evoluzioni. Se muori ne salvi un terzo.',
     'Più resti fuori, più predatori arrivano.',
     'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
     'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',
-    'Mangiando ti adatti: ogni pregio ha un costo e finisce con la partita.',
-    'Se torni alla tana, i tuoi adattamenti decidono come si evolverà la creatura.',
+    'Ogni adattamento ha un pregio e un costo, e finisce con la partita.',
+    'Se lo riporti alla tana, può passare alla prossima evoluzione.',
 ]
 
 export function RoleChoice({ traits, onChoose, onOpenStyleTest, onLeave }: RoleChoiceProps) {

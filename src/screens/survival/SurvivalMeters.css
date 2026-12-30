@@ -22,3 +22,14 @@
     font-size: var(--ev-fs-sm);
     font-weight: 800;
 }
+
+.survival-meters__harvest {
+    white-space: nowrap;
+}
+
+/* On the narrowest phones the bars need the room more than the word does; the bolt still says it. */
+@media (max-width: 360px) {
+    .survival-meters__harvest small {
+        display: none;
+    }
+}
