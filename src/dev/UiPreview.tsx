@@ -7,6 +7,7 @@ import { MutationDraft } from '../screens/survival/MutationDraft'
 import { StyleTest } from '../screens/survival/StyleTest'
 import { SpriteTest } from './SpriteTest'
 import { SurvivalResult } from '../screens/survival/SurvivalResult'
+import { CubReveal } from '../screens/nest/CubReveal'
 import { NestScreen } from '../screens/nest/NestScreen'
 import { ProfileScreen } from '../screens/profile/ProfileScreen'
 import { CollectionScreen } from '../screens/collection/CollectionScreen'
@@ -19,6 +20,7 @@ import type { MatchOutcome } from '../../shared/survival/match.ts'
 import type { SurvivalDeposit } from '../lib/survival-energy'
 import { ScreenTransition } from '../ui/ScreenTransition'
 import { Button, Toast } from '../ui/components'
+import { ASSETS } from '../ui/assets'
 import { Dock } from '../ui/Dock'
 import { SCREEN_DEPTH, type ScreenId } from '../app/screen-depth'
 import { getDockPlacement } from '../app/dock-tab'
@@ -311,20 +313,35 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
         )
     }
 
-    if (route === 'nest' || route === 'nest-empty') {
+    if (route === 'nest' || route === 'nest-empty' || route === 'nest-growing' || route === 'cub-reveal') {
         return (
             <>
                 <NestScreen
-                    viewModel={buildPreviewNestViewModel(route === 'nest')}
+                    viewModel={buildPreviewNestViewModel(route !== 'nest-empty', route === 'nest-growing' || route === 'cub-reveal')}
                     isUnknown={false}
                     isBusy={false}
                     errorMessage={null}
                     onRaise={noop}
                     onLay={noop}
-                    onContinue={noop}
+                    onGrow={noop}
                     onRetry={noop}
                 />
                 <PreviewDock screen="nest" />
+                {route === 'cub-reveal' ? (
+                    <CubReveal
+                        cub={{
+                            name: 'Corazza del sopravvissuto',
+                            description: 'Placche spesse e arrotondate lungo la schiena, con una vecchia cicatrice.',
+                            trait: 'Nel bosco hai più vita, ma sei un po’ più lento.',
+                            imageUrl: ASSETS.creatures.default,
+                            parentImageUrl: ASSETS.creatures.default,
+                        }}
+                        isBusy={false}
+                        errorMessage={null}
+                        onWelcome={noop}
+                        onClose={noop}
+                    />
+                ) : null}
             </>
         )
     }

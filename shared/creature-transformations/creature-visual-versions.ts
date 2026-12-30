@@ -1,4 +1,5 @@
 import type { BodyPlanMutationId } from './flux-evolution/body-plan-mutations.ts'
+import type { BodyPlanId } from './flux-evolution/body-plan-registry.ts'
 import type { ChromaticDirectionId } from './flux-evolution/chromatic-directions.ts'
 import type { FluxEvolutionSnapshot } from './flux-evolution/micro-concept.ts'
 import type { EvolutionFunctionId, EvolutionTargetId } from './evolution-targets.ts'
@@ -19,6 +20,8 @@ export type PreviousCreatureTransformationSummary = Readonly<{
     chromaticDirectionId?: ChromaticDirectionId
     /** Set when this adopted version established a new canonical body plan. */
     bodyPlanMutationId?: BodyPlanMutationId
+    /** The body its picture shows, when it could be read. It corrects what was asked for. */
+    drawnBodyPlanId?: BodyPlanId
 }>
 
 /**

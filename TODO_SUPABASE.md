@@ -1,5 +1,11 @@
 # TODO Supabase
 
+## 2026-12-30 — Zampe contate dal disegno e meno piante: DA FARE
+
+- [ ] Pubblicare insieme `generate-creature-transformation`, `fal-creature-transformation-finalizer` e
+      `fal-creature-transformation-webhook`: chi legge l'ispezione deve conoscere il campo nuovo `drawnBodyPlanId`, o la scarta.
+      Nessuna migration. Usa `OPENAI_API_KEY`, già presente; il modello si cambia con `CREATURE_LIMB_COUNT_MODEL`.
+
 ## 2026-12-30 — Venticinque cuccioli al giorno: FATTO
 
 - [x] Applicata la migration `202612300006_daily_limit_25.sql` (10 → 25 al giorno per profilo).

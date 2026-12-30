@@ -18,7 +18,7 @@ const build = (nest: CreatureNest, banked: number, massKg = 8, evolutionsLeft = 
     creatureName: 'Verdello', nest, energy: { banked, evolutionsLeft, pending: 0 }, massKg, currentVersionId: 'v2', imageOf: (id) => id,
 })
 const show = (nest: CreatureNest, banked: number) => {
-    const actions = { onRaise: vi.fn(), onLay: vi.fn(), onContinue: vi.fn(), onRetry: vi.fn() }
+    const actions = { onRaise: vi.fn(), onLay: vi.fn(), onGrow: vi.fn(), onRetry: vi.fn() }
     act(() => root.render(<NestScreen viewModel={build(nest, banked)} isUnknown={false} isBusy={false} errorMessage={null} {...actions} />))
     return actions
 }
@@ -79,7 +79,13 @@ describe('the nest', () => {
 
     it('offers nothing but the growing cub while there is one', () => {
         show({ ...NEST, isGrowing: true }, 500)
-        expect([...container.querySelectorAll('button')].map(({ textContent }) => textContent)).toEqual(['Vai dal cucciolo'])
+        expect(container.querySelectorAll('button')).toHaveLength(0)
+        expect(container.textContent).toContain('sta crescendo')
+        const actionAt = (stage: 'READY' | 'CUTTING' | 'DRAWN', isStuck = false) => buildNestViewModel({
+            creatureName: 'Verdello', nest: { ...NEST, isGrowing: true }, growth: { stage, hasFailed: false, isStuck },
+            energy: { banked: 500, evolutionsLeft: 5, pending: 0 }, massKg: 8, currentVersionId: 'v2', imageOf: (id) => id,
+        }).growth?.action
+        expect([actionAt('READY'), actionAt('CUTTING'), actionAt('CUTTING', true), actionAt('DRAWN')]).toEqual(['DRAW', null, 'CUT_OUT', 'MEET'])
     })
 
     it('tells how a cub was earned, in its name and in its origin', () => {

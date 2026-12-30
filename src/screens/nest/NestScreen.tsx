@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ASSETS, fallbackToDefaultCreatureImage } from '../../ui/assets'
 import { AppShell, Button, Chip, ConfirmDialog, Notice, Panel, ProgressBar, ScreenHeader, SectionLabel } from '../../ui/components'
 import { DnaIcon, SparkIcon } from '../../ui/icons'
-import type { NestCubViewModel, NestViewModel } from './types'
+import type { NestCubViewModel, NestGrowthViewModel, NestViewModel } from './types'
 
 import './NestScreen.css'
 
@@ -15,8 +15,8 @@ type NestScreenProps = {
     errorMessage: string | null
     onRaise: (cubId: string) => void
     onLay: () => void
-    /** Back to the cub that is growing. */
-    onContinue: () => void
+    /** What the growing cub is waiting for. */
+    onGrow: (action: NonNullable<NestGrowthViewModel['action']>) => void
     onRetry: () => void
 }
 
@@ -42,7 +42,29 @@ function CubCard({ cub, imageUrl, action }: { cub: NestCubViewModel; imageUrl: s
     )
 }
 
-export function NestScreen({ viewModel, isUnknown, isBusy, errorMessage, onRaise, onLay, onContinue, onRetry }: NestScreenProps) {
+function GrowingCub({ growth, imageUrl, isBusy, onGrow }: { growth: NestGrowthViewModel; imageUrl: string; isBusy: boolean; onGrow: NestScreenProps['onGrow'] }) {
+    const { action, actionLabel, description, isWaiting, title } = growth
+
+    return (
+        <Panel className="nest-card nest-growing" role="status" aria-live="polite">
+            <span className={`nest-growing__portrait ${isWaiting ? 'is-waiting' : ''}`} aria-hidden="true">
+                <img src={imageUrl} alt="" onError={(event) => fallbackToDefaultCreatureImage(event.currentTarget)} />
+            </span>
+            <div className="nest-growing__copy">
+                <h2>{title}</h2>
+                <p>{description}</p>
+            </div>
+            {action ? (
+                <Button tone={action === 'MEET' ? 'gold' : 'evolve'} block disabled={isBusy} onClick={() => onGrow(action)}>
+                    <DnaIcon aria-hidden="true" />
+                    {actionLabel}
+                </Button>
+            ) : null}
+        </Panel>
+    )
+}
+
+export function NestScreen({ viewModel, isUnknown, isBusy, errorMessage, onRaise, onLay, onGrow, onRetry }: NestScreenProps) {
     const [isConfirmingLitter, setIsConfirmingLitter] = useState(false)
 
     function handleLay() {
@@ -77,21 +99,12 @@ export function NestScreen({ viewModel, isUnknown, isBusy, errorMessage, onRaise
                             {viewModel.energy.note ? <small>{viewModel.energy.note}</small> : null}
                         </Panel>
 
-                        {viewModel.isGrowing ? (
-                            <Panel className="nest-card">
-                                <h2>Un cucciolo sta crescendo</h2>
-                                <p>Completa il suo ritratto, poi potrai tornare al nido.</p>
-                                <Button tone="evolve" block onClick={onContinue}>
-                                    <DnaIcon aria-hidden="true" />
-                                    Vai dal cucciolo
-                                </Button>
-                            </Panel>
-                        ) : null}
+                        {viewModel.growth ? <GrowingCub growth={viewModel.growth} imageUrl={viewModel.parentImageUrl} isBusy={isBusy} onGrow={onGrow} /> : null}
 
                         {viewModel.cubs.length > 0 ? (
                             <>
-                                <SectionLabel>Scegli chi allevare</SectionLabel>
-                                {viewModel.cubsNote ? <p className="nest-screen__hint">{viewModel.cubsNote}</p> : null}
+                                <SectionLabel>{viewModel.growth ? 'Aspettano nel nido' : 'Scegli chi allevare'}</SectionLabel>
+                                {viewModel.cubsNote && !viewModel.growth ? <p className="nest-screen__hint">{viewModel.cubsNote}</p> : null}
                                 <ul className="nest-cubs ev-stagger" aria-label="Cuccioli nel nido">
                                     {viewModel.cubs.map((cub) => (
                                         <CubCard
@@ -109,7 +122,7 @@ export function NestScreen({ viewModel, isUnknown, isBusy, errorMessage, onRaise
                             </>
                         ) : null}
 
-                        {viewModel.isGrowing ? null : (
+                        {viewModel.growth ? null : (
                             <>
                                 <SectionLabel>Prossima cucciolata</SectionLabel>
                                 <Panel className="nest-card">

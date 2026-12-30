@@ -1,3 +1,4 @@
+import { isBodyPlanId, type BodyPlanId } from './flux-evolution/body-plan-registry.ts'
 import type { EvolutionTargetId } from './evolution-targets.ts'
 import {
     parseRelativeHeightComparison,
@@ -133,6 +134,8 @@ export type VisualInspection = Readonly<{
     heightComparison?: RelativeHeightComparison
     /** Optional for inspections persisted before the source/result proportion comparison was added. */
     proportionFindings?: readonly ProportionFinding[]
+    /** The body the picture shows, when separate readings agreed on it. See `drawn-body-plan.ts`. */
+    drawnBodyPlanId?: BodyPlanId
 }>
 
 type RecordValue = Record<string, unknown>
@@ -439,6 +442,7 @@ export function parseVisualInspection(value: unknown): VisualInspection | null {
                     'assetCorrection',
                     'heightComparison',
                     'proportionFindings',
+                    'drawnBodyPlanId',
                 ].includes(key),
         )
     )
@@ -481,7 +485,8 @@ export function parseVisualInspection(value: unknown): VisualInspection | null {
         (item.orientationArbiter !== undefined && !orientationArbiter) ||
         (item.assetCorrection !== undefined && !assetCorrection) ||
         (item.heightComparison !== undefined && !heightComparison) ||
-        (item.proportionFindings !== undefined && !proportionFindings)
+        (item.proportionFindings !== undefined && !proportionFindings) ||
+        (item.drawnBodyPlanId !== undefined && !isBodyPlanId(item.drawnBodyPlanId))
     )
         return null
     return Object.freeze({
@@ -500,6 +505,7 @@ export function parseVisualInspection(value: unknown): VisualInspection | null {
         ...(assetCorrection ? { assetCorrection } : {}),
         ...(heightComparison ? { heightComparison } : {}),
         ...(proportionFindings ? { proportionFindings } : {}),
+        ...(isBodyPlanId(item.drawnBodyPlanId) ? { drawnBodyPlanId: item.drawnBodyPlanId } : {}),
     })
 }
 
@@ -833,13 +839,17 @@ export function visualRepairBrief(inspection: VisualInspection | null | undefine
     ].join('\n')
 }
 
+/**
+ * The covering is left out on purpose: told that a creature is covered in leaves, the concept model grew more of them
+ * at every generation. The drawing model sees the picture, and needs no telling.
+ */
 export function visualContinuityBrief(inspection: VisualInspection | null | undefined): string | null {
     if (!inspection) return null
     const sections: string[] = []
     if (inspection.observedVisualState) {
         const observed = inspection.observedVisualState
         sections.push(
-            `CURRENT OBSERVED VISUAL STATE (descriptive, never canonical): orientation ${observed.orientation.viewpoint}/${observed.orientation.facing}; body plan ${observed.observedBodyPlan}; limbs ${observed.limbsAndLimbLikeStructures}; tail ${observed.tail}; covering ${observed.skinCovering}.`,
+            `CURRENT OBSERVED VISUAL STATE (descriptive, never canonical): orientation ${observed.orientation.viewpoint}/${observed.orientation.facing}; body plan ${observed.observedBodyPlan}; limbs ${observed.limbsAndLimbLikeStructures}; tail ${observed.tail}.`,
         )
     }
     const repair = visualRepairBrief(inspection)

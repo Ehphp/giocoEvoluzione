@@ -6,18 +6,20 @@ import { LIVED_ADAPTATIONS, withLivedTraits } from '../../../shared/survival/liv
 import { DAILY_EVOLUTION_LIMIT, EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
 import { MAX_INNATE_TRAITS, innateTraitFor, innateTraitsOf } from '../../../shared/survival/innate-traits.ts'
 import type { PlayerCreatureRecord } from '../../lib/profile-api'
-import { CreatureTransformationApiError, adoptCreatureTransformation, createVisualTransformationIdempotencyKey, discardCreatureTransformation, generateUnlockedCreatureTransformation, getCreatureTransformationRequestStatus, getCreatureVisualProgress, getCurrentCreatureVisual } from '../../lib/creature-transformations-api'
+import { CreatureTransformationApiError, adoptCreatureTransformation, createVisualTransformationIdempotencyKey, generateUnlockedCreatureTransformation, getCreatureTransformationRequestStatus, getCreatureVisualProgress, getCurrentCreatureVisual } from '../../lib/creature-transformations-api'
 import { finishCreatureDrawing } from '../../lib/finish-creature-drawing'
 
 import { GAME_SELECTION_ASSETS } from '../../screens/battle/controller/gene-selection-assets'
-import { ASSETS, fallbackToDefaultCreatureImage, withResolvedCreatureImage } from '../../ui/assets'
+import { ASSETS, withResolvedCreatureImage } from '../../ui/assets'
 import { fetchEvolutionTargetProgress, openEvolutionTrackFromReadyTarget, openEvolutionTrackWithEnergy, type EvolutionTargetProgressRecord } from '../../lib/evolution-progress-api'
 import { fetchCreatureBecoming, openLivedEvolution, type CreatureBecoming } from '../../lib/creature-becoming-api'
 import { isEvolutionTargetReady } from '../../../shared/creature-transformations/evolution-draft.ts'
-import { AppShell, Button, Chip, ConfirmDialog, Notice, Panel, ProgressBar, ScreenHeader, SectionLabel } from '../../ui/components'
+import { AppShell, Button, Chip, Notice, Panel, ProgressBar, ScreenHeader, SectionLabel } from '../../ui/components'
 import { describeInnateTrait } from '../../ui/innate-trait-copy'
 import { MUTATION_COPY } from '../../ui/mutation-copy'
-import { ChevronIcon, DnaIcon, EvolutionTargetIcon, SparkIcon } from '../../ui/icons'
+import { DnaIcon, EvolutionTargetIcon, SparkIcon } from '../../ui/icons'
+
+import { FormComparison } from './FormComparison'
 
 import './CreatureVisualProgressionScreen.css'
 
@@ -33,8 +35,6 @@ type Props = {
     onVisualChanged: () => Promise<void> | void
     /** What the account can spend. Not given while evolutions are earned in duels only. */
     energy?: { banked: number | null; evolutionsLeft: number | null; onSpent: (left: number) => void }
-    /** The nest of this creature. Given when evolution happens to its young: this screen only grows them. */
-    onOpenNest?: () => void
 }
 
 function traitLabel(id: VisualTraitId) { return VISUAL_TRAITS.find((trait) => trait.id === id)?.displayName ?? id }
@@ -46,7 +46,7 @@ function validationLabel(code: string) {
     return code
 }
 
-export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progress', onBack, onVisualChanged, energy, onOpenNest }: Props) {
+export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progress', onBack, onVisualChanged, energy }: Props) {
     const [progress, setProgress] = useState<ProgressResponse | null>(null)
     const [preview, setPreview] = useState<Preview | null>(null)
     const [experimentOnly, setExperimentOnly] = useState<ExperimentOnlyResult | null>(null)
@@ -54,16 +54,11 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [postProcessingMessage, setPostProcessingMessage] = useState<string | null>(null)
-    /** Which of the two forms the hero shows; the proposal is what the player is deciding on. */
-    const [heroSide, setHeroSide] = useState<'current' | 'result'>('result')
     /** Wins banked per anatomical target, accumulated by the battle-start draft. */
     const [targetProgress, setTargetProgress] = useState<EvolutionTargetProgressRecord[] | null>(null)
     /** What the forest made of this creature. Null while loading. */
     const [becoming, setBecoming] = useState<CreatureBecoming | null>(null)
     const [isBecomingUnknown, setIsBecomingUnknown] = useState(false)
-    /** Discarding costs the wins that opened the path, so it is confirmed before it runs. */
-    const [confirmingDiscard, setConfirmingDiscard] = useState(false)
-    const [justDiscarded, setJustDiscarded] = useState(false)
     const postProcessingRequest = useRef<string | null>(null)
     const postProcessingAttempts = useRef(0)
     const skipCompletedTrackOnEntry = useRef(entryPoint === 'target-picker')
@@ -211,24 +206,6 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
         } finally { setBusy(false) }
     }
     async function adopt() { if (!progress?.track || !preview) return; setBusy(true); setError(null); try { await adoptCreatureTransformation({ operation: 'ADOPT_CREATURE_TRANSFORMATION', creatureId: creature.id, progressTrackId: progress.track.id, transformationRequestId: preview.requestId, expectedCurrentVisualVersionId: preview.sourceVersionId }); await onVisualChanged(); await refresh() } catch (nextError) { setError(nextError instanceof Error ? nextError.message : 'L adozione non e riuscita.') } finally { setBusy(false) } }
-    /**
-     * Rifiutare la proposta chiude il percorso. Serve perche' finche' il percorso resta aperto
-     * nessun altro tratto puo' essere trasformato: uscire dalla schermata non lo chiudeva.
-     * Le vittorie restano spese, come per un'adozione.
-     */
-    async function discard() {
-        if (!progress?.track || !preview) return
-        setConfirmingDiscard(false); setBusy(true); setError(null)
-        try {
-            await discardCreatureTransformation({ operation: 'DISCARD_CREATURE_TRANSFORMATION', creatureId: creature.id, progressTrackId: progress.track.id, transformationRequestId: preview.requestId })
-            setPreview(null)
-            setJustDiscarded(true)
-            await Promise.all([refresh(), refreshTargetProgress()])
-        } catch (nextError) {
-            setError(nextError instanceof Error ? nextError.message : 'Non e stato possibile scartare la proposta.')
-        } finally { setBusy(false) }
-    }
-
     const track = progress?.track ?? null
     const status = track?.status ?? null
     const isDayOver = energy?.evolutionsLeft === 0
@@ -252,7 +229,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
             scroll
         >
             <section className="evolution-screen" aria-labelledby="visual-progression-title">
-                <ScreenHeader id="visual-progression-title" eyebrow="Evolvi creatura" title={onOpenNest ? 'Il cucciolo cresce' : track ? 'La sua evoluzione' : next ? 'Come si evolve' : 'Scegli il tratto'} />
+                <ScreenHeader id="visual-progression-title" eyebrow="Evolvi creatura" title={track ? 'La sua evoluzione' : next ? 'Come si evolve' : 'Scegli il tratto'} />
 
                 {error ? <Notice tone="error">{error}</Notice> : null}
 
@@ -263,15 +240,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                     </Panel>
                 ) : null}
 
-                {progress && !track && onOpenNest ? (
-                    <Panel className="evolution-card">
-                        <h2>Nessun cucciolo sta crescendo</h2>
-                        <p className="evolution-card__copy">Le evoluzioni nascono dal nido: scegli lì chi allevare.</p>
-                        <Button tone="evolve" block onClick={onOpenNest}>Vai al nido</Button>
-                    </Panel>
-                ) : null}
-
-                {progress && !track && !onOpenNest ? (
+                {progress && !track ? (
                     <>
                         <SectionLabel>{next ? 'La tua creatura' : 'Tratti da evolvere'}</SectionLabel>
                         <p className="evolution-screen__hint">
@@ -397,8 +366,8 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                 {status === 'READY' && track ? (
                     <Panel className="evolution-card">
                         <Chip tone="good" icon={<SparkIcon />}>Trasformazione sbloccata</Chip>
-                        <h2>{onOpenNest ? 'Il cucciolo è pronto a crescere' : `${currentTarget} e pronta`}</h2>
-                        <p className="evolution-card__copy">{onOpenNest ? 'Tra poco vedrai che aspetto ha.' : 'Puoi generare l evoluzione della forma attuale.'}</p>
+                        <h2>{`${currentTarget} e pronta`}</h2>
+                        <p className="evolution-card__copy">Puoi generare l evoluzione della forma attuale.</p>
                         {lastFailure ? (
                             <Notice tone="warning">
                                 Ultimo tentativo non riuscito: {lastFailure.message} (codice {lastFailure.code})
@@ -406,7 +375,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                         ) : null}
                         <Button tone="evolve" block disabled={busy} onClick={() => void generate()}>
                             <DnaIcon aria-hidden="true" />
-                            {busy ? 'Avvio...' : onOpenNest ? 'Fallo crescere' : 'Inizia evoluzione'}
+                            {busy ? 'Avvio...' : 'Inizia evoluzione'}
                         </Button>
                         <small className="evolution-card__note">Se qualcosa va storto puoi riprovare senza spendere altro.</small>
                     </Panel>
@@ -444,47 +413,11 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                     <>
                         <SectionLabel>La tua creatura puo evolversi</SectionLabel>
                         <Panel className="evolution-preview">
-                            {/* Tapping either thumbnail swaps which form the hero shows. */}
-                            <figure className="evolution-hero" data-side={heroSide}>
-                                {(heroSide === 'result' ? preview.resultUrl : currentPreviewUrl) ? (
-                                    <img
-                                        src={(heroSide === 'result' ? preview.resultUrl : currentPreviewUrl) ?? undefined}
-                                        alt={heroSide === 'result' ? 'Nuova evoluzione proposta' : 'Creatura attuale'}
-                                        onError={heroSide === 'current' ? (event) => fallbackToDefaultCreatureImage(event.currentTarget) : undefined}
-                                    />
-                                ) : null}
-                                <figcaption className="evolution-hero__badge">
-                                    v{heroSide === 'result' ? proposedVersionNumber : progress.currentVersion.versionNumber}
-                                </figcaption>
-                            </figure>
-
-                            <div className="evolution-compare" role="group" aria-label="Scegli la forma da vedere in grande">
-                                <button
-                                    type="button"
-                                    className="evolution-compare__side"
-                                    aria-pressed={heroSide === 'current'}
-                                    onClick={() => setHeroSide('current')}
-                                >
-                                    <span>
-                                        <img
-                                            src={currentPreviewUrl}
-                                            alt=""
-                                            onError={(event) => fallbackToDefaultCreatureImage(event.currentTarget)}
-                                        />
-                                    </span>
-                                    <small>Attuale · v{progress.currentVersion.versionNumber}</small>
-                                </button>
-                                <span className="evolution-compare__arrow" aria-hidden="true"><ChevronIcon /></span>
-                                <button
-                                    type="button"
-                                    className="evolution-compare__side evolution-compare__side--result"
-                                    aria-pressed={heroSide === 'result'}
-                                    onClick={() => setHeroSide('result')}
-                                >
-                                    <span>{preview.resultUrl ? <img src={preview.resultUrl} alt="" /> : null}</span>
-                                    <small>Proposta · v{proposedVersionNumber}</small>
-                                </button>
-                            </div>
+                            <FormComparison
+                                before={{ imageUrl: currentPreviewUrl, label: `Attuale · v${progress.currentVersion.versionNumber}`, alt: 'Creatura attuale' }}
+                                after={{ imageUrl: preview.resultUrl, label: `Proposta · v${proposedVersionNumber}`, alt: 'Nuova evoluzione proposta' }}
+                                badge={{ before: `v${progress.currentVersion.versionNumber}`, after: `v${proposedVersionNumber}` }}
+                            />
 
                             <div className="evolution-preview__copy">
                                 <h2>{preview.conceptName}</h2>
@@ -498,7 +431,6 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                             </div>
                             <div className="evolution-preview__actions">
                                 <Button tone="evolve" block disabled={busy} onClick={() => void adopt()}>Adotta evoluzione</Button>
-                                <Button tone="cream" block disabled={busy} onClick={() => setConfirmingDiscard(true)}>Scarta proposta</Button>
                             </div>
                         </Panel>
                     </>
@@ -517,11 +449,9 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                         <p className="evolution-card__copy">
                             {energy
                                 ? 'La tua creatura resta com era. Quello che hai speso per questa evoluzione non torna: raccogli altra energia per aprirne una nuova.'
-                                : justDiscarded
-                                ? 'La tua creatura resta com era. Le vittorie di questo percorso sono state spese: per una nuova evoluzione devi tornare a vincere.'
                                 : 'La tua creatura resta com era. Torna a vincere per aprire un nuovo percorso evolutivo.'}
                         </p>
-                        <Button tone="use" block disabled={busy} onClick={onOpenNest ?? (() => { setJustDiscarded(false); setProgress({ ...progress, track: null }) })}>{onOpenNest ? 'Torna al nido' : 'Vedi i tratti'}</Button>
+                        <Button tone="use" block disabled={busy} onClick={() => setProgress({ ...progress, track: null })}>{'Vedi i tratti'}</Button>
                         <Button tone="cream" block disabled={busy} onClick={onBack}>Torna indietro</Button>
                     </Panel>
                 ) : null}
@@ -531,7 +461,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                         <Chip tone="good" icon={<SparkIcon />}>Nuova versione attiva</Chip>
                         <h2>Evoluzione adottata</h2>
                         <p className="evolution-card__copy">La tua creatura usa ora la versione {progress.currentVersion.versionNumber}.</p>
-                        <Button tone="use" block disabled={busy} onClick={onOpenNest ?? (() => setProgress({ ...progress, track: null }))}>{onOpenNest ? 'Torna al nido' : 'Inizia un nuovo percorso'}</Button>
+                        <Button tone="use" block disabled={busy} onClick={() => setProgress({ ...progress, track: null })}>Inizia un nuovo percorso</Button>
                     </Panel>
                 ) : null}
 
@@ -561,19 +491,6 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                     </>
                 ) : null}
 
-                {confirmingDiscard && progress?.track ? (
-                    <ConfirmDialog
-                        label="Conferma lo scarto della proposta"
-                        title="Scartare questa evoluzione?"
-                        description={energy
-                            ? 'La proposta viene persa e non puo essere recuperata. Quello che hai speso per aprirla non torna indietro.'
-                            : `La proposta viene persa e non puo essere recuperata. Le ${progress.track.target} vittorie spese per aprire questo percorso${currentTarget ? ` su ${currentTarget}` : ''} non tornano indietro: per ritentare dovrai vincerne altre ${progress.track.target}.`}
-                        confirmLabel="Scarta proposta"
-                        cancelLabel="Torna indietro"
-                        onConfirm={() => void discard()}
-                        onCancel={() => setConfirmingDiscard(false)}
-                    />
-                ) : null}
             </section>
         </AppShell>
     )

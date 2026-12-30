@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4'
 
+import { readDrawnBodyPlans, type DrawnBodyPlanClient } from '../generate-creature-transformation/drawn-body-plans.ts'
 import { ImageValidator, sha256Hex } from '../../../shared/creature-transformations/image-validator.ts'
 import { buildFluxEvolutionPlan } from '../../../shared/creature-transformations/flux-evolution/evolution-plan.ts'
 import {
@@ -67,6 +68,7 @@ import {
     GeminiVisualInspectionService,
     readGeminiVisualInspectionConfiguration,
 } from './gemini-visual-inspection-service.ts'
+import { readDrawnBodyPlan } from './limb-count-service.ts'
 import { flipImageHorizontallyToPng } from '../generate-creature-transformation/edge-image-codec.ts'
 import {
     createRelativeHeightComparison,
@@ -199,6 +201,7 @@ function createPlayerRepository(supabaseAdmin: SupabaseAdminClient): PlayerCreat
             }
             // The identifier columns are constrained database-side; the casts mirror the sibling
             // repository in generate-creature-transformation/index.ts.
+            const drawnBodyPlans = await readDrawnBodyPlans(supabaseAdmin as unknown as DrawnBodyPlanClient, creatureId)
             return [...(data ?? [])].flatMap((entry) => {
                 if (typeof entry.visual_trait_id !== 'string' || typeof entry.concept_name !== 'string') return []
                 const snapshot =
@@ -209,6 +212,7 @@ function createPlayerRepository(supabaseAdmin: SupabaseAdminClient): PlayerCreat
                 // finalizer ricostruirebbe il body plan di partenza invece di quello dell'individuo.
                 const bodyPlanMutationId = readBodyPlanMutationId(snapshot)
                 const chromaticDirectionId = readChromaticDirectionId(snapshot)
+                const drawnBodyPlanId = drawnBodyPlans.get(Number(entry.version_number))
                 return [
                     {
                         versionNumber: Number(entry.version_number),
@@ -226,6 +230,7 @@ function createPlayerRepository(supabaseAdmin: SupabaseAdminClient): PlayerCreat
                             ? { mutationIdea: snapshot.mutationIdea }
                             : {}),
                         ...(bodyPlanMutationId ? { bodyPlanMutationId } : {}),
+                        ...(drawnBodyPlanId ? { drawnBodyPlanId } : {}),
                         ...(chromaticDirectionId ? { chromaticDirectionId } : {}),
                     },
                 ]
@@ -481,7 +486,7 @@ async function inspectSeedreamVisual(input: {
               }))
         if (!bodyPlan) return null
         const orientation = source.visualInspection?.observedVisualState?.orientation
-        const inspection = await new GeminiVisualInspectionService(
+        const [seen, drawnBodyPlanId] = await Promise.all([new GeminiVisualInspectionService(
             readGeminiVisualInspectionConfiguration((name) => Deno.env.get(name)),
         ).inspect({
             image: input.image,
@@ -490,6 +495,18 @@ async function inspectSeedreamVisual(input: {
             generation: source.currentVersionNumber + 1,
             previous: source.visualInspection,
             expectedOrientation: orientation ? `${orientation.viewpoint}/${orientation.facing}` : null,
+        }), readDrawnBodyPlan({
+            image: input.image,
+            mimeType: input.mimeType,
+            previous: source.bodyPlan?.id ?? bodyPlan.id,
+            expected: bodyPlan.id,
+            readEnvironment: (name) => Deno.env.get(name),
+        })])
+        const inspection: VisualInspection = drawnBodyPlanId ? Object.freeze({ ...seen, drawnBodyPlanId }) : seen
+        console.info('fal.finalizer.drawn_body_plan', {
+            providerRequestId: input.record.providerRequestId,
+            expected: bodyPlan.id,
+            drawn: drawnBodyPlanId ?? 'UNCERTAIN',
         })
         const centerFacingDecision = decideSeedreamCenterFacing({ inspection })
         console.info('fal.finalizer.seedream_visual_inspection', {

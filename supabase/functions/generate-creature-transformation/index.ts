@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4'
 import type { CreatureTransformationErrorResponse } from '../../../shared/creature-transformations/api-contracts.ts'
+import { readDrawnBodyPlans, type DrawnBodyPlanClient } from './drawn-body-plans.ts'
 import {
     readBodyPlanMutationId,
     readChromaticDirectionId,
@@ -150,6 +151,7 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                 })
                 throw error
             }
+            const drawnBodyPlans = await readDrawnBodyPlans(supabaseAdmin as unknown as DrawnBodyPlanClient, creatureId)
             return [...(data ?? [])].flatMap((entry) => {
                 if (typeof entry.visual_trait_id !== 'string' || typeof entry.concept_name !== 'string') return []
                 const snapshot =
@@ -158,6 +160,7 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                         : null
                 const bodyPlanMutationId = readBodyPlanMutationId(snapshot)
                 const chromaticDirectionId = readChromaticDirectionId(snapshot)
+                const drawnBodyPlanId = drawnBodyPlans.get(Number(entry.version_number))
                 return [
                     {
                         versionNumber: Number(entry.version_number),
@@ -175,6 +178,7 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                             ? { mutationIdea: snapshot.mutationIdea }
                             : {}),
                         ...(bodyPlanMutationId ? { bodyPlanMutationId } : {}),
+                        ...(drawnBodyPlanId ? { drawnBodyPlanId } : {}),
                         ...(chromaticDirectionId ? { chromaticDirectionId } : {}),
                     },
                 ]

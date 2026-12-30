@@ -68,6 +68,9 @@ Il body-plan canonico di una creatura è `body-plan di partenza + mutazioni stru
 derivato dallo storico delle visual version. Dopo l'adozione di `ADD_LIMB_PAIR` un quadrupede
 diventa `SIX_LIMBED` e ogni generazione successiva riceve un contratto con sei arti.
 
+Dal 2026-12-30 il finalizer conta gli arti sul disegno finito (`limb-count-service.ts`). Se le letture concordano, il piano
+disegnato (`drawnBodyPlanId`, salvato nell'ispezione) prevale su quello calcolato; se non concordano resta quello calcolato.
+
 ## Superfici Lab
 
 Il Lab (`#creature-transformation-lab`, allowlist server-side + flag VITE) usa la stessa pipeline:

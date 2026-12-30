@@ -48,7 +48,7 @@ export const BODY_PLAN_MUTATIONS = Object.freeze([
         structuralChange:
             'Grow one additional symmetrical pair of limbs, integrated into the existing limb system and consistent with it in material, proportion and articulation.',
         structuralGuardrails: [
-            'The new pair is symmetrical, plausibly attached to the trunk and clearly readable as belonging to this creature.',
+            'The new pair is symmetrical, plausibly attached to the torso and clearly readable as belonging to this creature.',
             'Existing limbs keep their attachment points.',
         ],
     }),
@@ -57,7 +57,7 @@ export const BODY_PLAN_MUTATIONS = Object.freeze([
         label: 'Transizione bipede',
         evolutionTargetId: 'BODY_SHAPE',
         structuralChange:
-            'Rebuild the posture into an upright bipedal stance: the hind limbs become the weight-bearing legs, the trunk rotates towards vertical and the forelimbs become free arms.',
+            'Rebuild the posture into an upright bipedal stance: the hind limbs become the weight-bearing legs, the torso rotates towards vertical and the forelimbs become free arms.',
         structuralGuardrails: [
             'Keep the same number of limbs; only their role, orientation and proportion change.',
             'Keep the head, face and tail recognisable on the new posture.',

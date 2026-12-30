@@ -54,7 +54,7 @@ describe('anatomy contract', () => {
         const contract = contractFor('BODY_SHAPE')
         const allowances = contract.targetAllowances.join(' ')
 
-        expect(allowances).toMatch(/trunk length/i)
+        expect(allowances).toMatch(/torso length/i)
         expect(allowances).toMatch(/volume/i)
         expect(allowances).toMatch(/silhouette/i)
         expect(allowances).toMatch(/longer, shorter, heavier or leaner/i)

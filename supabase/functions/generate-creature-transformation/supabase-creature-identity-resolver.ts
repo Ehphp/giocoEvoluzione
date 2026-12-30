@@ -5,8 +5,7 @@ import type {
 import { CREATURE_IDENTITY_REGISTRY, type CreatureIdentityDefinition } from './identity-registry.ts'
 import { getSafeDatabaseLookupCode } from './database-lookup-diagnostics.ts'
 import type { PreviousCreatureTransformationSummary } from '../../../shared/creature-transformations/creature-visual-versions.ts'
-import { resolveCanonicalBodyPlan } from '../../../shared/creature-transformations/flux-evolution/body-plan-registry.ts'
-import type { BodyPlanMutationId } from '../../../shared/creature-transformations/flux-evolution/body-plan-mutations.ts'
+import { resolveBodyPlanHistory } from '../../../shared/creature-transformations/flux-evolution/drawn-body-plan.ts'
 import type { VisualInspection } from '../../../shared/creature-transformations/visual-inspection.ts'
 import { resolveCreatureHeightMeters } from '../../../shared/creature-scale.ts'
 
@@ -153,17 +152,14 @@ export class SupabaseCreatureIdentityResolver implements CreatureIdentityResolve
                 ? this.repository.listPreviousTransformations(creature.id)
                 : Promise.resolve([]),
         )
-        // Adopted structural mutations, in adoption order, are what makes the canonical body
-        // plan of this individual differ from its starter topology.
-        const adoptedBodyPlanMutationIds = previousTransformations.flatMap((entry): BodyPlanMutationId[] =>
-            entry.bodyPlanMutationId ? [entry.bodyPlanMutationId] : [],
-        )
+        // What was asked of each adopted evolution, corrected by what its picture shows.
+        const { bodyPlan, adoptedBodyPlanMutationIds } = resolveBodyPlanHistory({
+            baseCreatureKey: definition.baseCreatureKey,
+            versions: previousTransformations,
+        })
 
         return {
-            bodyPlan: resolveCanonicalBodyPlan({
-                baseCreatureKey: definition.baseCreatureKey,
-                adoptedBodyPlanMutationIds,
-            }),
+            bodyPlan,
             adoptedBodyPlanMutationIds,
             identity: {
                 creatureId: creature.id,

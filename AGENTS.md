@@ -369,6 +369,13 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   `creature-samples.local/`, which git ignores. Never commit one.
 - **A new drawing is finished wherever the player is** (`use-unfinished-drawings.ts`): the ground is taken away in a worker, never in the
   page, which would freeze for seconds. `finish-creature-drawing.ts` is the only place that does it; a `Toast` tells when it is ready.
+- **A cub grows inside the nest, never on a page of its own** (`use-cub-growth.ts`): raising it starts its drawing. `CubReveal` is
+  the layer where the player meets it, over whatever screen is there; closing it leaves the cub waiting. A creature that was
+  drawn is never thrown away: there is no discard. The evolution screen is only for a game with the nest turned off.
+- **The body recorded is the body drawn** (`drawn-body-plan.ts`): the limbs of a new picture are counted, twice to confirm what was
+  asked and three times to contradict it. Without agreement the plan stays. Try a new prompt or model on real creatures first.
+- **The words sent to the models are not neutral** (`inspiration-directions.ts`): "forest", "undergrowth" and "trunk" filled the
+  creatures with leaves and bark. Each evolution gets one place in the living world to look at; plants only come with a story.
 - **World colours live in `scene-palette.ts`**, the counterpart of `theme.css` for WebGL. It is the one
   place outside the theme where a hex is allowed; the interface above it still uses tokens.
 - **Frame rate is judged on a phone.** Headless Chromium draws in software and reports single digits.
@@ -548,6 +555,7 @@ npm run audit:mobile -- survival-hunt    # the hunter's
 npm run audit:mobile -- survival-result
 npm run audit:mobile -- survival-evolve  # choosing a mutation
 npm run audit:mobile -- survival-style   # the creatures compared
+npm run audit:mobile -- nest-growing     # a cub on its way; cub-reveal is the layer that shows it
 npm run audit:mobile -- creature-ready   # the notice above the dock
 npm run audit:mobile -- nest             # a litter to choose from; nest-empty is the other state
 ```
@@ -559,7 +567,7 @@ Modes: *(none)* · `safe-area` · `landscape` · `sheet:<css-selector>`.
 modes, plus any overlay it can open.**
 
 Inspect screens without a backend session with
-`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|nest|nest-empty|creature-ready|transitions` (development only,
+`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|nest|nest-empty|nest-growing|cub-reveal|creature-ready|transitions` (development only,
 fixtures in `src/dev/ui-preview-fixtures.ts`). `draft` is the battle-start overlay over a live
 battle screen; `round-result` is the clash, and continuing plays the next of its three endings;
 `transitions` is the motion layer of §5, and the only way to watch a screen change

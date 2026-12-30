@@ -31,24 +31,24 @@ export const LIVED_ADAPTATION_DIRECTIONS: Readonly<Record<MutationId, LivedAdapt
         feature: 'a bigger, heavier and stronger muzzle and jaw, reshaped as a whole and taking the place of the current ones',
         functions: ['DEFENSE', 'IMPACT_RESISTANCE'],
         partNames: ['muzzle', 'jaw', 'jaws', 'snout'],
-        partLimits: 'Take the shape from a real animal with a strong bite and vary which one. Keep it rounded and organic, never a box, a shield, a helmet or armour plates. It has one mouth and two nostrils at its end, keeps the colours the face already has, and stays below the eyes, which remain both visible.',
+        partLimits: 'Take the shape from a real animal with a strong bite and vary which one. Keep it rounded and organic, never a box, a shield, a helmet or armour plates. Teeth sit inside the mouth, along the jaws; no claws, hooks or spikes grow on the muzzle. It has one mouth and two nostrils at its end, keeps the colours the face already has, and stays below the eyes, which remain both visible.',
     },
     KEEN_EARS: { feature: 'large, highly sensitive ears or hearing structures integrated into the existing head', functions: ['PERCEPTION'], partNames: ['ear', 'ears'] },
     WIDE_EYES: { feature: 'larger eyes set wider on the sides of the existing head', functions: ['PERCEPTION'], partNames: ['eye', 'eyes'] },
     BIG_LUNGS: { feature: 'a deep, broad chest built around powerful lungs', functions: ['OXYGEN_EFFICIENCY', 'ENDURANCE'] },
-    LARGE: { feature: 'a bigger, more massive and imposing trunk', functions: ['DEFENSE', 'IMPACT_RESISTANCE'] },
-    SMALL: { feature: 'a compact, slender and light trunk', functions: ['ACCELERATION', 'BALANCE'] },
-    FAT: { feature: 'a rounded, well-padded trunk that visibly stores reserves', functions: ['ENERGY_STORAGE'] },
+    LARGE: { feature: 'a bigger, more massive and imposing torso', functions: ['DEFENSE', 'IMPACT_RESISTANCE'] },
+    SMALL: { feature: 'a compact, slender and light torso', functions: ['ACCELERATION', 'BALANCE'] },
+    FAT: { feature: 'a rounded, well-padded torso that visibly stores reserves', functions: ['ENERGY_STORAGE'] },
     MIXED_STOMACH: { feature: 'a deeper, fuller belly able to digest any food', functions: ['ENERGY_STORAGE'] },
     ARMOR: { feature: 'thick protective plates anchored along the back', functions: ['DEFENSE', 'IMPACT_RESISTANCE'] },
-    CAMOUFLAGE: { feature: 'a covering patterned to vanish among forest undergrowth', functions: ['CAMOUFLAGE'] },
+    CAMOUFLAGE: { feature: 'a covering patterned to break up its outline and vanish into its surroundings, whichever place the inspiration suggests', functions: ['CAMOUFLAGE'] },
 })
 
 /** What the food and the fights leave in the shape of the new part. Shapes first: they survive any style. */
 export const DNA_MOTIFS: Readonly<Record<DnaId, string>> = Object.freeze({
     MEADOW: 'meadow grass: long slender blades, layered and slightly bent, with pale tips',
-    BERRY: 'forest berries: round glossless bead-like bumps in small clusters, in deep red and blue',
-    FUNGUS: 'forest mushrooms: rounded caps, fine gill ridges underneath and pale round spots',
+    BERRY: 'berries: round glossless bead-like bumps in small clusters, in deep red and blue',
+    FUNGUS: 'mushrooms: rounded caps, fine gill ridges underneath and pale round spots',
     AMETHYST: 'amethyst: chunky faceted violet points with flat opaque faces',
     RUNNER: 'a swift running animal: smooth swept-back outlines and thin lengthwise stripes',
     ARMORED: 'an armoured animal: thick overlapping rounded scutes with worn edges',
@@ -98,7 +98,7 @@ export function describeLivedAdaptations([lead, ...others]: readonly MutationId[
     if (!lead) return []
 
     return [
-        `LIVED ADAPTATION: this creature earned this evolution by living in the forest with ${LIVED_ADAPTATION_DIRECTIONS[lead].feature}. The mutation must clearly read as that feature, developed on the selected target: conceptName and mutationIdea name that very part, and it is the largest visible change. Crests, spikes, plates or patterns may only decorate it, never stand in for it. Its concrete form, material and arrangement are yours to invent. If the creature already shows it, take it visibly further in a new form. The anatomy contract, the locks and the topology rules still win over it.`,
+        `LIVED ADAPTATION: this creature earned this evolution by living with ${LIVED_ADAPTATION_DIRECTIONS[lead].feature}. The mutation must clearly read as that feature, developed on the selected target: conceptName and mutationIdea name that very part, and it is the largest visible change. Crests, spikes, plates or patterns may only decorate it, never stand in for it. Its concrete form, material and arrangement are yours to invent. If the creature already shows it, take it visibly further in a new form. The anatomy contract, the locks and the topology rules still win over it.`,
         ...(others.length
             ? [`SECONDARY LIVED ADAPTATIONS: it also lived with ${others.map((id) => LIVED_ADAPTATION_DIRECTIONS[id].feature).join('; ')}. Let them influence the same mutation only where they agree with it; never add a second mutation for them.`]
             : []),

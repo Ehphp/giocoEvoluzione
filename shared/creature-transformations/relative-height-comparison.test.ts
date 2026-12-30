@@ -36,7 +36,7 @@ describe('relative height comparison', () => {
                     change: 'INTRODUCED',
                     authorization: 'AUTHORIZED',
                     confidence: .95,
-                    reason: 'The trunk length follows the selected target.',
+                    reason: 'The torso length follows the selected target.',
                 },
                 {
                     region: 'NECK',

@@ -80,7 +80,7 @@ describe('GeminiRelativeHeightComparisonService', () => {
                             change: 'INTRODUCED',
                             authorization: 'AUTHORIZED',
                             confidence: 0.94,
-                            reason: 'The trunk is longer as requested.',
+                            reason: 'The torso is longer as requested.',
                         },
                         {
                             region: 'NECK',
@@ -111,7 +111,7 @@ describe('GeminiRelativeHeightComparisonService', () => {
             sourceHeightMeters: 1.4,
             proportionContext: {
                 evolutionTargetId: 'BODY_SHAPE',
-                microConceptSummary: 'Elongated Trunk. Increase trunk length by about 30%.',
+                microConceptSummary: 'Elongated Torso. Increase torso length by about 30%.',
             },
         })
 
@@ -127,7 +127,7 @@ describe('GeminiRelativeHeightComparisonService', () => {
                     change: 'INTRODUCED',
                     authorization: 'AUTHORIZED',
                     confidence: 0.94,
-                    reason: 'The trunk is longer as requested.',
+                    reason: 'The torso is longer as requested.',
                 },
                 {
                     region: 'NECK',
@@ -152,7 +152,7 @@ describe('GeminiRelativeHeightComparisonService', () => {
         expect(parts[0]?.text).toContain('quadruped-to-biped or biped-to-quadruped locomotion transition')
         expect(parts[0]?.text).toContain('not by itself a pose confounder')
         expect(parts[0]?.text).toContain('Selected target: BODY_SHAPE')
-        expect(parts[0]?.text).toContain('Increase trunk length by about 30%')
+        expect(parts[0]?.text).toContain('Increase torso length by about 30%')
         expect(parts[0]?.text).toContain('at most four proportionFindings')
         expect(parts[1]?.file_data?.file_uri).toBe('gemini://files/1')
         expect(parts[2]?.file_data?.file_uri).toBe('gemini://files/2')

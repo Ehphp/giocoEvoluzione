@@ -6,10 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CreatureNest } from '../../lib/creature-nest-api'
 import { ConnectedNestScreen } from './ConnectedNestScreen'
 
-const api = vi.hoisted(() => ({ nest: null as unknown, refresh: vi.fn(async () => undefined), lay: vi.fn(), raise: vi.fn() }))
+const api = vi.hoisted(() => ({ nest: null as unknown, refresh: vi.fn(async () => undefined), lay: vi.fn(), raise: vi.fn(), draw: vi.fn(async () => undefined), growth: null as unknown, retry: vi.fn() }))
 
 vi.mock('../../app/use-creature-nest', () => ({ useCreatureNest: () => ({ nest: api.nest, isUnknown: false, refresh: api.refresh }) }))
 vi.mock('../../app/use-creature-becoming', () => ({ useCreatureBecoming: () => ({ becoming: null }) }))
+vi.mock('../../app/use-cub-growth', () => ({ useCubGrowth: () => ({ growth: api.growth, isStuck: false, refresh: async () => undefined, retryCutout: api.retry }) }))
+vi.mock('../../lib/cub-growth-api', () => ({ drawCub: api.draw }))
 vi.mock('../../lib/creature-nest-api', () => ({ layLitter: api.lay, raiseCub: api.raise }))
 
 const VERSIONS = ['v1', 'v2'].map((id, index) => ({ id, versionNumber: index + 1, visualTraitId: null, conceptName: null, signedUrl: id }))
@@ -41,7 +43,7 @@ describe('ConnectedNestScreen', () => {
                 onSpent={onSpent}
                 onChanged={() => calls.push('changed')}
                 onVisualChanged={async () => { calls.push('visual') }}
-                onOpenGrowth={() => calls.push('growth')}
+                onMeet={() => calls.push('meet')}
             />,
         ))
     }
@@ -50,6 +52,8 @@ describe('ConnectedNestScreen', () => {
         ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
         vi.clearAllMocks()
         calls.length = 0
+        api.growth = null
+        api.draw.mockResolvedValue(undefined)
         container = document.body.appendChild(document.createElement('div'))
         root = createRoot(container)
     })
@@ -59,19 +63,42 @@ describe('ConnectedNestScreen', () => {
         container.remove()
     })
 
-    it('raises a cub and goes to see it grow', async () => {
+    it('raises a cub, which starts to grow without another button', async () => {
         api.raise.mockResolvedValue(220)
         show(nestOf('v2'))
         await press('Alleva il cucciolo')
         expect(onSpent).toHaveBeenCalledWith(220, 1)
-        expect(calls).toEqual(['growth', 'changed'])
+        expect(api.draw).toHaveBeenCalledExactlyOnceWith('creature')
+        expect(calls).toEqual(['changed'])
     })
 
     it('shows the parent again before a brother grows from it', async () => {
         api.raise.mockResolvedValue(220)
         show(nestOf('v1'))
         await press('Alleva il cucciolo')
-        expect(calls).toEqual(['visual', 'growth', 'changed'])
+        expect(calls).toEqual(['visual', 'changed'])
+    })
+
+    it('keeps a cub that was paid for when its drawing does not start, and tries again for free', async () => {
+        api.raise.mockResolvedValue(220)
+        api.draw.mockRejectedValueOnce(new Error('rete'))
+        show(nestOf('v2'))
+        await press('Alleva il cucciolo')
+        expect(onSpent).toHaveBeenCalledWith(220, 1)
+        expect(container.textContent).toContain('non spendi altra energia')
+
+        api.growth = { stage: 'READY', trackId: 't', requestId: null, hasFailed: true }
+        show({ ...nestOf('v2'), isGrowing: true })
+        await press('Riprova')
+        expect(api.draw).toHaveBeenCalledTimes(2)
+        expect(onSpent).toHaveBeenCalledTimes(1)
+    })
+
+    it('leads to the grown cub', async () => {
+        api.growth = { stage: 'DRAWN', trackId: 't', requestId: 'r', hasFailed: false }
+        show({ ...nestOf('v2'), isGrowing: true })
+        await press('Guardalo')
+        expect(calls).toEqual(['meet'])
     })
 
     it('replaces the litter on screen, without using up an evolution of the day', async () => {

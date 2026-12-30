@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { hasSupabaseConfig } from './lib/supabase'
 
@@ -37,6 +37,7 @@ import { loadScenery } from './app/load-scenery'
 import { isIllustratedRunEnabled, useCreatureRig } from './app/use-creature-rig'
 import { useCreatureVisuals } from './app/use-creature-visuals'
 import { isNestEnabled, useCreatureNest } from './app/use-creature-nest'
+import { ConnectedCubReveal } from './screens/nest/ConnectedCubReveal'
 import { ConnectedNestScreen } from './screens/nest/ConnectedNestScreen'
 import { HATCHLING_DRAWN_SCALE, drawnScaleOf } from '../shared/creature-size.ts'
 import { innateTraitsOf } from '../shared/survival/innate-traits.ts'
@@ -91,7 +92,9 @@ function App() {
     ? activeCreature
     : auth.lineages.find((lineage) => lineage.id === evolutionTarget.lineageId && lineage.creature.id === evolutionTarget.creatureId)?.creature ?? null
   const [nestLineageId, setNestLineageId] = useState<string | null>(null)
-  const nestLineage = auth.lineages.find(({ id }) => id === nestLineageId) ?? auth.activeLineage ?? null
+  /** The creature whose grown cub the player is meeting, over whatever screen is there. */
+  const [metCreatureId, setMetCreatureId] = useState<string | null>(null)
+  const nestLineage = auth.lineages.find(({ id }) => id === (nestLineageId ?? evolutionTarget?.lineageId)) ?? auth.activeLineage ?? null
   const authStatus = auth.status
   const profileId = auth.profile?.id
   const profileNickname = auth.profile?.nickname
@@ -218,6 +221,9 @@ function App() {
     openEvolution({ lineageId: target.id, creatureId: target.creature.id })
   }
 
+  /** `Overlay` watches this function: a new one at every render would take the focus back each time. */
+  const closeReveal = useCallback(() => setMetCreatureId(null), [])
+
   function openNest(lineageId: string) {
     leaveEvolution()
     setNestLineageId(lineageId)
@@ -313,7 +319,7 @@ function App() {
       }
     }
 
-    if (!snapshot && currentScreen === 'creature-evolution' && isCreatureVisualProgressionEnabled && evolutionCreature) {
+    if (!snapshot && currentScreen === 'creature-evolution' && isCreatureVisualProgressionEnabled && !isNestEnabled && evolutionCreature) {
       return {
         id: 'creature-evolution',
         node: (
@@ -323,13 +329,14 @@ function App() {
             onBack={leaveEvolution}
             onVisualChanged={onVisualChanged}
             energy={survivalEnergy ? { banked: survivalEnergy.banked, evolutionsLeft: survivalEnergy.evolutionsLeft, onSpent: spendEnergy } : undefined}
-            onOpenNest={isNestEnabled && evolutionTarget ? () => openNest(evolutionTarget.lineageId) : undefined}
           />
         ),
       }
     }
 
-    if (!snapshot && currentScreen === 'nest' && nestLineage && survivalEnergy) {
+    // An old link to the evolution of a creature leads to its nest.
+    const isNestAsked = currentScreen === 'nest' || (isNestEnabled && currentScreen === 'creature-evolution')
+    if (!snapshot && isNestAsked && nestLineage && survivalEnergy) {
       const isActive = nestLineage.id === auth.activeLineage?.id
       const visuals = lineageVisuals[nestLineage.id]
 
@@ -348,7 +355,7 @@ function App() {
               void refreshNest()
             }}
             onVisualChanged={onVisualChanged}
-            onOpenGrowth={() => openEvolution({ lineageId: nestLineage.id, creatureId: nestLineage.creature.id })}
+            onMeet={() => setMetCreatureId(nestLineage.creature.id)}
           />
         ),
       }
@@ -544,9 +551,22 @@ function App() {
           actionLabel="Guardala"
           onAction={() => {
             dismissReadyCreature()
-            openEvolution({ lineageId: readyLineage.id, creatureId: readyLineage.creature.id })
+            if (isNestEnabled) setMetCreatureId(readyLineage.creature.id)
+            else openEvolution({ lineageId: readyLineage.id, creatureId: readyLineage.creature.id })
           }}
           onClose={dismissReadyCreature}
+        />
+      ) : null}
+      {metCreatureId && isSignedIn && dock.isShown ? (
+        <ConnectedCubReveal
+          key={metCreatureId}
+          creatureId={metCreatureId}
+          onWelcomed={async () => {
+            if (metCreatureId === readyCreatureId) dismissReadyCreature()
+            await onVisualChanged()
+            void refreshNest()
+          }}
+          onClose={closeReveal}
         />
       ) : null}
       {isLogoutConfirmOpen ? (

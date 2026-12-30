@@ -146,7 +146,7 @@ function comparisonPrompt(proportionContext?: ProportionComparisonContext): stri
                   'Return at most four proportionFindings, at most one for each of HEAD, NECK, TRUNK and LIMBS.',
                   'Compare SOURCE to RESULT. Use INTRODUCED/WORSENED only when the difference is visible in RESULT; PREEXISTING when it was already visible in SOURCE; IMPROVED when an earlier visible disproportion is reduced in RESULT.',
                   'Mark AUTHORIZED only for the exact regional change explicitly supported by the selected target and micro-concept. Mark UNAUTHORIZED when it is a new or worse unrelated proportion. Use NOT_APPLICABLE for pre-existing observations and AMBIGUOUS when the image evidence or authorization cannot be determined.',
-                  'A finding is descriptive only: do not treat an authorized trunk change as a defect. Do not infer hidden anatomy. Return proportionFindings as [] when no region has a useful finding.',
+                  'A finding is descriptive only: do not treat an authorized torso change as a defect. Do not infer hidden anatomy. Return proportionFindings as [] when no region has a useful finding.',
               ].join('\n')
             : 'Do not include proportionFindings when target authorization context is unavailable.',
     ].join('\n')

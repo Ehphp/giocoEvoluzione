@@ -208,8 +208,8 @@ export const BODY_PLANS: Readonly<Record<BodyPlanId, CreatureBodyPlan>> = Object
 })
 
 /**
- * Base topology for each supported starter. This is deliberately static: an image model must
- * never infer limb counts from a source image.
+ * Base topology for each supported starter. This is deliberately static. What an evolution really
+ * drew may correct it afterwards, only when separate readings agree: see `drawn-body-plan.ts`.
  */
 export const CREATURE_BASE_BODY_PLAN_IDS: Readonly<Record<string, BodyPlanId>> = Object.freeze({
     VERDANT_HATCHLING: 'QUADRUPED',

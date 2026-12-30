@@ -1,0 +1,42 @@
+/** The new creature is the point: everything else on the sheet is short, so that it stays large. */
+
+.cub-reveal {
+    gap: var(--ev-s-3);
+}
+
+.cub-reveal p {
+    margin: 0;
+}
+
+.cub-reveal__trait {
+    font-weight: 800;
+}
+
+.cub-reveal__forms {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ev-s-2);
+}
+
+.cub-reveal .evolution-hero {
+    width: 100%;
+    max-height: 30dvh;
+    margin: 0;
+}
+
+/* The parent is there to compare, not to compete. */
+.cub-reveal .evolution-compare__side > span {
+    width: calc(var(--ev-s-4) * 3);
+    margin-inline: auto;
+}
+
+@media (max-height: 480px) {
+    .cub-reveal__forms {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .cub-reveal .evolution-hero {
+        max-height: 60dvh;
+    }
+}

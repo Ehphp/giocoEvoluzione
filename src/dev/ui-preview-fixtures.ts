@@ -97,13 +97,13 @@ export const PREVIEW_FAMILY = {
 } as const satisfies NonNullable<CollectionScreenProps['family']>
 
 /** Five eggs of a small species, or an empty nest with a heavy one. */
-export function buildPreviewNestViewModel(hasCubs: boolean): NestViewModel {
+export function buildPreviewNestViewModel(hasCubs: boolean, isGrowing = false): NestViewModel {
     return buildNestViewModel({
         creatureName: PREVIEW_CREATURE.name ?? 'Verdello',
         nest: {
             ancestry: ['preview-visual-3'],
             marks: { ARMOR: 3, LONG_LEGS: 1 },
-            isGrowing: false,
+            isGrowing,
             grown: [],
             litter: hasCubs ? {
                 id: 'preview-litter',

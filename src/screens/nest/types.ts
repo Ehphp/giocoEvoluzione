@@ -11,12 +11,21 @@ export type NestCubViewModel = Readonly<{
     isLived: boolean
 }>
 
+/** The cub that is growing, and what can be done about it now. */
+export type NestGrowthViewModel = Readonly<{
+    title: string
+    description: string
+    isWaiting: boolean
+    action: 'DRAW' | 'CUT_OUT' | 'MEET' | null
+    actionLabel: string
+}>
+
 export type NestViewModel = Readonly<{
     creatureName: string
     energy: Readonly<{ value: number; target: number; label: string; note: string | null }>
     parentImageUrl: string
     /** A cub is growing: nothing else can happen in the nest until its portrait is settled. */
-    isGrowing: boolean
+    growth: NestGrowthViewModel | null
     cubs: readonly NestCubViewModel[]
     canRaise: boolean
     raiseLabel: string

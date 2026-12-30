@@ -189,7 +189,7 @@ describe('visual inspection repair lifecycle', () => {
         expect(parseVisualInspection(prior())?.heightComparison).toBeUndefined()
     })
 
-    it('records the APBENZ trunk, neck and inherited head findings without treating authorized anatomy as drift', () => {
+    it('records the APBENZ torso, neck and inherited head findings without treating authorized anatomy as drift', () => {
         const inspection = applyProportionFindings({
             inspection: mergeVisualInspection({
                 previous: null,
@@ -211,7 +211,7 @@ describe('visual inspection repair lifecycle', () => {
                     change: 'INTRODUCED',
                     authorization: 'AUTHORIZED',
                     confidence: .96,
-                    reason: 'The trunk is about 30% longer as requested by BODY_SHAPE.',
+                    reason: 'The torso is about 30% longer as requested by BODY_SHAPE.',
                 },
                 {
                     region: 'NECK',

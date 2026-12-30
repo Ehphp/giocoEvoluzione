@@ -1,4 +1,5 @@
 import type { PreviousCreatureTransformationSummary } from '../creature-visual-versions.ts'
+import { resolveInspiration } from './inspiration-directions.ts'
 import { resolveEvolutionDirection, type EvolutionFunctionId, type EvolutionTargetId } from '../evolution-targets.ts'
 import type { VisualTraitId } from '../visual-traits.ts'
 import { AnatomyContractError, buildAnatomyContract, type AnatomyContract } from './anatomy-contract.ts'
@@ -32,6 +33,8 @@ export type FluxEvolutionPlan = Readonly<{
     evolutionFunction: EvolutionFunctionId
     /** Skin-only palette guidance, derived deterministically from the request seed. */
     chromaticDirection?: ChromaticDirection
+    /** Where in the living world the new part may take its look. Only the concept reads it. */
+    inspiration?: string
     /** The adaptations of the forest this evolution grew out of, strongest first. Only the concept reads them. */
     livedAdaptations?: readonly MutationId[]
     /** How the leading one was earned. */
@@ -174,6 +177,7 @@ export function buildFluxEvolutionPlan(input: {
         ...(chromaticDirection ? { chromaticDirection } : {}),
         ...(input.livedAdaptations?.length ? { livedAdaptations: input.livedAdaptations } : {}),
         ...(input.livedStory ? { livedStory: input.livedStory } : {}),
+        ...(input.seed ? { inspiration: resolveInspiration(input.seed) } : {}),
         capability: capability.capability,
         ...(capability.bodyPlanMutationId ? { bodyPlanMutationId: capability.bodyPlanMutationId } : {}),
         bodyPlanId: input.bodyPlan.id,

@@ -259,7 +259,7 @@ export const EVOLUTION_TARGETS = Object.freeze([
         label: 'Forma del corpo',
         description: 'Cambia volume, proporzioni, torace, schiena e distribuzione delle masse del tronco.',
         family: 'BODY_VOLUME',
-        promptRegion: 'the overall body shape: trunk length, volume, chest, back line and mass distribution',
+        promptRegion: 'the overall body shape: torso length, volume, chest, back line and mass distribution',
         primaryBodyAreas: ['CHEST', 'BACK'],
         supportingBodyAreas: ['NECK', 'SKIN_SURFACE'],
         compatibleVisualTraits: ['ANATOMICAL_EVOLUTION', 'IMPACT_ADAPTATION', 'ENERGY_REGULATION'],

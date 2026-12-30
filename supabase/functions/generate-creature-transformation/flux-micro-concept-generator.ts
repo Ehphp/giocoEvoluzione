@@ -1,3 +1,4 @@
+import { describeInspiration } from '../../../shared/creature-transformations/flux-evolution/inspiration-directions.ts'
 import {
     describeLivedAdaptations,
     describeLivedPart,
@@ -279,7 +280,7 @@ export function composeFluxMicroConceptInstructions(
             : []),
         ...(bodyShapePresentationLock
             ? [
-                  'BODY-SHAPE PRESENTATION LOCK: Reshape the trunk strongly through morphology while preserving the same base pose, viewpoint, facing direction, overall orientation and composition. Do not describe a new stance, camera angle, rotation, tilt or re-staging as part of this mutation.',
+                  'BODY-SHAPE PRESENTATION LOCK: Reshape the torso strongly through morphology while preserving the same base pose, viewpoint, facing direction, overall orientation and composition. Do not describe a new stance, camera angle, rotation, tilt or re-staging as part of this mutation.',
               ]
             : []),
         ...(tailStructural
@@ -335,6 +336,7 @@ export function composeFluxMicroConceptInstructions(
         ...(retryForTail ? [DRAWABLE_TAIL_RETRY] : []),
         ...describeLivedPart(plan.livedAdaptations?.[0], retryForLivedPart),
         ...describeLivedStory(plan.livedStory),
+        ...describeInspiration(plan.inspiration, Boolean(plan.livedStory)),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
     ].join('\n')
 }

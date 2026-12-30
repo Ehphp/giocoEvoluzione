@@ -8,11 +8,14 @@ import type { CreatureNest } from '../../lib/creature-nest-api'
 import type { SurvivalEnergy } from '../../lib/survival-energy'
 import { describeInnateTrait } from '../../ui/innate-trait-copy'
 import { describeStory, nameAdaptation } from '../../ui/mutation-copy'
-import type { NestViewModel } from './types'
+import type { CubGrowth } from '../../lib/cub-growth-api'
+import type { NestGrowthViewModel, NestViewModel } from './types'
 
 type BuildNestInput = Readonly<{
     creatureName: string
     nest: CreatureNest
+    /** How far the growing cub is. Null while unknown, or when there is none. */
+    growth?: Readonly<{ stage: CubGrowth['stage']; hasFailed: boolean; isStuck: boolean }> | null
     energy: SurvivalEnergy
     /** What the form being played weighs: it decides how it has its young. */
     massKg: number
@@ -45,7 +48,23 @@ function describeEnergy({ banked, evolutionsLeft, pending }: SurvivalEnergy, tar
     return banked < target ? `Te ne mancano ${target - banked}: raccoglila nel bosco` : null
 }
 
-export function buildNestViewModel({ creatureName, nest, energy, massKg, currentVersionId, imageOf }: BuildNestInput): NestViewModel {
+const ONE_AT_A_TIME = 'Finché non lo accogli non puoi allevarne un altro.'
+
+function describeGrowth(growth: BuildNestInput['growth']): NestGrowthViewModel {
+    if (growth?.stage === 'DRAWN') return { title: 'Il cucciolo è cresciuto', description: ONE_AT_A_TIME, isWaiting: false, action: 'MEET', actionLabel: 'Guardalo' }
+    if (growth?.stage === 'READY') return {
+        title: growth.hasFailed ? 'Non è riuscito a crescere' : 'Il cucciolo è pronto a crescere',
+        description: growth.hasFailed ? 'Riprova: non spendi altra energia.' : 'Non spendi altra energia.',
+        isWaiting: false,
+        action: 'DRAW',
+        actionLabel: growth.hasFailed ? 'Riprova' : 'Fallo crescere',
+    }
+    if (growth?.isStuck) return { title: 'Manca poco', description: 'Il ritratto non è stato completato. Riprova: non spendi altra energia.', isWaiting: false, action: 'CUT_OUT', actionLabel: 'Riprova' }
+
+    return { title: 'Il cucciolo sta crescendo', description: 'Ci vuole un minuto o due. Puoi andare a giocare: ti avvisiamo noi.', isWaiting: true, action: null, actionLabel: '' }
+}
+
+export function buildNestViewModel({ creatureName, nest, growth, energy, massKg, currentVersionId, imageOf }: BuildNestInput): NestViewModel {
     const cubs = nest.litter?.cubs ?? []
     const target = nextPriceOf(cubs.length)
     const banked = energy.banked ?? 0
@@ -62,7 +81,7 @@ export function buildNestViewModel({ creatureName, nest, energy, massKg, current
             note: describeEnergy(energy, target),
         },
         parentImageUrl: imageOf(parentVersionId),
-        isGrowing: nest.isGrowing,
+        growth: nest.isGrowing ? describeGrowth(growth) : null,
         cubs: cubs.map(({ id, adaptation, size, isLived, story }) => ({
             id,
             name: nameAdaptation({ mutation: adaptation, feat: story?.feat ?? null }),
