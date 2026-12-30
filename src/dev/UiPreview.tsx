@@ -18,7 +18,7 @@ import { innateTraitFor } from '../../shared/survival/innate-traits.ts'
 import type { MatchOutcome } from '../../shared/survival/match.ts'
 import type { SurvivalDeposit } from '../lib/survival-energy'
 import { ScreenTransition } from '../ui/ScreenTransition'
-import { Button } from '../ui/components'
+import { Button, Toast } from '../ui/components'
 import { Dock } from '../ui/Dock'
 import { SCREEN_DEPTH, type ScreenId } from '../app/screen-depth'
 import { getDockPlacement } from '../app/dock-tab'
@@ -299,6 +299,16 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
 
     if (route === 'evolution') {
         return <><EvolutionPreview /><PreviewDock screen="creature-evolution" /></>
+    }
+
+    if (route === 'creature-ready') {
+        return (
+            <>
+                <CollectionPreview />
+                <PreviewDock screen="collection" />
+                <Toast message="La nuova creatura è pronta" actionLabel="Guardala" onAction={noop} onClose={noop} />
+            </>
+        )
     }
 
     if (route === 'nest' || route === 'nest-empty') {

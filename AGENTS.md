@@ -119,7 +119,7 @@ on a container and use `var(--gene-color)`, `var(--gene-color-strong)`, `var(--g
 `src/ui/components.tsx` is the vocabulary:
 
 `AppShell` · `Panel` · `Button` · `ActionButton` · `IconButton` · `Chip` · `Pill` · `Badge` ·
-`SectionLabel` · `Avatar` · `ProgressBar` · `Pips` · `Overlay` · `SheetHeader` · `Notice`
+`SectionLabel` · `Avatar` · `ProgressBar` · `Pips` · `Overlay` · `SheetHeader` · `Notice` · `Toast`
 
 `ScreenTransition` is a primitive too, but it lives in its own file because it wraps whole screens
 rather than sitting inside one — see §5.
@@ -361,11 +361,14 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   They are imported rather than listed in `src/ui/assets.ts`, and like Pixi they load only with a run.
 - **An unknown creature is rigged from its joints alone** (`sprites/auto`): someone says where spine and limbs are
   (`shared/creature-rig`), the code cuts, paints what was hidden, builds the mesh and moves it. No template per species, ever.
+  What grows on the head stays on it (`settle-limbs.ts`): an ear called a wing is still an ear. Every foot of the outline gets one leg.
   `judge-rig.ts` drops a limb that makes no sense and falls back to one piece: a bad answer looks plain, never broken.
   `find-creature-rig` asks the vision model once per image and keeps the answer in `creature_rigs`; the app looks for
   it in the background (`use-creature-rig.ts`) and a run never waits for it. `npm run rigs:find` tries a new prompt or
   model on the samples (needs `GEMINI_API_KEY`). Samples are players' creatures: they live in
   `creature-samples.local/`, which git ignores. Never commit one.
+- **A new drawing is finished wherever the player is** (`use-unfinished-drawings.ts`): the ground is taken away in a worker, never in the
+  page, which would freeze for seconds. `finish-creature-drawing.ts` is the only place that does it; a `Toast` tells when it is ready.
 - **World colours live in `scene-palette.ts`**, the counterpart of `theme.css` for WebGL. It is the one
   place outside the theme where a hex is allowed; the interface above it still uses tokens.
 - **Frame rate is judged on a phone.** Headless Chromium draws in software and reports single digits.
@@ -545,6 +548,7 @@ npm run audit:mobile -- survival-hunt    # the hunter's
 npm run audit:mobile -- survival-result
 npm run audit:mobile -- survival-evolve  # choosing a mutation
 npm run audit:mobile -- survival-style   # the creatures compared
+npm run audit:mobile -- creature-ready   # the notice above the dock
 npm run audit:mobile -- nest             # a litter to choose from; nest-empty is the other state
 ```
 
@@ -555,7 +559,7 @@ Modes: *(none)* · `safe-area` · `landscape` · `sheet:<css-selector>`.
 modes, plus any overlay it can open.**
 
 Inspect screens without a backend session with
-`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|nest|nest-empty|transitions` (development only,
+`?ui-preview=home|battle|collection|profile|ranking|evolution|draft|round-result|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|nest|nest-empty|creature-ready|transitions` (development only,
 fixtures in `src/dev/ui-preview-fixtures.ts`). `draft` is the battle-start overlay over a live
 battle screen; `round-result` is the clash, and continuing plays the next of its three endings;
 `transitions` is the motion layer of §5, and the only way to watch a screen change

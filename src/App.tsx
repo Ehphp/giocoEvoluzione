@@ -44,9 +44,10 @@ import { withLivedTraits } from '../shared/survival/lived-adaptations.ts'
 import type { MatchOutcome } from '../shared/survival/match.ts'
 import { useCreatureBecoming } from './app/use-creature-becoming'
 import { useSurvivalEnergy } from './app/use-survival-energy'
+import { useUnfinishedDrawings } from './app/use-unfinished-drawings'
 import { useProfileActivity } from './app/use-profile-activity'
 import { useMatchSession, type BattleSubmitAction } from './app/use-match-session'
-import { ConfirmDialog } from './ui/components'
+import { ConfirmDialog, Toast } from './ui/components'
 import { Dock } from './ui/Dock'
 import { ScreenTransition } from './ui/ScreenTransition'
 import { SCREEN_DEPTH, type ScreenId } from './app/screen-depth'
@@ -123,6 +124,14 @@ function App() {
     snapshot,
     refreshKey: auth.profile,
   })
+
+  const { readyCreatureId, dismiss: dismissReadyCreature } = useUnfinishedDrawings({
+    profileId,
+    isEnabled: isCreatureVisualProgressionEnabled,
+    isOnline,
+    revision: currentScreen,
+  })
+  const readyLineage = auth.lineages.find(({ creature }) => creature.id === readyCreatureId) ?? null
 
   useEffect(() => {
     if (authStatus === 'unauthenticated') {
@@ -504,6 +513,12 @@ function App() {
   const screen = resolveScreen()
   const dock = getDockPlacement(screen.id)
   const isSignedIn = Boolean(auth.profile && activeCreature)
+  const isWatchingGrowth = screen.id === 'creature-evolution' && evolutionCreature?.id === readyCreatureId
+
+  // Whoever is already looking at the new creature needs no telling, now or later.
+  useEffect(() => {
+    if (isWatchingGrowth) dismissReadyCreature()
+  }, [dismissReadyCreature, isWatchingGrowth])
 
   return (
     <>
@@ -521,6 +536,17 @@ function App() {
             if (tab === 'ranking') setCurrentScreen('ranking')
             if (tab === 'profile') setCurrentScreen('profile')
           }}
+        />
+      ) : null}
+      {readyLineage && dock.isShown && !isWatchingGrowth ? (
+        <Toast
+          message="La nuova creatura è pronta"
+          actionLabel="Guardala"
+          onAction={() => {
+            dismissReadyCreature()
+            openEvolution({ lineageId: readyLineage.id, creatureId: readyLineage.creature.id })
+          }}
+          onClose={dismissReadyCreature}
         />
       ) : null}
       {isLogoutConfirmOpen ? (

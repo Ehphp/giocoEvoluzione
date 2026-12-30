@@ -10,11 +10,21 @@ describe('survival energy migration', () => {
 
     const current = readFileSync(resolve('supabase/migrations/202612290002_survival_daily_evolutions.sql'), 'utf8')
 
+    const limit = readFileSync(resolve('supabase/migrations/202612300006_daily_limit_25.sql'), 'utf8')
+
     it('applies the price and the limits the interface shows', () => {
         expect(current).toContain(`c_price constant integer := ${EVOLUTION_ENERGY};`)
         expect(current).toContain(`c_run_limit constant integer := ${RUN_ENERGY_LIMIT};`)
-        expect(current.match(/c_daily_evolutions constant integer := \d+;/g)).toEqual(Array(2).fill(`c_daily_evolutions constant integer := ${DAILY_EVOLUTION_LIMIT};`))
+        expect(limit.match(/c_daily_evolutions constant integer := \d+;/g)).toEqual(Array(3).fill(`c_daily_evolutions constant integer := ${DAILY_EVOLUTION_LIMIT};`))
         expect(current).toContain(`not in (${DEFAULT_DRAFTABLE_EVOLUTION_TARGET_IDS.map((id) => `'${id}'`).join(',')})`)
+    })
+
+    it('changes the daily limit and nothing else of the three functions', () => {
+        const nest = readFileSync(resolve('supabase/migrations/202612300002_creature_nest.sql'), 'utf8')
+        const bodies = limit.match(/create or replace function[\s\S]*?\$\$;/g) ?? []
+        expect(bodies).toHaveLength(3)
+        for (const body of bodies) expect(current + nest).toContain(body.replace(/(c_daily_evolutions constant integer := )\d+/, '$110'))
+        expect(limit).not.toMatch(/\bdrop\b|\btruncate\b|delete from|alter table/i)
     })
 
     it('only adds: nothing that exists is altered, emptied or dropped', () => {

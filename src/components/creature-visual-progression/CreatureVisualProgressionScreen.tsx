@@ -6,10 +6,8 @@ import { LIVED_ADAPTATIONS, withLivedTraits } from '../../../shared/survival/liv
 import { DAILY_EVOLUTION_LIMIT, EVOLUTION_ENERGY } from '../../../shared/survival/energy.ts'
 import { MAX_INNATE_TRAITS, innateTraitFor, innateTraitsOf } from '../../../shared/survival/innate-traits.ts'
 import type { PlayerCreatureRecord } from '../../lib/profile-api'
-import { CreatureTransformationApiError, adoptCreatureTransformation, createVisualTransformationIdempotencyKey, discardCreatureTransformation, generateUnlockedCreatureTransformation, getCreatureTransformationRequestStatus, getCreatureVisualProgress, getCurrentCreatureVisual, submitBackgroundRemovalCandidate } from '../../lib/creature-transformations-api'
-import { removeCreatureBackground } from '../../lib/remove-creature-background'
-import { createCreatureDisplayAsset } from '../../lib/creature-display-asset'
-import { normalizeCreatureMasterPng } from '../../lib/normalize-creature-master'
+import { CreatureTransformationApiError, adoptCreatureTransformation, createVisualTransformationIdempotencyKey, discardCreatureTransformation, generateUnlockedCreatureTransformation, getCreatureTransformationRequestStatus, getCreatureVisualProgress, getCurrentCreatureVisual } from '../../lib/creature-transformations-api'
+import { finishCreatureDrawing } from '../../lib/finish-creature-drawing'
 
 import { GAME_SELECTION_ASSETS } from '../../screens/battle/controller/gene-selection-assets'
 import { ASSETS, fallbackToDefaultCreatureImage, withResolvedCreatureImage } from '../../ui/assets'
@@ -41,14 +39,6 @@ type Props = {
 
 function traitLabel(id: VisualTraitId) { return VISUAL_TRAITS.find((trait) => trait.id === id)?.displayName ?? id }
 function targetLabel(id: EvolutionTargetId) { return EVOLUTION_TARGETS.find((target) => target.id === id)?.label ?? id }
-function pngBytesToBase64(bytes: Uint8Array): string {
-    const chunkSize = 0x8000
-    let binary = ''
-    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-        binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
-    }
-    return btoa(binary)
-}
 function validationLabel(code: string) {
     if (code === 'PNG_ALPHA_REQUIRED' || code === 'RAW_RESULT_ALPHA_MISSING') return 'Il PNG non dichiara trasparenza nativa.'
     if (code === 'PNG_ALPHA_COVERAGE_INVALID' || code === 'BACKGROUND_REMOVAL_PENDING_CLIENT') return 'La trasparenza nativa non e stata verificata.'
@@ -120,21 +110,9 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
         }
         postProcessingRequest.current = transformationRequestId
         postProcessingAttempts.current += 1
-        setBusy(true); setError(null); setPostProcessingMessage('Preparazione dell immagine per la rimozione dello sfondo...')
+        setBusy(true); setError(null); setPostProcessingMessage('Togliamo lo sfondo dal disegno. Puoi anche uscire e giocare: ti avvisiamo appena è pronta.')
         try {
-            const status = await getCreatureTransformationRequestStatus({ operation: 'GET_REQUEST_STATUS', transformationRequestId })
-            if (!status.rawResult) throw new Error('Il PNG raw temporaneo non e disponibile.')
-            const response = await fetch(status.rawResult.signedUrl)
-            if (!response.ok) throw new Error('Non e stato possibile scaricare il PNG raw.')
-            setPostProcessingMessage('Caricamento del modello di scontorno ad alta qualita: il primo avvio puo richiedere piu tempo...')
-            const transparentPng = await removeCreatureBackground(await response.blob())
-            const normalizedPng = await normalizeCreatureMasterPng(transparentPng)
-            const bytes = new Uint8Array(await normalizedPng.arrayBuffer())
-            const displayAsset = await createCreatureDisplayAsset(normalizedPng)
-            const displayBytes = new Uint8Array(await displayAsset.blob.arrayBuffer())
-            const base64 = pngBytesToBase64(bytes)
-            setPostProcessingMessage('Validazione del PNG trasparente...')
-            await submitBackgroundRemovalCandidate({ operation: 'SUBMIT_BACKGROUND_REMOVAL_CANDIDATE', transformationRequestId, candidatePngBase64: base64, displayAssetWebpBase64: pngBytesToBase64(displayBytes) })
+            await finishCreatureDrawing(transformationRequestId, { canUsePage: true })
             postProcessingAttempts.current = 0
             setPostProcessingMessage(null)
             await refresh()
@@ -445,7 +423,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                     <Panel className="evolution-card evolution-card--centered" aria-live="polite">
                         <span className="evolution-spinner" aria-hidden="true" />
                         <h2>Generazione in corso</h2>
-                        <p className="evolution-card__copy">Stiamo preparando il concept e l immagine della tua evoluzione.</p>
+                        <p className="evolution-card__copy">Stiamo disegnando la tua creatura. Puoi anche uscire e giocare: ti avvisiamo appena è pronta.</p>
                     </Panel>
                 ) : null}
 
@@ -453,7 +431,7 @@ export function CreatureVisualProgressionScreen({ creature, entryPoint = 'progre
                     <Panel className="evolution-card evolution-card--centered" aria-live="polite">
                         <span className="evolution-spinner" aria-hidden="true" />
                         <h2>Rimozione sfondo</h2>
-                        <p className="evolution-card__copy">{postProcessingMessage ?? 'L elaborazione viene eseguita localmente nel browser.'}</p>
+                        <p className="evolution-card__copy">{postProcessingMessage ?? 'Togliamo lo sfondo dal disegno.'}</p>
                         {!busy && track.generatedRequestId ? (
                             <Button tone="cream" block onClick={() => void runBackgroundRemoval(track.generatedRequestId!)}>
                                 Riprova rimozione sfondo

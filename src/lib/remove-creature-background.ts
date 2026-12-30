@@ -11,12 +11,12 @@ const SUPPORTED_RAW_MIME_TYPES = new Set(['image/png', 'image/jpeg'])
 
 function withTimeout<T>(operation: Promise<T>): Promise<T> {
     return new Promise<T>((resolve, reject) => {
-        const timeoutId = window.setTimeout(() => {
+        const timeoutId = globalThis.setTimeout(() => {
             reject(new CreatureBackgroundRemovalError('Il modello di rimozione sfondo non ha risposto entro due minuti.'))
         }, BACKGROUND_REMOVAL_TIMEOUT_MS)
         operation.then(
-            (result) => { window.clearTimeout(timeoutId); resolve(result) },
-            (error) => { window.clearTimeout(timeoutId); reject(error) },
+            (result) => { globalThis.clearTimeout(timeoutId); resolve(result) },
+            (error) => { globalThis.clearTimeout(timeoutId); reject(error) },
         )
     })
 }

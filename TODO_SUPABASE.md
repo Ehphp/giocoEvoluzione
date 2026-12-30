@@ -1,5 +1,13 @@
 # TODO Supabase
 
+## 2026-12-30 — Venticinque cuccioli al giorno: DA FARE
+
+- [ ] Applicare la migration `202612300006_daily_limit_25.sql` (10 → 25 al giorno per profilo).
+- [ ] Prima, alzare i tetti delle immagini, o fermano il giocatore prima dei 25. Per profilo:
+      `CREATURE_TRANSFORMATION_DAILY_REQUEST_LIMIT=40`, `CREATURE_TRANSFORMATION_DAILY_REAL_IMAGE_LIMIT=40`,
+      `CREATURE_TRANSFORMATION_DAILY_BUDGET_USD=2`. Per tutti insieme:
+      `CREATURE_TRANSFORMATION_GLOBAL_DAILY_REAL_IMAGE_LIMIT=200` (circa 10 $ al giorno al massimo).
+
 ## 2026-12-30 — La storia del bosco arriva al cucciolo: FATTO il 2026-12-30
 
 - [x] Applicata la migration `202612300005_lived_story.sql` (provata due volte di fila su un Postgres 17 usa e getta).

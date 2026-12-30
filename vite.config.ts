@@ -25,6 +25,8 @@ const BUILD_ID = resolveBuildId()
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // The background remover loads its engine on demand, which a classic worker cannot do.
+  worker: { format: 'es' },
   define: {
     __EVORI_BUILD_ID__: JSON.stringify(BUILD_ID),
   },

@@ -582,6 +582,19 @@ export function ConfirmDialog({ label, title, description, confirmLabel, cancelL
 /* Notices                                                                     */
 /* -------------------------------------------------------------------------- */
 
+type ToastProps = Readonly<{ message: string; actionLabel: string; onAction: () => void; onClose: () => void }>
+
+/** News from something that went on elsewhere. It waits above the dock, silent, until the player answers. */
+export function Toast({ message, actionLabel, onAction, onClose }: ToastProps) {
+    return (
+        <div className="ev-toast" role="status" aria-live="polite">
+            <p className="ev-toast__copy">{message}</p>
+            <Button tone="evolve" size="sm" onClick={onAction}>{actionLabel}</Button>
+            <IconButton label="Chiudi avviso" variant="cream" cue="back" onClick={onClose}><CloseIcon /></IconButton>
+        </div>
+    )
+}
+
 export function Notice({ tone, children }: { tone: 'success' | 'warning' | 'error'; children: ReactNode }) {
     return (
         <p

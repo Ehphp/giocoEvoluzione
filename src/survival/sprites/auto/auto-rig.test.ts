@@ -72,11 +72,37 @@ describe('automatic rig', () => {
     })
 
     it('drops a limb that is not there and keeps the rest', () => {
-        const invented: SkeletonLimb = { role: 'WING', side: 'NEAR', width: 0.05, points: [[0.4, 0.3], [0.2, 0.15], [0.05, 0.1]] }
+        const invented: SkeletonLimb = { role: 'WING', side: 'NEAR', width: 0.05, points: [[0.4, 0.44], [0.2, 0.2], [0.05, 0.1]] }
         const { grade, dropped, rig } = judgeRig(draw(BIPED), { ...BIPED, limbs: [...BIPED.limbs, invented] })
         expect(grade).toBe('PARTIAL')
         expect(dropped).toEqual(['WING fuori dal disegno'])
         expect(rig.chains).toHaveLength(6)
+    })
+
+    it('keeps ears, horns and crests on the head, whatever the vision model calls them', () => {
+        const ear: SkeletonLimb = { role: 'WING', side: 'NEAR', width: 0.06, points: [[0.5, 0.1], [0.44, 0.05], [0.4, 0.02]] }
+        const { grade, rig } = judgeRig(draw({ ...BIPED, limbs: [...BIPED.limbs, ear] }), { ...BIPED, limbs: [...BIPED.limbs, ear, { ...ear, role: 'CREST' }] })
+        expect(grade).toBe('FULL')
+        expect(rig.chains.map(({ role }) => role)).not.toContain('WING')
+        expect(rig.chains.map(({ role }) => role)).not.toContain('CREST')
+        const tip = rig.vertices.filter(({ chain, x, y }) => chain === 0 && x < 0.44 * WIDTH && y < 0.06 * HEIGHT)
+        expect(tip.length).toBeGreaterThan(0)
+        for (const { to, share } of tip) expect([to, share]).toEqual([2, 1])
+    })
+
+    it('gives every foot one leg when two were placed on the same', () => {
+        const seen: CreatureSkeleton = { ...BIPED, limbs: [leg(0.44, 'NEAR'), leg(0.45, 'FAR'), ...BIPED.limbs.slice(2)] }
+        const feet = judgeRig(draw(BIPED), seen).rig.chains.filter(({ role }) => role === 'LEG').map(({ points }) => points.at(-1)![0] / WIDTH).toSorted()
+        expect(feet).toHaveLength(2)
+        expect(feet[0]).toBeCloseTo(0.44, 1)
+        expect(feet[1]).toBeCloseTo(0.58, 1)
+    })
+
+    it('makes a leg of an arm that stands on the ground, on all fours only', () => {
+        const four: CreatureSkeleton = { spine: LONG, limbs: [leg(0.26, 'NEAR'), leg(0.38, 'FAR'), leg(0.62, 'NEAR'), leg(0.74, 'FAR')] }
+        const seen: CreatureSkeleton = { ...four, limbs: four.limbs.map((limb, index) => (index < 2 ? limb : { ...limb, role: 'ARM' })) }
+        expect(legBeats(judgeRig(draw(four), seen).rig.chains).size).toBe(4)
+        expect(legBeats(judgeRig(draw(BIPED), BIPED).rig.chains).size).toBe(2)
     })
 
     it('falls back to one piece when the skeleton is nonsense', () => {

@@ -732,6 +732,41 @@
     pointer-events: none;
 }
 
+.ev-toast {
+    position: fixed;
+    right: var(--ev-s-3);
+    bottom: calc(var(--ev-safe-bottom) + var(--ev-dock-height) + var(--ev-s-4));
+    left: var(--ev-s-3);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: var(--ev-s-2);
+    max-width: calc(var(--ev-app-max-width) - var(--ev-s-3) * 2);
+    margin-inline: auto;
+    padding: var(--ev-s-2) var(--ev-s-3);
+    border: 2px solid var(--ev-stroke-light);
+    border-radius: var(--ev-r-lg);
+    background: var(--ev-grad-cream);
+    box-shadow: var(--ev-shadow-lg);
+    animation: ev-toast-in var(--ev-dur-base) var(--ev-ease) backwards;
+}
+
+.ev-toast__copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    color: var(--ev-ink);
+    font-weight: 800;
+    line-height: 1.35;
+}
+
+@keyframes ev-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(var(--ev-s-4));
+    }
+}
+
 .ev-dock__bar {
     --ev-dock-pad: 6px;
     --ev-dock-gap: 2px;

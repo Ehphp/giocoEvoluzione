@@ -4,6 +4,7 @@ import { legBeats, poseAutoRig, strideScaleOf } from './auto-motion.ts'
 import { buildAutoRig, type AutoRig } from './auto-rig.ts'
 import type { Raster } from './cut-layers.ts'
 import { refineSkeleton } from './refine-skeleton.ts'
+import { settleLimbs } from './settle-limbs.ts'
 import type { CreatureSkeleton, Joint, SkeletonLimb } from '../../../../shared/creature-rig/skeleton.ts'
 
 /**
@@ -135,7 +136,8 @@ export function judgeRig(drawing: Raster, found: CreatureSkeleton | null): Judge
     const simple = (reason: string): JudgedRig => ({ rig: buildAutoRig(drawing, simpleSkeleton(drawing)), grade: 'SIMPLE', dropped: [reason] })
 
     if (!found) return simple('scheletro illeggibile')
-    const skeleton = refineSkeleton(drawing, snapSkeleton(drawing, found))
+    const { skeleton: settled, headParts } = settleLimbs(drawing, snapSkeleton(drawing, found))
+    const skeleton = refineSkeleton(drawing, settled)
     if (shareInside(drawing, skeleton.spine.map(({ at }) => at)) < MIN_INSIDE + 0.15) return simple('colonna fuori dal disegno')
 
     const dropped: string[] = []
@@ -146,7 +148,7 @@ export function judgeRig(drawing: Raster, found: CreatureSkeleton | null): Judge
     })
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
-        const rig = buildAutoRig(drawing, { ...skeleton, limbs })
+        const rig = buildAutoRig(drawing, { ...skeleton, limbs }, headParts)
         const torn = tornShares(rig)
         const bad = new Set(limbs.filter(({ role }, index) => torn[index + 1]! > MAX_TORN || (role !== 'LEG' && rig.fleshCuts[index + 1]! > MAX_FLESH_CUT) || rig.shares[index + 1]! < MIN_SHARE))
         if (torn[0]! > MAX_TORN) return simple('corpo che si strappa')

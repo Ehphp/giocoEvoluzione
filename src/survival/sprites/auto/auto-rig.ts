@@ -1,6 +1,6 @@
 import { chainsOf, placeOnChain, type Chain, type Point } from './chains.ts'
 import { cutLayers, type Layer, type Raster } from './cut-layers.ts'
-import type { CreatureSkeleton } from '../../../../shared/creature-rig/skeleton.ts'
+import type { CreatureSkeleton, SkeletonLimb } from '../../../../shared/creature-rig/skeleton.ts'
 
 /** Which two bones move a vertex, and how much the second one counts. */
 export type Vertex = Readonly<{ x: number; y: number; chain: number; from: number; to: number; share: number; sway: number }>
@@ -29,6 +29,11 @@ const GAP = 2
 /** How much of a bone, on each side of a joint, bends with it. */
 const JOINT_SOFTNESS = 0.24
 const ROOT_SOFTNESS = 0.16
+/** The face never bends: up to this many times its own radius the head is one piece, and past the second it is not head. */
+const HEAD_WHOLE = 1.2
+const HEAD_END = 1.75
+/** Nearer to the head than to the body by this much, in their own thickness, is all head. */
+const HEAD_LEAD = 0.6
 
 type Box = Readonly<{ left: number; top: number; right: number; bottom: number }>
 
@@ -61,8 +66,23 @@ function pack(boxes: readonly Box[]): Readonly<{ slots: readonly Point[]; height
     return { slots, height: y + row + GAP }
 }
 
+/** How much a point belongs to the head, by the skull or by what grows on it. */
+function headShareAt(spine: Chain, headParts: readonly Chain[], x: number, y: number): number {
+    const [headX, headY] = spine.points.at(-1)!
+    const near = [
+        Math.hypot(x - headX, y - headY) / spine.widths.at(-1)!,
+        ...headParts.map((part) => placeOnChain(part, x, y).thickness),
+    ]
+    const toHead = Math.min(...near)
+    const toBody = placeOnChain({ ...spine, points: spine.points.slice(0, -1), widths: spine.widths.slice(0, -1) }, x, y).thickness
+    // The tip of a horn is far from everything, but the head is still what it hangs from.
+    const share = Math.max(0, Math.min(1, Math.max((HEAD_END - toHead) / (HEAD_END - HEAD_WHOLE), (toBody - toHead) / HEAD_LEAD)))
+
+    return share * share * (3 - 2 * share)
+}
+
 /** Bone 0 of a limb is its parent on the spine; its own bones follow, and a leg ends in a foot that stays flat. */
-function bindTo(chain: Chain, index: number, x: number, y: number): Vertex {
+function bindTo(chain: Chain, index: number, x: number, y: number, headParts: readonly Chain[]): Vertex {
     const { along } = placeOnChain(chain, x, y)
     const bones = chain.points.length - 1
     const isSpine = index === 0
@@ -75,6 +95,12 @@ function bindTo(chain: Chain, index: number, x: number, y: number): Vertex {
         if (passed <= 0) return
         [from, to, share] = [joint, joint + 1, passed * passed * (3 - 2 * passed)]
     })
+    if (isSpine) {
+        const headShare = headShareAt(chain, headParts, x, y)
+        const own = to === bones - 1 ? share : 0
+        // Vertices blend two bones only: what is partly head blends it with the bone it leaned on most.
+        if (headShare > own) [from, to, share] = [Math.min(share > 0.5 ? to : from, bones - 2), bones - 1, headShare]
+    }
     const [headX, headY] = chain.points.at(-1)!
     const reach = chain.widths.at(-1)!
     const sway = isSpine ? Math.max(0, Math.min(1.4, (Math.hypot(x - headX, y - headY) - reach) / reach)) * (along > bones - 0.6 ? 1 : 0) : 0
@@ -92,8 +118,9 @@ function groundOf(chains: readonly Chain[], box: Box): Point {
 }
 
 /** From a drawing and its joints to something that can move, with nobody touching it in between. */
-export function buildAutoRig(drawing: Raster, skeleton: CreatureSkeleton): AutoRig {
+export function buildAutoRig(drawing: Raster, skeleton: CreatureSkeleton, onHead: readonly SkeletonLimb[] = []): AutoRig {
     const chains = chainsOf(skeleton, drawing.width, drawing.height)
+    const headParts = chainsOf({ ...skeleton, limbs: onHead }, drawing.width, drawing.height).slice(1)
     const cut = cutLayers(drawing, chains)
     const pieces = cut.layers.flatMap((layer) => {
         const box = boxOf(layer)
@@ -124,7 +151,7 @@ export function buildAutoRig(drawing: Raster, skeleton: CreatureSkeleton): AutoR
             if (existing !== undefined) return existing
             const [x, y] = [(wide * column) / columns, (tall * row) / rows]
             known.set(key, vertices.length)
-            vertices.push(bindTo(chains[chain]!, chain, box.left + x, box.top + y))
+            vertices.push(bindTo(chains[chain]!, chain, box.left + x, box.top + y, headParts))
             uvs.push((slotX + x) / ATLAS_WIDTH, (slotY + y) / height)
             return vertices.length - 1
         }

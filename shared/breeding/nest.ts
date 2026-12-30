@@ -10,7 +10,7 @@ import type { Cub } from './litter.ts'
  */
 export const LITTER_ENERGY = 120
 export const RAISING_ENERGY = 180
-export const DAILY_RAISING_LIMIT = 10
+export const DAILY_RAISING_LIMIT = 25
 
 export type Nest = Readonly<{
     energy: number
