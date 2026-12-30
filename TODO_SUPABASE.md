@@ -1,9 +1,9 @@
 # TODO Supabase
 
-## 2026-12-30 — Venticinque cuccioli al giorno: DA FARE
+## 2026-12-30 — Venticinque cuccioli al giorno: FATTO
 
-- [ ] Applicare la migration `202612300006_daily_limit_25.sql` (10 → 25 al giorno per profilo).
-- [ ] Prima, alzare i tetti delle immagini, o fermano il giocatore prima dei 25. Per profilo:
+- [x] Applicata la migration `202612300006_daily_limit_25.sql` (10 → 25 al giorno per profilo).
+- [x] Prima, alzati i tetti delle immagini, che avrebbero fermato il giocatore prima dei 25. Per profilo:
       `CREATURE_TRANSFORMATION_DAILY_REQUEST_LIMIT=40`, `CREATURE_TRANSFORMATION_DAILY_REAL_IMAGE_LIMIT=40`,
       `CREATURE_TRANSFORMATION_DAILY_BUDGET_USD=2`. Per tutti insieme:
       `CREATURE_TRANSFORMATION_GLOBAL_DAILY_REAL_IMAGE_LIMIT=200` (circa 10 $ al giorno al massimo).
