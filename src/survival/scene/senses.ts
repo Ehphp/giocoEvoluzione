@@ -1,14 +1,12 @@
 import { Container, Graphics } from 'pixi.js'
 
-import type { CreatureState, Vector } from '../../../shared/survival/types.ts'
+import type { CreatureState, Obstacle, Vector } from '../../../shared/survival/types.ts'
 import type { PointerKind, WorldPointer } from '../player-aids.ts'
 import { isOnScreen, placeOnEdge } from './edge.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
+import { SHADE_RADIUS, createSightShade } from './sight-shade.ts'
 
-/** Reaches past every corner of the screen, whatever its shape. */
-const SHADE_RADIUS = 1500
 const SHADE_ALPHA = 0.3
-const TOUCH_RADIUS = 85
 const EATING_RADIUS = 341
 
 const POINTER_COLORS: Readonly<Record<PointerKind, number>> = {
@@ -38,41 +36,28 @@ export type Senses = Readonly<{
     updatePointers: (wanted: readonly WorldPointer[], view: ScreenView, seconds: number) => void
 }>
 
-export function createSenses(): Senses {
+export function createSenses(obstacles: readonly Obstacle[]): Senses {
     const shade = new Container()
     const noises = new Container()
     const pointers = new Container()
     const arrows: Graphics[] = []
-    const blindSide = new Graphics()
-    let drawnView = 0
+    const unseen = createSightShade(obstacles, SCENE_PALETTE.shadow, SHADE_ALPHA)
     // Head down: the far ring of sight closes in.
     const headDown = new Graphics()
         .circle(0, 0, SHADE_RADIUS).fill({ color: SCENE_PALETTE.shadow, alpha: SHADE_ALPHA })
         .circle(0, 0, EATING_RADIUS).cut()
     const markers: Graphics[] = []
 
-    /** Redrawn only when an evolution changes the eyes. */
-    function drawBlindSide(fieldOfView: number) {
-        const halfView = fieldOfView / 2
-
-        drawnView = fieldOfView
-        blindSide.clear()
-            .arc(0, 0, SHADE_RADIUS, halfView, Math.PI * 2 - halfView)
-            .arc(0, 0, TOUCH_RADIUS, Math.PI * 2 - halfView, halfView, true)
-            .fill({ color: SCENE_PALETTE.shadow, alpha: SHADE_ALPHA })
-    }
-
     headDown.alpha = 0
-    shade.addChild(blindSide, headDown)
+    shade.addChild(unseen.view, headDown)
 
     return {
         shade,
         noises,
         pointers,
         updateShade(player, frameSeconds) {
-            if (player.body.fieldOfView !== drawnView) drawBlindSide(player.body.fieldOfView)
+            unseen.update({ position: player.position, heading: player.heading, fieldOfView: player.body.fieldOfView })
             shade.position.set(player.position.x, player.position.y)
-            blindSide.rotation = player.heading
             headDown.alpha += ((player.isEating ? 1 : 0) - headDown.alpha) * Math.min(1, frameSeconds * 7)
         },
         updateNoises(heard, { width, height, focus, toScreen }, seconds) {

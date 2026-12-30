@@ -88,7 +88,7 @@ export async function createSurvivalScene(
     const world = new Container()
     const foods = new Container()
     const creatures = new Container()
-    const senses = createSenses()
+    const senses = createSenses(map.obstacles)
     const figures = new Map<string, CreatureFigure>()
     const figureGenes = new Map<string, readonly MutationId[]>()
     const foodFigures = new Map<string, FoodFigure>()

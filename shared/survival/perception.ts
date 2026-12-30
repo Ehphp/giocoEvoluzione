@@ -1,5 +1,6 @@
 import { distanceBetween, headingTo, shortestTurn } from './geometry.ts'
-import type { CreatureState, Vector } from './types.ts'
+import { isBehindCover } from './line-of-sight.ts'
+import type { CreatureState, Vector, WorldMap } from './types.ts'
 
 /** At or under this a step makes no sound, and grass closes over whoever takes it. */
 export const QUIET_SPEED = 100
@@ -30,8 +31,8 @@ export function noiseRange(creature: CreatureState): number {
     return creature.speed > QUIET_SPEED && !creature.action ? WALK_NOISE * creature.body.noise : 0
 }
 
-/** Whether a creature is in the open and inside the observer's field of view. */
-export function isInView(observer: CreatureState, target: CreatureState): boolean {
+/** Whether a creature is in the open, inside the observer's field of view and behind nothing solid. */
+export function isInView(observer: CreatureState, target: CreatureState, { obstacles }: Pick<WorldMap, 'obstacles'>): boolean {
     const { fieldOfView, sightRange } = observer.body
     const range = sightRange
         * (observer.isEating ? EATING_SIGHT : 1)
@@ -40,6 +41,7 @@ export function isInView(observer: CreatureState, target: CreatureState): boolea
     return !isHidden(target)
         && distanceBetween(observer.position, target.position) <= range
         && Math.abs(shortestTurn(observer.heading, headingTo(observer.position, target.position))) <= fieldOfView / 2
+        && !isBehindCover(observer.position, target.position, obstacles)
 }
 
 export function canHear(observer: CreatureState, target: CreatureState): boolean {
@@ -52,13 +54,13 @@ export function canHear(observer: CreatureState, target: CreatureState): boolean
  * The player's screen and every bot are fed by this same function: a bot never knows something a
  * player in its place would not, and online the server will send no more than this.
  */
-export function perceive(observer: CreatureState, creatures: readonly CreatureState[]): Percept {
+export function perceive(observer: CreatureState, creatures: readonly CreatureState[], map: Pick<WorldMap, 'obstacles'>): Percept {
     const seen: CreatureState[] = []
     const heard: Vector[] = []
 
     for (const target of creatures) {
         if (target.id === observer.id) continue
-        if (isInView(observer, target) || distanceBetween(observer.position, target.position) <= TOUCH_RANGE) seen.push(target)
+        if (isInView(observer, target, map) || distanceBetween(observer.position, target.position) <= TOUCH_RANGE) seen.push(target)
         else if (canHear(observer, target)) heard.push(target.position)
     }
 

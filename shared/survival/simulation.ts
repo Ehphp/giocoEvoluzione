@@ -334,7 +334,7 @@ function findTarget(attacker: CreatureState, heading: number, creatures: readonl
 }
 
 /** `before` is the world the tick started from: what the target knew when the blow was on its way. */
-function resolveStrikes(creatures: CreatureState[], before: readonly CreatureState[], events: SurvivalEvent[]) {
+function resolveStrikes(creatures: CreatureState[], before: readonly CreatureState[], events: SurvivalEvent[], map: WorldMap) {
     for (let index = 0; index < creatures.length; index += 1) {
         const attacker = creatures[index]!
         const { action } = attacker
@@ -349,7 +349,7 @@ function resolveStrikes(creatures: CreatureState[], before: readonly CreatureSta
         const strike = STRIKES[action.kind]
         const targetBefore = before.find(({ id }) => id === target.id) ?? target
         const attackerBefore = before.find(({ id }) => id === attacker.id) ?? attacker
-        const isAmbush = !isInView(targetBefore, attackerBefore) && !canHear(targetBefore, attackerBefore)
+        const isAmbush = !isInView(targetBefore, attackerBefore, map) && !canHear(targetBefore, attackerBefore)
         const damage = Math.round(strike.damage * attacker.body.strikePower * target.body.damageTaken * (isAmbush ? strike.ambushFactor : 1))
 
         creatures[index] = {
@@ -452,7 +452,7 @@ export function stepSurvival(
     }
 
     separate(creatures, map)
-    resolveStrikes(creatures, state.creatures, events)
+    resolveStrikes(creatures, state.creatures, events, map)
     feed(creatures, foods, commands)
 
     const alive: CreatureState[] = []

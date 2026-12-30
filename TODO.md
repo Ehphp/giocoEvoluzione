@@ -1,0 +1,53 @@
+# Cose da fare
+
+Lista di lavoro del gioco. Quello che va fatto a mano sul progetto Supabase resta in `TODO_SUPABASE.md`.
+
+## 1. Vista fermata dagli ostacoli
+
+- [x] Alberi e sassi coprono la vista, per il giocatore e per gli animali (`shared/survival/line-of-sight.ts`).
+- [x] L'ombra sullo schermo nasce dalla stessa regola (`src/survival/scene/sight-shade.ts`).
+- [x] Un predatore va a guardare per un secondo dove ha perso la preda.
+- [ ] Provare su un telefono vero: fluidità, e se le ombre aiutano o confondono.
+
+## 2. Togliere duelli, vecchie mutazioni e punteggi
+
+Prima il codice, poi il database: finché un'app vecchia è aperta, le tabelle servono ancora.
+
+- [ ] App: schermate battaglia, risultato, attesa e classifica, voce "Classifica" nella barra, collegamento al duello, sessione di partita.
+- [ ] Profilo e home: livello, esperienza, punteggio, partite giocate, mutazioni di combattimento.
+- [ ] Codice: `shared/game-rules`, `src/game`, `src/lib/game-api.ts`, `src/lib/progression.ts`, anteprime, strumenti `audit-*` del duello.
+- [ ] Immagini, suoni, documenti e regole di `AGENTS.md` che parlano solo del duello.
+- [ ] `VITE_DUEL_ENABLED` sparisce, `VITE_SURVIVAL_ENABLED` non serve più: il bosco è il gioco.
+- [ ] Funzione `resolve-round`: toglierla dal codice e dal progetto.
+- [ ] Database: `games`, `players`, `round_actions`, `round_results`, `match_rewards`, `competitive_rating_events` e le loro funzioni.
+      Prima un salvataggio. Attenzione: `creature_visual_progress_events` e `creature_evolution_target_progress_events` puntano a
+      `games`, e il percorso delle evoluzioni nasce da lì. Va staccato senza perdere creature, energia e nidi.
+
+Restano: creature, evoluzioni, nido, collezione, energia, account.
+
+## 3. Stagioni
+
+- [ ] Orologio comune: una stagione ogni dieci minuti reali, uguale per tutti. Entra nella partita come dato, le regole non leggono l'ora.
+- [ ] Stagione in corso e tempo rimasto visibili prima di entrare nel bosco.
+- [ ] Colori, pioggia, foglie, neve; passaggio graduale se cambia durante una partita.
+- [ ] Primavera: cibo più veloce, la pioggia copre i passi. Estate: caldo. Autunno: funghi e bacche, erba meno fitta. Inverno: fame, poca erba.
+- [ ] Bilanciamento con `npm run audit:survival`, una stagione alla volta.
+
+## 4. Acqua e sete
+
+- [ ] Pozzanghere e un fiume con guadi; gli animali sanno raggiungerli e non si incastrano.
+- [ ] Bere e sete: a secco si recupera meno fiato. La barra compare solo sotto metà.
+- [ ] Estate: pozze asciutte e fiume basso. Primavera: pozzanghere.
+- [ ] I predatori aspettano dove si beve.
+
+## 5. Nuoto
+
+- [ ] Chi non nuota si ferma alla riva; chi nuota attraversa spendendo fiato.
+- [ ] Adattamento "Zampe palmate", che arriva al cucciolo e al disegno (serve una migration).
+- [ ] Inverno: il fiume gela.
+
+## Più avanti
+
+- [ ] Lo stesso tratto evoluto due volte matura invece di cambiare. In attesa del verdetto sulla storia del bosco.
+- [ ] Creatura iniziale senza foglie, se servono creature meno vegetali.
+- [ ] Versione illustrata del bosco: immagini per neve e acqua.

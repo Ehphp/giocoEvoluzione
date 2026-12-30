@@ -1,7 +1,7 @@
 import { RETURN_TICKS, createMatch, stepMatch } from '../../shared/survival/match.ts'
 import { perceive } from '../../shared/survival/perception.ts'
 import { PLAYER_ID, TICKS_PER_SECOND, TICK_SECONDS } from '../../shared/survival/simulation.ts'
-import type { InnateTrait, SpeciesId, SurvivalEvent, SurvivalState } from '../../shared/survival/types.ts'
+import type { InnateTrait, SpeciesId, SurvivalEvent, SurvivalState, WorldMap } from '../../shared/survival/types.ts'
 import { createWorldMap } from '../../shared/survival/world-map.ts'
 import { advanceClock } from './fixed-clock.ts'
 import { buildHud, isSameHud, type SurvivalHud } from './hud.ts'
@@ -41,7 +41,7 @@ type SurvivalRunOptions = Readonly<{
     onFrameRate?: (framesPerSecond: number) => void
 }>
 
-function momentsOf(events: readonly SurvivalEvent[], state: SurvivalState): RunMoment[] {
+function momentsOf(events: readonly SurvivalEvent[], state: SurvivalState, map: WorldMap): RunMoment[] {
     return events.flatMap((event): RunMoment[] => {
         if (event.type === 'HIT') return event.attackerId === PLAYER_ID || event.targetId === PLAYER_ID ? ['HIT'] : []
         if (event.type !== 'STRIKE_STARTED' || event.creatureId === PLAYER_ID) return []
@@ -49,7 +49,7 @@ function momentsOf(events: readonly SurvivalEvent[], state: SurvivalState): RunM
         const player = state.creatures.find(({ id }) => id === PLAYER_ID)
         const attacker = state.creatures.find(({ id }) => id === event.creatureId)
         const isSeen = player && attacker && attacker.species !== player.species
-            && perceive(player, [attacker]).seen.length > 0
+            && perceive(player, [attacker], map).seen.length > 0
             && Math.hypot(player.position.x - attacker.position.x, player.position.y - attacker.position.y) < 220
 
         // Only what the player can see is announced: a surprise has to stay one.
@@ -68,7 +68,7 @@ export async function startSurvivalRun({ host, seed, species, traits, size, inpu
     let match = createMatch(map, species, [], traits)
     const scene = await createSurvivalScene(host, map, TICKS_PER_SECOND, size)
     let previous = match.state
-    let percept = perceive(match.player, match.state.creatures)
+    let percept = perceive(match.player, match.state.creatures, map)
     let shownHud: SurvivalHud | null = null
     let remainder = 0
     let isPaused = false
@@ -89,9 +89,9 @@ export async function startSurvivalRun({ host, seed, species, traits, size, inpu
         previous = match.state
         const command = actOnInstinct(takeCommand(input), match.player, percept)
         match = stepMatch(match, aimStrike(command, match.player, percept))
-        percept = perceive(match.player, match.state.creatures)
+        percept = perceive(match.player, match.state.creatures, map)
         scene.react(match.state.events)
-        for (const moment of momentsOf(match.state.events, match.state)) onMoment(moment)
+        for (const moment of momentsOf(match.state.events, match.state, map)) onMoment(moment)
         if (match.outcome || match.state.tick % HUD_EVERY_TICKS === 0) reportHud()
     }
 

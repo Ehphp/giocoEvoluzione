@@ -234,20 +234,20 @@ describe('perception', () => {
     const far = { ...grazer, position: { x: 2400, y: 2000 } }
 
     it('sees ahead, not behind, unless it is close enough to touch', () => {
-        expect(isInView(hunter, far)).toBe(true)
-        expect(isInView({ ...hunter, heading: Math.PI }, far)).toBe(false)
-        expect(perceive({ ...hunter, heading: Math.PI }, [{ ...grazer, position: { x: 2070, y: 2000 } }]).seen).toHaveLength(1)
+        expect(isInView(hunter, far, EMPTY_MAP)).toBe(true)
+        expect(isInView({ ...hunter, heading: Math.PI }, far, EMPTY_MAP)).toBe(false)
+        expect(perceive({ ...hunter, heading: Math.PI }, [{ ...grazer, position: { x: 2070, y: 2000 } }], EMPTY_MAP).seen).toHaveLength(1)
     })
 
     it('loses a quiet body in tall grass and finds it again when it runs', () => {
-        expect(perceive(hunter, [{ ...far, isInGrass: true, speed: 60 }])).toEqual({ seen: [], heard: [] })
-        expect(perceive(hunter, [{ ...far, isInGrass: true, speed: 300, loudTicks: 10 }]).seen).toHaveLength(1)
+        expect(perceive(hunter, [{ ...far, isInGrass: true, speed: 60 }], EMPTY_MAP)).toEqual({ seen: [], heard: [] })
+        expect(perceive(hunter, [{ ...far, isInGrass: true, speed: 300, loudTicks: 10 }], EMPTY_MAP).seen).toHaveLength(1)
     })
 
     it('hears a sprint it cannot see, and sees less with its head down', () => {
         const away = { ...hunter, heading: Math.PI }
-        expect(perceive(away, [{ ...far, speed: 300, loudTicks: 10 }]).heard).toEqual([far.position])
-        expect(isInView({ ...grazer, heading: Math.PI, isEating: true }, { ...hunter, position: { x: 1650, y: 2000 } })).toBe(false)
+        expect(perceive(away, [{ ...far, speed: 300, loudTicks: 10 }], EMPTY_MAP).heard).toEqual([far.position])
+        expect(isInView({ ...grazer, heading: Math.PI, isEating: true }, { ...hunter, position: { x: 1650, y: 2000 } }, EMPTY_MAP)).toBe(false)
     })
 })
 
@@ -304,9 +304,9 @@ describe('mutations', () => {
         const [hunter, grazer] = duel({}, {}).creatures as [CreatureState, CreatureState]
         const hidden = { ...grazer, body: buildBody('AMETHYST', ['CAMOUFLAGE']), position: { x: 2500, y: 2000 } }
 
-        expect(isInView(hunter, { ...hidden, speed: 0 })).toBe(false)
-        expect(isInView(hunter, { ...hidden, speed: 180 })).toBe(true)
-        expect(isInView(hunter, { ...hidden, position: { x: 2200, y: 2000 } })).toBe(true)
+        expect(isInView(hunter, { ...hidden, speed: 0 }, EMPTY_MAP)).toBe(false)
+        expect(isInView(hunter, { ...hidden, speed: 180 }, EMPTY_MAP)).toBe(true)
+        expect(isInView(hunter, { ...hidden, position: { x: 2200, y: 2000 } }, EMPTY_MAP)).toBe(true)
     })
 
     it('opens a new food to a mixed stomach', () => {

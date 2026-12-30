@@ -9,7 +9,7 @@ here in the same commit — do not quietly work around it.
 
 **Anything that has to be done on the Supabase project** — deploying an Edge Function, adding or
 removing a secret, dropping a database object, changing auth config — goes in
-[`TODO_SUPABASE.md`](TODO_SUPABASE.md). Do not leave it only in a conversation: that work cannot be
+[`TODO_SUPABASE.md`](TODO_SUPABASE.md); the work on the game itself is listed in [`TODO.md`](TODO.md). Do not leave it only in a conversation: that work cannot be
 done from the repository, so it needs a written home.
 
 ---
@@ -304,6 +304,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   first touch.
 - **Never draw what the player cannot perceive.** `perceive()` decides for the screen and for the bots
   alike. An unseen creature is not faint, it is absent; one that is only heard is a marker.
+- **Trees and rocks stop the eyes, never the ears** (`line-of-sight.ts`). The rules and the shade on the screen ask the same
+  function, so what looks hidden is hidden. Anything new that is solid and tall belongs to `map.obstacles`.
 - **Run controls act on touch down** and stay silent: the world answers them. A cue here belongs to
   what happens to the player's own creature, the one exception to "nothing plays unprompted".
 - **Rules read `creature.body`, never the species name.** The body is the species plus its genes; a new

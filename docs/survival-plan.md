@@ -43,6 +43,7 @@ Il duello è l'unico modo per sbloccare evoluzioni fino alla fase 5: fino ad all
   veloce ma resta senza fiato in meno di 4 secondi, quindi deve partire vicino.
 - **Rumore:** chi scatta si sente da lontano, chi cammina da vicino, chi va piano non si sente.
   Fermo o lento nell'erba alta non si vede.
+- **Ostacoli:** alberi e sassi coprono la vista, non i rumori.
 - **Agguato:** un morso che la preda non ha né visto né sentito arrivare fa quasi il doppio del danno.
 - **Mangiare** avviene da fermi sul cibo e accorcia la vista.
 - **Bot** e giocatore passano dalla stessa percezione e dagli stessi comandi.

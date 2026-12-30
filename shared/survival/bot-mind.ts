@@ -12,6 +12,9 @@ export type BotMind = Readonly<{
     threatUntil: number
     /** A tired or wounded hunter lets go until this tick. */
     restUntil: number
+    /** Where a hunter last saw what it was after, and until when it keeps looking there. */
+    quarry: Vector | null
+    quarryUntil: number
     /** Somewhere to stroll when nothing calls. */
     wander: Vector | null
     stuckTicks: number
@@ -29,6 +32,9 @@ const PANIC_RANGE = 230
 /** Inside this a creature that can afford a fight turns round. */
 const STAND_RANGE = 240
 const FEAR_TICKS = 3 * TICKS_PER_SECOND
+/** Long enough to go round a rock, short enough for a good one to save its prey. */
+const SEARCH_TICKS = TICKS_PER_SECOND
+const SEARCHED_RANGE = 60
 const REST_TICKS = 5 * TICKS_PER_SECOND
 const AVOIDANCE_RANGE = 92
 const WALL_RANGE = 190
@@ -37,7 +43,7 @@ const BITE_RANGE = 128
 const RUSH_RANGE = 205
 
 export const NEW_MIND: BotMind = Object.freeze({
-    threat: null, threatUntil: 0, restUntil: 0, wander: null, stuckTicks: 0, detourUntil: 0, detourSide: 1,
+    threat: null, threatUntil: 0, restUntil: 0, quarry: null, quarryUntil: 0, wander: null, stuckTicks: 0, detourUntil: 0, detourSide: 1,
 })
 
 function nearest<T extends { position: Vector }>(from: Vector, items: readonly T[]): T | null {
@@ -241,7 +247,14 @@ function decideHunter(creature: CreatureState, mind: BotMind, percept: Percept, 
     const isHunting = creature.energy < maxEnergy * 0.82 && creature.health >= health * 0.3
     const prey = isHunting ? bestPrey(creature, percept.seen.filter(({ species }) => species !== 'HUNTER')) : null
 
-    if (prey) return chase(creature, prey, rested, map, random)
+    if (prey) return chase(creature, prey, { ...rested, quarry: prey.position, quarryUntil: state.tick + SEARCH_TICKS }, map, random)
+
+    if (isHunting && rested.quarry && state.tick < rested.quarryUntil) {
+        // Out of sight is not out of mind: it goes and looks where it lost it.
+        if (distanceBetween(creature.position, rested.quarry) > SEARCHED_RANGE) {
+            return { mind: { ...rested, wander: null }, command: head(creature, headingTo(creature.position, rested.quarry), map, 0.8) }
+        }
+    }
 
     const heard = percept.heard[0]
     if (heard && isHunting) return { mind: rested, command: head(creature, headingTo(creature.position, heard), map, 0.8) }
@@ -278,7 +291,7 @@ const DECISIONS = { GRAZER: decideGrazer, HUNTER: decideHunter, FORAGER: decideF
 /** Chooses what one creature does this tick, from what it perceives and what it remembers. */
 export function decideBot(creature: CreatureState, mind: BotMind, state: SurvivalState, map: WorldMap, seed: number): BotDecision {
     const random = createRandom(seed)
-    const percept = perceive(creature, state.creatures)
+    const percept = perceive(creature, state.creatures, map)
     const decision = DECISIONS[creature.species](creature, mind, percept, state, map, random)
     const evolve = creature.offer?.[Math.floor(random() * creature.offer.length)]?.mutation ?? null
     const command = { ...decision.command, evolve }
