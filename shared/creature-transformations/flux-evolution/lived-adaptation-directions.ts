@@ -18,13 +18,20 @@ export type LivedAdaptationDirection = Readonly<{
      * smaller than the target: asked for a jaw on the head, the model otherwise answers with a crest.
      */
     partNames?: readonly string[]
+    /** What keeps that part believable on this creature. Goes with `partNames`. */
+    partLimits?: string
 }>
 
 export const LIVED_ADAPTATION_DIRECTIONS: Readonly<Record<MutationId, LivedAdaptationDirection>> = Object.freeze({
     LONG_LEGS: { feature: 'longer, leaner running legs within the existing stance', functions: ['PROPULSION', 'ACCELERATION'] },
     LONG_TAIL: { feature: 'a somewhat longer, much more muscular single tail that steers the body in tight turns', functions: ['BALANCE', 'MANEUVERABILITY'] },
     HORNS: { feature: 'prominent horns growing from the existing skull', functions: ['DEFENSE', 'IMPACT_RESISTANCE'], partNames: ['horn', 'horns', 'antlers'] },
-    STRONG_JAWS: { feature: 'a bigger, heavier and stronger muzzle and jaw, reshaped as a whole and taking the place of the current ones', functions: ['DEFENSE', 'IMPACT_RESISTANCE'], partNames: ['muzzle', 'jaw', 'jaws', 'snout'] },
+    STRONG_JAWS: {
+        feature: 'a bigger, heavier and stronger muzzle and jaw, reshaped as a whole and taking the place of the current ones',
+        functions: ['DEFENSE', 'IMPACT_RESISTANCE'],
+        partNames: ['muzzle', 'jaw', 'jaws', 'snout'],
+        partLimits: 'Take the shape from a real animal with a strong bite and vary which one. Keep it rounded and organic, never a box, a shield, a helmet or armour plates. It has one mouth and two nostrils at its end, keeps the colours the face already has, and stays below the eyes, which remain both visible.',
+    },
     KEEN_EARS: { feature: 'large, highly sensitive ears or hearing structures integrated into the existing head', functions: ['PERCEPTION'], partNames: ['ear', 'ears'] },
     WIDE_EYES: { feature: 'larger eyes set wider on the sides of the existing head', functions: ['PERCEPTION'], partNames: ['eye', 'eyes'] },
     BIG_LUNGS: { feature: 'a deep, broad chest built around powerful lungs', functions: ['OXYGEN_EFFICIENCY', 'ENDURANCE'] },
@@ -47,11 +54,12 @@ export function isNamedAfterLivedPart(conceptName: string, lead: MutationId | un
 
 /** Said last, where the model listens most. Stronger when the first answer went elsewhere. */
 export function describeLivedPart(lead: MutationId | undefined, isRetry: boolean): readonly string[] {
-    const names = lead && LIVED_ADAPTATION_DIRECTIONS[lead].partNames
+    if (!lead) return []
+    const { feature, partNames: names, partLimits } = LIVED_ADAPTATION_DIRECTIONS[lead]
     if (!names) return []
 
     return [
-        `${isRetry ? 'LIVED PART RETRY: the previous candidate was about another part of the head. ' : 'LIVED PART: '}This mutation is ${LIVED_ADAPTATION_DIRECTIONS[lead].feature}. conceptName must contain one of these words: ${names.join(', ')}. mutationIdea starts by describing the new shape and size of that part. Do not propose a crest, crown, frill or plates in its place.`,
+        `${isRetry ? 'LIVED PART RETRY: the previous candidate was about another part of the head. ' : 'LIVED PART: '}This mutation is ${feature}. conceptName must contain one of these words: ${names.join(', ')}. mutationIdea starts by describing the new shape and size of that part. Do not propose a crest, crown, frill or plates in its place.${partLimits ? ` ${partLimits}` : ''}`,
     ]
 }
 

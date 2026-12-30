@@ -9,7 +9,7 @@ import type { AnatomyContract } from './anatomy-contract.ts'
  */
 const REPLACEMENTS: Readonly<Record<Exclude<EvolutionTargetId, 'TAIL' | 'SKIN_AND_COVERING'>, string>> = Object.freeze({
     HEAD_AND_CROWN:
-        'Whatever part of the head this mutation changes takes the place of the one in the source image. If the muzzle, jaw, mouth or nose changes, redraw the whole muzzle in its new shape and erase the old one: the final face has one muzzle, one mouth and one pair of nostrils, joined to the same head under the same eyes.',
+        'Whatever part of the head this mutation changes takes the place of the one in the source image. If the muzzle, jaw, mouth or nose changes, redraw the whole muzzle in its new shape and erase the old one: the final face has one muzzle, one mouth and one pair of nostrils, joined to the same head. A new muzzle has the rounded, organic shape of a living animal, continues the colours of the face and starts below the eyes: both eyes stay whole, uncovered and as large as in the source image, and the cheek markings stay.',
     LIMBS_AND_FEET: 'The evolved limbs take the place of the limbs in the source image. Erase each old limb and draw its evolved version from the same root.',
     BODY_SHAPE: 'The evolved trunk takes the place of the trunk in the source image. No outline of the old trunk stays visible.',
     DORSAL_STRUCTURES: 'Where the back already carries structures, the evolved ones take their place. Do not draw a second row beside the old one.',

@@ -43,6 +43,8 @@ describe('lived adaptations', () => {
         expect(isNamedAfterLivedPart('Anything', undefined)).toBe(true)
         expect(describeLivedPart('LONG_TAIL', true)).toEqual([])
         expect(describeLivedPart('STRONG_JAWS', true)[0]).toMatch(/RETRY.*muzzle, jaw/)
+        expect(describeLivedPart('STRONG_JAWS', false)[0]).toMatch(/one mouth and two nostrils.*both visible/)
+        expect(describeLivedPart('HORNS', false)[0]).not.toContain('nostrils')
     })
 
     it('gives a form the trait of the adaptation it came from', () => {
