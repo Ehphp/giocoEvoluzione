@@ -5,7 +5,6 @@ import type {
     SubmitBackgroundRemovalCandidateResponse,
     CreatureVisualProgressResponse,
     CurrentCreatureVisualApiResponse,
-    GameCreatureVisualsResponse,
     AdoptCreatureTransformationResponse,
     DiscardCreatureTransformationResponse,
     TransformationRequestStatusResponse,
@@ -39,7 +38,6 @@ import {
     parseGenerateUnlockedTransformationRequest,
     parseGetCreatureVisualProgressRequest,
     parseGetCurrentCreatureVisualRequest,
-    parseGetGameCreatureVisualsRequest,
     parseGetTransformationRequestStatusRequest,
     parseRollbackCreatureVisualVersionRequest,
     parseSubmitBackgroundRemovalCandidateRequest,
@@ -143,7 +141,6 @@ const FAILURE_STATUS: Readonly<Record<string, number>> = Object.freeze({
     VISUAL_PRODUCTION_GENERATION_DISABLED: 403,
     VISUAL_ADOPTION_DISABLED: 403,
     BODY_PLAN_MUTATION_NOT_AUTHORIZED: 403,
-    OPPONENT_VISUAL_NOT_AUTHORIZED: 403,
     // 404 — not found
     CREATURE_NOT_FOUND: 404,
     SOURCE_IMAGE_NOT_FOUND: 404,
@@ -603,48 +600,6 @@ export async function orchestrateGetCurrentCreatureVisual(
         if (!version)
             return failure(input.requestId, 'CURRENT_VISUAL_UNAVAILABLE', 'La visuale corrente non e disponibile.')
         return { success: true, requestId: input.requestId, visual: await toCurrentVisualResponse(input, version) }
-    } catch (error) {
-        const details = mapThrownError(error)
-        return failure(input.requestId, details.code, details.message)
-    }
-}
-
-export async function orchestrateGetGameCreatureVisuals(
-    input: CreatureTransformationEdgeOrchestrationInput,
-): Promise<GameCreatureVisualsResponse | CreatureTransformationErrorResponse> {
-    if (!input.profileId) return failure(input.requestId, 'UNAUTHENTICATED', 'Autenticazione richiesta.')
-    const parsed = parseGetGameCreatureVisualsRequest(input.body)
-    if (!parsed.valid) return failure(input.requestId, parsed.code, parsed.message)
-    const access = visualProgressionReadAccessFailure(input.policy)
-    if (access) return failure(input.requestId, access.code, access.message)
-    try {
-        const participants = await input.visualRepository.listGameHumanParticipants(parsed.request.gameId)
-        const me = participants.find((participant) => participant.profileId === input.profileId)
-        if (!me)
-            return failure(
-                input.requestId,
-                'OPPONENT_VISUAL_NOT_AUTHORIZED',
-                'Non sei un partecipante autorizzato alla partita.',
-            )
-        const opponent = participants.find((participant) => participant.profileId !== input.profileId) ?? null
-        const ownVersion = await input.visualRepository.getCurrentVersion({
-            profileId: me.profileId,
-            creatureId: me.creatureId,
-        })
-        if (!ownVersion)
-            return failure(input.requestId, 'CURRENT_VISUAL_UNAVAILABLE', 'La visuale corrente non e disponibile.')
-        const opponentVersion = opponent
-            ? await input.visualRepository.getCurrentVersion({
-                  profileId: opponent.profileId,
-                  creatureId: opponent.creatureId,
-              })
-            : null
-        return {
-            success: true,
-            requestId: input.requestId,
-            player: await toCurrentVisualResponse(input, ownVersion),
-            opponent: opponentVersion ? await toCurrentVisualResponse(input, opponentVersion) : null,
-        }
     } catch (error) {
         const details = mapThrownError(error)
         return failure(input.requestId, details.code, details.message)
@@ -1282,7 +1237,6 @@ export async function orchestrateCreatureTransformation(
     if (operation === 'GET_REQUEST_STATUS') return orchestrateGetTransformationRequestStatus(input)
     if (operation === 'GET_VISUAL_PROGRESS') return orchestrateGetCreatureVisualProgress(input)
     if (operation === 'GET_CURRENT_VISUAL') return orchestrateGetCurrentCreatureVisual(input)
-    if (operation === 'GET_GAME_VISUALS') return orchestrateGetGameCreatureVisuals(input)
     if (operation === 'ADOPT_CREATURE_TRANSFORMATION') return orchestrateAdoptCreatureTransformation(input)
     if (operation === 'DISCARD_CREATURE_TRANSFORMATION') return orchestrateDiscardCreatureTransformation(input)
     if (operation === 'ROLLBACK_CREATURE_VISUAL_VERSION') return orchestrateRollbackCreatureVisualVersion(input)

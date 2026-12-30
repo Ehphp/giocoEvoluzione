@@ -69,11 +69,6 @@ export type GetCurrentCreatureVisualRequest = {
     creatureId: string
 }
 
-export type GetGameCreatureVisualsRequest = {
-    operation: 'GET_GAME_VISUALS'
-    gameId: string
-}
-
 export type AdoptCreatureTransformationRequest = {
     operation: 'ADOPT_CREATURE_TRANSFORMATION'
     creatureId: string
@@ -115,7 +110,6 @@ export type CreatureTransformationRequest =
     | SubmitBackgroundRemovalCandidateRequest
     | GetCreatureVisualProgressRequest
     | GetCurrentCreatureVisualRequest
-    | GetGameCreatureVisualsRequest
     | AdoptCreatureTransformationRequest
     | DiscardCreatureTransformationRequest
     | RollbackCreatureVisualVersionRequest

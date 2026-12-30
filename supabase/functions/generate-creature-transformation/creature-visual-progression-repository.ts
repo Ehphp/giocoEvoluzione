@@ -25,7 +25,6 @@ export interface CreatureVisualProgressionRepositoryClient {
 }
 
 export type StoredVisualVersion = CreatureVisualVersion & Readonly<{ assetPath: string; profileId: string }>
-export type GameVisualParticipant = Readonly<{ profileId: string; creatureId: string }>
 export type StoredExperimentOnlyResult = Readonly<{ requestId: string; warnings: string[] }>
 export type StoredVisualGenerationFailure = Readonly<{ requestId: string; code: string; message: string }>
 
@@ -313,26 +312,6 @@ export class SupabaseCreatureVisualProgressionRepository {
         // I chiamatori rendono la storia dalla piu' vecchia alla piu' recente: l'ordine di lettura
         // serviva solo a scegliere cosa tagliare.
         return (Array.isArray(data) ? data : []).map(mapVisualVersion).reverse()
-    }
-
-    async listGameHumanParticipants(gameId: string): Promise<GameVisualParticipant[]> {
-        const { data, error } = await this.client
-            .from('players')
-            .select('profile_id, creature_id, player_type')
-            .eq('game_id', gameId)
-        if (error)
-            throw new CreatureVisualProgressionRepositoryError(
-                'OPPONENT_VISUAL_NOT_AUTHORIZED',
-                'Impossibile recuperare i partecipanti alla partita.',
-                { cause: error },
-            )
-        const rows = Array.isArray(data) ? data : []
-        return rows.flatMap((row) => {
-            const item = record(row)
-            return item && item.player_type === 'HUMAN' && string(item.profile_id) && string(item.creature_id)
-                ? [{ profileId: string(item.profile_id)!, creatureId: string(item.creature_id)! }]
-                : []
-        })
     }
 
     async startGeneration(input: {

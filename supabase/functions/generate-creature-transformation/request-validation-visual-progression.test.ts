@@ -101,7 +101,6 @@ describe('visual progression request validation', () => {
             'SUBMIT_BACKGROUND_REMOVAL_CANDIDATE',
             'GET_VISUAL_PROGRESS',
             'GET_CURRENT_VISUAL',
-            'GET_GAME_VISUALS',
             'ADOPT_CREATURE_TRANSFORMATION',
             'DISCARD_CREATURE_TRANSFORMATION',
             'ROLLBACK_CREATURE_VISUAL_VERSION',

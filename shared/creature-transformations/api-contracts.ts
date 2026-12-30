@@ -69,13 +69,6 @@ export type CurrentCreatureVisualApiResponse = Readonly<{
     visual: CurrentCreatureVisualResponse
 }>
 
-export type GameCreatureVisualsResponse = Readonly<{
-    success: true
-    requestId: string
-    player: CurrentCreatureVisualResponse
-    opponent: CurrentCreatureVisualResponse | null
-}>
-
 export type AdoptCreatureTransformationResponse = Readonly<{
     success: true
     requestId: string
@@ -163,7 +156,6 @@ export type CreatureTransformationApiResponse =
     | SubmitBackgroundRemovalCandidateResponse
     | CreatureVisualProgressResponse
     | CurrentCreatureVisualApiResponse
-    | GameCreatureVisualsResponse
     | AdoptCreatureTransformationResponse
     | RollbackCreatureVisualVersionResponse
     | DiscardCreatureTransformationResponse

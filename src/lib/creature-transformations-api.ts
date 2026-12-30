@@ -6,7 +6,6 @@ import type {
     GenerateUnlockedTransformationRequest,
     GetCreatureVisualProgressRequest,
     GetCurrentCreatureVisualRequest,
-    GetGameCreatureVisualsRequest,
     AdoptCreatureTransformationRequest,
     DiscardCreatureTransformationRequest,
     RollbackCreatureVisualVersionRequest,
@@ -16,7 +15,6 @@ import type {
     SubmitBackgroundRemovalCandidateRequest,
     TransformationRequestStatusResponse,
     CurrentCreatureVisualApiResponse,
-    GameCreatureVisualsResponse,
 } from '../../shared/creature-transformations/index.ts'
 import { createUuid } from './create-uuid'
 import { requireSupabase } from './supabase'
@@ -159,11 +157,6 @@ export async function getCreatureVisualProgress(
 export async function getCurrentCreatureVisual(request: GetCurrentCreatureVisualRequest, invoker?: CreatureTransformationFunctionInvoker) {
     const response = await invokeCreatureTransformation<CurrentCreatureVisualApiResponse>(request, invoker)
     return { ...response, visual: reuseCreatureVisualUrl(response.visual) }
-}
-
-export async function getGameCreatureVisuals(request: GetGameCreatureVisualsRequest, invoker?: CreatureTransformationFunctionInvoker) {
-    const response = await invokeCreatureTransformation<GameCreatureVisualsResponse>(request, invoker)
-    return { ...response, player: reuseCreatureVisualUrl(response.player), opponent: response.opponent ? reuseCreatureVisualUrl(response.opponent) : null }
 }
 
 export async function generateUnlockedCreatureTransformation(request: GenerateUnlockedTransformationRequest, invoker?: CreatureTransformationFunctionInvoker) {

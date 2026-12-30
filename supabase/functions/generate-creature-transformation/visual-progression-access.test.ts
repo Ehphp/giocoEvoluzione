@@ -9,7 +9,6 @@ import {
     orchestrateGenerateUnlockedTransformation,
     orchestrateGetCreatureVisualProgress,
     orchestrateGetCurrentCreatureVisual,
-    orchestrateGetGameCreatureVisuals,
 } from './edge-orchestration.ts'
 import { readCreatureEvolutionPolicy } from './evolution-policy.ts'
 import { createTestResolver } from './test-creature-fixtures.ts'
@@ -17,7 +16,6 @@ import { createTestResolver } from './test-creature-fixtures.ts'
 const OPEN_PROFILE = 'friend-profile'
 const PILOT_PROFILE = 'pilot-profile'
 const CREATURE_ID = '00000000-0000-4000-8000-000000000001'
-const OPPONENT_CREATURE_ID = '00000000-0000-4000-8000-000000000002'
 
 const policy = readCreatureEvolutionPolicy(
     (name) =>
@@ -118,12 +116,6 @@ function visualRepository(
         },
         async getCurrentVersion({ profileId, creatureId }) {
             return version(profileId, creatureId, profileId === PILOT_PROFILE ? 'IMPACT_ADAPTATION' : null)
-        },
-        async listGameHumanParticipants() {
-            return [
-                { profileId: OPEN_PROFILE, creatureId: CREATURE_ID },
-                { profileId: PILOT_PROFILE, creatureId: OPPONENT_CREATURE_ID },
-            ]
         },
     } as unknown as SupabaseCreatureVisualProgressionRepository
 }
@@ -298,14 +290,6 @@ describe('visual progression access', () => {
                 visualRepository: repository,
             } as never),
         ).resolves.toMatchObject({ success: true, track: { generatedRequestId: 'new-request' }, lastFailure: null })
-    })
-
-    it('shares the opponent current visual only with a participant of that game', async () => {
-        await expect(
-            orchestrateGetGameCreatureVisuals(
-                input({ operation: 'GET_GAME_VISUALS', gameId: '00000000-0000-4000-8000-000000000003' }) as never,
-            ),
-        ).resolves.toMatchObject({ success: true, opponent: { versionNumber: 2, isBaseVersion: false } })
     })
 
     it('requires a dedicated image-generation entitlement for an unlocked generation', async () => {

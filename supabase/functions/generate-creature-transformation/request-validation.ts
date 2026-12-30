@@ -5,7 +5,6 @@ import type {
     GenerateUnlockedTransformationRequest,
     GetCreatureVisualProgressRequest,
     GetCurrentCreatureVisualRequest,
-    GetGameCreatureVisualsRequest,
     GetTransformationRequestStatusRequest,
     RollbackCreatureVisualVersionRequest,
     SubmitBackgroundRemovalCandidateRequest,
@@ -21,7 +20,6 @@ const BACKGROUND_REMOVAL_CANDIDATE_REQUEST_FIELDS = new Set([
 ])
 const GET_VISUAL_PROGRESS_REQUEST_FIELDS = new Set(['operation', 'creatureId'])
 const GET_CURRENT_VISUAL_REQUEST_FIELDS = new Set(['operation', 'creatureId'])
-const GET_GAME_VISUALS_REQUEST_FIELDS = new Set(['operation', 'gameId'])
 const ADOPT_REQUEST_FIELDS = new Set([
     'operation',
     'creatureId',
@@ -198,23 +196,6 @@ export function parseGetCurrentCreatureVisualRequest(value: unknown) {
     return parseCreatureOnly(value, 'GET_CURRENT_VISUAL', GET_CURRENT_VISUAL_REQUEST_FIELDS)
 }
 
-export function parseGetGameCreatureVisualsRequest(value: unknown): ParsedRequest<GetGameCreatureVisualsRequest> {
-    const body = asRecord(value)
-    const gameId = body ? readUuid(body, 'gameId') : null
-    if (
-        !body ||
-        !hasOnlyFields(body, GET_GAME_VISUALS_REQUEST_FIELDS) ||
-        body.operation !== 'GET_GAME_VISUALS' ||
-        !gameId
-    )
-        return {
-            valid: false,
-            code: 'INVALID_REQUEST',
-            message: 'La richiesta visuale della partita non rispetta il contratto.',
-        }
-    return { valid: true, request: { operation: 'GET_GAME_VISUALS', gameId } }
-}
-
 export function parseAdoptCreatureTransformationRequest(
     value: unknown,
 ): ParsedRequest<AdoptCreatureTransformationRequest> {
@@ -308,7 +289,6 @@ export function parseCreatureTransformationRequest(value: unknown): ParsedCreatu
         return parseSubmitBackgroundRemovalCandidateRequest(body)
     if (body.operation === 'GET_VISUAL_PROGRESS') return parseGetCreatureVisualProgressRequest(body)
     if (body.operation === 'GET_CURRENT_VISUAL') return parseGetCurrentCreatureVisualRequest(body)
-    if (body.operation === 'GET_GAME_VISUALS') return parseGetGameCreatureVisualsRequest(body)
     if (body.operation === 'ADOPT_CREATURE_TRANSFORMATION') return parseAdoptCreatureTransformationRequest(body)
     if (body.operation === 'DISCARD_CREATURE_TRANSFORMATION') return parseDiscardCreatureTransformationRequest(body)
     if (body.operation === 'ROLLBACK_CREATURE_VISUAL_VERSION') return parseRollbackCreatureVisualVersionRequest(body)

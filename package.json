@@ -9,7 +9,6 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:db:combat-mutations": "npx supabase test db --local supabase/tests/database/combat_mutations_production_hardening.test.sql",
     "reset:creature-evolution-environment": "node --experimental-strip-types tools/reset-creature-evolution-environment.ts",
     "backfill:creature-display-assets": "node --experimental-strip-types tools/backfill-creature-display-assets.ts",
     "assets:optimize": "node --experimental-strip-types tools/optimize-assets.ts",
