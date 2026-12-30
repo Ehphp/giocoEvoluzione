@@ -1,11 +1,9 @@
 # TODO Supabase
 
-## 2026-12-30 — Zampe palmate: DA FARE
+## 2026-12-30 — Zampe palmate: FATTO il 2026-12-30
 
-Finché manca, chi riporta alla tana le zampe palmate salva l'energia, ma il cucciolo non le eredita.
-
-- [ ] Prima la migration `202612300007_webbed_feet.sql`: aggiunge una riga a `survival_adaptation_target`.
-- [ ] Poi pubblicare `lay-creature-litter` e `generate-creature-transformation`, che devono conoscere il nome nuovo.
+- [x] Applicata la migration `202612300007_webbed_feet.sql`, provata due volte di fila su un Postgres 17 usa e getta.
+- [x] Pubblicate `lay-creature-litter` e `generate-creature-transformation`, che conoscono il nome nuovo.
 
 ## 2026-12-30 — Albero di famiglia intero: FATTO
 

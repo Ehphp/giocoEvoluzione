@@ -49,7 +49,7 @@ Restano: creature, evoluzioni, nido, collezione, energia, account.
 - [x] Chi non nuota si ferma alla riva; chi nuota attraversa spendendo fiato.
 - [x] Adattamento "Zampe palmate", che arriva al cucciolo e al disegno (serve una migration).
 - [x] Inverno: il fiume gela.
-- [ ] Migration `202612300007_webbed_feet.sql` e funzioni, vedi `TODO_SUPABASE.md`.
+- [x] Migration `202612300007_webbed_feet.sql` e funzioni, vedi `TODO_SUPABASE.md`.
 - [ ] Prova su un telefono vero: nuoto e ghiaccio si capiscono da soli?
 
 ## Più avanti
