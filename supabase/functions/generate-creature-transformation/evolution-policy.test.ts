@@ -18,12 +18,12 @@ describe('creature evolution policy', () => {
         expect(policy.microConcept).toEqual({ apiKey: null, model: null })
         expect(policy.seedream).toMatchObject({
             apiKey: null,
-            model: 'fal-ai/bytedance/seedream/v4.5/edit',
+            model: 'openai/gpt-image-2.6/flare/edit',
             timeoutMs: 30_000,
             estimatedCostUsd: null,
             maxEstimatedCostUsd: null,
             structuralMutationsEnabled: false,
-            parameters: { imageSize: { width: 1920, height: 2880 } },
+            parameters: { imageSize: { width: 1024, height: 1536 } },
         })
         expect(policy.visualProgression).toMatchObject({
             enabled: false,

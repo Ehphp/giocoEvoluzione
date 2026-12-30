@@ -1,4 +1,5 @@
 import type { ImageValidationProblem } from '../../../shared/creature-transformations/image-validator.ts'
+import { FAL_FLARE_MODEL } from './fal-flux-image-provider.ts'
 
 /**
  * Failure vocabulary and framing envelope shared by the whole evolution generation path:
@@ -13,6 +14,15 @@ import type { ImageValidationProblem } from '../../../shared/creature-transforma
 export const FLUX_MAX_CROP_RETRIES = 2
 /** Minimum share of the canvas that must stay clear around the subject. */
 export const FLUX_SUBJECT_MARGIN_RATIO = 0.06
+/**
+ * Flare fills the canvas like its source does, so whole creatures sit 12-60px from the edge: 6%
+ * rejected 22 good drawings out of 24. This only stops a creature that really reaches the border.
+ */
+const FLARE_SUBJECT_MARGIN_RATIO = 0.01
+
+export function subjectMarginRatio(model: string | null): number {
+    return model === FAL_FLARE_MODEL ? FLARE_SUBJECT_MARGIN_RATIO : FLUX_SUBJECT_MARGIN_RATIO
+}
 
 /**
  * Includes every `FalFluxImageProviderErrorCode`, because a provider failure is rethrown as a

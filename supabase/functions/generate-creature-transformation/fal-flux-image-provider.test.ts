@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createTestPng } from '../../../shared/creature-transformations/image-test-fixtures.ts'
-import { FAL_SEEDREAM_MODEL, FalFluxImageProvider, parseFalWebhookEvent } from './fal-flux-image-provider.ts'
+import { FAL_FLARE_MODEL, FAL_SEEDREAM_MODEL, FalFluxImageProvider, parseFalWebhookEvent } from './fal-flux-image-provider.ts'
 
 /**
  * The provider only ever submits to Fal Queue and later downloads the callback result: there is no
@@ -50,7 +50,7 @@ describe('FalFluxImageProvider', () => {
         })
 
         await expect(
-            provider.submitSeedreamEvolution({
+            provider.submitEvolution({
                 prompt: 'LOCKED SEEDREAM PROMPT',
                 sourceUrl: 'https://storage.example/source.png?token=private',
                 imageSize: { width: 1920, height: 2880 },
@@ -71,11 +71,38 @@ describe('FalFluxImageProvider', () => {
         expect(fetchImplementation).toHaveBeenCalledTimes(1)
     })
 
-    it('refuses to submit an evolution on any model other than the pinned Seedream edit model', async () => {
+    it('asks Flare for one opaque medium-quality PNG', async () => {
+        const fetchImplementation = vi.fn(async () => new Response(JSON.stringify({ request_id: 'flare-request' })))
+        await new FalFluxImageProvider({
+            apiKey: 'test-fal-key',
+            model: FAL_FLARE_MODEL,
+            fetchImplementation,
+        }).submitEvolution({
+            prompt: 'LOCKED PROMPT',
+            sourceUrl: 'https://storage.example/source.png',
+            imageSize: { width: 1024, height: 1536 },
+            webhookUrl: 'https://project.supabase.co/functions/v1/fal-creature-transformation-webhook',
+        })
+
+        const [url, init] = fetchImplementation.mock.calls[0]!
+        expect(url).toContain('https://queue.fal.run/openai/gpt-image-2.6/flare/edit?fal_webhook=')
+        expect(JSON.parse(String(init.body))).toEqual({
+            prompt: 'LOCKED PROMPT',
+            image_urls: ['https://storage.example/source.png'],
+            image_size: { width: 1024, height: 1536 },
+            num_images: 1,
+            enable_safety_checker: true,
+            quality: 'medium',
+            background: 'opaque',
+            output_format: 'png',
+        })
+    })
+
+    it('refuses to submit an evolution on a model that is not pinned', async () => {
         const provider = new FalFluxImageProvider({ apiKey: 'test-fal-key', model: 'fal-ai/flux-2-klein/9b/edit' })
 
         await expect(
-            provider.submitSeedreamEvolution({
+            provider.submitEvolution({
                 prompt: 'LOCKED SEEDREAM PROMPT',
                 sourceUrl: 'https://storage.example/source.png',
                 imageSize: { width: 1920, height: 2880 },

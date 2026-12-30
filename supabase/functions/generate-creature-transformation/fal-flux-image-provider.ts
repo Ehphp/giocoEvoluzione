@@ -1,7 +1,10 @@
 export const FAL_SEEDREAM_MODEL = 'fal-ai/bytedance/seedream/v4.5/edit'
-export const FAL_SEEDREAM_IMAGE_SIZE = Object.freeze({ width: 1920, height: 2880 })
+/** The model new evolutions are drawn with. Seedream stays supported for requests already queued on it. */
+export const FAL_FLARE_MODEL = 'openai/gpt-image-2.6/flare/edit'
+export const FAL_FLARE_IMAGE_SIZE = Object.freeze({ width: 1024, height: 1536 })
+const FAL_SEEDREAM_IMAGE_SIZE = Object.freeze({ width: 1920, height: 2880 })
 
-/** Byte and pixel envelope the validators enforce on whatever Seedream returns. */
+/** Byte and pixel envelope the validators enforce on whatever Fal returns; sized on its largest output. */
 export function falImageModelProfile(): Readonly<{
     imageSize: { width: number; height: number }
     maxImageBytes: number
@@ -235,16 +238,16 @@ export class FalFluxImageProvider {
         this.now = options.now ?? (() => Date.now())
     }
 
-    async submitSeedreamEvolution(input: {
+    async submitEvolution(input: {
         prompt: string
         sourceUrl: string
         imageSize: Readonly<{ width: number; height: number }>
         webhookUrl: string
     }): Promise<FalQueueSubmission> {
-        if (this.model !== FAL_SEEDREAM_MODEL) {
+        if (this.model !== FAL_FLARE_MODEL && this.model !== FAL_SEEDREAM_MODEL) {
             throw new FalFluxImageProviderError(
                 'FAL_SEEDREAM_MODEL_REQUIRED',
-                'La generazione Seedream richiede fal-ai/bytedance/seedream/v4.5/edit.',
+                `La generazione richiede ${FAL_FLARE_MODEL} o ${FAL_SEEDREAM_MODEL}.`,
             )
         }
         if (
@@ -258,7 +261,7 @@ export class FalFluxImageProvider {
         ) {
             throw new FalFluxImageProviderError(
                 'FAL_FLUX_BAD_REQUEST',
-                'La submission Seedream non contiene un prompt, una sorgente, un formato o un webhook validi.',
+                'La submission non contiene un prompt, una sorgente, un formato o un webhook validi.',
             )
         }
         return this.submitQueue({
@@ -268,8 +271,12 @@ export class FalFluxImageProvider {
                 image_urls: [input.sourceUrl],
                 image_size: input.imageSize,
                 num_images: 1,
-                max_images: 1,
                 enable_safety_checker: true,
+                // PNG so the framing check can always read it; medium because Fal defaults to high,
+                // which costs several times more.
+                ...(this.model === FAL_FLARE_MODEL
+                    ? { quality: 'medium', background: 'opaque', output_format: 'png' }
+                    : { max_images: 1 }),
             },
         })
     }

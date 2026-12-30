@@ -1,5 +1,5 @@
 import { readCreatureVisualProgressionWinsRequired } from '../../../shared/creature-transformations/visual-progression.ts'
-import { FAL_SEEDREAM_IMAGE_SIZE, FAL_SEEDREAM_MODEL } from './fal-flux-image-provider.ts'
+import { FAL_FLARE_IMAGE_SIZE, FAL_FLARE_MODEL } from './fal-flux-image-provider.ts'
 
 /**
  * Server-side policy of the creature evolution pipeline.
@@ -39,7 +39,7 @@ export type MicroConceptPolicy = Readonly<{
  */
 export type SeedreamPipelinePolicy = Readonly<{
     apiKey: string | null
-    model: typeof FAL_SEEDREAM_MODEL
+    model: typeof FAL_FLARE_MODEL
     timeoutMs: number
     submissionSourceUrlTtlSeconds: number
     estimatedCostUsd: number | null
@@ -116,7 +116,7 @@ function readSeedreamPolicy(readEnvironment: (name: string) => string | undefine
             readEnvironment('FAL_FLUX_API_KEY')?.trim() ||
             readEnvironment('FAL_KEY')?.trim() ||
             null,
-        model: FAL_SEEDREAM_MODEL,
+        model: FAL_FLARE_MODEL,
         timeoutMs: readBoundedInteger(
             readEnvironment('FAL_SEEDREAM_TIMEOUT_MS'),
             DEFAULT_FAL_TIMEOUT_MS,
@@ -134,7 +134,7 @@ function readSeedreamPolicy(readEnvironment: (name: string) => string | undefine
         estimatedCostUsd: readRequiredPositiveUsd(readEnvironment('SEEDREAM_ESTIMATED_COST_PER_GENERATION')),
         maxEstimatedCostUsd: readRequiredPositiveUsd(readEnvironment('SEEDREAM_MAX_ESTIMATED_COST_PER_GENERATION')),
         structuralMutationsEnabled: readEnvironment('SEEDREAM_STRUCTURAL_MUTATIONS_ENABLED') === 'true',
-        parameters: Object.freeze({ imageSize: Object.freeze({ ...FAL_SEEDREAM_IMAGE_SIZE }) }),
+        parameters: Object.freeze({ imageSize: Object.freeze({ ...FAL_FLARE_IMAGE_SIZE }) }),
     })
 }
 

@@ -24,13 +24,14 @@ import {
     type CreatureVisualProgressionRepositoryClient,
 } from '../generate-creature-transformation/creature-visual-progression-repository.ts'
 import {
+    FAL_FLARE_MODEL,
     FalFluxImageProvider,
     type FalQueuedImage,
 } from '../generate-creature-transformation/fal-flux-image-provider.ts'
 import { appendFalWebhookCallbackToken } from '../generate-creature-transformation/fal-webhook-callback-token.ts'
 import {
     FLUX_MAX_CROP_RETRIES,
-    FLUX_SUBJECT_MARGIN_RATIO,
+    subjectMarginRatio,
     FluxImageGenerationServiceError,
 } from '../generate-creature-transformation/flux-image-generation-service.ts'
 import {
@@ -434,7 +435,7 @@ async function retryCroppedSeedream(input: {
         framingAttempt: input.record.attemptCount,
         repairBrief: visualRepairBrief(source.visualInspection),
     })
-    const submission = await input.provider.submitSeedreamEvolution({
+    const submission = await input.provider.submitEvolution({
         prompt: prompt.prompt,
         sourceUrl,
         imageSize: workflow.parameters.imageSize,
@@ -639,6 +640,12 @@ async function finalizeSeedreamProduction(input: {
         mimeType: downloaded.mimeType,
         bytes: downloaded.bytes.byteLength,
     })
+    // Flare is asked for PNG: anything else would skip the framing check below.
+    if (input.record.model === FAL_FLARE_MODEL && downloaded.mimeType !== 'image/png')
+        throw new FluxImageGenerationServiceError(
+            'FLUX_RESULT_IMAGE_INVALID',
+            'Il modello non ha restituito il PNG richiesto.',
+        )
     let dimensions = seedreamProductionDimensions({ ...downloaded, expected: workflow.parameters.imageSize })
     let resultSha256: string
     if (downloaded.mimeType === 'image/png') {
@@ -653,7 +660,7 @@ async function finalizeSeedreamProduction(input: {
             maxBytes: 30 * 1024 * 1024,
             sourceSha256: input.record.sourceSha256,
             requireAlpha: false,
-            requireSubjectMargin: FLUX_SUBJECT_MARGIN_RATIO,
+            requireSubjectMargin: subjectMarginRatio(input.record.model),
         })
         if (!validation.valid) {
             const cropFailure = validation.problems.some(

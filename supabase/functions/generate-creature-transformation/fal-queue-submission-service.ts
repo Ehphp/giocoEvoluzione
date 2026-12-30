@@ -134,7 +134,7 @@ export async function submitSeedreamEvolutionForAuthenticatedProfile(input: {
     })
     let submission
     try {
-        submission = await input.provider.submitSeedreamEvolution({
+        submission = await input.provider.submitEvolution({
             prompt: composed.prompt,
             sourceUrl,
             imageSize: input.parameters.imageSize,

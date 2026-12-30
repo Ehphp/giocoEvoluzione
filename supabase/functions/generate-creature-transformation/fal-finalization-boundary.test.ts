@@ -99,7 +99,7 @@ describe('Fal webhook and finalization boundary', () => {
     })
 
     it('keeps a successful callback retriable when its output cannot yet be recovered', () => {
-        expect(webhook).toContain('recoverMissingWebhookImage(event)')
+        expect(webhook).toContain('recoverMissingWebhookImage({ ...event, model: record.model })')
         expect(webhook).toContain("if (!image) return json(202)")
         expect(webhook).not.toContain("event.status === 'ERROR' || !image")
     })

@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4'
 
 import {
-    FAL_SEEDREAM_MODEL,
+    FAL_FLARE_MODEL,
     FalFluxImageProvider,
     parseFalWebhookEvent,
     type FalQueuedImage,
@@ -29,6 +29,7 @@ function json(status = 200): Response {
 async function recoverMissingWebhookImage(input: {
     providerRequestId: string
     image: FalQueuedImage | null
+    model: string | null
 }): Promise<FalQueuedImage | null> {
     if (input.image) return input.image
     const apiKey =
@@ -37,7 +38,7 @@ async function recoverMissingWebhookImage(input: {
         Deno.env.get('FAL_KEY')?.trim()
     if (!apiKey) return null
     try {
-        const image = await new FalFluxImageProvider({ apiKey, model: FAL_SEEDREAM_MODEL }).recoverQueuedImage({
+        const image = await new FalFluxImageProvider({ apiKey, model: input.model ?? FAL_FLARE_MODEL }).recoverQueuedImage({
             providerRequestId: input.providerRequestId,
         })
         console.info('fal.webhook.output_recovered', { providerRequestId: input.providerRequestId })
@@ -141,7 +142,7 @@ Deno.serve(async (request) => {
     )
     const record = await repository.getByProviderRequestId({ providerRequestId: event.providerRequestId })
     if (!record || record.status === 'SUCCEEDED' || record.status === 'FAILED') return json(200)
-    const image = event.status === 'OK' ? await recoverMissingWebhookImage(event) : null
+    const image = event.status === 'OK' ? await recoverMissingWebhookImage({ ...event, model: record.model }) : null
     if (event.status === 'ERROR') {
         try {
             await repository.markFailed({
