@@ -1,11 +1,9 @@
 # TODO Supabase
 
-## 2026-12-30 — La storia del bosco arriva al cucciolo: DA FARE
+## 2026-12-30 — La storia del bosco arriva al cucciolo: FATTO il 2026-12-30
 
-Finché manca, l'app salva i viaggi come prima, solo senza la loro storia.
-
-- [ ] Applicare la migration `202612300005_lived_story.sql` (provata due volte di fila su un Postgres 17 usa e getta).
-- [ ] Poi pubblicare `lay-creature-litter` (almeno un cucciolo vissuto) e `generate-creature-transformation`
+- [x] Applicata la migration `202612300005_lived_story.sql` (provata due volte di fila su un Postgres 17 usa e getta).
+- [x] Pubblicate `lay-creature-litter` (almeno un cucciolo vissuto) e `generate-creature-transformation`
       (il disegno segue la storia).
 
 ## 2026-12-30 — Le evoluzioni passano a GPT Image 2.6 Flare
