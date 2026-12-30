@@ -1,5 +1,17 @@
 # TODO Supabase
 
+## 2026-12-30 — La parte evoluta sostituisce la vecchia: deploy FATTO il 2026-12-30
+
+```bash
+npx supabase functions deploy generate-creature-transformation
+npx supabase functions deploy fal-creature-transformation-finalizer
+npx supabase functions deploy fal-creature-transformation-webhook
+```
+
+Il prompt chiede di cancellare la parte vecchia, lascia cambiare il muso alle mascelle forti e tiene le code entro una
+misura che si riesce a disegnare. Nessuna migration, nessun secret. Resta da vedere il risultato su Seedream 4.5 con le
+prossime evoluzioni vere di testa e coda. Per tornare indietro si ridistribuiscono le tre funzioni da `15418de`.
+
 ## 2026-12-30 — Mutazioni nello stile della creatura: deploy FATTO il 2026-12-30
 
 ```bash
