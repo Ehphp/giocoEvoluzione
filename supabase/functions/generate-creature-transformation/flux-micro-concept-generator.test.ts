@@ -122,9 +122,7 @@ describe('FluxMicroConceptGenerator', () => {
         expect(skinPrompt).toMatch(/conformal, anatomy-following covering mutation/i)
         expect(skinPrompt).toMatch(/dominant palette and pigmentation, biological patterns, scale morphology and grain/i)
         expect(skinPrompt).toMatch(/dermal texture, skin thickness, and other biological covering/i)
-        expect(skinPrompt).toMatch(/optical effects such as translucency, iridescence, sheen or bioluminescent pigmentation are optional/i)
-        expect(skinPrompt).toMatch(/only when they directly support the biological concept/i)
-        expect(skinPrompt).toMatch(/do not use them as the default visual treatment/i)
+        expect(skinPrompt).not.toMatch(/translucen|iridescen|bioluminescen|sheen/i)
         expect(skinPrompt.match(/CHROMATIC DIRECTION/g)).toHaveLength(1)
         expect(skinPrompt).not.toMatch(/\b(?:blue|cyan|turquoise|marine)\b/i)
         expect(skinPrompt).toMatch(/attached and conformal to the existing body surface/i)
@@ -440,6 +438,30 @@ describe('FluxMicroConceptGenerator', () => {
         const retryRequest = JSON.parse(String(fetchImplementation.mock.calls[1]![1].body))
         expect(JSON.stringify(retryRequest)).toContain('DORSAL SEMANTIC RETRY')
         expect(JSON.stringify(retryRequest)).toContain('cranial or neck locality')
+    })
+
+    it('asks again for a concept made of light effects, then drops the sentences that keep them', async () => {
+        const glossy = {
+            conceptName: 'Broad Ears',
+            mutationIdea: 'Two broad leaf-shaped ears grow from the skull. They shimmer in ambient light.',
+            visualDetails: ['Semi-translucent membranes with visible veins', 'Three broad dark green stripes'],
+            avoid: [],
+        }
+        const fetchImplementation = vi.fn(
+            async (_url: string | URL | Request, _init?: RequestInit) =>
+                new Response(JSON.stringify({ output_text: JSON.stringify(glossy) })),
+        )
+        const generator = new FluxMicroConceptGenerator({ apiKey: 'key', model: 'model', fetchImplementation })
+
+        const concept = await generator.generate({
+            identity: TEST_CREATURE_IDENTITY,
+            plan: normalPlanFor('HEAD_AND_CROWN'),
+        })
+
+        expect(fetchImplementation).toHaveBeenCalledTimes(2)
+        expect(String(fetchImplementation.mock.calls[1]![1]?.body)).toContain('DRAWABLE RETRY')
+        expect(concept.mutationIdea).toBe('Two broad leaf-shaped ears grow from the skull.')
+        expect(concept.visualDetails).toEqual(['Three broad dark green stripes'])
     })
 
     it('retries one malformed schema response then rejects an invalid contract', async () => {

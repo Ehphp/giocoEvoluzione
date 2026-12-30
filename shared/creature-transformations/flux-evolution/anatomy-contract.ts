@@ -144,7 +144,7 @@ const TARGET_CONTRACTS: Readonly<Record<EvolutionTargetId, TargetContract>> = Ob
     },
     SKIN_AND_COVERING: {
         allowances: [
-            'Rework the surface and covering over the existing anatomy: material, scale shape and grain, plating, fur, feathers, texture, pattern, colour treatment and translucency.',
+            'Rework the surface and covering over the existing anatomy: material, scale shape and grain, plating, fur, feathers, large readable pattern and colour treatment.',
             'The treatment may be striking and clearly readable at gameplay scale.',
         ],
         preservation: [

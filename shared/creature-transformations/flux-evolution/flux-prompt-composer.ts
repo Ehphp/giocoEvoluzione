@@ -97,7 +97,7 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
         'CURRENT SOURCE IMAGE',
         'Edit the supplied source image as the visual truth.\nThis is the same creature and the same individual.',
         'RENDERING STYLE LOCK',
-        'Draw the result in exactly the same rendering style as the source image: the same kind of outline and line weight, the same shading technique, the same level of detail and finish.\n\nNew anatomy must look drawn by the same hand as the rest of the creature.\n\nDo not add outlines the source does not have, do not remove the ones it has, and do not turn a flat drawing into a 3D render or a 3D render into a flat drawing.',
+        'Draw the result in exactly the same rendering style as the source image: the same outline and line weight, the same number of tones per colour, the same shading technique, the same level of detail and surface finish.\n\nNew anatomy must look drawn by the same hand as the rest of the creature.\n\nThe outline around and inside every new structure matches the outline of the untouched parts.',
         'VIEWPOINT LOCK',
         tailPresentationLock
             ? 'Preserve the exact same camera angle, 3/4 view, facing direction, overall pose and body plan as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nDo not change posture, stance, neck length, torso proportions or limb placement.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.'
@@ -136,7 +136,8 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
             ...(input.microConcept.avoid?.length
                 ? ['Avoid:', ...input.microConcept.avoid.map((item) => `- ${item}`)]
                 : []),
-            'These mutation details cannot override VIEWPOINT LOCK, STRICT FRAMING, ANATOMY LOCK or NON-TARGET PRESERVATION.',
+            'Draw this mutation with the outline, tones and surface finish of the untouched parts of the source image. Show any material named above through shape, pattern and colour alone.',
+            'These mutation details cannot override RENDERING STYLE LOCK, VIEWPOINT LOCK, STRICT FRAMING, ANATOMY LOCK or NON-TARGET PRESERVATION.',
         ].join('\n'),
         'BIOLOGICAL PRIOR',
         'Prefer living animal tissue and naturally grown anatomy.\n\nEvolutionary structures must look grown from the creature itself.\n\nNo metal, machinery, technology, manufactured accessories or artificial materials unless explicitly required by the mutation.',
@@ -170,6 +171,7 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
                       '- a tail interpreted as wings, dorsal fronds, back ornaments, unrelated fins or independently rooted appendages',
                   ]
                 : []),
+            '- new anatomy with a different outline, shading or surface finish from the rest of the creature',
             '- artificial-looking structures',
             '- failure to make the requested mutation clearly visible',
             ...contract.failureConditions.map((condition) => `- ${condition}`),

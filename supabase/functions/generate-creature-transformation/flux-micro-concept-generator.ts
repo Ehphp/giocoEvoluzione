@@ -7,6 +7,12 @@ import {
     describeCurrentTargetState,
     type EvolutionLineageEntry,
 } from '../../../shared/creature-transformations/flux-evolution/evolution-lineage.ts'
+import {
+    DRAWABLE_CONCEPT_INSTRUCTION,
+    DRAWABLE_CONCEPT_RETRY,
+    isDrawableConcept,
+    withoutLightEffects,
+} from '../../../shared/creature-transformations/flux-evolution/drawable-concept.ts'
 import { withoutNegatedClauses } from '../../../shared/creature-transformations/flux-evolution/negated-text.ts'
 import type { FluxEvolutionPlan } from '../../../shared/creature-transformations/flux-evolution/evolution-plan.ts'
 import type { CreatureSemanticIdentity } from '../../../shared/creature-transformations/contracts.ts'
@@ -207,6 +213,7 @@ export function composeFluxMicroConceptInstructions(
     retryForNovelty = false,
     semanticRetryViolations: readonly FluxMicroConceptSemanticViolationCode[] = [],
     retryForTopology = false,
+    retryForDrawing = false,
 ): string {
     const plan = input.plan
     const contract = plan.anatomyContract
@@ -233,7 +240,8 @@ export function composeFluxMicroConceptInstructions(
     return [
         'Return one strict JSON FluxMicroConcept and nothing else.',
         'Invent one creature mutation that is visually distinctive, surprising, clearly readable at gameplay scale and anatomically integrated.',
-        'FIELD ROLES: conceptName is a short visible morphology label, not the biological function. mutationIdea describes concrete anatomy: what grows or reshapes, where it originates or attaches, its main silhouette and the visually dominant transformation. visualDetails contains 1-5 non-overlapping concrete visual details covering, when relevant, proportions or arrangement, growth pattern, biological tissue or material, surface, target-linked colour and local anatomical integration. avoid contains only mutation-specific failure modes; do not include global camera, orientation, framing, background or anatomy rules.',
+        'FIELD ROLES: conceptName is a short visible morphology label, not the biological function. mutationIdea describes concrete anatomy: what grows or reshapes, where it originates or attaches, its main silhouette and the visually dominant transformation. visualDetails contains 1-5 non-overlapping concrete visual details covering, when relevant, proportions or arrangement, growth pattern, large surface pattern, target-linked solid colour and local anatomical integration. avoid contains only mutation-specific failure modes; do not include global camera, orientation, framing, background or anatomy rules.',
+        DRAWABLE_CONCEPT_INSTRUCTION,
         `SELECTED TARGET: ${plan.evolutionTargetId} — ${target.promptRegion}. Treat it as the primary evolutionary target and default to a local mutation. If the mutation works on its own, describe only that target. Preserve all unrelated anatomy by default. ${secondaryAdaptationRule}`,
         ...describeLivedAdaptations(plan.livedAdaptations ?? []),
         ...(input.visualContinuity
@@ -280,7 +288,6 @@ export function composeFluxMicroConceptInstructions(
                             'The selected direction should be clearly readable in the resulting mutation and should meaningfully affect the dominant palette and/or biological patterning.',
                         ]
                       : []),
-                  'SKIN OPTICAL EFFECTS: Optical effects such as translucency, iridescence, sheen or bioluminescent pigmentation are optional secondary adaptations. Use them only when they directly support the biological concept; do not use them as the default visual treatment.',
                   'SKIN SURFACE LIMITS: Scales, plating, fur and feather-like covering are valid only when surface-bound and conformal to the existing anatomy. They may be visually prominent and strongly transform the creature\'s phenotype, but must not create a new anatomical macro-structure or significantly change the existing silhouette.',
                   'Do not propose dorsal spines, horns, crests, fins, fronds, sails, long projecting plates, new appendages or other protruding structures that substantially change the silhouette. Do not change body shape, topology, pose, stance, limb structure, tail structure or anatomical roots. The mutation must read primarily as an evolution of the creature\'s skin and body covering, not as a new dorsal or anatomical structure.',
               ]
@@ -305,6 +312,7 @@ export function composeFluxMicroConceptInstructions(
                   'TOPOLOGY RETRY: the previous candidate described extra, duplicated, split or independently rooted anatomy. Reshape only the structures the creature already has, keep their current number and roots, and describe what is present instead of listing what is absent.',
               ]
             : []),
+        ...(retryForDrawing ? [DRAWABLE_CONCEPT_RETRY] : []),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
     ].join('\n')
 }
@@ -356,6 +364,7 @@ export class FluxMicroConceptGenerator {
     async generate(input: GenerateFluxMicroConceptInput): Promise<FluxMicroConcept> {
         let retryForNovelty = false
         let retryForTopology = false
+        let retryForDrawing = false
         let semanticRetryViolations: readonly FluxMicroConceptSemanticViolationCode[] = []
         for (let attempt = 0; attempt < 2; attempt += 1) {
             const controller = new AbortController()
@@ -378,6 +387,7 @@ export class FluxMicroConceptGenerator {
                                             retryForNovelty,
                                             semanticRetryViolations,
                                             retryForTopology,
+                                            retryForDrawing,
                                         ),
                                     },
                                 ],
@@ -412,13 +422,16 @@ export class FluxMicroConceptGenerator {
                 const semanticValidation = concept
                     ? validateFluxMicroConceptTargetSemantics(concept, input.plan)
                     : { valid: false, violations: [] }
+                const isDrawable = concept ? isDrawableConcept(concept) : false
                 if (
                     concept &&
                     isTopologyCompatible &&
                     semanticValidation.valid &&
-                    isNovel
+                    isNovel &&
+                    (attempt > 0 || isDrawable)
                 )
-                    return concept
+                    return isDrawable ? concept : withoutLightEffects(concept)
+                retryForDrawing = Boolean(concept && !isDrawable)
                 retryForNovelty ||= Boolean(concept && !isNovel)
                 retryForTopology = Boolean(concept && !isTopologyCompatible)
                 semanticRetryViolations = semanticValidation.violations

@@ -47,6 +47,7 @@ describe('composeLockedDynamicFluxEvolutionPrompt', () => {
 
         expect(prompt).toContain('RENDERING STYLE LOCK')
         expect(prompt).toContain('exactly the same rendering style as the source image')
+        expect(prompt).not.toMatch(/\b3D\b/i)
     })
 
     it('keeps the deterministic viewpoint, framing, anatomy and invalid-result locks', () => {
@@ -76,7 +77,7 @@ describe('composeLockedDynamicFluxEvolutionPrompt', () => {
         expect(prompt).toContain('Visual details:\n- rounded upward branches\n- living orange vascular velvet')
         expect(prompt).toContain('Avoid:\n- exposed white bone')
         expect(prompt).toContain(
-            'cannot override VIEWPOINT LOCK, STRICT FRAMING, ANATOMY LOCK or NON-TARGET PRESERVATION',
+            'cannot override RENDERING STYLE LOCK, VIEWPOINT LOCK, STRICT FRAMING, ANATOMY LOCK or NON-TARGET PRESERVATION',
         )
         expect(lockedPrompt({ ...dynamicConcept, avoid: undefined })).not.toContain('\nAvoid:\n')
     })
