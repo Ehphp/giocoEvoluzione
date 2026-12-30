@@ -11,14 +11,14 @@ Il server mandava solo gli ultimi 16 esemplari di una specie: oltre, l'albero pe
 
 - [x] Pubblicata `generate-creature-transformation` il 2026-12-30.
 
-## 2026-12-30 — Duelli tolti dal progetto: DA FARE
+## 2026-12-30 — Duelli tolti dal progetto: FATTO il 2026-12-30
 
 Salvataggio completo del database in locale, fuori da git. Provata due volte su una copia vera: le tabelle rimaste sono identiche.
 
-- [ ] Applicare `202612300008_drop_duels.sql`: 8 tabelle, 40 funzioni e le colonne `skill_rating`, `level`, `experience`,
+- [x] Applicata `202612300008_drop_duels.sql`: 8 tabelle, 40 funzioni e le colonne `skill_rating`, `level`, `experience`,
       `combat_mutation_loadout`.
-- [ ] Togliere la Edge Function `resolve-round` e il segreto `COMBAT_MUTATION_RNG_SECRET`. Le istruzioni più sotto che ne parlano non valgono più.
-- [ ] Pubblicare `generate-creature-transformation`, che non sa più niente di partite.
+- [x] Tolti la Edge Function `resolve-round` e il segreto `COMBAT_MUTATION_RNG_SECRET`. Le istruzioni più sotto che ne parlano non valgono più.
+- [x] Pubblicata `generate-creature-transformation`, che non sa più niente di partite.
 
 Resta `creature_evolution_target_progress`, le vecchie vittorie: la legge ancora la pagina Evoluzione che si vede a nido spento.
 
