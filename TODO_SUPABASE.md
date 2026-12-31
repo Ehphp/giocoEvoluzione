@@ -1,10 +1,10 @@
 # TODO Supabase
 
-## 2026-12-31 — Saltare: DA FARE
+## 2026-12-31 — Saltare: FATTO
 
 Una capacità in più, letta sul disegno insieme alle altre due. Nessuna migration, nessun secret, nessuna domanda in più.
 
-- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer`, `fal-creature-transformation-webhook` e
+- [x] Pubblicate `generate-creature-transformation`, `fal-creature-transformation-finalizer`, `fal-creature-transformation-webhook` e
       `lay-creature-litter`.
 
 ## 2026-12-31 — Arrampicarsi: FATTO
