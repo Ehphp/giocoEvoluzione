@@ -43,8 +43,8 @@ describe('what the collection tells', () => {
         const mutationOf = (story: { dna: 'FUNGUS'; feat: null } | null) => buildCollectionViewModel({
             creature: CREATURE, visualHistory: HISTORY, currentVisualVersionId: 'v4',
             becoming: { forms: [{ trackId: 't', versionId: 'v4', adaptation: 'ARMOR', story }] } as never,
-        }).specimens[3]!.sheet.facts.find(({ label }) => label === 'Nato con')?.value
-        expect([mutationOf({ dna: 'FUNGUS', feat: null }), mutationOf(null)]).toEqual(['Resistenza', 'Resistenza'])
+        }).specimens[3]!.sheet.facts.at(-1)
+        expect([mutationOf({ dna: 'FUNGUS', feat: null }), mutationOf(null)]).toEqual([{ label: 'Ha ereditato', value: 'Resistenza' }, { label: 'Nato con', value: 'Resistenza' }])
     })
 
     it('keeps the bloodline on the first row and opens one for each brother', () => {

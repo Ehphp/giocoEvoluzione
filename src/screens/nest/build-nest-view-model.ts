@@ -2,14 +2,13 @@ import type { CubSize } from '../../../shared/breeding/cub-size.ts'
 import { dietOfVersion, featsOf } from '../../../shared/breeding/diet.ts'
 import { DAILY_RAISING_LIMIT, LITTER_ENERGY, RAISING_ENERGY, nextPriceOf } from '../../../shared/breeding/nest.ts'
 import { reproductionOf, type Reproduction } from '../../../shared/breeding/reproduction.ts'
-import { innateTraitFor } from '../../../shared/survival/innate-traits.ts'
 import { LIVED_ADAPTATIONS } from '../../../shared/survival/lived-adaptations.ts'
 import type { MutationId } from '../../../shared/survival/types.ts'
 import type { CreatureNest } from '../../lib/creature-nest-api'
 import type { SurvivalEnergy } from '../../lib/survival-energy'
 import { DIET_COPY, describeDietShift } from '../../ui/diet-copy'
-import { describeInnateTrait } from '../../ui/innate-trait-copy'
-import { describeStory, nameAdaptation } from '../../ui/mutation-copy'
+import { describeChange, describeHopes, describeOrigin } from '../../ui/heritage-copy'
+import { MUTATION_COPY, nameAdaptation } from '../../ui/mutation-copy'
 import type { CubGrowth } from '../../lib/cub-growth-api'
 import type { NestGrowthViewModel, NestViewModel } from './types'
 
@@ -34,12 +33,12 @@ function describeYoung({ birth, young: [fewest, most] }: Reproduction): string {
 }
 
 function describeOdds({ fidelity, isDevoted }: Reproduction, hasMarks: boolean): string {
-    if (!hasMarks) return 'Non hai riportato adattamenti alla tana: per ora deciderà il caso.'
-    if (isDevoted) return 'Il primo cucciolo prende sempre l\u2019adattamento che hai riportato di più.'
+    if (!hasMarks) return 'Nessun ricordo del bosco: per ora deciderà il caso. Torna alla tana con un adattamento e un cucciolo potrà ereditarlo.'
+    if (isDevoted) return 'Il primo cucciolo eredita sempre il tuo ricordo più forte.'
 
     return fidelity < 0.5
-        ? 'Un cucciolo prende da come hai vissuto, sugli altri decide spesso il caso.'
-        : 'Almeno un cucciolo prende da come hai vissuto, spesso di più.'
+        ? 'Un cucciolo eredita uno dei tuoi ricordi, sugli altri decide spesso il caso.'
+        : 'Almeno un cucciolo eredita uno dei tuoi ricordi, spesso più di uno.'
 }
 
 function describeEnergy({ banked, evolutionsLeft, pending }: SurvivalEnergy, target: number): string | null {
@@ -87,11 +86,11 @@ export function buildNestViewModel({ creatureName, nest, growth, energy, massKg,
         growth: nest.isGrowing ? describeGrowth(growth) : null,
         cubs: cubs.map(({ id, adaptation, size, isLived, story, diet }) => ({
             id,
-            name: nameAdaptation({ mutation: adaptation, feat: story?.feat ?? null }),
-            trait: `Nel bosco ${describeInnateTrait(innateTraitFor(LIVED_ADAPTATIONS[adaptation].target, LIVED_ADAPTATIONS[adaptation]))}`,
+            name: MUTATION_COPY[adaptation].name,
+            trait: describeChange(LIVED_ADAPTATIONS[adaptation].target, adaptation),
             size,
             sizeLabel: SIZE_COPY[size],
-            originLabel: story ? describeStory(story) : isLived ? 'Dalla tua vita nel bosco' : 'Nato per caso',
+            originLabel: describeOrigin({ isLived, story }),
             isLived,
             diet,
             dietLabel: diet === parentDiet ? DIET_COPY[diet].name : `Nasce ${DIET_COPY[diet].name.toLowerCase()}`,
@@ -106,6 +105,7 @@ export function buildNestViewModel({ creatureName, nest, growth, energy, massKg,
             title: describeYoung(reproduction),
             description: describeOdds(reproduction, marks.length > 0),
             marks: marks.map((adaptation) => nameAdaptation({ mutation: adaptation, feat: nest.stories?.[adaptation]?.feat ?? null })),
+            hopes: describeHopes(nest.stories ?? {}),
             shift: describeDietShift({ diet: dietOfVersion(nest, currentVersionId), food: nest.food, marks: nest.marks, feats: featsOf(nest) }),
             actionLabel: `${reproduction.birth === 'EGGS' ? 'Deponi le uova' : 'Fai nascere i cuccioli'} \u00b7 ${LITTER_ENERGY}`,
             canLay: !nest.isGrowing && banked >= LITTER_ENERGY,

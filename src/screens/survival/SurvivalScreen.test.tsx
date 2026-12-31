@@ -20,7 +20,7 @@ vi.mock('../../survival/start-survival-run', () => ({ startSurvivalRun: run.star
 const TRAITS = [innateTraitFor('TAIL')]
 
 const sheetOf = (diet: SpeciesId | null) => buildCreatureSheet({
-    name: 'Verdello', originLabel: 'Capostipite della specie', image: '/v.png', generation: 0, massKg: 9, mutation: null, diet, traits: TRAITS, abilities: { SWIM: 1 }, shift: null,
+    name: 'Verdello', originLabel: 'Capostipite della specie', image: '/v.png', generation: 0, massKg: 9, birthright: null, heritage: {}, diet, traits: TRAITS, abilities: { SWIM: 1 }, shift: null,
 })
 
 const HUD: SurvivalHud = {
@@ -279,7 +279,7 @@ describe('SurvivalScreen', () => {
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Tanta vita da agguato')
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ne hai persa 41')
         expect(onHarvest.mock.calls).toEqual([[expect.objectContaining({ saved: 20, keptGenes: [] })]])
-        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Nessun segno')
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Nessun ricordo')
         expect(button('Evolvi la creatura')).toBeUndefined()
 
         await act(async () => button('Gioca ancora')!.click())

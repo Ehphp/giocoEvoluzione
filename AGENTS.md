@@ -277,8 +277,10 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   ability is a field of `BodyProfile` that a mutation changes, and every mutation has a cost.
 - **A run is a trip, not a countdown.** Gather, go back to the den, keep it all; die and keep a third.
   Nothing may make dying the quicker way home. `match.ts` decides what is saved, the screen stores it.
-- **Two words, two things.** An *evoluzione* is real, paid with energy and permanent; an *adattamento* is
-  picked during a run and dies with it. Never call one by the name of the other in the interface.
+- **One story, one word for each step** (`heritage-copy.ts`). An *adattamento* is picked during a run and dies with it. Brought back to the
+  den it becomes a *ricordo*. A cub can *ereditare* it, lighter and for ever, and its body changes: that change from parent to child is the
+  *evoluzione*. Energy pays for cubs, never for an evolution of oneself. The feat is in the name of an adaptation, never of a cub, which gets
+  nothing from it but a sign and maybe an ability. Never show a player the English texts written for the drawing models.
 - **Same for the counters of a run.** *Vita* is health, *cibo* is the hunger bar, *energia* is only what is carried home
   and spent on evolutions. Eating feeds all of them, so a text that says "energia" for hunger makes the game unreadable.
 - **An adaptation is named after what it does**, never after a part of the body (`mutation-copy.ts`): "Udito lontano", not

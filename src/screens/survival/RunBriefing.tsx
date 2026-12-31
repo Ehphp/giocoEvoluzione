@@ -26,7 +26,7 @@ const RULES = [
     'Schivi solo i morsi che vedi arrivare, e solo se ti resta fiato: non sprecarlo correndo.',
     'Fermati sul cibo per mangiare: ti sfama, ti avvicina al prossimo adattamento e ti dà energia.',
     'Se il cibo finisce perdi vita. Se finisce la vita la partita è persa.',
-    'Torna alla tana, freccia dorata, e fermati: l\u2019energia è al sicuro e paga le evoluzioni. Se muori ne salvi un terzo.',
+    'Torna alla tana, freccia dorata, e fermati: l\u2019energia è al sicuro e serve a far nascere e crescere i cuccioli. Se muori ne salvi un terzo.',
     'Quando hai sete, freccia azzurra, fermati accanto all\u2019acqua: a secco il fiato torna piano. Il fiume si passa dai guadi, dove l\u2019acqua è chiara.',
     'Nell\u2019acqua fonda passa solo chi sa nuotare: l\u2019onnivoro, o chi è nato con un corpo adatto. Nuotare consuma fiato.',
     'Chi sa arrampicarsi sale spingendo dritto contro un tronco: lassù nessuno ti vede e c\u2019è la frutta, ma tieniti d\u2019occhio il fiato. Alza il dito e spingi per scendere.',
@@ -41,7 +41,9 @@ const RULES = [
     'Ciò che mangi e chi combatti danno DNA diverso: colora la barra Adattamento e decide cosa ti viene proposto.',
     'Un agguato, una fuga per un soffio, due morsi schivati, un nascondiglio, un digiuno, un po\u2019 di tempo nell\u2019acqua o qualche tentativo di salire su un albero o una roccia segnano il prossimo adattamento.',
     'Ogni adattamento ha un pregio e un costo, e finisce con la partita.',
-    'Se lo riporti alla tana, può passare alla prossima evoluzione.',
+    'Se torni alla tana, l\u2019adattamento diventa un ricordo e un cucciolo può ereditarlo: più leggero, ma per sempre. Se muori va perso.',
+    'Crescendo, il cucciolo cambia una parte del corpo: è così che la tua specie si evolve.',
+    'I ricordi d\u2019acqua, di alberi e di rocce possono dare cuccioli che sanno nuotare, arrampicarsi o saltare.',
 ]
 
 /** Who is about to enter the forest, and what waits there. */

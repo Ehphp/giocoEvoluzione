@@ -52,8 +52,8 @@ export const PREVIEW_FAMILY = {
         next: null,
         forms: [
             { trackId: 'track-5', versionId: 'preview-visual-5', adaptation: 'LONG_LEGS' },
-            { trackId: 'track-7', versionId: 'preview-visual-7', adaptation: 'KEEN_EARS' },
-            { trackId: 'track-9', versionId: 'preview-visual-9', adaptation: 'FAT' },
+            { trackId: 'track-7', versionId: 'preview-visual-7', adaptation: 'KEEN_EARS', story: { dna: 'FUNGUS', feat: 'SHADOW' } },
+            { trackId: 'track-9', versionId: 'preview-visual-9', adaptation: 'FAT', story: { dna: 'BERRY', feat: null } },
         ],
     },
     nest: {
@@ -67,7 +67,7 @@ export const PREVIEW_FAMILY = {
             birth: 'EGGS',
             parentVersionId: 'preview-visual-7',
             cubs: [
-                { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, story: { dna: 'FUNGUS', feat: 'CLOSE_CALL' }, massKg: 40, diet: 'FORAGER' },
+                { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, story: { dna: 'ARMORED', feat: 'CLOSE_CALL' }, massKg: 40, diet: 'FORAGER' },
                 { id: 'cub-2', adaptation: 'HORNS', size: 'SAME', isLived: false, massKg: 28, diet: 'GRAZER' },
             ],
         },
@@ -81,6 +81,7 @@ export function buildPreviewNestViewModel(hasCubs: boolean, isGrowing = false): 
         nest: {
             ancestry: ['preview-visual-3'],
             marks: { ARMOR: 3, LONG_LEGS: 1 },
+            stories: { ARMOR: { dna: 'ARMORED', feat: 'CLOSE_CALL' }, LONG_LEGS: { dna: 'MEADOW', feat: 'CLIMB' } },
             food: { plant: 84, meat: 52 },
             isGrowing,
             grown: [],
@@ -89,7 +90,7 @@ export function buildPreviewNestViewModel(hasCubs: boolean, isGrowing = false): 
                 birth: 'EGGS',
                 parentVersionId: 'preview-visual-2',
                 cubs: [
-                    { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, story: { dna: 'FUNGUS', feat: 'CLOSE_CALL' }, massKg: 12, diet: 'FORAGER' },
+                    { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, story: { dna: 'ARMORED', feat: 'CLOSE_CALL' }, massKg: 12, diet: 'FORAGER' },
                     { id: 'cub-2', adaptation: 'MIXED_STOMACH', size: 'SMALLER', isLived: false, massKg: 6, diet: 'FORAGER' },
                     { id: 'cub-3', adaptation: 'LONG_LEGS', size: 'SAME', isLived: true, story: { dna: 'MEADOW', feat: 'DODGE' }, massKg: 8, diet: 'FORAGER' },
                     { id: 'cub-4', adaptation: 'CAMOUFLAGE', size: 'SMALLER', isLived: false, massKg: 6, diet: 'FORAGER' },

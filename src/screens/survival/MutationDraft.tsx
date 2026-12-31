@@ -16,7 +16,7 @@ export function MutationDraft({ offer, onChoose, onClose }: MutationDraftProps) 
     return (
         <Overlay label="Scegli un adattamento" onClose={onClose}>
             <Panel className="mutation-draft">
-                <SheetHeader title="Come ti adatti?" onClose={onClose} />
+                <SheetHeader eyebrow="Per questa partita" title="Come ti adatti?" onClose={onClose} />
                 <div className="mutation-draft__options ev-stagger">
                     {offer.map(({ mutation, dna, feat }) => (
                         <button

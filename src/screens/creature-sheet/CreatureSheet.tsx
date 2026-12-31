@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { MAX_INNATE_TRAITS } from '../../../shared/survival/innate-traits.ts'
 import type { DietShiftCopy } from '../../ui/diet-copy'
 import { CreatureImage } from '../../ui/CreatureImage'
 import { Chip, Panel, Pill, ProgressBar } from '../../ui/components'
@@ -53,7 +54,7 @@ function Stats({ stats }: { stats: readonly SheetStat[] }) {
                     </li>
                 ))}
             </ul>
-            {stats.some(({ change }) => change) ? <small>Le percentuali vengono dalle sue evoluzioni.</small> : null}
+            {stats.some(({ change }) => change) ? <small>Le percentuali vengono dalle evoluzioni della sua famiglia.</small> : null}
         </section>
     )
 }
@@ -109,13 +110,14 @@ export function CreatureSheet({ sheet, titleId, badge, children }: CreatureSheet
                 ) : null}
                 {traits.length > 0 ? (
                     <section className="creature-sheet__section">
-                        <h3>Dalle sue evoluzioni</h3>
+                        <h3>Evoluzioni della sua famiglia</h3>
+                        <p>Valgono in ogni partita, più leggere di un adattamento. Contano le ultime {MAX_INNATE_TRAITS} parti del corpo cambiate.</p>
                         <ul className="creature-sheet__traits">
-                            {traits.map(({ target, part, gain, cost }) => (
+                            {traits.map(({ target, part, heritage, gain, cost }) => (
                                 <li key={target}>
                                     <EvolutionTargetIcon target={target} aria-hidden="true" />
                                     <div>
-                                        <strong>{part}</strong>
+                                        <strong>{heritage ? `${part} \u00b7 ${heritage}` : part}</strong>
                                         <span data-side="gain">{gain}</span>
                                         <span data-side="cost">{cost}</span>
                                     </div>

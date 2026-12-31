@@ -8,6 +8,7 @@ import { SpriteTest } from './SpriteTest'
 import { SurvivalResult } from '../screens/survival/SurvivalResult'
 import { CubReveal } from '../screens/nest/CubReveal'
 import { NestScreen } from '../screens/nest/NestScreen'
+import { describeChange, describeHeritage } from '../ui/heritage-copy'
 import { CollectionScreen } from '../screens/collection/CollectionScreen'
 import { CreatureVisualProgressionScreen } from '../components/creature-visual-progression/CreatureVisualProgressionScreen'
 import { readDiet } from '../../shared/breeding/diet.ts'
@@ -255,9 +256,9 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
                 {route === 'cub-reveal' ? (
                     <CubReveal
                         cub={{
-                            name: 'Resistenza del sopravvissuto',
-                            description: 'Placche spesse e arrotondate lungo la schiena, con una vecchia cicatrice.',
-                            trait: 'Nel bosco hai più vita, ma sei un po’ più lento.',
+                            name: 'Scudo di placche',
+                            description: describeHeritage('ARMOR', { dna: 'ARMORED', feat: 'CLOSE_CALL' }),
+                            trait: `${describeChange('DORSAL_STRUCTURES', 'ARMOR')}.`,
                             imageUrl: ASSETS.creatures.default,
                             parentImageUrl: ASSETS.creatures.default,
                         }}

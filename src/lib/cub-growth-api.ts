@@ -20,7 +20,6 @@ export type CubPortrait = Readonly<{
     parentVersionId: string
     evolutionTargetId: EvolutionTargetId | null
     name: string
-    description: string
     imageUrl: string
     parentImageUrl: string | null
 }>
@@ -71,7 +70,6 @@ export async function fetchCubPortrait(creatureId: string): Promise<CubPortrait>
         parentVersionId: status.productPreview.sourceVisualVersionId,
         evolutionTargetId: track.evolutionTargetId ?? null,
         name: status.productPreview.conceptName,
-        description: status.productPreview.evolutionaryFunction,
         imageUrl: status.result.signedUrl,
         parentImageUrl: parent.visual.signedUrl,
     }

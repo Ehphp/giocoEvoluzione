@@ -22,7 +22,8 @@ schermata del nido ci sono, e sono accesi per tutti: `VITE_NEST_ENABLED=false` l
   l'allevamento genera un'immagine, al massimo 10 al giorno.
 - Una sola strada per evolvere. I duelli sono stati tolti: le vittorie accumulate non si convertono. Le forme esistenti
   diventano antenati.
-- Parole: *specie*, *esemplare*, *cucciolata*, *cucciolo*. *Adattamento* resta solo per la partita.
+- Parole: *specie*, *esemplare*, *cucciolata*, *cucciolo*. *Adattamento* resta solo per la partita; riportato alla tana è un
+  *ricordo*, un cucciolo può *ereditarlo*, e il corpo che cambia da genitore a figlio è l'*evoluzione*. I testi sono in `src/ui/heritage-copy.ts`.
 
 ## Uova o parto
 

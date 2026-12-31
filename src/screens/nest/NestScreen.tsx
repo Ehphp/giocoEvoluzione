@@ -132,10 +132,11 @@ export function NestScreen({ viewModel, isUnknown, isBusy, errorMessage, onRaise
                                     <h2>{viewModel.next.title}</h2>
                                     <p>{viewModel.next.description}</p>
                                     {viewModel.next.marks.length > 0 ? (
-                                        <ul className="nest-card__marks" aria-label="Adattamenti riportati alla tana">
+                                        <ul className="nest-card__marks" aria-label="Ricordi del bosco">
                                             {viewModel.next.marks.map((name) => <li key={name}><Chip>{name}</Chip></li>)}
                                         </ul>
                                     ) : null}
+                                    {viewModel.next.hopes ? <p>{viewModel.next.hopes}</p> : null}
                                     <DietShift shift={viewModel.next.shift} />
                                     {viewModel.next.canLay ? (
                                         <Button tone={viewModel.next.warning ? 'cream' : 'evolve'} block disabled={isBusy} onClick={handleLay}>

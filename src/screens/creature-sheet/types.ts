@@ -4,7 +4,14 @@ import type { SpeciesId } from '../../../shared/survival/types.ts'
 import type { DietShiftCopy } from '../../ui/diet-copy'
 
 /** What one part of the body is worth in the forest. */
-export type SheetTrait = Readonly<{ target: EvolutionTargetId; part: string; gain: string; cost: string }>
+export type SheetTrait = Readonly<{
+    target: EvolutionTargetId
+    part: string
+    /** The adaptation it goes back to. Null for the oldest forms. */
+    heritage: string | null
+    gain: string
+    cost: string
+}>
 
 export type SheetStat = Readonly<{
     id: StatId

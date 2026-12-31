@@ -103,8 +103,8 @@ export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, cu
                         </ul>
                         <span>
                             {outcome.keptGenes.length > 0
-                                ? isNest ? 'Lasciano un segno: i prossimi cuccioli potranno nascere così' : 'Lasciano un segno: la tua creatura si evolverà così'
-                                : 'Nessun segno sulla creatura: non li hai riportati alla tana'}
+                                ? isNest ? 'Diventano ricordi: un cucciolo potrà ereditarli' : 'Lasciano un segno: la tua creatura si evolverà così'
+                                : 'Nessun ricordo: non li hai riportati alla tana'}
                         </span>
                     </div>
                 ) : null}

@@ -1,12 +1,13 @@
 import { dietOfVersion, featsOf } from '../../../shared/breeding/diet.ts'
 import { abilitiesOf } from '../../../shared/survival/abilities.ts'
-import { withLivedTraits } from '../../../shared/survival/lived-adaptations.ts'
+import { withLivedTraits, type LivedForm } from '../../../shared/survival/lived-adaptations.ts'
 import { innateTraitsOf } from '../../../shared/survival/innate-traits.ts'
-import { EVOLUTION_TARGET_BY_ID, isEvolutionTargetId } from '../../../shared/creature-transformations/evolution-targets.ts'
+import { EVOLUTION_TARGET_BY_ID, isEvolutionTargetId, type EvolutionTargetId } from '../../../shared/creature-transformations/evolution-targets.ts'
+import type { MutationId } from '../../../shared/survival/types.ts'
 import { buildCreatureVisualVersions } from '../../components/creature-visual-progression/visual-versions'
 import type { CreatureNest } from '../../lib/creature-nest-api'
 import { describeDietShift } from '../../ui/diet-copy'
-import { nameAdaptation } from '../../ui/mutation-copy'
+import { MUTATION_COPY } from '../../ui/mutation-copy'
 import { buildCreatureSheet } from '../creature-sheet/build-creature-sheet'
 import { massOfVersion } from '../home/build-home-view-model'
 import type { CollectionViewModel, CollectionViewModelInput, Specimen } from './types'
@@ -20,6 +21,21 @@ function describeNest({ isGrowing, litter }: CreatureNest): string {
     const waiting = litter?.cubs.length ?? 0
 
     return waiting === 0 ? 'Il nido è vuoto' : count(waiting, 'cucciolo aspetta nel nido', 'cuccioli aspettano nel nido')
+}
+
+/** The adaptation behind the latest change of each part. A part whose latest change has none is left out. */
+function heritageOf(
+    family: ReadonlyArray<Readonly<{ id: string; versionNumber: number; evolutionTargetId?: string | null }>>,
+    currentVersionNumber: number,
+    lived: readonly LivedForm[],
+): Readonly<Partial<Record<EvolutionTargetId, MutationId>>> {
+    const oldestFirst = family
+        .filter(({ versionNumber }) => versionNumber <= currentVersionNumber)
+        .sort((one, other) => one.versionNumber - other.versionNumber)
+
+    return Object.fromEntries(oldestFirst.flatMap(({ id, evolutionTargetId }) => (
+        evolutionTargetId ? [[evolutionTargetId, lived.find(({ versionId }) => versionId === id)?.adaptation]] : []
+    )))
 }
 
 export function buildCollectionViewModel({
@@ -51,7 +67,6 @@ export function buildCollectionViewModel({
         const parent = versions.find(({ id }) => id === version.parentId)
         const lived = becoming?.forms.find(({ versionId }) => versionId === version.id)
         const target = version.evolutionTargetId
-        const story = lived?.story ?? null
         const diet = nest ? dietOfVersion(nest, version.id) : fallbackDiet
 
         return {
@@ -73,9 +88,12 @@ export function buildCollectionViewModel({
                     version,
                     heightMeters: version.isCurrent ? creature.heightMeters : undefined,
                 }),
-                mutation: lived ? nameAdaptation({ mutation: lived.adaptation, feat: story?.feat ?? null }) : isEvolutionTargetId(target) ? EVOLUTION_TARGET_BY_ID[target].label : null,
+                birthright: lived
+                    ? { name: MUTATION_COPY[lived.adaptation].name, isInherited: Boolean(lived.story) }
+                    : isEvolutionTargetId(target) ? { name: EVOLUTION_TARGET_BY_ID[target].label, isInherited: false } : null,
                 diet,
                 traits: innateTraitsOf(family, version.versionNumber),
+                heritage: heritageOf(family, version.versionNumber, becoming?.forms ?? []),
                 abilities: abilitiesOf(family, version.versionNumber),
                 shift: version.isCurrent && nest && diet ? describeDietShift({ diet, food: nest.food, marks: nest.marks, feats: featsOf(nest) }) : null,
             }),

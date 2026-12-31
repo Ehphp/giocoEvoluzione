@@ -95,10 +95,10 @@ describe('the nest', () => {
         expect([actionAt('READY'), actionAt('CUTTING'), actionAt('CUTTING', true), actionAt('DRAWN')]).toEqual(['DRAW', null, 'CUT_OUT', 'MEET'])
     })
 
-    it('tells how a cub was earned, in its name and in its origin', () => {
+    it('tells how a cub was earned in its origin, never in its name: the feat is worth nothing to it', () => {
         const story = { dna: 'FUNGUS', feat: 'CLOSE_CALL' } as const
         const { cubs } = build({ ...NEST, litter: { ...NEST.litter!, cubs: [{ ...CUB, adaptation: 'HORNS', isLived: true, story }] } }, 0)
-        expect(cubs[0]).toMatchObject({ name: 'Carica potente del sopravvissuto', originLabel: 'Dal DNA di funghi \u00b7 Salvo per un soffio' })
+        expect(cubs[0]).toMatchObject({ name: 'Carica potente', originLabel: 'Ereditato \u00b7 DNA di funghi \u00b7 Salvo per un soffio' })
         expect(readNest({ marks: { HORNS: 1, ARMOR: 1 }, stories: { HORNS: story, ARMOR: { dna: 'MOON' } } }).stories).toEqual({ HORNS: story })
     })
 

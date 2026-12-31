@@ -1,4 +1,3 @@
-import type { LivedStory } from '../../shared/survival/lived-adaptations.ts'
 import type { Adaptation, DnaId, FeatId, MutationId } from '../../shared/survival/types.ts'
 
 type MutationCopy = Readonly<{ name: string; isPlural?: boolean; gain: string; cost: string }>
@@ -50,16 +49,14 @@ export const FEAT_COPY: Readonly<Record<FeatId, FeatCopy>> = {
     JUMP: { name: 'Voglia di saltare', suffix: 'dei massi', effect: 'parti più in fretta' },
 }
 
-/** The full name of an adaptation: what it is good for, and the feat that marked it. */
+/**
+ * The full name of an adaptation: what it is good for, and the feat that marked it. Never for a cub: what it inherits is
+ * worth the same with or without the feat, which only shows in its drawing and in its story (`heritage-copy.ts`).
+ */
 export function nameAdaptation({ mutation, feat }: Pick<Adaptation, 'mutation' | 'feat'>): string {
     const { name, isPlural } = MUTATION_COPY[mutation]
     if (!feat) return name
     const { suffix, pluralSuffix } = FEAT_COPY[feat]
 
     return `${name} ${isPlural ? pluralSuffix ?? suffix : suffix}`
-}
-
-/** Where a real mutation comes from, in one line. */
-export function describeStory({ dna, feat }: LivedStory): string {
-    return `Dal ${DNA_COPY[dna].name}${feat ? ` \u00b7 ${FEAT_COPY[feat].name}` : ''}`
 }

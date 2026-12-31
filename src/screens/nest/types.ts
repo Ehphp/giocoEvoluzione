@@ -5,7 +5,7 @@ import type { DietShiftCopy } from '../../ui/diet-copy'
 export type NestCubViewModel = Readonly<{
     id: string
     name: string
-    /** What it is worth in the forest, both sides of the bargain. */
+    /** The part that changes and what it is worth in the forest, both sides of the bargain. */
     trait: string
     size: CubSize
     sizeLabel: string
@@ -40,8 +40,10 @@ export type NestViewModel = Readonly<{
     next: Readonly<{
         title: string
         description: string
-        /** The adaptations that may come back in it, strongest first. */
+        /** The adaptations it remembers and its young may inherit, strongest first. */
         marks: readonly string[]
+        /** What those make more likely beside their own bargain. */
+        hopes: string | null
         /** What they may eat. */
         shift: DietShiftCopy
         actionLabel: string

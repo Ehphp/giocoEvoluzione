@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 
-import { innateTraitFor } from '../../../shared/survival/innate-traits.ts'
-import { LIVED_ADAPTATIONS } from '../../../shared/survival/lived-adaptations.ts'
-import type { MutationId } from '../../../shared/survival/types.ts'
+import type { LivedForm } from '../../../shared/survival/lived-adaptations.ts'
 import { fetchCreatureBecoming } from '../../lib/creature-becoming-api'
 import { fetchCubPortrait, welcomeCub, type CubPortrait } from '../../lib/cub-growth-api'
-import { describeInnateTrait } from '../../ui/innate-trait-copy'
+import { describeChange, describeHeritage } from '../../ui/heritage-copy'
 import { CubReveal } from './CubReveal'
 
 type ConnectedCubRevealProps = {
@@ -15,12 +13,10 @@ type ConnectedCubRevealProps = {
     onClose: () => void
 }
 
-type Loaded = Readonly<{ portrait: CubPortrait; adaptation: MutationId | undefined }>
+type Loaded = Readonly<{ portrait: CubPortrait; lived: LivedForm | undefined }>
 
-function traitOf({ portrait, adaptation }: Loaded): string | null {
-    if (!portrait.evolutionTargetId) return null
-
-    return `Nel bosco ${describeInnateTrait(innateTraitFor(portrait.evolutionTargetId, adaptation && LIVED_ADAPTATIONS[adaptation]))}.`
+function traitOf({ portrait, lived }: Loaded): string | null {
+    return portrait.evolutionTargetId && `${describeChange(portrait.evolutionTargetId, lived?.adaptation)}.`
 }
 
 export function ConnectedCubReveal({ creatureId, onWelcomed, onClose }: ConnectedCubRevealProps) {
@@ -34,7 +30,7 @@ export function ConnectedCubReveal({ creatureId, onWelcomed, onClose }: Connecte
         let isCurrent = true
         Promise.all([fetchCubPortrait(creatureId), fetchCreatureBecoming(creatureId).catch(() => null)])
             .then(([portrait, becoming]) => {
-                if (isCurrent) setLoaded({ portrait, adaptation: becoming?.forms.find(({ trackId }) => trackId === portrait.trackId)?.adaptation })
+                if (isCurrent) setLoaded({ portrait, lived: becoming?.forms.find(({ trackId }) => trackId === portrait.trackId) })
             })
             .catch((error: unknown) => {
                 if (isCurrent) setErrorMessage(error instanceof Error ? error.message : 'Il cucciolo non è disponibile al momento.')
@@ -62,7 +58,7 @@ export function ConnectedCubReveal({ creatureId, onWelcomed, onClose }: Connecte
         <CubReveal
             cub={loaded ? {
                 name: loaded.portrait.name,
-                description: loaded.portrait.description,
+                description: loaded.lived ? describeHeritage(loaded.lived.adaptation, loaded.lived.story) : null,
                 trait: traitOf(loaded),
                 imageUrl: loaded.portrait.imageUrl,
                 parentImageUrl: loaded.portrait.parentImageUrl ?? '',
