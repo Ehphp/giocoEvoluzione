@@ -17,9 +17,11 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly string[]>> = O
     // Its look is fixed by `requiredFeature`: these only vary the foot.
     WEBBED_FEET: ['the broad foot of a duck', 'the long-toed foot of a frog', 'the furred paddle of an otter'],
     LONG_TAIL: [
-        'a long, thick, muscular tail held as a counterweight, as in kangaroos',
-        'a long, heavy furred tail, thick to its very end, as in snow leopards',
-        'a long tail flattened from side to side like a rudder, as in monitor lizards',
+        'a long, thick, bare muscular tail, very broad at the root and tapering evenly to a blunt point, as in kangaroos',
+        'a long, heavy tail in dense soft fur, as thick as a leg to its very end, with a rounded tip, as in snow leopards',
+        'a long, tall tail flattened from side to side like the blade of an oar, with a low ridge on top, as in monitor lizards',
+        'a stiff, strong tail that ends in a heavy round club of bone, as in ankylosaurs',
+        'a short-rooted, very broad tail, flat as a paddle and covered in large scales, as in beavers',
     ],
     HORNS: [
         'two heavy ridged horns curling back beside the head, as in rams',

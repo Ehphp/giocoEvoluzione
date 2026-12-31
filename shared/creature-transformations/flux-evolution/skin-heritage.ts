@@ -115,7 +115,11 @@ export function describeTorsoSkin(target: EvolutionTargetId, heritage: SkinHerit
 
 /** For the concept of any other part, as the last word like `describeWhatStays`. */
 export function describeSkinEcho(target: EvolutionTargetId, heritage: SkinHeritage | undefined): readonly string[] {
-    if (target === 'BODY_SHAPE' || !heritage?.worn) return []
+    if (target === 'BODY_SHAPE') return []
+    if (!heritage?.worn)
+        return [
+            `BODY COLOURS: you cannot see the colours of this creature, so do not guess them: name none for the part as a whole. The first visualDetails entry says that the part is in the main colours of the body, lighter or darker where its form needs it. Horn, bone, teeth and claws keep their natural pale or dark tone. At most one other colour is named, as a small accent.`,
+        ]
     const { bond, worn } = heritage
 
     return [
@@ -135,7 +139,11 @@ export function skinSections(target: EvolutionTargetId, heritage: SkinHeritage |
             'THE TORSO KEEPS ITS SKIN',
             'The torso changes its form only. Its colours, pattern and covering stay those of the source image and continue without a break onto neck, limbs and tail. No new plates, coat or colours that begin and end on the torso.',
         ]
-    if (!heritage?.worn) return []
+    if (!heritage?.worn)
+        return [
+            'IN THE COLOURS OF THE BODY',
+            'The new part takes its main colours and its kind of markings from the body in the source image, lighter or darker where its form needs it, so that it looks grown by this very creature. Horn, bone, teeth and claws keep their natural tone. Any other colour named in the mutation is only a small accent.',
+        ]
 
     return [
         'BELONGS TO THE SAME SKIN',

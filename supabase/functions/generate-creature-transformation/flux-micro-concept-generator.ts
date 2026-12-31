@@ -19,13 +19,14 @@ import {
     withoutLightEffects,
 } from '../../../shared/creature-transformations/flux-evolution/drawable-concept.ts'
 import { describeDorsalCover } from '../../../shared/creature-transformations/flux-evolution/dorsal-cover.ts'
+import { describeTailForm } from '../../../shared/creature-transformations/flux-evolution/tail-form.ts'
 import { describeSkinEcho, describeSkinToEvolve, describeTorsoSkin, describeWhatStays } from '../../../shared/creature-transformations/flux-evolution/skin-heritage.ts'
 import { withoutNegatedClauses } from '../../../shared/creature-transformations/flux-evolution/negated-text.ts'
 import type { FluxEvolutionPlan } from '../../../shared/creature-transformations/flux-evolution/evolution-plan.ts'
 import type { CreatureSemanticIdentity } from '../../../shared/creature-transformations/contracts.ts'
 import {
-    DRAWABLE_TAIL_INSTRUCTION,
-    DRAWABLE_TAIL_RETRY,
+    drawableTailInstruction,
+    drawableTailRetry,
     isDrawableTail,
     withoutUndrawableTail,
 } from '../../../shared/creature-transformations/flux-evolution/tail-concept.ts'
@@ -86,8 +87,11 @@ export function isTopologicallyCompatibleFluxMicroConcept(concept: FluxMicroConc
     const text = withoutNegatedClauses(
         [concept.conceptName, concept.mutationIdea, ...concept.visualDetails].join('\n'),
     )
-    if (INDEPENDENT_APPENDAGE_PATTERN.test(text) || ADDED_TOPOLOGY_PATTERN.test(text)) return false
-    return plan.evolutionTargetId !== 'TAIL' || !TAIL_SPLIT_PATTERN.test(text)
+    // Two tails can be told apart, "split" and "separate" without a third one appearing.
+    const hasSeveralTails = plan.evolutionTargetId === 'TAIL' && plan.anatomyContract.resultTopology.tailCount > 1
+    const checked = hasSeveralTails ? text.replace(/\b(?:second|separate|independent)\s+tails?\b/gi, 'tail') : text
+    if (INDEPENDENT_APPENDAGE_PATTERN.test(checked) || ADDED_TOPOLOGY_PATTERN.test(checked)) return false
+    return plan.evolutionTargetId !== 'TAIL' || hasSeveralTails || !TAIL_SPLIT_PATTERN.test(text)
 }
 
 const NOVELTY_STOP_WORDS = new Set([
@@ -275,7 +279,7 @@ export function composeFluxMicroConceptInstructions(
         `TARGET FREEDOM: ${contract.targetAllowances.join(' ')}`,
         ...(tailPresentationLock
             ? [
-                  ...(tailStructural ? [] : [DRAWABLE_TAIL_INSTRUCTION]),
+                  ...(tailStructural ? [] : [drawableTailInstruction(contract.resultTopology.tailCount)]),
                   'TAIL POSE AND BODY LOCK: Preserve the original pose and body plan. Do not make the creature taller, more upright, more serpentine or substantially elongated. Do not lengthen the neck, redesign the torso or reposition the limbs. A tail mutation does not authorize a posture or stance change.',
                   'TAIL LOCALITY AND INTEGRATION: Keep the mutation confined to the tail and the minimum local anatomical integration required at the tail root. Every resulting tail must read clearly as a tail, never as wings, dorsal fronds, back ornaments, unrelated fins or independently rooted appendages.',
                   'TAIL NON-TARGET PRESERVATION: Preserve the head, face, neck proportions, torso proportions, limb roots, limb placement, original stance and overall body presentation. Do not redesign the rest of the creature to present the tail mutation.',
@@ -338,13 +342,15 @@ export function composeFluxMicroConceptInstructions(
               ]
             : []),
         ...(retryForDrawing ? [DRAWABLE_CONCEPT_RETRY] : []),
-        ...(retryForTail ? [DRAWABLE_TAIL_RETRY] : []),
+        ...(retryForTail ? [drawableTailRetry(contract.resultTopology.tailCount)] : []),
         ...describeLivedStory(plan.livedStory),
-        // With its form already given, all the inspiration would bring to a torso is a coat that ends there, and to a back that matures a row of spines.
-        ...((bodyShapePresentationLock && (plan.livingAnswer || plan.lineage.isMaturing)) || (dorsalPresentationLocalityLock && plan.lineage.isMaturing) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
+        // With its form already given, all the inspiration would bring to a torso is a coat that ends there, to a tail a covering that
+        // hides which tail it is, and to a back that matures a row of spines.
+        ...(((bodyShapePresentationLock || tailPresentationLock) && (plan.livingAnswer || plan.lineage.isMaturing)) || (dorsalPresentationLocalityLock && plan.lineage.isMaturing) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
         ...describeHeadFocus(plan.headFocus),
         ...(isSkin && plan.skinHeritage ? [describeWhatStays(plan.skinHeritage)] : describeSkinEcho(plan.evolutionTargetId, plan.skinHeritage)),
-        ...describeDorsalCover(plan.evolutionTargetId, plan.lineage, plan.skinHeritage),
+        ...describeDorsalCover(plan.evolutionTargetId, plan.lineage),
+        ...describeTailForm(contract, plan.lineage, plan.livingAnswer),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
     ].join('\n')
 }
@@ -394,6 +400,7 @@ export class FluxMicroConceptGenerator {
     }
 
     async generate(input: GenerateFluxMicroConceptInput): Promise<FluxMicroConcept> {
+        const { tailCount } = input.plan.anatomyContract.resultTopology
         let retryForNovelty = false
         let retryForTopology = false
         let retryForDrawing = false
@@ -459,7 +466,7 @@ export class FluxMicroConceptGenerator {
                     ? validateFluxMicroConceptTargetSemantics(concept, input.plan)
                     : { valid: false, violations: [] }
                 const isDrawable = concept ? isDrawableConcept(concept) : false
-                const isTailDrawable = concept ? !needsDrawableTail(input.plan) || isDrawableTail(concept) : false
+                const isTailDrawable = concept ? !needsDrawableTail(input.plan) || isDrawableTail(concept, tailCount) : false
                 if (
                     concept &&
                     isTopologyCompatible &&
@@ -469,7 +476,7 @@ export class FluxMicroConceptGenerator {
                 ) {
                     const drawable = isDrawable ? concept : withoutLightEffects(concept)
 
-                    return isTailDrawable ? drawable : withoutUndrawableTail(drawable)
+                    return isTailDrawable ? drawable : withoutUndrawableTail(drawable, tailCount)
                 }
                 retryForDrawing = Boolean(concept && !isDrawable)
                 retryForTail = Boolean(concept && !isTailDrawable)

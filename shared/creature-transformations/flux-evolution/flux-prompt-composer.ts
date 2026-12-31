@@ -4,6 +4,7 @@ import type { AnatomyContract } from './anatomy-contract.ts'
 import { dorsalSections } from './dorsal-cover.ts'
 import type { FluxMicroConcept } from './micro-concept.ts'
 import { replacementSections } from './replacement-rule.ts'
+import { tailFormSections } from './tail-form.ts'
 import { skinSections, type SkinHeritage } from './skin-heritage.ts'
 
 export type ComposeFluxPromptInput = Readonly<{
@@ -109,7 +110,10 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
               ? 'Preserve the same camera angle, 3/4 view, facing direction and overall presentation as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nOnly the posture and silhouette changes required by the authorized structural mutation are allowed.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.'
               : 'Preserve the exact same camera angle, 3/4 view, facing direction and overall pose as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nThe mutation must be achieved without changing how the creature is oriented.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.',
         'STRICT FRAMING',
-        'Show the entire creature and every appendage.\n\nNothing may touch or cross the canvas boundary.\n\nKeep at least 8-10% clear background margin around the complete silhouette.\n\nIf the mutation requires more space, zoom out instead of cropping or rotating the creature.',
+        'Show the entire creature and every appendage.\n\nNothing may touch or cross the canvas boundary.\n\nKeep at least 8-10% clear background margin around the complete silhouette.\n\n' +
+            (tailPresentationLock && !retryFraming
+                ? 'If the tail requires more space, curl it closer to the body: do not crop, rotate or shrink the creature.'
+                : 'If the mutation requires more space, zoom out instead of cropping or rotating the creature.'),
         ...(retryFraming ? [retryFraming] : []),
         'ANATOMY LOCK',
         [
@@ -145,7 +149,8 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
         ].join('\n'),
         ...replacementSections(contract),
         ...skinSections(contract.target, input.skinHeritage),
-        ...dorsalSections(contract.target, input.skinHeritage),
+        ...tailFormSections(contract, Boolean(retryFraming)),
+        ...dorsalSections(contract.target),
         'BIOLOGICAL PRIOR',
         'Prefer living animal tissue and naturally grown anatomy.\n\nEvolutionary structures must look grown from the creature itself.\n\nNo metal, machinery, technology, manufactured accessories or artificial materials unless explicitly required by the mutation.',
         'NON-TARGET PRESERVATION',

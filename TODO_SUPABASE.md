@@ -1,5 +1,11 @@
 # TODO Supabase
 
+## 2026-12-31 — La coda ha la forma di un animale: DA FARE
+
+Anche quando sono due. I colori vengono dal corpo per ogni parte, se la pelle non si è mai evoluta. Nessuna migration, nessun secret.
+
+- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
+
 ## 2026-12-31 — Il dorso copre la schiena: FATTO
 
 Non più una fila sulla spina ma una copertura fino a metà fianchi, nei colori della creatura. Nessuna migration, nessun secret.

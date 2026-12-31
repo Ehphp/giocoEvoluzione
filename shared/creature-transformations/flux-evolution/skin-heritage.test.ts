@@ -16,9 +16,9 @@ describe('the skin of a creature', () => {
         expect(heritage.worn).not.toMatch(/Old Scales|Long Tail/)
     })
 
-    it('says nothing to the other parts until it has evolved', () => {
+    it('leaves the other parts in the colours of the body until it has evolved', () => {
         expect(resolveSkinHeritage({ evolutionTargetId: 'TAIL', previousTransformations: [history[2]!], seed: 'one' })).toBeUndefined()
-        expect(skinSections('TAIL', undefined)).toEqual([])
+        expect(skinSections('TAIL', undefined)).toContain('IN THE COLOURS OF THE BODY')
     })
 
     it('hands on one thing at a time, each of them in turn', () => {

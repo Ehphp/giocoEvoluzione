@@ -199,7 +199,8 @@ export function buildFluxEvolutionPlan(input: {
         ...(previousDirectionId ? { previousDirectionId } : {}),
     })
     const skinHeritage = resolveSkinHeritage(input)
-    const hasFreeForm = !lineage.isMaturing && capability.capability === 'ANATOMICAL_MUTATION'
+    // A split says how many tails there are, not what they look like: without a form the old one is drawn twice.
+    const hasFreeForm = !lineage.isMaturing && (capability.capability === 'ANATOMICAL_MUTATION' || capability.bodyPlanMutationId === 'TAIL_SPLIT')
 
     return Object.freeze({
         evolutionTargetId: input.evolutionTargetId,

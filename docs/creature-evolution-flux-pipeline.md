@@ -59,9 +59,17 @@ L'adattamento disegnato è salvato in `concept_snapshot.adaptation`.
 `dorsal-cover.ts`. La struttura va dalla nuca alla coda e scende a metà fianchi, dal lato che si vede. Con la vecchia regola ("locale e
 subordinata") cambiava il 6% del disegno, contro il 20% e più delle altre parti.
 
-- **Colori**: quelli della pelle evoluta; se la pelle non si è mai evoluta, il colore del corpo in un tono più scuro.
 - **Maturazione**: due volte, in larghezza. Poi una forma nuova che conserva qualcosa della vecchia, perché al dorso arriva solo "Resistenza".
 - **Controllo**: al secondo tentativo si tolgono le frasi fuori regola (pinne, vele, ali) invece di far fallire l'evoluzione.
+
+### La coda è di un animale solo
+
+`tail-form.ts`. La forma animale vale dalla radice alla punta e vince su tutto; le regole non nominano più pinne e ventagli, e l'ispirazione
+casuale non arriva. Il ciuffo di foglie della nascita sparisce.
+
+- **Due code** (una volta su quattro): hanno anche loro una forma, uguale per entrambe. Chi ne ha due continua a riceverne due.
+- **Maturazione**: due volte la stessa coda, più spessa o più folta, poi una forma nuova.
+- **Grandezza del corpo**: non cambia. Se manca spazio la coda si arrotola; solo un'immagine tagliata fa rimpicciolire la creatura.
 
 ### La pelle fa da filo conduttore
 
@@ -71,7 +79,8 @@ colori e i dettagli del suo concept.
 - **Pelle nuova**: copre tutto il corpo, dalla testa alla coda. Circa un quarto conserva una cosa di quella di prima: colore, motivo o tipo di
   rivestimento, uno a rotazione. Alla prima evoluzione restano i colori di nascita. Non matura mai, perché ha un solo adattamento.
 - **Ogni altra parte**: circa un terzo riprende una cosa della pelle, il resto è suo. Se la pelle non si è mai evoluta vale quella disegnata sui torsi,
-  se nominano un colore (per esempio le piastre rosse e blu di un corpo più grosso); altrimenti non riceve niente.
+  se nominano un colore (per esempio le piastre rosse e blu di un corpo più grosso); altrimenti prende i colori del corpo,
+  e il testo non ne inventa: chi lo scrive non vede l'immagine.
 - **Il corpo** cambia forma e tiene la pelle che ha, senza ispirazione per il rivestimento: ridipinto da solo sembrava una pelle ferma al petto.
 
 ## Parte, bisogno, risposta

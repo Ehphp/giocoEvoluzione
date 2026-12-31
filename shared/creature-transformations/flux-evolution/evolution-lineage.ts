@@ -31,18 +31,19 @@ export type EvolutionLineageContext = Readonly<{
     family: EvolutionTargetFamily
     /** Latest adopted semantic state of this exact target, if a continuation needs it. */
     currentTargetState: EvolutionLineageEntry | null
-    /** The same adaptation again on the same part: that state grows into its next stage instead of making room for another. Never the skin, which has one adaptation only and would stay the same for ever: see `skin-heritage.ts`. The back does it twice, then takes a new form. */
+    /** The same adaptation again on the same part: that state grows into its next stage instead of making room for another. Never the skin, which has one adaptation only and would stay the same for ever: see `skin-heritage.ts`. Back and tail do it twice, then take a new form. */
     isMaturing: boolean
 }>
 
-/** The back answers one need only: grown for ever, it would never change again. After this many stages it takes a new form. */
-const DORSAL_STAGES = 3
+/** Back and tail answer one need only: grown for ever, they would never change again. After this many stages they take a new form. */
+const ONE_NEED_TARGETS: ReadonlySet<EvolutionTargetId> = new Set<EvolutionTargetId>(['DORSAL_STRUCTURES', 'TAIL'])
+const STAGES = 3
 
 function hasReachedFullGrowth(target: EvolutionTargetId, states: readonly EvolutionLineageEntry[], adaptation: MutationId | undefined): boolean {
-    if (target !== 'DORSAL_STRUCTURES') return false
+    if (!ONE_NEED_TARGETS.has(target)) return false
     const lastOther = states.findLastIndex((entry) => entry.adaptation !== adaptation)
 
-    return (states.length - 1 - lastOther) % DORSAL_STAGES === 0
+    return (states.length - 1 - lastOther) % STAGES === 0
 }
 
 function toEntry(summary: PreviousCreatureTransformationSummary): EvolutionLineageEntry {

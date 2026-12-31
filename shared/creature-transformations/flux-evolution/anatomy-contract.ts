@@ -91,7 +91,7 @@ type TargetContract = Readonly<{
 const TARGET_CONTRACTS: Readonly<Record<EvolutionTargetId, TargetContract>> = Object.freeze({
     TAIL: {
         allowances: [
-            'Reshape the existing tail freely: thickness, length up to about one and a half times the current one, segmentation, tip, fins, fans, ridges, spikes and any structure anchored to that tail.',
+            'Reshape the existing tail freely: thickness, length up to about one and a half times the current one, outline, covering and tip.',
             'A strong tail-local silhouette change is wanted; it must not alter the body silhouette outside the tail.',
         ],
         preservation: ['The tail remains connected to the same anatomical root and body region.'],
