@@ -1,7 +1,7 @@
 import { Container } from 'pixi.js'
 
 import { SCENE_PALETTE } from '../scene/scene-palette.ts'
-import type { ForestAtlas } from './forest-frames.ts'
+import type { ForestAtlas, Frame } from './forest-frames.ts'
 
 type ShadowShape = Readonly<{
     /** Half of what touches the ground. */
@@ -11,6 +11,8 @@ type ShadowShape = Readonly<{
     /** How far below the anchor its middle falls. */
     drop?: number
     flatness?: number
+    caster?: Frame
+    scale?: number
 }>
 
 const CONTACT_ALPHA = 0.62
@@ -20,9 +22,9 @@ const VISIBLE_SHARE = 0.72
 
 /**
  * What ties a drawing to the ground: a dark line where it touches and a fainter shade around, straight
- * below because the light comes from above. Two sprites of the atlas, no filter and no extra pass.
+ * below the base. Project the silhouette away from the upper-left light using the same atlas.
  */
-export function drawContactShadow(atlas: ForestAtlas, { halfWidth, spread, drop = 0, flatness = 0.45 }: ShadowShape): Container {
+export function drawContactShadow(atlas: ForestAtlas, { halfWidth, spread, drop = 0, flatness = 0.45, caster, scale = 1 }: ShadowShape): Container {
     const view = new Container()
     const spot = atlas.variantsOf('shadow')[0]!
 
@@ -33,6 +35,17 @@ export function drawContactShadow(atlas: ForestAtlas, { halfWidth, spread, drop 
         shade.alpha = alpha
         shade.tint = SCENE_PALETTE.shadow
         view.addChild(shade)
+    }
+
+    if (caster) {
+        const shadow = atlas.draw(caster, { scale })
+        // Map each unit above the ground to a shorter distance right and down.
+        shadow.scale.y *= -0.5
+        shadow.skew.x = Math.atan2(0.42, 0.27)
+        shadow.y = drop
+        shadow.tint = SCENE_PALETTE.shadow
+        shadow.alpha = caster.kind === 'tree' ? 0.26 : 0.22
+        view.addChildAt(shadow, 0)
     }
 
     return view

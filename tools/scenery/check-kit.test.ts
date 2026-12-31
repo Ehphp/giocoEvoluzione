@@ -167,6 +167,9 @@ describe('one drawing', () => {
         const tree = entryOf('tree') as Parameters<typeof checkSprite>[1]
         const good = drawingOf('tree')
         expect(checkSprite(good, tree)).toEqual([])
+        const rooted = paint(good.width, good.height, (x, y) => y >= 680 && y < 800 && x > 50 && x < 670 ? GREEN : (Math.abs(x - 360) < 70 && y > 10 && y < 860 ? GREEN : EMPTY))
+        expect(messages(checkSprite(rooted, tree))).toContain('chioma sfuma')
+        expect(checkSprite(rooted, { ...tree, rootLine: 0.73 })).toEqual([])
         expect(messages(checkSprite(good, { ...tree, anchor: [0.8, 0.92] }))).toContain('base è spostata')
         expect(messages(checkSprite(good, { ...tree, anchor: [0.5, 0.99] }))).toContain('sospeso')
         expect(messages(checkSprite(good, { ...tree, crownLine: 0.3 }))).toContain('chioma sfuma')

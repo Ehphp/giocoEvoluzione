@@ -28,7 +28,7 @@ function drawBush(atlas: ForestAtlas, food: FoodState): FoodFigure {
         return cluster
     })
 
-    view.addChild(drawContactShadow(atlas, { halfWidth: 38, spread: 50, drop: 6 }), bush, ...clusters)
+    view.addChild(drawContactShadow(atlas, { halfWidth: 38, spread: 50, drop: 6, caster: frame }), bush, ...clusters)
     view.position.set(food.position.x, food.position.y)
     view.zIndex = food.position.y
 

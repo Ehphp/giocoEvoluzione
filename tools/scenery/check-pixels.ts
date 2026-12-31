@@ -105,8 +105,10 @@ function footingProblem(raster: Raster, [anchorX, anchorY]: readonly [number, nu
     return null
 }
 
-function trunkProblem(raster: Raster, { crownLine = 0, anchor }: SpriteEntry): Problem | null {
-    const [from, to] = [Math.round(crownLine * raster.height), Math.round((anchor[1] - 0.06) * raster.height)]
+function trunkProblem(raster: Raster, { crownLine = 0, anchor, rootLine }: SpriteEntry): Problem | null {
+    // Exclude the flared roots at the foot. Check the exposed trunk immediately below the foliage.
+    const from = Math.round(crownLine * raster.height)
+    const to = Math.round(Math.min(rootLine ?? 1, anchor[1] - 0.06) * raster.height)
     if (from >= to) return error('`crownLine` deve stare sopra la base del tronco')
     const bare = contentBox(raster, SOLID, from, to)
     if (!bare) return error('sotto `crownLine` non c\'è il tronco')

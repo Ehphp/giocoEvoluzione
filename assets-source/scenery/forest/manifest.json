@@ -27,7 +27,9 @@
         0.92
       ],
       "solidRadius": 24,
-      "crownLine": 0.57
+      "crownLine": 0.655,
+      "rootLine": 0.71,
+      "canMirror": false
     },
     {
       "id": "tree-02",
@@ -42,7 +44,9 @@
         0.92
       ],
       "solidRadius": 24,
-      "crownLine": 0.64
+      "crownLine": 0.68,
+      "rootLine": 0.74,
+      "canMirror": false
     },
     {
       "id": "rock-large-01",
@@ -56,7 +60,8 @@
         0.5,
         0.66
       ],
-      "solidRadius": 62
+      "solidRadius": 62,
+      "canMirror": false
     },
     {
       "id": "rock-small-01",
@@ -70,7 +75,8 @@
         0.5,
         0.69
       ],
-      "solidRadius": 40
+      "solidRadius": 40,
+      "canMirror": false
     },
     {
       "id": "bush-berry-01",
@@ -83,7 +89,8 @@
       "anchor": [
         0.5,
         0.71
-      ]
+      ],
+      "canMirror": false
     },
     {
       "id": "fern-01",
@@ -96,7 +103,8 @@
       "anchor": [
         0.5,
         0.88
-      ]
+      ],
+      "canMirror": false
     },
     {
       "id": "tallgrass-01",
@@ -109,7 +117,8 @@
       "anchor": [
         0.5,
         0.9
-      ]
+      ],
+      "canMirror": false
     },
     {
       "id": "tallgrass-02",
@@ -122,7 +131,8 @@
       "anchor": [
         0.5,
         0.9
-      ]
+      ],
+      "canMirror": false
     },
     {
       "id": "clover-01",
@@ -135,7 +145,8 @@
       "anchor": [
         0.5,
         0.75
-      ]
+      ],
+      "canMirror": false
     },
     {
       "id": "berries-01",
@@ -148,7 +159,8 @@
       "anchor": [
         0.5,
         0.5
-      ]
+      ],
+      "canMirror": false
     },
     {
       "id": "den-back-01",
@@ -175,7 +187,8 @@
       "anchor": [
         0.5,
         0.5
-      ]
+      ],
+      "canMirror": false
     },
     {
       "id": "soil-01",
