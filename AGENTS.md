@@ -358,7 +358,7 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   zero for whoever stops at the bank, and it comes from the diet or from an ability; out of breath, the current brings one ashore. `climate.ice` turns the river into a floor.
 - **A tree is a place to be, for one creature at a time** (`climbing.ts`): half a second of pushing straight at a trunk goes up, letting go and
   pushing again comes down. Up there `perch` is set: nobody sees it, eating is heard, holding on costs breath, and nothing can strike or be struck.
-  A hunter that climbs shakes it down on the far side. Ask `canClimb`, never `body.climb`: the heavy cannot. Every runner and one hunter in three
+  A hunter that climbs shakes it down on the far side, and that costs a third of a bite (`THROWN_OFF_DAMAGE`), on a rock too. Ask `canClimb`, never `body.climb`: the heavy cannot. Every runner and one hunter in three
   climb (`bornAbilities`); a bot says which tree it means in `mind.tree`, any other trunk is in its way. `FRUIT` grows only up there. Trying in
   vain is what earns the feat `CLIMB`. The rules know no height: `scene/climb-view.ts` takes the figure up the trunk and lays leaves over
   its feet. That crown never fades for whoever sits in it: see-through, the creature looked like it was floating. See it with `?ui-preview=survival-scenery&climb&seed=84`: straight to the right there is a tree with fruit.

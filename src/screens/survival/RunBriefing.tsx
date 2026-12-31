@@ -30,7 +30,7 @@ const RULES = [
     'Quando hai sete, freccia azzurra, fermati accanto all\u2019acqua: a secco il fiato torna piano. Il fiume si passa dai guadi, dove l\u2019acqua è chiara.',
     'Nell\u2019acqua fonda passa solo chi sa nuotare: l\u2019onnivoro, o chi è nato con un corpo adatto. Nuotare consuma fiato.',
     'Chi sa arrampicarsi sale spingendo dritto contro un tronco: lassù nessuno ti vede e c\u2019è la frutta, ma tieniti d\u2019occhio il fiato. Alza il dito e spingi per scendere.',
-    'Qualche predatore sa arrampicarsi: se ti vede salire viene a buttarti giù. Chi pesa troppo non sale.',
+    'Qualche predatore sa arrampicarsi: se ti vede salire viene a buttarti giù, e la caduta ti ferisce un po\u2019. Chi pesa troppo non sale.',
     'Chi sa saltare supera le rocce spingendo dritto: se continui a spingere le scavalchi, se alzi il dito resti in cima. Lì quasi nessuno ti raggiunge, ma ti vedono tutti.',
     'Più resti fuori, più predatori arrivano.',
     'Una preda che diventa Ariete o Coriaceo risponde ai morsi anche da ferma, se li vede arrivare e ha fiato.',

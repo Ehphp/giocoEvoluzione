@@ -611,7 +611,7 @@ export function stepSurvival(
         }
     }
 
-    settlePerches(creatures, state.creatures, map)
+    settlePerches(creatures, state.creatures, events, map)
     separate(creatures, map)
     resolveStrikes(creatures, state.creatures, events, map)
     feed(creatures, foods, commands)

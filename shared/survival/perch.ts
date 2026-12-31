@@ -1,8 +1,10 @@
 import { CRAWL_SPEED, GRIP_TICKS, canClimb, canGoUp } from './climbing.ts'
+import { BLOOD_DNA, dnaOfAnimal, withDna } from './dna.ts'
 import { distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
 import { CROUCH_TICKS, HOP_SPEED, LANDING_TICKS, canJumpOnto, hasBreathToJump } from './jumping.ts'
 import { resolveCollisions } from './locomotion.ts'
-import type { CreatureState, Obstacle, Perch, Vector, WorldMap } from './types.ts'
+import { THROWN_OFF_DAMAGE } from './species.ts'
+import type { CreatureState, Obstacle, Perch, SurvivalEvent, Vector, WorldMap } from './types.ts'
 
 /**
  * Being on top of something solid: in a tree, or on a rock. One creature to a place, out of reach of the ground.
@@ -105,15 +107,32 @@ function isSamePlace(one: Perch | null, other: Perch | null): boolean {
     return one !== null && other !== null && one.at.x === other.at.x && one.at.y === other.at.y
 }
 
+/** Down on the far side, with a scratch: smaller than a bite and without its stun, so that there is still a chase to win. */
+function throwOff(creatures: CreatureState[], hunter: number, prey: number, entry: number, events: SurvivalEvent[], map: WorldMap) {
+    const attacker = creatures[hunter]!
+    const target = creatures[prey]!
+    const damage = Math.round(THROWN_OFF_DAMAGE * attacker.body.strikePower * target.body.damageTaken)
+    const fallen = comeDown(target, entry, map)
+
+    creatures[hunter] = { ...attacker, dna: withDna(attacker.dna, dnaOfAnimal(target.archetype), BLOOD_DNA) }
+    creatures[prey] = {
+        ...fallen,
+        health: Math.max(0, target.health - damage),
+        lastHurtBy: attacker.species,
+        dna: withDna(target.dna, dnaOfAnimal(attacker.archetype), BLOOD_DNA),
+    }
+    events.push({ type: 'HIT', attackerId: attacker.id, targetId: target.id, position: fallen.position, damage, isAmbush: false })
+}
+
 /** One creature to a place. A hunter that comes up after somebody throws them off the far side; anyone else finds it taken. */
-export function settlePerches(creatures: CreatureState[], before: readonly CreatureState[], map: WorldMap) {
+export function settlePerches(creatures: CreatureState[], before: readonly CreatureState[], events: SurvivalEvent[], map: WorldMap) {
     for (const [index, comer] of creatures.entries()) {
         const { perch } = comer
         if (!perch || before[index]?.perch) continue
         const other = creatures.findIndex((creature, place) => place !== index && isSamePlace(creature.perch, perch))
         if (other < 0) continue
 
-        if (comer.species === 'HUNTER' && creatures[other]!.species !== 'HUNTER') creatures[other] = comeDown(creatures[other]!, perch.entry, map)
+        if (comer.species === 'HUNTER' && creatures[other]!.species !== 'HUNTER') throwOff(creatures, index, other, perch.entry, events, map)
         else creatures[index] = { ...comer, perch: null, gripTicks: 0 }
     }
 }

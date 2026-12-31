@@ -6,7 +6,8 @@ import { distanceBetween } from './geometry.ts'
 import { canHear, perceive } from './perception.ts'
 import { MILD_CLIMATE } from './seasons.ts'
 import { IDLE_COMMAND, PLAYER_ID, createSurvivalState, stepSurvival } from './simulation.ts'
-import type { Abilities, ArchetypeId, CreatureCommand, CreatureState, SpeciesId, SurvivalState, Vector, WorldMap } from './types.ts'
+import { STRIKES } from './species.ts'
+import type { Abilities, ArchetypeId, CreatureCommand, CreatureState, SpeciesId, SurvivalEvent, SurvivalState, Vector, WorldMap } from './types.ts'
 import { createWorldMap } from './world-map.ts'
 
 const TREE = { kind: 'TREE', position: { x: 1000, y: 1000 }, radius: 24 } as const
@@ -87,15 +88,24 @@ describe('climbing', () => {
         expect(perceive(climber, [{ ...hunter, position: { x: 1280, y: 1000 } }, { ...hunter, position: { x: 720, y: 1000 } }], MAP).seen).toHaveLength(2)
     })
 
-    it('has room for one: a hunter that climbs shakes the other down on the far side', () => {
+    it('has room for one: a hunter that climbs shakes the other down on the far side, a little hurt', () => {
         const up = push(start({ CLIMB: 2 }, {}, 'GRAZER', ['STALKER', 'STALKER', 'STALKER']), RIGHT, GRIP_TICKS)
         const climbing = up.creatures.find(({ species, body }) => species === 'HUNTER' && canClimb(body))!
         const crowded = { ...up, creatures: [own(up), { ...climbing, position: { x: 1000, y: 948 }, heading: Math.PI / 2 }] }
         let state: SurvivalState = crowded
+        const events: SurvivalEvent[] = []
         for (let tick = 0; tick < GRIP_TICKS; tick += 1) {
             state = stepSurvival(state, new Map<string, CreatureCommand>([[PLAYER_ID, IDLE_COMMAND], [climbing.id, { ...IDLE_COMMAND, move: { x: 0, y: 1 } }]]), MAP)
+            events.push(...state.events)
         }
         expect(own(state).perch).toBeNull()
+        const hits = events.filter((event) => event.type === 'HIT')
+        expect(hits).toHaveLength(1)
+        expect(hits[0]).toMatchObject({ attackerId: climbing.id, targetId: PLAYER_ID, isAmbush: false })
+        const lost = own(up).health - own(state).health
+        expect(lost).toBeGreaterThan(5)
+        expect(lost).toBeLessThan(STRIKES.BITE.damage / 2)
+        expect(own(state)).toMatchObject({ lastHurtBy: 'HUNTER', stunTicks: 0 })
         expect(own(state).position.y).toBeGreaterThan(TREE.position.y)
         expect(state.creatures[1]!.perch).not.toBeNull()
     })

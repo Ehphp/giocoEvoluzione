@@ -122,6 +122,9 @@ export const STRIKES: Readonly<Record<StrikeId, StrikeProfile>> = Object.freeze(
     }),
 })
 
+/** What it costs to be thrown off a tree or a rock by a hunter that came up after: a third of its bite. */
+export const THROWN_OFF_DAMAGE = 12
+
 export const DODGE = Object.freeze({ ticks: 5, speed: 520, cooldownTicks: 34, staminaCost: 20 })
 
 /** How much energy one second of eating takes off each food. */
