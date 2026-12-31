@@ -28,6 +28,8 @@ export const FAMILIES: Readonly<Record<string, FamilySpec>> = {
     clover: { folder: 'gameplay', count: 3, kit: 1, size: [160, 136], anchor: [0.5, 0.75], isStanding: false },
     'bush-berry': { folder: 'gameplay', count: 2, kit: 1, size: [384, 336], anchor: [0.5, 0.71], isStanding: false },
     berries: { folder: 'gameplay', count: 2, kit: 1, size: [72, 72], anchor: [0.5, 0.5], isStanding: false },
+    fungi: { folder: 'gameplay', count: 2, kit: 0, size: [128, 128], anchor: [0.5, 0.88], isStanding: true },
+    fruit: { folder: 'gameplay', count: 2, kit: 0, size: [128, 128], anchor: [0.5, 0.5], isStanding: false },
     carcass: { folder: 'gameplay', count: 2, kit: 0, size: [336, 240], anchor: [0.5, 0.5], isStanding: false },
     'den-back': { folder: 'gameplay', count: 1, kit: 1, size: [920, 600], anchor: [0.5, 0.85], isStanding: false },
     'den-ground': { folder: 'gameplay', count: 1, kit: 1, size: [920, 800], anchor: [0.5, 0.5], isStanding: false, isSoft: true },

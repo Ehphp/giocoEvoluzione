@@ -1,4 +1,4 @@
-import { Container, Texture, TextureSource } from 'pixi.js'
+import { Container, Sprite, Texture, TextureSource } from 'pixi.js'
 import { describe, expect, it } from 'vitest'
 
 import { FOOD_CAPACITY } from '../../../shared/survival/species.ts'
@@ -46,9 +46,14 @@ describe('the illustrated forest', () => {
         expect(covers.length - tufts.length).toBeLessThanOrEqual(151)
     })
 
-    it.each<[FoodKind, number]>([['BERRIES', 5], ['PASTURE', 9]])('takes %s away as it is eaten', (kind, pieces) => {
+    it.each<[FoodKind, number]>([['BERRIES', 5], ['PASTURE', 9], ['FUNGI', 5], ['FRUIT', 5]])('takes %s away as it is eaten', (kind, pieces) => {
         const food = { id: 'f', kind, position: { x: 5, y: 9 }, energy: FOOD_CAPACITY[kind] }
-        const { view, update } = createForestFood(atlas, food)
+        const { view, update, isHanging } = createForestFood(atlas, food)
+        if (kind === 'FUNGI' || kind === 'FRUIT') {
+            expect(isHanging).toBe(kind === 'FRUIT')
+            expect(view.children).toHaveLength(pieces)
+            expect(view.children.every((piece) => piece instanceof Sprite)).toBe(true)
+        }
         const shownAt = (share: number) => {
             update({ ...food, energy: food.energy * share })
             return view.children.filter(({ visible }) => visible).length
