@@ -56,7 +56,7 @@ Restano: creature, evoluzioni, nido, collezione, energia, account.
 
 Deciso il 31 dicembre 2026. La dieta è della creatura, non più una scelta a ogni partita, e tutti partono onnivori.
 
-- [x] Registro delle partite vere (`src/lib/survival-runs.ts`), per bilanciare su chi gioca e non solo sui bot. Serve la migration.
+- [x] Registro delle partite vere (`src/lib/survival-runs.ts`), per bilanciare su chi gioca e non solo sui bot.
 - [ ] Raccogliere partite con le tre diete finché c'è ancora il menu. Fino ad allora i numeri dell'onnivoro non si toccano.
 - [ ] Dieta salvata sulla creatura, menu tolto, cuccioli per caso coerenti con la dieta. Insieme al cambio di dieta con la
       cucciolata, un passo alla volta: da soli lascerebbero tutti onnivori.
