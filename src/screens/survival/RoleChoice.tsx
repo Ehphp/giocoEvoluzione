@@ -24,7 +24,7 @@ type RoleChoiceProps = {
 type Role = { species: SpeciesId; name: string; summary: string; icon: ComponentType<SVGProps<SVGSVGElement>> }
 
 const ROLES: readonly Role[] = [
-    { species: 'GRAZER', name: 'Preda', summary: 'Vedi quasi tutto intorno a te. Se hai fiato schivi da solo. Corri addosso a un predatore per caricarlo.', icon: NatureIcon },
+    { species: 'GRAZER', name: 'Preda', summary: 'Vedi quasi tutto intorno a te. Se hai fiato schivi da solo. Corri addosso a un predatore per respingerlo.', icon: NatureIcon },
     { species: 'HUNTER', name: 'Predatore', summary: 'Sei più veloce, ma resti presto senza fiato. Avvicinati piano, poi vai addosso alla preda: mordi da solo.', icon: BiteIcon },
     { species: 'FORAGER', name: 'Onnivoro', summary: 'Mangi piante e carcasse, ma ti saziano meno. Schivi da solo se hai fiato, e mordi le prede a cui vai addosso.', icon: BerryIcon },
 ]
@@ -38,6 +38,8 @@ const RULES = [
     'Quando hai sete, freccia azzurra, fermati accanto all\u2019acqua: a secco il fiato torna piano. Il fiume si passa dai guadi, dove l\u2019acqua è chiara.',
     'Nell\u2019acqua fonda passa solo chi sa nuotare: l\u2019onnivoro, o chi ha l\u2019adattamento Nuoto. Nuotare consuma fiato.',
     'Più resti fuori, più predatori arrivano.',
+    'Una preda con Carica potente o Resistenza risponde ai morsi anche da ferma, se li vede arrivare e ha fiato.',
+    'Chi pesa di più non si fa spostare, e la sua carica respinge più lontano.',
     'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
     'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',
     'La stagione cambia ogni dieci minuti, uguale per tutti, anche mentre giochi.',

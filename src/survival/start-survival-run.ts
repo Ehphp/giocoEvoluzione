@@ -1,3 +1,4 @@
+import { drawnScaleOf } from '../../shared/creature-size.ts'
 import { RETURN_TICKS, createMatch, stepMatch } from '../../shared/survival/match.ts'
 import { perceive } from '../../shared/survival/perception.ts'
 import { PLAYER_ID, TICKS_PER_SECOND, TICK_SECONDS } from '../../shared/survival/simulation.ts'
@@ -33,8 +34,8 @@ type SurvivalRunOptions = Readonly<{
     species: SpeciesId
     /** What the creature's real evolutions give it. */
     traits: readonly InnateTrait[]
-    /** How big the player's creature has grown, 1 being the usual. Only drawn. */
-    size: number
+    /** What the player's creature weighs: how big it is drawn, and who makes way for it. */
+    massKg: number
     input: RunInput
     /** The season outside, asked at every tick: the rules never read a clock. */
     readClimate: () => Climate
@@ -65,10 +66,10 @@ function momentsOf(events: readonly SurvivalEvent[], state: SurvivalState, map: 
  * This module is the only one that pulls PixiJS in, and it is loaded on demand: nobody who stays on
  * the home screen downloads the renderer.
  */
-export async function startSurvivalRun({ host, seed, species, traits, size, input, readClimate, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
+export async function startSurvivalRun({ host, seed, species, traits, massKg, input, readClimate, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
     const map = { ...createWorldMap(seed), climate: readClimate() }
-    let match = createMatch(map, species, [], traits)
-    const scene = await createSurvivalScene(host, map, TICKS_PER_SECOND, size)
+    let match = createMatch(map, species, [], traits, [], massKg)
+    const scene = await createSurvivalScene(host, map, TICKS_PER_SECOND, drawnScaleOf(massKg))
     let previous = match.state
     let percept = perceive(match.player, match.state.creatures, map)
     let shownHud: SurvivalHud | null = null

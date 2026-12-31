@@ -328,9 +328,14 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one
   shared skeleton. A new creature is a new row, never a new drawing, and never changes a rule.
 - **How big a creature is comes from `shared/creature-size.ts`**, for the home and the forest alike: its evolutions
-  give the mass, its portrait says if it is tall or stocky. Never fit a creature to its frame without it. It is only
-  drawn: no rule reads it, and the body that collides stays the same. The other animals are born the size of a
+  give the mass, its portrait says if it is tall or stocky. Never fit a creature to its frame without it. The size on the
+  screen is only drawn, and the circle that collides stays the same. The other animals are born the size of a
   hatchling (`HATCHLING_DRAWN_SCALE`) and no archetype is drawn bigger than that; only an adaptation makes one grow.
+- **The mass is a rule, and only of pushing** (`mass.ts`): `body.mass` starts from the real kilograms of the creature, the genes of the run
+  change it, and it decides who gives way and how far a charge throws. Never tie health or damage to it: a long bloodline would win by age.
+- **A prey can defend itself**: a charge stuns, throws and makes a hunter back off (`feelCharge` in `bot-mind.ts`). With horns or armour,
+  read from the numbers by `canStandGround`, it also meets a bite standing still (`standsGround` in `player-aids.ts`), from the front, with
+  half its breath, never against the thumb. The length of the retreat is what balances it: without one the defence is worth nothing.
 - **Whoever stands lower on the screen is in front.** With the illustrated look, creatures, trees, rocks and berry
   bushes share one layer sorted by `zIndex = y`; what lies on the ground stays below it. Leaves fade over what the
   player perceives and over food nearby (`cover.ts`), never for a creature it does not: the fading would give it away.

@@ -3,11 +3,12 @@ import { BLOOD_DNA, dnaOfAnimal, dnaOfFood, drawOffer, withDna } from './dna.ts'
 import { NEW_TRIALS, noteFeats } from './feats.ts'
 import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
 import { canFloat, glide, moveBody, resolveCollisions, type Motion } from './locomotion.ts'
+import { impactOf, yieldShare } from './mass.ts'
 import { hasEarnedEvolution } from './mutations.ts'
 import { canHear, isInView } from './perception.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
 import { canDrink, isClearOfRiver } from './water.ts'
-import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_GROWTH, FOOD_REACH, STRIKES, foodEfficiency } from './species.ts'
+import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_GROWTH, FOOD_REACH, SPECIES, STRIKES, foodEfficiency } from './species.ts'
 import type {
     Adaptation,
     ArchetypeId,
@@ -54,6 +55,10 @@ const HEALING_ENERGY = 45
 /** How far past its own body, and how far off its nose, a strike still connects. */
 const STRIKE_REACH = 16
 const STRIKE_ANGLE = Math.PI / 3
+/** Share of a shove left after each tick, and the speed under which it is over. */
+const SHOVE_LEFT = 0.78
+const SHOVE_OVER = 8
+const NO_SHOVE: Vector = Object.freeze({ x: 0, y: 0 })
 /** This close to a blow that found nobody, whoever has just jumped aside was its target. It is a run away by then. */
 const EVASION_RANGE = 330
 const ARRIVAL_TICKS = 12 * TICKS_PER_SECOND
@@ -82,8 +87,9 @@ function createCreature(
     genes: readonly MutationId[] = [],
     traits: readonly InnateTrait[] = [],
     adaptations: readonly Adaptation[] = [],
+    birthMass?: number,
 ): CreatureState {
-    const body = buildBody(archetype, genes, traits, adaptations)
+    const body = buildBody(archetype, genes, traits, adaptations, birthMass)
 
     return {
         id,
@@ -92,6 +98,7 @@ function createCreature(
         genes,
         adaptations,
         traits,
+        birthMass: birthMass ?? SPECIES[ARCHETYPES[archetype].species].mass,
         body,
         offer: null,
         dna: {},
@@ -115,6 +122,7 @@ function createCreature(
         dodgeCooldown: 0,
         loudTicks: 0,
         stunTicks: 0,
+        shove: NO_SHOVE,
         eaten: 0,
         lastHurtBy: null,
     }
@@ -128,7 +136,7 @@ function evolve(creature: CreatureState, mutation: MutationId | null): CreatureS
 
     const genes = [...creature.genes, adaptation.mutation]
     const adaptations = [...creature.adaptations, adaptation]
-    const body = buildBody(creature.archetype, genes, creature.traits, adaptations)
+    const body = buildBody(creature.archetype, genes, creature.traits, adaptations, creature.birthMass)
 
     return { ...creature, genes, adaptations, body, offer: null, dna: {}, health: creature.health / creature.body.health * body.health, energy: Math.min(creature.energy, body.maxEnergy) }
 }
@@ -176,9 +184,10 @@ export function createSurvivalState(
     playerGenes: readonly MutationId[] = [],
     playerTraits: readonly InnateTrait[] = [],
     playerAdaptations: readonly Adaptation[] = [],
+    playerMass?: number,
 ): SurvivalState {
     const random = createRandom(map.seed ^ 0x2545f491)
-    const creatures = [createCreature(PLAYER_ID, PLAYER_ARCHETYPES[playerSpecies], map.spawn, 0, playerGenes, playerTraits, playerAdaptations)]
+    const creatures = [createCreature(PLAYER_ID, PLAYER_ARCHETYPES[playerSpecies], map.spawn, 0, playerGenes, playerTraits, playerAdaptations, playerMass)]
     let nextId = 1
 
     for (const archetype of bots) {
@@ -290,6 +299,25 @@ function nextAction(action: CreatureAction): CreatureAction | null {
         : { ...action, phase: 'RECOVERY', ticksLeft: strike.recoveryTicks + (action.hasLanded ? 0 : strike.missTicks) }
 }
 
+/** Carried along by the last charge, on top of whatever its own legs do. */
+function slide(motion: Motion, shove: Vector, { locomotion }: CreatureState['body'], map: WorldMap): Motion {
+    if (shove === NO_SHOVE) return motion
+
+    return {
+        ...motion,
+        position: resolveCollisions({
+            x: motion.position.x + shove.x * TICK_SECONDS,
+            y: motion.position.y + shove.y * TICK_SECONDS,
+        }, locomotion.bodyRadius, map, canFloat(motion.position, locomotion, map)),
+    }
+}
+
+function fadeShove({ x, y }: Vector): Vector {
+    const left = { x: x * SHOVE_LEFT, y: y * SHOVE_LEFT }
+
+    return Math.hypot(left.x, left.y) < SHOVE_OVER ? NO_SHOVE : left
+}
+
 /** Movement, breath and noise of one creature. Nothing here depends on the others. */
 function advanceBody(creature: CreatureState, command: CreatureCommand, map: WorldMap): CreatureState {
     const acting = startAction(evolve(creature, command.evolve), command)
@@ -320,7 +348,8 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
 
     return {
         ...acting,
-        ...motion,
+        ...slide(motion, acting.shove, body, map),
+        shove: fadeShove(acting.shove),
         action: aimed ? nextAction(aimed) : null,
         stamina,
         isWinded: stamina === 0 || (acting.isWinded && stamina < WINDED_UNTIL),
@@ -335,7 +364,7 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
     }
 }
 
-/** Bodies push each other apart, so nobody stands inside anybody. */
+/** Bodies push each other apart, so nobody stands inside anybody. The lighter one does the moving. */
 function separate(creatures: CreatureState[], map: WorldMap) {
     for (let first = 0; first < creatures.length; first += 1) {
         for (let second = first + 1; second < creatures.length; second += 1) {
@@ -346,9 +375,11 @@ function separate(creatures: CreatureState[], map: WorldMap) {
 
             if (distance >= reach) continue
 
-            const push = fromHeading(distance === 0 ? 0 : headingTo(a.position, b.position), (reach - distance) / 2)
-            creatures[first] = { ...a, position: resolveCollisions({ x: a.position.x - push.x, y: a.position.y - push.y }, a.body.locomotion.bodyRadius, map, canFloat(a.position, a.body.locomotion, map)) }
-            creatures[second] = { ...b, position: resolveCollisions({ x: b.position.x + push.x, y: b.position.y + push.y }, b.body.locomotion.bodyRadius, map, canFloat(b.position, b.body.locomotion, map)) }
+            const heading = distance === 0 ? 0 : headingTo(a.position, b.position)
+            const pushA = fromHeading(heading, (reach - distance) * yieldShare(a.body, b.body))
+            const pushB = fromHeading(heading, (reach - distance) * yieldShare(b.body, a.body))
+            creatures[first] = { ...a, position: resolveCollisions({ x: a.position.x - pushA.x, y: a.position.y - pushA.y }, a.body.locomotion.bodyRadius, map, canFloat(a.position, a.body.locomotion, map)) }
+            creatures[second] = { ...b, position: resolveCollisions({ x: b.position.x + pushB.x, y: b.position.y + pushB.y }, b.body.locomotion.bodyRadius, map, canFloat(b.position, b.body.locomotion, map)) }
         }
     }
 }
@@ -401,6 +432,7 @@ function resolveStrikes(creatures: CreatureState[], before: readonly CreatureSta
             ...target,
             health: Math.max(0, target.health - damage),
             stunTicks: Math.max(target.stunTicks, strike.stunTicks),
+            shove: strike.shove > 0 ? fromHeading(action.heading, strike.shove * impactOf(attacker.body, target.body)) : target.shove,
             // A hard enough blow breaks a wind-up: that is how a charge answers a bite.
             action: target.action?.phase === 'WINDUP' ? null : target.action,
             lastHurtBy: attacker.species,

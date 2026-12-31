@@ -1,9 +1,10 @@
 import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
+import { canStandGround, impactOf } from './mass.ts'
 import { perceive, type Percept } from './perception.ts'
 import { createRandom, type RandomSource } from './random.ts'
 import { IDLE_COMMAND, TICKS_PER_SECOND } from './simulation.ts'
 import { bearingTo, canDrink, followBank, nearestDrink, poolsNow, walkingDistance } from './water.ts'
-import { FOOD_REACH, foodEfficiency } from './species.ts'
+import { FOOD_REACH, STRIKES, foodEfficiency } from './species.ts'
 import type { CreatureCommand, CreatureState, FoodState, SurvivalState, Vector, WorldMap } from './types.ts'
 
 /** What a bot remembers between ticks. Everything else it reads from what it perceives now. */
@@ -37,6 +38,9 @@ const FEAR_TICKS = 3 * TICKS_PER_SECOND
 const SEARCH_TICKS = TICKS_PER_SECOND
 const SEARCHED_RANGE = 60
 const REST_TICKS = 5 * TICKS_PER_SECOND
+/** How long a charged hunter keeps away once it can move again. Horns and a heavier body make it longer. At three seconds horns brought nine preys out of ten home. */
+const RETREAT_TICKS = TICKS_PER_SECOND
+const LONGEST_RETREAT = 1.5
 const AVOIDANCE_RANGE = 92
 const WALL_RANGE = 190
 const STALKING_PACE = 0.5
@@ -187,7 +191,7 @@ function goDrink(creature: CreatureState, mind: BotMind, map: WorldMap): BotDeci
 
 /** Whether its body lets it stand its ground: thick skin or a hard blow, and the health for it. */
 function isBold({ body, health }: CreatureState): boolean {
-    return (body.damageTaken < 0.8 || body.strikePower > 1.3) && health > body.health * 0.4
+    return canStandGround(body) && health > body.health * 0.4
 }
 
 /** Keeps away from hunters, or stands up to them. Null when there is nothing to fear. */
@@ -289,8 +293,23 @@ function decideGrazer(creature: CreatureState, mind: BotMind, percept: Percept, 
     return wander(creature, mind, map, random, 0.5)
 }
 
+/** A charge has just knocked it about: it backs off from whoever did it, and forgets the hunt. */
+function feelCharge(creature: CreatureState, mind: BotMind, percept: Percept, tick: number): BotMind {
+    // Only a charge stuns for longer than a bite does, and only the first tick of it starts a retreat.
+    if (creature.stunTicks <= STRIKES.BITE.stunTicks || tick < mind.threatUntil) return mind
+
+    const rival = nearest(creature.position, percept.seen.filter(({ body }) => body.strike === 'CHARGE'))
+    const force = rival ? clamp(rival.body.strikePower * impactOf(rival.body, creature.body), 1, LONGEST_RETREAT) : 1
+
+    return { ...mind, quarry: null, wander: null, threat: rival?.position ?? creature.position, threatUntil: tick + creature.stunTicks + Math.round(RETREAT_TICKS * force) }
+}
+
 function decideHunter(creature: CreatureState, mind: BotMind, percept: Percept, state: SurvivalState, map: WorldMap, random: RandomSource): BotDecision {
-    const rested = catchBreath(creature, mind, state.tick)
+    const rested = feelCharge(creature, catchBreath(creature, mind, state.tick), percept, state.tick)
+    if (rested.threat && state.tick < rested.threatUntil) {
+        return { mind: rested, command: head(creature, headingTo(rested.threat, creature.position), map) }
+    }
+
     const { maxEnergy, health } = creature.body
     const meal = bestFood(creature, state.foods, SMELL_RANGE, null, map)
 

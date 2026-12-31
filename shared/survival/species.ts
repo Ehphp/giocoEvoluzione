@@ -1,3 +1,4 @@
+import { HATCHLING_KG } from '../creature-size.ts'
 import type { BodyProfile, FoodKind, SpeciesId, StrikeId } from './types.ts'
 
 const DEGREES = Math.PI / 180
@@ -15,6 +16,8 @@ export type StrikeProfile = Readonly<{
     /** Multiplies the damage when the target never noticed the attacker. */
     ambushFactor: number
     stunTicks: number
+    /** Units per second it throws a target of the same mass at. */
+    shove: number
     staminaCost: number
 }>
 
@@ -31,6 +34,7 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
         locomotion: Object.freeze({
             bodyRadius: 24, walkSpeed: 185, sprintSpeed: 300, acceleration: 640, braking: 900, turnRate: 9, turnRateAtSpeed: 0.62, swimSpeed: 0,
         }),
+        mass: HATCHLING_KG,
         health: 100,
         damageTaken: 1,
         maxEnergy: 100,
@@ -54,6 +58,7 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
         locomotion: Object.freeze({
             bodyRadius: 26, walkSpeed: 190, sprintSpeed: 350, acceleration: 700, braking: 900, turnRate: 8, turnRateAtSpeed: 0.4, swimSpeed: 0,
         }),
+        mass: HATCHLING_KG,
         health: 110,
         damageTaken: 1,
         maxEnergy: 100,
@@ -77,6 +82,7 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
         locomotion: Object.freeze({
             bodyRadius: 25, walkSpeed: 188, sprintSpeed: 322, acceleration: 660, braking: 900, turnRate: 8.5, turnRateAtSpeed: 0.52, swimSpeed: 95,
         }),
+        mass: HATCHLING_KG,
         health: 115,
         damageTaken: 1,
         maxEnergy: 100,
@@ -101,12 +107,12 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
 export const STRIKES: Readonly<Record<StrikeId, StrikeProfile>> = Object.freeze({
     BITE: Object.freeze({
         windupTicks: 7, strikeTicks: 5, recoveryTicks: 7, missTicks: 9, cooldownTicks: 14,
-        speed: 520, damage: 36, ambushFactor: 1.9, stunTicks: 3, staminaCost: 14,
+        speed: 520, damage: 36, ambushFactor: 1.9, stunTicks: 3, shove: 0, staminaCost: 14,
     }),
     // Shorter than a bite's: a prey that answers one late still lands its own blow, and the stun is its way out.
     CHARGE: Object.freeze({
         windupTicks: 4, strikeTicks: 8, recoveryTicks: 6, missTicks: 8, cooldownTicks: 70,
-        speed: 430, damage: 24, ambushFactor: 1, stunTicks: 24, staminaCost: 30,
+        speed: 430, damage: 24, ambushFactor: 1, stunTicks: 24, shove: 170, staminaCost: 30,
     }),
 })
 

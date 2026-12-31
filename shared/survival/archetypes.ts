@@ -33,6 +33,7 @@ export function buildBody(
     genes: readonly MutationId[],
     traits: readonly InnateTrait[] = [],
     adaptations: readonly Adaptation[] = [],
+    birthMass = SPECIES[ARCHETYPES[archetype].species].mass,
 ): BodyProfile {
     const { species, genes: innate } = ARCHETYPES[archetype]
 
@@ -40,5 +41,5 @@ export function buildBody(
         const feat = adaptations.find(({ mutation }) => mutation === gene)?.feat
 
         return feat ? FEATS[feat].apply(applyMutation(body, gene, FEATS[feat])) : applyMutation(body, gene)
-    }, applyInnateTraits(SPECIES[species], traits))
+    }, applyInnateTraits({ ...SPECIES[species], mass: birthMass }, traits))
 }

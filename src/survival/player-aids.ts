@@ -1,5 +1,6 @@
 import { nearestDrink, walkingDistance } from '../../shared/survival/water.ts'
 import { distanceBetween, headingTo, shortestTurn } from '../../shared/survival/geometry.ts'
+import { canStandGround } from '../../shared/survival/mass.ts'
 import type { Percept } from '../../shared/survival/perception.ts'
 import { availableActions } from '../../shared/survival/simulation.ts'
 import { FOOD_REACH, foodEfficiency } from '../../shared/survival/species.ts'
@@ -27,6 +28,10 @@ const DODGE_ANGLE = 0.9
 const DODGE_AT_TICKS = 3
 /** How straight the thumb has to point at someone to mean going for it. */
 const ATTACK_ANGLE = 0.6
+/** How far off its nose a prey that can fight still turns to meet a bite. */
+const GUARD_ANGLE = Math.PI / 3
+/** It also takes half its breath: whoever has just run for its life cannot do it. */
+const GUARD_BREATH = 50
 
 /** Who a strike is meant for: the closest one seen, preferring what is already ahead. */
 function findAim(player: CreatureState, percept: Percept, range: number): CreatureState | null {
@@ -54,12 +59,12 @@ function isEdible(player: CreatureState, food: FoodState): boolean {
     return food.energy >= WORTHWHILE_FOOD && foodEfficiency(player.body, food.kind) > 0
 }
 
-/** Whoever is about to land a blow on the player, among those it can see. */
-function findAttacker(player: CreatureState, percept: Percept): CreatureState | null {
+/** Whoever is winding up a blow on the player, among those it can see, with this many ticks left or fewer. */
+function findAttacker(player: CreatureState, percept: Percept, ticksLeft: number): CreatureState | null {
     return percept.seen.find(({ species, action, heading, position }) => (
         species !== player.species
         && action?.phase === 'WINDUP'
-        && action.ticksLeft <= DODGE_AT_TICKS
+        && action.ticksLeft <= ticksLeft
         && distanceBetween(position, player.position) <= DODGE_RANGE
         && Math.abs(shortestTurn(heading, headingTo(position, player.position))) <= DODGE_ANGLE
     )) ?? null
@@ -82,6 +87,23 @@ function isWorthAttacking(player: CreatureState, target: SpeciesId, command: Cre
     return player.species === 'HUNTER' || target === 'GRAZER'
 }
 
+/**
+ * A prey with horns or armour answers a bite with its own charge, even with its head down on a meal. Only from the
+ * front, and never against the thumb: whoever is steering away wants to flee, and that is a choice.
+ */
+function standsGround(command: CreatureCommand, player: CreatureState, percept: Percept): boolean {
+    if (player.body.strike !== 'CHARGE' || player.stamina < GUARD_BREATH || !canStandGround(player.body)) return false
+
+    const attacker = findAttacker(player, percept, Infinity)
+    if (!attacker) return false
+
+    const toAttacker = headingTo(player.position, attacker.position)
+    const isSteeringAway = Math.hypot(command.move.x, command.move.y) > 0
+        && Math.abs(shortestTurn(Math.atan2(command.move.y, command.move.x), toAttacker)) > GUARD_ANGLE
+
+    return !isSteeringAway && Math.abs(shortestTurn(player.heading, toAttacker)) <= GUARD_ANGLE
+}
+
 /** Across the attacker's line, on the side that is the smaller turn. */
 function dodgeMove(player: CreatureState, threat: Vector): Vector {
     const away = headingTo(threat, player.position)
@@ -92,15 +114,18 @@ function dodgeMove(player: CreatureState, threat: Vector): Vector {
 }
 
 /**
- * One thumb steers and the body does the rest: it jumps aside from a blow it sees coming and strikes
- * whoever it is steered into. What is left to the player is being seen, having breath and choosing
- * whom to go for. The rules charge the same price as for any other dodge or strike.
+ * One thumb steers and the body does the rest: it jumps aside from a blow it sees coming, or meets it if it has the horns
+ * or the armour, and strikes whoever it is steered into. What is left to the player is being seen, having
+ * breath and choosing whom to go for. The rules charge the same price as for any other dodge or strike.
  */
 export function actOnInstinct(command: CreatureCommand, player: CreatureState, percept: Percept): CreatureCommand {
     if (command.wantsDodge || command.wantsStrike) return command
 
     const can = availableActions(player)
-    const attacker = can.dodge ? findAttacker(player, percept) : null
+    // Before the dodge: a charge needs the whole wind-up of the bite to get there first.
+    if (can.strike && standsGround(command, player, percept)) return { ...command, wantsStrike: true }
+
+    const attacker = can.dodge ? findAttacker(player, percept, DODGE_AT_TICKS) : null
 
     if (attacker) return { ...command, wantsDodge: true, move: dodgeMove(player, attacker.position) }
 

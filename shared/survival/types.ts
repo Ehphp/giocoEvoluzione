@@ -130,6 +130,8 @@ export type LocomotionProfile = Readonly<{
 /** What a body can do: its species as a start, then every gene on top. */
 export type BodyProfile = Readonly<{
     locomotion: LocomotionProfile
+    /** In kilograms. It decides who gives way and who is thrown, never health or damage. */
+    mass: number
     health: number
     /** Share of a blow that gets through. */
     damageTaken: number
@@ -180,6 +182,8 @@ export type CreatureState = Readonly<{
     traits: readonly InnateTrait[]
     /** The genes picked during the run, with their story. The body reads the feats from here. */
     adaptations: readonly Adaptation[]
+    /** The mass it entered the forest with, before the genes of the run. */
+    birthMass: number
     /** Derived from archetype, traits, genes and feats, kept here so nothing works it out twice. */
     body: BodyProfile
     /** The adaptations it may pick from right now. */
@@ -218,6 +222,8 @@ export type CreatureState = Readonly<{
     loudTicks: number
     /** Ticks of being knocked about, unable to act. */
     stunTicks: number
+    /** Units per second a charge is still throwing it at, on top of its own movement. */
+    shove: Vector
     /** Energy eaten since the start, full stomach or not: the harvest it brings home. */
     eaten: number
     /** Who hurt it last, so a slow death still has an author. */

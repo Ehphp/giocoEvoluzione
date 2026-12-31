@@ -117,7 +117,8 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
 - **Trascina** muove, **oltre l'anello** corre, **alza** ferma. Non ci sono altri gesti: il tocco per
   agire è stato provato e in fuga non riusciva.
 - **Attacco automatico:** predatore e onnivoro mordono chi hanno davanti se gli vanno addosso, la preda
-  carica correndo contro un predatore.
+  carica correndo contro un predatore. Con corna o corazza risponde ai morsi anche da ferma, se li vede arrivare di fronte e ha mezzo fiato.
+- **Dopo una carica** il predatore è stordito, viene spinto indietro e si ritira per un momento. Chi pesa di più spinge più lontano e non si fa spostare.
 - **Schivata automatica:** solo se il morso si vede arrivare e resta fiato. Il fiato diventa la difesa.
 - Con un bot al posto del giocatore (60 partite) la preda rientra con 60 di energia il 67% delle volte.
 - Sul computer: WASD e Maiusc. Spazio ed E restano per chi vuole agire a mano.

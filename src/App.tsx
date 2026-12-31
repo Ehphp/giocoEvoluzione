@@ -18,7 +18,6 @@ import { useFirstPortrait } from './app/use-first-portrait'
 import { isNestEnabled, useCreatureNest } from './app/use-creature-nest'
 import { ConnectedCubReveal } from './screens/nest/ConnectedCubReveal'
 import { ConnectedNestScreen } from './screens/nest/ConnectedNestScreen'
-import { HATCHLING_DRAWN_SCALE, drawnScaleOf } from '../shared/creature-size.ts'
 import { innateTraitsOf } from '../shared/survival/innate-traits.ts'
 import { withLivedTraits } from '../shared/survival/lived-adaptations.ts'
 import type { MatchOutcome } from '../shared/survival/match.ts'
@@ -102,7 +101,6 @@ function App() {
       : null,
     [activeCreature?.heightMeters, becoming, nest, visualProgress],
   )
-  const creatureSize = creatureMass === null ? HATCHLING_DRAWN_SCALE : drawnScaleOf(creatureMass)
   const creatureRig = useCreatureRig(officialVisual?.versionId ?? null)
   const homeViewModel = useMemo(
     () => auth.profile && activeCreature
@@ -289,7 +287,7 @@ function App() {
         node: (
           <SurvivalScreen
             traits={innateTraits}
-            size={creatureSize}
+            massKg={creatureMass ?? undefined}
             showsFrameRate={import.meta.env.DEV}
             loadLook={loadOwnLook}
             loadScenery={loadScenery}

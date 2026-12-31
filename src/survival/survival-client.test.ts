@@ -2,6 +2,7 @@ import { buildHud } from './hud'
 import { climateAt, timeInSeason } from '../../shared/survival/seasons.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { buildBody } from '../../shared/survival/archetypes'
 import { createMatch } from '../../shared/survival/match'
 import { IDLE_COMMAND } from '../../shared/survival/simulation'
 import { createWorldMap } from '../../shared/survival/world-map'
@@ -195,6 +196,19 @@ describe('player aids', () => {
         const towards = { ...running, move: { x: -1, y: 0 } }
         expect(actOnInstinct({ ...towards, isSprinting: true }, player, percept).wantsStrike).toBe(true)
         expect(actOnInstinct(towards, player, percept).wantsStrike).toBe(false)
+    })
+
+    it('meets a bite with its horns, from the front and unless the thumb says to flee', () => {
+        const horned = { ...player, heading: Math.PI, body: buildBody('VERDANT', ['HORNS']) }
+        const threat = { seen: [winding(6)], heard: [] }
+        const answers = (who: typeof player, command = IDLE_COMMAND) => actOnInstinct(command, who, threat).wantsStrike
+
+        expect(answers(horned)).toBe(true)
+        expect(answers({ ...horned, isEating: true })).toBe(true)
+        expect(answers(horned, running)).toBe(false)
+        expect(answers({ ...horned, heading: 0 })).toBe(false)
+        expect(answers({ ...horned, stamina: 40 })).toBe(false)
+        expect(answers({ ...horned, body: player.body })).toBe(false)
     })
 
     it('warns a prey of hunters and shows a hunter its prey', () => {

@@ -14,7 +14,8 @@ import type { MutationId } from './survival/types.ts'
  * the vision model compared two forms, which most were never through. So it corrects this measure, it
  * does not replace it.
  *
- * Only for drawing and telling: no rule of a fight or of the forest reads it.
+ * The forest reads the mass too: who gives way when two bodies meet, and how hard a charge throws. Never health or damage,
+ * or a long bloodline would win by age alone. The size on the screen stays only drawn.
  */
 
 export type GrownForm = Readonly<{
@@ -24,7 +25,7 @@ export type GrownForm = Readonly<{
     adaptation?: MutationId | null
 }>
 
-const HATCHLING_KG = 8
+export const HATCHLING_KG = 8
 const LIGHTEST_KG = 2
 const HEAVIEST_KG = 600
 

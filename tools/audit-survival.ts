@@ -12,7 +12,7 @@ import { createWorldMap } from '../shared/survival/world-map.ts'
 /**
  * Plays whole matches without graphics, with a bot in the player's place, and prints how they end.
  *
- *   npm run audit:survival -- [matches] [first seed] [GRAZER|HUNTER|FORAGER] [genes|ID,ID] [harvest] [season]
+ *   npm run audit:survival -- [matches] [first seed] [GRAZER|HUNTER|FORAGER] [genes|ID,ID] [harvest] [season] [kg]
  *
  * The player goes home once it has gathered `harvest`, 120 unless given.
  *
@@ -35,6 +35,8 @@ const firstSeed = Number(process.argv[3] ?? 1)
 const only = process.argv[4] as SpeciesId | undefined
 const weighed = process.argv[5]?.split(',') ?? []
 const wantedHarvest = Number(process.argv[6] ?? 120)
+/** What the player weighs, a hatchling unless given. */
+const mass = process.argv[8] ? Number(process.argv[8]) : undefined
 const season = SEASON_IDS.find((id) => id === process.argv[7])
 /** The first seconds of a season still look like the one before. */
 const SETTLED_SECONDS = 20
@@ -49,7 +51,7 @@ function climateOf(tick: number): Climate {
 }
 
 function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[], traits: readonly InnateTrait[], adaptations: readonly Adaptation[]) {
-    let match = createMatch({ ...createWorldMap(seed), climate: climateOf(0) }, species, genes, traits, adaptations)
+    let match = createMatch({ ...createWorldMap(seed), climate: climateOf(0) }, species, genes, traits, adaptations, mass)
     let mind = NEW_MIND
     const deaths: Record<string, number> = {}
     let hits = 0

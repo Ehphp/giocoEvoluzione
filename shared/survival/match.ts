@@ -51,8 +51,9 @@ export function createMatch(
     playerGenes: readonly MutationId[] = [],
     playerTraits: readonly InnateTrait[] = [],
     playerAdaptations: readonly Adaptation[] = [],
+    playerMass?: number,
 ): SurvivalMatch {
-    const state = createSurvivalState(map, playerSpecies, BOTS[playerSpecies], playerGenes, playerTraits, playerAdaptations)
+    const state = createSurvivalState(map, playerSpecies, BOTS[playerSpecies], playerGenes, playerTraits, playerAdaptations, playerMass)
 
     return { map, state, minds: new Map(), kills: 0, player: state.creatures[0]!, returnTicks: 0, outcome: null }
 }

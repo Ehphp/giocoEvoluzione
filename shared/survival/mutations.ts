@@ -42,7 +42,7 @@ export const MUTATIONS: Readonly<Record<MutationId, Mutation>> = Object.freeze({
     ARMOR: {
         // Nothing bites a hunter often enough for a shell to pay.
         species: ['GRAZER', 'FORAGER'],
-        gain: (body) => ({ ...body, damageTaken: body.damageTaken * 0.68 }),
+        gain: (body) => ({ ...body, damageTaken: body.damageTaken * 0.68, mass: body.mass * 1.3 }),
         cost: (body) => withLocomotion(body, { walkSpeed: 0.96, sprintSpeed: 0.96, acceleration: 0.88 }),
     },
     HORNS: {
@@ -57,7 +57,7 @@ export const MUTATIONS: Readonly<Record<MutationId, Mutation>> = Object.freeze({
     },
     LARGE: {
         species: EVERYONE,
-        gain: (body) => ({ ...body, health: body.health * 1.5 }),
+        gain: (body) => ({ ...body, health: body.health * 1.5, mass: body.mass * 2 }),
         cost: (body) => ({
             ...withLocomotion(body, { bodyRadius: 1.1, turnRate: 0.92, acceleration: 0.92 }),
             restingCost: body.restingCost * 1.1, carcassEnergy: body.carcassEnergy * 1.3, noise: body.noise * 1.2,
@@ -67,14 +67,14 @@ export const MUTATIONS: Readonly<Record<MutationId, Mutation>> = Object.freeze({
         species: EVERYONE,
         gain: (body) => ({
             ...withLocomotion(body, { bodyRadius: 0.85, turnRate: 1.15 }),
-            restingCost: body.restingCost * 0.72, sprintCost: body.sprintCost * 0.65,
+            mass: body.mass * 0.6, restingCost: body.restingCost * 0.72, sprintCost: body.sprintCost * 0.65,
             carcassEnergy: body.carcassEnergy * 0.5, noise: body.noise * 0.7,
         }),
         cost: (body) => ({ ...body, health: body.health * 0.75 }),
     },
     FAT: {
         species: EVERYONE,
-        gain: (body) => ({ ...body, maxEnergy: body.maxEnergy * 1.4, damageTaken: body.damageTaken * 0.85 }),
+        gain: (body) => ({ ...body, maxEnergy: body.maxEnergy * 1.4, damageTaken: body.damageTaken * 0.85, mass: body.mass * 1.4 }),
         cost: (body) => withLocomotion(body, { acceleration: 0.85, sprintSpeed: 0.98 }),
     },
     CAMOUFLAGE: {
