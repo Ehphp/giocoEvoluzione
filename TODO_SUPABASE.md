@@ -1,10 +1,10 @@
 # TODO Supabase
 
-## 2026-12-31 — Arrampicarsi: DA FARE
+## 2026-12-31 — Arrampicarsi: FATTO
 
 Una capacità in più, letta sul disegno insieme al nuoto. Nessuna migration, nessun secret, nessuna domanda in più.
 
-- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer`, `fal-creature-transformation-webhook` e
+- [x] Pubblicate `generate-creature-transformation`, `fal-creature-transformation-finalizer`, `fal-creature-transformation-webhook` e
       `lay-creature-litter`.
 
 ## 2026-12-31 — Le capacità del corpo: FATTO
