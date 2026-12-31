@@ -7,6 +7,7 @@ import { coversBox, coversStanding, type Cover, type Prop, type Standing } from 
 import { SCENE_PALETTE } from '../scene/scene-palette.ts'
 import { blendSeasonTints } from '../scene/season-colors.ts'
 import { FOLIAGE, HIDDEN_LEAVES_ALPHA, HIDDEN_STEM_ALPHA, drawFallen, type Terrain } from '../scene/terrain.ts'
+import { growUnderstory, type Understory } from './understory.ts'
 import { GROUND_TILE } from './atlas/forest-layout.ts'
 import { drawContactShadow } from './contact-shadow.ts'
 import type { ForestAtlas } from './forest-frames.ts'
@@ -44,7 +45,7 @@ function place(view: Container, position: Vector, reach: number): Prop {
     return { view, position, reach }
 }
 
-function plantTree(atlas: ForestAtlas, { position, radius }: Obstacle, random: RandomSource): Readonly<{ tree: Cover; shadow: Prop; growFoliage: () => Container }> {
+function plantTree(atlas: ForestAtlas, { position, radius }: Obstacle, random: RandomSource): Readonly<{ tree: Cover; wood: { position: Vector; radius: number; pine: boolean }; shadow: Prop; growFoliage: () => Container }> {
     const { frame, isMirrored } = atlas.pick('tree', random)
     const scale = radius / frame.solidRadius!
     // One drawing in two slices: the leaves fade much more than the trunk, which is what stops you.
@@ -56,6 +57,7 @@ function plantTree(atlas: ForestAtlas, { position, radius }: Obstacle, random: R
     view.addChild(trunk, leaves)
 
     return {
+        wood: { position, radius, pine: frame.id === 'tree-02' },
         tree: {
             ...place(view, position, 240 * scale),
             isTree: true,
@@ -188,7 +190,7 @@ function drawCollisions(map: WorldMap): Graphics {
     return circles.stroke({ color: SCENE_PALETTE.marker, width: 2 })
 }
 
-export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: WorldMap, showsCollisions: boolean): Terrain {
+export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: WorldMap, showsCollisions: boolean, art?: Understory): Terrain {
     // Its own sequence, like every decoration: redrawing the forest can never move a rock.
     const random = createRandom(map.seed ^ 0x2c1b3c6d)
     const low = new Container()
@@ -204,11 +206,15 @@ export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: Worl
     const shadows: readonly Prop[] = [...patches.map(({ floor }) => floor), ...[...trees, ...rocks, ...ferns, den].map(({ shadow }) => shadow)]
 
     low.addChild(...shadows.map(({ view }) => view))
-    const fallen = drawFallen(map, random)
+    const floor = art && growUnderstory(map, trees.map(({ wood }) => wood), atlas, art)
+    const fallen = floor ? null : drawFallen(map, random)
     const snow = new Graphics().rect(0, 0, map.width, map.height).fill(SCENE_PALETTE.snow)
     const floorScales = patches.map(({ floor }) => floor.view.scale.x)
 
-    ground.addChild(snow, ...fallen.views)
+    if (floor) {
+        for (const prop of floor.blocks) ground.addChild(prop.view)
+        ground.addChild(snow, floor.light)
+    } else ground.addChild(snow, ...fallen!.views)
 
     function dress(climate: Climate) {
         const tints = blendSeasonTints(climate.weights)
@@ -216,7 +222,8 @@ export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: Worl
         ground.tint = tints.ground
         snow.alpha = climate.weights.WINTER * SNOW_ALPHA
         snow.visible = climate.weights.WINTER > 0
-        fallen.dress(climate)
+        fallen?.dress(climate)
+        floor?.dress(climate)
         for (const { tree } of trees) tree.parts[0]!.view.tint = tints.leaves
         for (const [index, { floor, tufts }] of patches.entries()) {
             const { position, radius } = map.grass[index]!
@@ -235,10 +242,11 @@ export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: Worl
         low,
         high,
         dress,
+        sway: floor?.sway,
         rockTop: ROCK_TOP,
         growFoliage: ({ x, y }) => trees.find(({ tree }) => tree.position.x === x && tree.position.y === y)?.growFoliage() ?? new Container(),
         standIn: (layer) => { (layer ?? high).addChild(...standing.map(({ view }) => view)) },
-        props: [...soils, ...shadows, ...standing],
+        props: [...soils, ...(floor?.blocks ?? []), ...shadows, ...standing],
         covers,
     }
 }

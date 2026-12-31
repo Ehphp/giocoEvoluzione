@@ -28,6 +28,7 @@ export type Terrain = Readonly<{
     standIn: (layer: Container | null) => void
     /** Puts on the season. The tall grass is drawn as wide as it still hides. */
     dress: (climate: Climate) => void
+    sway?: (seconds: number) => void
 }>
 
 const SHADOW = { x: 12, y: 15 }

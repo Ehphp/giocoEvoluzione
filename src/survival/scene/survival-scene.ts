@@ -317,6 +317,7 @@ export async function createSurvivalScene(
         seconds += frame.frameSeconds
         wearSeason(frame.climate)
         water.flow(seconds)
+        if (!isStill) terrain.sway?.(seconds)
         weather.update(frame.climate, { width, height }, { x: x * zoom, y: y * zoom }, seconds)
         rain.update(frame.climate, { width, height }, { x, y: y + (height / 2 - focus.y) / zoom }, zoom, seconds, frame.frameSeconds)
         world.scale.set(zoom)
