@@ -1,11 +1,11 @@
 # TODO Supabase
 
-## 2026-12-31 — La dieta è della creatura: DA FARE
+## 2026-12-31 — La dieta è della creatura: FATTO
 
 Una colonna sui cuccioli, una tabella con il cibo riportato, due funzioni nuove. Tutte le forme esistenti diventano onnivore. Nessun secret.
 
-- [ ] Applicare la migration `202612310002_creature_diet.sql`.
-- [ ] Pubblicare `lay-creature-litter`, dopo la migration.
+- [x] Applicata la migration `202612310002_creature_diet.sql`, provata due volte di fila su un Postgres 17 usa e getta.
+- [x] Pubblicata `lay-creature-litter`.
 
 ## 2026-12-31 — Saltare: FATTO
 
