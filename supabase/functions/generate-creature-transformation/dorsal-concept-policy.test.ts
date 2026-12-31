@@ -5,7 +5,7 @@ import { BODY_PLANS } from '../../../shared/creature-transformations/flux-evolut
 import { buildFluxEvolutionPlan } from '../../../shared/creature-transformations/flux-evolution/evolution-plan.ts'
 import { composeLockedDynamicFluxEvolutionPrompt } from '../../../shared/creature-transformations/flux-evolution/flux-prompt-composer.ts'
 import type { FluxMicroConcept } from '../../../shared/creature-transformations/flux-evolution/micro-concept.ts'
-import { validateFluxMicroConceptTargetSemantics } from './dorsal-concept-policy.ts'
+import { validateFluxMicroConceptTargetSemantics, withoutDorsalViolations } from './dorsal-concept-policy.ts'
 import { TEST_CREATURE_IDENTITY } from './test-creature-fixtures.ts'
 
 function normalPlanFor(evolutionTargetId: EvolutionTargetId) {
@@ -104,6 +104,8 @@ describe('dorsal concept policy', () => {
             'Rounded keratin knobs grow on the back, leaving the neck smooth down to the back line.',
             'Low bone plates root on the spine; they are not fins or wing-like.',
             'Short spines rise along the back without sails, fins or large membranes.',
+            'A domed shell extends from the nape to the root of the tail and down the flanks.',
+            'Quills start at the base of the neck and fan out over the flanks.',
         ]
         for (const idea of ideas) {
             expect(validateFluxMicroConceptTargetSemantics(concept('Bone Ridge', idea), DORSAL_PLAN), idea).toEqual({
@@ -126,6 +128,17 @@ describe('dorsal concept policy', () => {
                 idea,
             ).toBe(false)
         }
+    })
+
+    it('saves a concept by dropping only the sentences that cross the boundary', () => {
+        const saved = withoutDorsalViolations(
+            concept('Dorsal Fins', 'Broad plates cover the back. A tall sail rises over them.', ['plates like roof tiles', 'edges like short fins']),
+            DORSAL_PLAN,
+        )
+        expect(saved).toMatchObject({ conceptName: 'Armoured Back', mutationIdea: 'Broad plates cover the back.', visualDetails: ['plates like roof tiles'] })
+
+        const lost = concept('Sail', 'A tall sail rises on the back.')
+        expect(withoutDorsalViolations(lost, DORSAL_PLAN)).toBe(lost)
     })
 
     it('leaves HEAD_AND_CROWN antlers, sensory frills and crown crests valid', () => {

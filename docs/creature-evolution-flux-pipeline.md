@@ -29,7 +29,7 @@ adoption/rollback sono invariati: il refactor riguarda il dominio dell'evoluzion
 | `LIMBS_AND_FEET` | arti come **sistema unico**: lunghezza, massa, articolazioni, piedi, artigli, membrane |
 | `HEAD_AND_CROWN` | corna, palchi, antenne, creste, orecchie, strutture craniali e sensoriali |
 | `BODY_SHAPE` | volume, lunghezza del tronco, torace, dorso, distribuzione delle masse, silhouette |
-| `DORSAL_STRUCTURES` | spine, creste, pinne, placche, membrane, vele e gobbe ancorate al dorso |
+| `DORSAL_STRUCTURES` | gusci, scaglie, bande, aculei e gobbe che coprono la schiena fino a metà fianchi |
 | `SKIN_AND_COVERING` | materiale, texture, pattern, colore e traslucenza del rivestimento |
 | `WINGS` | solo per body-plan alati: apertura, membrane, nervature, profilo |
 | `TENTACLES` | solo per body-plan tentacolari: lunghezza, sezione, ventose, appendici |
@@ -53,6 +53,15 @@ STATE`), al prompt dell'immagine niente. La lineage è derivata dal server; il c
 - **Adattamento diverso, o non registrato** (versioni prima del 2026-12-31): una mutazione nuova sopra quella che c'è.
 
 L'adattamento disegnato è salvato in `concept_snapshot.adaptation`.
+
+### Il dorso copre la schiena
+
+`dorsal-cover.ts`. La struttura va dalla nuca alla coda e scende a metà fianchi, dal lato che si vede. Con la vecchia regola ("locale e
+subordinata") cambiava il 6% del disegno, contro il 20% e più delle altre parti.
+
+- **Colori**: quelli della pelle evoluta; se la pelle non si è mai evoluta, il colore del corpo in un tono più scuro.
+- **Maturazione**: due volte, in larghezza. Poi una forma nuova che conserva qualcosa della vecchia, perché al dorso arriva solo "Resistenza".
+- **Controllo**: al secondo tentativo si tolgono le frasi fuori regola (pinne, vele, ali) invece di far fallire l'evoluzione.
 
 ### La pelle fa da filo conduttore
 

@@ -18,6 +18,7 @@ import {
     isDrawableConcept,
     withoutLightEffects,
 } from '../../../shared/creature-transformations/flux-evolution/drawable-concept.ts'
+import { describeDorsalCover } from '../../../shared/creature-transformations/flux-evolution/dorsal-cover.ts'
 import { describeSkinEcho, describeSkinToEvolve, describeTorsoSkin, describeWhatStays } from '../../../shared/creature-transformations/flux-evolution/skin-heritage.ts'
 import { withoutNegatedClauses } from '../../../shared/creature-transformations/flux-evolution/negated-text.ts'
 import type { FluxEvolutionPlan } from '../../../shared/creature-transformations/flux-evolution/evolution-plan.ts'
@@ -36,6 +37,7 @@ import {
     describeFluxMicroConceptSemanticRetry,
     type FluxMicroConceptSemanticViolationCode,
     validateFluxMicroConceptTargetSemantics,
+    withoutDorsalViolations,
 } from './dorsal-concept-policy.ts'
 
 type FetchLike = typeof fetch
@@ -317,7 +319,7 @@ export function composeFluxMicroConceptInstructions(
         ...(dorsalPresentationLocalityLock
             ? [
                   'DORSAL LOCALITY AND PRESENTATION LOCK: Start every dorsal structure on the back or spine strictly posterior to the skull and nape. Preserve the head, skull, crown, forehead and cranial silhouette; do not grow or propagate the structure forward onto them. The neck may be only a short transition, never a second dominant target. Do not create a continuous crown-to-neck-to-back or head-to-tail crest.',
-                  'DORSAL SCALE AND BODY LOCK: Keep the dorsal mutation visibly strong but anatomically subordinate to the creature. Do not make it body-length, multiply it beyond the creature, or let it dwarf the body. Preserve the original pose, stance, weight distribution, orientation and overall body presentation; a dorsal mutation does not authorize rebalancing or re-staging.',
+                  'DORSAL BODY LOCK: The structure stays smaller than the body that carries it and leaves chest, belly, limbs and tail as they are. Preserve the original pose, stance, weight distribution, orientation and overall body presentation; a dorsal mutation does not authorize rebalancing or re-staging.',
               ]
             : []),
         `CURRENT SOURCE IMAGE: the creature currently looks like the supplied source image. Creature identity: ${input.identity.description} Preserve: ${input.identity.identityFeatures.join('; ')}.`,
@@ -338,10 +340,11 @@ export function composeFluxMicroConceptInstructions(
         ...(retryForDrawing ? [DRAWABLE_CONCEPT_RETRY] : []),
         ...(retryForTail ? [DRAWABLE_TAIL_RETRY] : []),
         ...describeLivedStory(plan.livedStory),
-        // With its form already given, all the inspiration would bring to a torso is a coat that ends there.
-        ...(bodyShapePresentationLock && (plan.livingAnswer || plan.lineage.isMaturing) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
+        // With its form already given, all the inspiration would bring to a torso is a coat that ends there, and to a back that matures a row of spines.
+        ...((bodyShapePresentationLock && (plan.livingAnswer || plan.lineage.isMaturing)) || (dorsalPresentationLocalityLock && plan.lineage.isMaturing) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
         ...describeHeadFocus(plan.headFocus),
         ...(isSkin && plan.skinHeritage ? [describeWhatStays(plan.skinHeritage)] : describeSkinEcho(plan.evolutionTargetId, plan.skinHeritage)),
+        ...describeDorsalCover(plan.evolutionTargetId, plan.lineage, plan.skinHeritage),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
     ].join('\n')
 }
@@ -442,6 +445,8 @@ export class FluxMicroConceptGenerator {
                 } catch {
                     /* retry a malformed schema response once */
                 }
+                // The last resort after a retry: one sentence too many does not cost the player the evolution.
+                if (concept && attempt > 0) concept = withoutDorsalViolations(concept, input.plan)
                 // A merely similar idea earns one more try; on the last one it beats failing the evolution.
                 const isNovel = concept
                     ? isNovelFluxMicroConcept(concept, input.plan) &&

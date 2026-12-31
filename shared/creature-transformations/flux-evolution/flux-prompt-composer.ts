@@ -1,6 +1,7 @@
 import type { CreatureSemanticIdentity } from '../contracts.ts'
 import { EVOLUTION_TARGET_BY_ID } from '../evolution-targets.ts'
 import type { AnatomyContract } from './anatomy-contract.ts'
+import { dorsalSections } from './dorsal-cover.ts'
 import type { FluxMicroConcept } from './micro-concept.ts'
 import { replacementSections } from './replacement-rule.ts'
 import { skinSections, type SkinHeritage } from './skin-heritage.ts'
@@ -144,6 +145,7 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
         ].join('\n'),
         ...replacementSections(contract),
         ...skinSections(contract.target, input.skinHeritage),
+        ...dorsalSections(contract.target, input.skinHeritage),
         'BIOLOGICAL PRIOR',
         'Prefer living animal tissue and naturally grown anatomy.\n\nEvolutionary structures must look grown from the creature itself.\n\nNo metal, machinery, technology, manufactured accessories or artificial materials unless explicitly required by the mutation.',
         'NON-TARGET PRESERVATION',

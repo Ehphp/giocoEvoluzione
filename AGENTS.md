@@ -309,6 +309,9 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **The same adaptation on the same part matures it** (`evolution-lineage.ts`): next stage of the same structure, same colours, no search
   for novelty, no new body plan. Another adaptation changes it. The concept snapshot records which one was drawn (`adaptation`); the
   column `evolution_target_id` of a version is always empty, so read the part with `readEvolvedTarget`, never from the row.
+- **A back that evolves is covered, not decorated** (`dorsal-cover.ts`): from the nape to the tail and down to mid flank. Called "local" and
+  "subordinate", it was always the same thin row behind the mane, 6% of the drawing. Its colours come from the skin, or from the body if the
+  skin never evolved. It matures twice, in width and never in spikes, then takes a new form: only one adaptation reaches it.
 - **The skin is the thread of a creature** (`skin-heritage.ts`): a new one covers it from head to tail and keeps one thing of the last, its
   colour, its pattern or its covering; any other part that evolves takes one of the three for about a third of itself. Never the whole of it, or
   nothing new is left. A torso changes shape under the skin it has: repainted alone, it

@@ -70,10 +70,11 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly string[]>> = O
         'a long, barrel-shaped belly swelling on both flanks, as in badgers',
     ],
     ARMOR: [
-        'a row of broad fused bony plates forming a domed shield over the back, as in tortoises',
-        'overlapping horny scales covering the back like roof tiles, as in pangolins',
-        'a dense coat of stiff quills lying backwards along the back, as in porcupines',
-        'rows of low bony knobs set in the back, as in crocodiles',
+        'one domed shell of a few broad fused bony plates, closed over the back and the upper flanks, as in tortoises',
+        'large overlapping horny scales laid like roof tiles over back and flanks, as in pangolins',
+        'a thick mantle of long stiff quills lying backwards over back and flanks, as in porcupines',
+        'wide bony bands running across the back from flank to flank, one behind the other, as in armadillos',
+        'a high rounded hump paved with small bony tiles down to the flanks, as in glyptodonts',
     ],
     CAMOUFLAGE: [
         'broken blotches of several sizes that cut the outline into pieces, as in leopards',

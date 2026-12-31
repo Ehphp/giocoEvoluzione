@@ -131,8 +131,8 @@ const TARGET_CONTRACTS: Readonly<Record<EvolutionTargetId, TargetContract>> = Ob
     },
     DORSAL_STRUCTURES: {
         allowances: [
-            'Add or develop biologically rooted dorsal structures along the back and spine, beginning posterior to the nape: spines, ridges, osteoderms, keratinous or bony plates, knobs, humps or short local crests.',
-            'The upper silhouette may become clearly readable, but the mutation remains a local, subordinate dorsal structure and must not dominate or dwarf the whole body.',
+            'Add or develop biologically rooted dorsal structures along the back and spine, beginning posterior to the nape: spines, ridges, osteoderms, keratinous or bony plates, knobs, humps, shields or coats of quills that cover the back.',
+            'The structure covers the back and the upper half of the flanks and changes the upper silhouette: it is the first thing one sees after the face. It stays smaller than the body that carries it.',
         ],
         preservation: [
             'Keep every new dorsal structure rooted along the existing back and spine region, strictly posterior to the nape. Preserve the skull, crown, forehead, head, face and their silhouette; the neck may only provide a short transition and cannot become a second dominant target.',

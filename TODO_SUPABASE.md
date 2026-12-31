@@ -1,5 +1,11 @@
 # TODO Supabase
 
+## 2026-12-31 — Il dorso copre la schiena: DA FARE
+
+Non più una fila sulla spina ma una copertura fino a metà fianchi, nei colori della creatura. Nessuna migration, nessun secret.
+
+- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
+
 ## 2026-12-31 — La pelle copre tutto e passa alle altre parti: FATTO
 
 Una pelle nuova conserva qualcosa di quella di prima, le altre parti ne riprendono un terzo, il torso cambia forma e tiene la pelle che ha. Nessuna migration, nessun secret.

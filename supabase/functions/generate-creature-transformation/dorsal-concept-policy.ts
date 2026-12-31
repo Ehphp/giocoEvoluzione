@@ -13,14 +13,15 @@ export type FluxMicroConceptSemanticValidation = Readonly<{
     violations: readonly FluxMicroConceptSemanticViolationCode[]
 }>
 
+/** The nape is not here: starting at it is what the instructions ask, give or take a word. */
 const DORSAL_CRANIAL_OR_NECK_EXTENSION_PATTERNS = [
-    /\b(?:start(?:s|ed|ing)?|originat(?:es|ed|ing)?|emerge(?:s|d|ing)?|grow(?:s|n|ing)?|rise(?:s|n)?|extend(?:s|ed|ing)?)\b[^.!?\n]{0,72}\b(?:from|at|on|across|over|through)\s+(?:the\s+)?(?:skull|crown|forehead|head|cranial|neck|nape)\b/i,
-    /\b(?:skull|crown|forehead|head|cranial|neck|nape)\b[^.!?\n]{0,72}\b(?:to|toward|into|along|down|across|through)\s+(?:the\s+)?(?:back|spine|tail)\b/i,
-    /\b(?:back|spine)\b[^.!?\n]{0,72}\b(?:to|toward|into|along|up|across|through)\s+(?:the\s+)?(?:neck|nape|skull|crown|forehead|head)\b/i,
+    /\b(?:start(?:s|ed|ing)?|originat(?:es|ed|ing)?|emerge(?:s|d|ing)?|grow(?:s|n|ing)?|rise(?:s|n)?|extend(?:s|ed|ing)?)\b[^.!?\n]{0,72}\b(?:from|at|on|across|over|through)\s+(?:the\s+)?(?:skull|crown|forehead|head|cranial|neck)\b/i,
+    /\b(?:skull|crown|forehead|head|cranial|neck)\b[^.!?\n]{0,72}\b(?:to|toward|into|along|down|across|through)\s+(?:the\s+)?(?:back|spine|tail)\b/i,
+    /\b(?:back|spine)\b[^.!?\n]{0,72}\b(?:to|toward|into|along|up|across|through)\s+(?:the\s+)?(?:neck|skull|crown|forehead|head)\b/i,
     /\b(?:dominant|primary)\b[^.!?\n]{0,48}\bneck\b|\bneck\b[^.!?\n]{0,48}\b(?:dominant|primary)\b/i,
-    /\b(?:parte|partono|nasce|nascono|emerge|emergono|cresce|crescono|si\s+estende|si\s+estendono)\b[^.!?\n]{0,72}\b(?:dal|dalla|dallo|dai|sul|sulla|sullo)\s+(?:cranio|corona|fronte|testa|collo|nuca)\b/i,
-    /\b(?:cranio|corona|fronte|testa|collo|nuca)\b[^.!?\n]{0,72}\b(?:alla|verso|lungo|fino\s+alla|attraverso)\s+(?:schiena|dorso|colonna|coda)\b/i,
-    /\b(?:schiena|dorso|colonna)\b[^.!?\n]{0,72}\b(?:alla|verso|lungo|fino\s+alla|attraverso)\s+(?:collo|nuca|cranio|corona|fronte|testa)\b/i,
+    /\b(?:parte|partono|nasce|nascono|emerge|emergono|cresce|crescono|si\s+estende|si\s+estendono)\b[^.!?\n]{0,72}\b(?:dal|dalla|dallo|dai|sul|sulla|sullo)\s+(?:cranio|corona|fronte|testa|collo)\b/i,
+    /\b(?:cranio|corona|fronte|testa|collo)\b[^.!?\n]{0,72}\b(?:alla|verso|lungo|fino\s+alla|attraverso)\s+(?:schiena|dorso|colonna|coda)\b/i,
+    /\b(?:schiena|dorso|colonna)\b[^.!?\n]{0,72}\b(?:alla|verso|lungo|fino\s+alla|attraverso)\s+(?:collo|cranio|corona|fronte|testa)\b/i,
     /\b(?:dominante|primario)\b[^.!?\n]{0,48}\bcollo\b|\bcollo\b[^.!?\n]{0,48}\b(?:dominante|primario)\b/i,
 ]
 
@@ -30,6 +31,7 @@ const DORSAL_CRANIAL_OR_NECK_EXTENSION_PATTERNS = [
  */
 const COMPLIANT_CRANIAL_REFERENCE_PATTERNS = [
     /\b(?:behind|posterior\s+to|below|past|clear\s+of|away\s+from|short\s+of|before\s+reaching)\s+(?:the\s+)?(?:skull|crown|forehead|head|neck|nape)(?:\s+and\s+(?:the\s+)?(?:skull|crown|head|neck|nape))?\b/gi,
+    /\b(?:from|at)\s+(?:the\s+)?base\s+of\s+(?:the\s+)?neck\b/gi,
     /\b(?:leav(?:es?|ing)|keep(?:s|ing)?|preserv(?:es?|ing))\s+(?:the\s+)?(?:(?:skull|crown|forehead|head|face|neck|nape)(?:\s*,\s*|\s+and\s+)?(?:the\s+)?)+(?:\s*(?:smooth|bare|clear|free|untouched|unchanged|intact))?/gi,
     /\b(?:dietro|oltre|sotto)\s+(?:la\s+|il\s+|alla\s+|al\s+)?(?:cranio|corona|fronte|testa|collo|nuca)\b/gi,
 ]
@@ -37,7 +39,8 @@ const COMPLIANT_CRANIAL_REFERENCE_PATTERNS = [
 const DORSAL_FORBIDDEN_MORPHOLOGY_PATTERNS = [
     /\b(?:dorsal\s+)?sails?\b/i,
     /\b(?:dorsal\s+)?fins?\b|\bfish[-\s]?like\b/i,
-    /\b(?:fan[-\s]?(?:like|shaped)|fans?\s+out)\b/i,
+    // Quills that "fan out" are still quills.
+    /\bfan[-\s]?(?:like|shaped)\b/i,
     /\b(?:large|broad|wide|expansive)\s+(?:translucent\s+)?membranes?\b/i,
     /\bwing[-\s]?like\b|\b(?:wings?|wing\s+structures?)\s+(?:sprout|grow|emerge|extend)\b/i,
     /\b(?:independent(?:ly)?\s+(?:rooted\s+)?(?:dorsal\s+)?appendages?|separate\s+dorsal\s+appendages?)\b/i,
@@ -110,5 +113,24 @@ export function describeFluxMicroConceptSemanticRetry(
 ): string | null {
     if (!violations.length) return null
     const reasons = [...new Set(violations)].map((violation) => RETRY_REASON_BY_VIOLATION[violation]).join(', ')
-    return `DORSAL SEMANTIC RETRY: the previous candidate failed ${reasons}. Start posterior to the nape on the back or spine, preserve the skull, crown, forehead, head and neck, keep the structure local and subordinate, and preserve the original pose and presentation.`
+    return `DORSAL SEMANTIC RETRY: the previous candidate failed ${reasons}. Start posterior to the nape on the back or spine, preserve the skull, crown, forehead, head and neck, cover the back and the upper flanks without fins, sails, wings or membranes, and preserve the original pose and presentation.`
+}
+
+const FALLBACK_NAME = 'Armoured Back'
+
+/** Drops the sentences that cross the boundary. Unchanged when nothing would be left: then the concept is refused as before. */
+export function withoutDorsalViolations(concept: FluxMicroConcept, plan: FluxEvolutionPlan): FluxMicroConcept {
+    if (validateFluxMicroConceptTargetSemantics(concept, plan).valid) return concept
+    const isClean = (conceptName: string, mutationIdea = '') =>
+        validateFluxMicroConceptTargetSemantics({ conceptName, mutationIdea, visualDetails: [], avoid: [] }, plan).valid
+    const sentences = concept.mutationIdea.split(/(?<=[.!?])\s+/).filter((sentence) => isClean('', sentence))
+    const visualDetails = concept.visualDetails.filter((detail) => isClean('', detail))
+    if (!sentences.length || !visualDetails.length) return concept
+
+    return Object.freeze({
+        ...concept,
+        conceptName: isClean(concept.conceptName) ? concept.conceptName : FALLBACK_NAME,
+        mutationIdea: sentences.join(' '),
+        visualDetails,
+    })
 }
