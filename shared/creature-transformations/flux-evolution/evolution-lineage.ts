@@ -6,6 +6,7 @@ import {
     type EvolutionTargetFamily,
     type EvolutionTargetId,
 } from '../evolution-targets.ts'
+import type { MutationId } from '../../survival/types.ts'
 import type { BodyPlanMutationId } from './body-plan-mutations.ts'
 
 /**
@@ -21,6 +22,8 @@ export type EvolutionLineageEntry = Readonly<{
     conceptName: string
     mutationIdea?: string
     bodyPlanMutationId?: BodyPlanMutationId
+    /** The adaptation its drawing answered. */
+    adaptation?: MutationId
 }>
 
 export type EvolutionLineageContext = Readonly<{
@@ -28,6 +31,8 @@ export type EvolutionLineageContext = Readonly<{
     family: EvolutionTargetFamily
     /** Latest adopted semantic state of this exact target, if a continuation needs it. */
     currentTargetState: EvolutionLineageEntry | null
+    /** The same adaptation again on the same part: that state grows into its next stage instead of making room for another. */
+    isMaturing: boolean
 }>
 
 function toEntry(summary: PreviousCreatureTransformationSummary): EvolutionLineageEntry {
@@ -37,20 +42,31 @@ function toEntry(summary: PreviousCreatureTransformationSummary): EvolutionLinea
         conceptName: summary.conceptName,
         ...(summary.mutationIdea ? { mutationIdea: summary.mutationIdea } : {}),
         ...(summary.bodyPlanMutationId ? { bodyPlanMutationId: summary.bodyPlanMutationId } : {}),
+        ...(summary.adaptation ? { adaptation: summary.adaptation } : {}),
     })
 }
 
 export function buildEvolutionLineageContext(input: {
     evolutionTargetId: EvolutionTargetId
     previousTransformations: readonly PreviousCreatureTransformationSummary[]
+    adaptation?: MutationId
 }): EvolutionLineageContext {
     const family = evolutionTargetFamily(input.evolutionTargetId)
     const entries = [...input.previousTransformations]
         .map(toEntry)
         .sort((left, right) => left.versionNumber - right.versionNumber)
-    const latestTargetState =
-        entries.filter((entry) => entry.evolutionTargetId === input.evolutionTargetId).at(-1) ?? null
-    return Object.freeze({ evolutionTargetId: input.evolutionTargetId, family, currentTargetState: latestTargetState })
+    const targetStates = entries.filter((entry) => entry.evolutionTargetId === input.evolutionTargetId)
+    const latest = targetStates.at(-1) ?? null
+    // Ears and horns share the head without touching each other. Any other part has one form, and only the last one is left.
+    const candidates = input.evolutionTargetId === 'HEAD_AND_CROWN' ? targetStates : targetStates.slice(-1)
+    const sameNeed = input.adaptation ? candidates.filter(({ adaptation }) => adaptation === input.adaptation).at(-1) : undefined
+
+    return Object.freeze({
+        evolutionTargetId: input.evolutionTargetId,
+        family,
+        currentTargetState: sameNeed ?? latest,
+        isMaturing: sameNeed !== undefined,
+    })
 }
 
 /**
@@ -83,8 +99,12 @@ export function describeCurrentTargetState(context: EvolutionLineageContext): st
     if (!context.currentTargetState) {
         return 'This target carries no adopted evolution yet: the new mutation is its first one, starting from the anatomy visible in the source image.'
     }
+    const carried = `This target already carries: ${describeEntry(context.currentTargetState)}.`
+    if (context.isMaturing)
+        return `${carried} This evolution is the next stage of that same structure, in the same line of descent. Keep its kind, its place, its material and its main colours, so that anyone recognises where it comes from, and take it clearly further: larger or longer, better articulated, more specialised for the need, with exactly one new trait that grows out of it. The change is obvious at first glance. Never replace it with another kind of structure.`
+
     return [
-        `This target already carries: ${describeEntry(context.currentTargetState)}.`,
+        carried,
         'This is minimal semantic continuity only; the supplied source image remains the complete visual state. Keep the evolved state as a substrate and introduce a new, substantial, independently readable morphological mutation on this target. Do not reset or erase the established adaptation, but do not merely enlarge, decorate, refine or recolour it.',
     ].join(' ')
 }

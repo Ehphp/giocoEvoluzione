@@ -6,7 +6,7 @@ import { FEAT_IDS } from '../../survival/feats.ts'
 import { LIVED_ADAPTATIONS, readStory, withLivedTraits } from '../../survival/lived-adaptations.ts'
 import type { MutationId } from '../../survival/types.ts'
 import { EVOLUTION_TARGET_FUNCTIONS, resolveEvolutionDirection } from '../evolution-targets.ts'
-import { LIVED_ADAPTATION_DIRECTIONS, adaptationsToDraw, describeLivedAdaptations, describeLivedStory } from './lived-adaptation-directions.ts'
+import { LIVED_ADAPTATION_DIRECTIONS, describeLivedAdaptations, describeLivedStory } from './lived-adaptation-directions.ts'
 
 const IDS = Object.keys(LIVED_ADAPTATIONS) as MutationId[]
 
@@ -45,10 +45,9 @@ describe('lived adaptations', () => {
             expect(LIVED_ADAPTATION_DIRECTIONS[id].need, id).not.toMatch(/\b(horns?|jaws?|muzzle|ears?|eyes?|legs?|plates?|chest|belly)\b/i)
     })
 
-    it('orders nothing from a cub born by chance, except the feet it swims with', () => {
-        expect(adaptationsToDraw(['HORNS'], true)).toEqual(['HORNS'])
-        expect(adaptationsToDraw(['HORNS'], false)).toEqual([])
-        expect(adaptationsToDraw(['WEBBED_FEET'], false)).toEqual(['WEBBED_FEET'])
+    it('gives the form of a living animal only when there is one to give', () => {
+        expect(describeLivedAdaptations(['HORNS'], 'two heavy ridged horns')[1]).toContain('LIVING ANSWER: living animals met this need with two heavy ridged horns')
+        expect(describeLivedAdaptations(['HORNS']).join()).not.toContain('LIVING ANSWER')
     })
 
     it('draws every story differently, and says nothing when there is none', () => {

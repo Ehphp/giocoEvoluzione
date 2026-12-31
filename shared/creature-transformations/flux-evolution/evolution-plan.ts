@@ -20,8 +20,9 @@ import {
 import type { LivedStory } from '../../survival/lived-adaptations.ts'
 import type { MutationId } from '../../survival/types.ts'
 import { LIVED_ADAPTATION_DIRECTIONS } from './lived-adaptation-directions.ts'
+import { resolveLivingAnswer } from './living-answers.ts'
 import { resolveHeadFocus, type HeadFocusId } from './head-focus.ts'
-import { resolveChromaticDirection, type ChromaticDirection } from './chromatic-directions.ts'
+import { CHROMATIC_DIRECTIONS, resolveChromaticDirection, type ChromaticDirection } from './chromatic-directions.ts'
 
 /**
  * Everything a FLUX generation needs, derived server-side from the canonical body plan, the
@@ -40,6 +41,8 @@ export type FluxEvolutionPlan = Readonly<{
     headFocus?: HeadFocusId
     /** The adaptations of the forest this evolution grew out of, strongest first. Only the concept reads them. */
     livedAdaptations?: readonly MutationId[]
+    /** How a living animal met the leading need. Absent when the form is already given: a part that matures, a new body plan. */
+    livingAnswer?: string
     /** How the leading one was earned. */
     livedStory?: LivedStory
     capability: EvolutionCapability
@@ -141,10 +144,16 @@ export function buildFluxEvolutionPlan(input: {
         )
     }
     const lead = input.livedAdaptations?.[0]
+    const lineage = buildEvolutionLineageContext({
+        evolutionTargetId: input.evolutionTargetId,
+        previousTransformations: input.previousTransformations,
+        ...(lead ? { adaptation: lead } : {}),
+    })
+    const canChangeBodyPlan = !lineage.isMaturing && !(lead && LIVED_ADAPTATION_DIRECTIONS[lead].requiredFeature)
     const capability = selectEvolutionCapability({
         bodyPlan: input.bodyPlan,
         evolutionTargetId: input.evolutionTargetId,
-        bodyPlanMutationEnabled: input.bodyPlanMutationEnabled === true && !(lead && LIVED_ADAPTATION_DIRECTIONS[lead].requiredFeature),
+        bodyPlanMutationEnabled: input.bodyPlanMutationEnabled === true && canChangeBodyPlan,
         ...(input.requestedBodyPlanMutationId
             ? { requestedBodyPlanMutationId: input.requestedBodyPlanMutationId }
             : {}),
@@ -181,17 +190,22 @@ export function buildFluxEvolutionPlan(input: {
     const previousDirectionId = input.previousTransformations
         .filter((entry) => entry.evolutionTargetId === input.evolutionTargetId)
         .at(-1)?.chromaticDirectionId
-    const chromaticDirection = resolveChromaticDirection({
+    // A skin that matures keeps its colours; any other new skin leaves them behind.
+    const keptDirection = lineage.isMaturing ? CHROMATIC_DIRECTIONS.find(({ id }) => id === previousDirectionId) : undefined
+    const chromaticDirection = keptDirection ?? resolveChromaticDirection({
         evolutionTargetId: input.evolutionTargetId,
         ...(input.seed ? { seed: input.seed } : {}),
         ...(previousDirectionId ? { previousDirectionId } : {}),
     })
+    const hasFreeForm = !lineage.isMaturing && capability.capability === 'ANATOMICAL_MUTATION'
+
     return Object.freeze({
         evolutionTargetId: input.evolutionTargetId,
         visualTraitId: direction.visualTraitId,
         evolutionFunction: direction.evolutionFunction,
         ...(chromaticDirection ? { chromaticDirection } : {}),
         ...(input.livedAdaptations?.length ? { livedAdaptations: input.livedAdaptations } : {}),
+        ...(lead && hasFreeForm ? { livingAnswer: resolveLivingAnswer(input.seed ?? '', lead) } : {}),
         ...(input.livedStory ? { livedStory: input.livedStory } : {}),
         ...(input.seed ? { inspiration: resolveInspiration(input.seed) } : {}),
         ...(input.evolutionTargetId === 'HEAD_AND_CROWN' ? { headFocus: resolveHeadFocus(input.seed ?? '', lead) } : {}),
@@ -200,13 +214,13 @@ export function buildFluxEvolutionPlan(input: {
         bodyPlanId: input.bodyPlan.id,
         resultBodyPlanId: resultBodyPlan.id,
         anatomyContract,
-        lineage: buildEvolutionLineageContext({
-            evolutionTargetId: input.evolutionTargetId,
-            previousTransformations: input.previousTransformations,
-        }),
-        noveltyReferences: recentTargetMutationReferences({
-            evolutionTargetId: input.evolutionTargetId,
-            previousTransformations: input.previousTransformations,
-        }),
+        lineage,
+        // A part that matures has to resemble itself: held to novelty, the evolution would be refused for doing its job.
+        noveltyReferences: lineage.isMaturing
+            ? []
+            : recentTargetMutationReferences({
+                  evolutionTargetId: input.evolutionTargetId,
+                  previousTransformations: input.previousTransformations,
+              }),
     })
 }

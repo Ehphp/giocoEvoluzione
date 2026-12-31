@@ -7,7 +7,7 @@ import type { MutationId } from '../../../shared/survival/types.ts'
 import type { CreatureNest } from '../../lib/creature-nest-api'
 import type { SurvivalEnergy } from '../../lib/survival-energy'
 import { describeInnateTrait } from '../../ui/innate-trait-copy'
-import { describeStory, nameAdaptation, nameBirth } from '../../ui/mutation-copy'
+import { describeStory, nameAdaptation } from '../../ui/mutation-copy'
 import type { CubGrowth } from '../../lib/cub-growth-api'
 import type { NestGrowthViewModel, NestViewModel } from './types'
 
@@ -84,7 +84,7 @@ export function buildNestViewModel({ creatureName, nest, growth, energy, massKg,
         growth: nest.isGrowing ? describeGrowth(growth) : null,
         cubs: cubs.map(({ id, adaptation, size, isLived, story }) => ({
             id,
-            name: nameBirth({ mutation: adaptation, feat: story?.feat ?? null, isLived }),
+            name: nameAdaptation({ mutation: adaptation, feat: story?.feat ?? null }),
             trait: `Nel bosco ${describeInnateTrait(innateTraitFor(LIVED_ADAPTATIONS[adaptation].target, LIVED_ADAPTATIONS[adaptation]))}`,
             size,
             sizeLabel: SIZE_COPY[size],

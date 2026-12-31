@@ -47,13 +47,12 @@ import {
     isFluxEvolutionSnapshot,
     readBodyPlanMutationId,
     readChromaticDirectionId,
+    readDrawnAdaptation,
+    readEvolvedTarget,
     readFluxSnapshotCapability,
 } from '../../../shared/creature-transformations/flux-evolution/micro-concept.ts'
 import type { VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
-import type {
-    EvolutionFunctionId,
-    EvolutionTargetId,
-} from '../../../shared/creature-transformations/evolution-targets.ts'
+import type { EvolutionFunctionId } from '../../../shared/creature-transformations/evolution-targets.ts'
 import {
     applyHorizontalMirrorCorrection,
     applyProportionFindings,
@@ -212,16 +211,14 @@ function createPlayerRepository(supabaseAdmin: SupabaseAdminClient): PlayerCreat
                 // finalizer ricostruirebbe il body plan di partenza invece di quello dell'individuo.
                 const bodyPlanMutationId = readBodyPlanMutationId(snapshot)
                 const chromaticDirectionId = readChromaticDirectionId(snapshot)
+                const adaptation = readDrawnAdaptation(snapshot)
                 const drawnBodyPlanId = drawnBodyPlans.get(Number(entry.version_number))
                 return [
                     {
                         versionNumber: Number(entry.version_number),
                         visualTraitId: entry.visual_trait_id as VisualTraitId,
                         conceptName: entry.concept_name,
-                        evolutionTargetId:
-                            typeof entry.evolution_target_id === 'string'
-                                ? (entry.evolution_target_id as EvolutionTargetId)
-                                : null,
+                        evolutionTargetId: readEvolvedTarget(entry.evolution_target_id, snapshot),
                         evolutionFunction:
                             typeof entry.evolution_function === 'string'
                                 ? (entry.evolution_function as EvolutionFunctionId)
@@ -232,6 +229,7 @@ function createPlayerRepository(supabaseAdmin: SupabaseAdminClient): PlayerCreat
                         ...(bodyPlanMutationId ? { bodyPlanMutationId } : {}),
                         ...(drawnBodyPlanId ? { drawnBodyPlanId } : {}),
                         ...(chromaticDirectionId ? { chromaticDirectionId } : {}),
+                        ...(adaptation ? { adaptation } : {}),
                     },
                 ]
             })

@@ -4,12 +4,11 @@ import { readDrawnBodyPlans, type DrawnBodyPlanClient } from './drawn-body-plans
 import {
     readBodyPlanMutationId,
     readChromaticDirectionId,
+    readDrawnAdaptation,
+    readEvolvedTarget,
 } from '../../../shared/creature-transformations/flux-evolution/micro-concept.ts'
 import type { VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
-import type {
-    EvolutionFunctionId,
-    EvolutionTargetId,
-} from '../../../shared/creature-transformations/evolution-targets.ts'
+import type { EvolutionFunctionId } from '../../../shared/creature-transformations/evolution-targets.ts'
 import { parseVisualInspection } from '../../../shared/creature-transformations/visual-inspection.ts'
 import {
     SupabaseCreatureIdentityResolver,
@@ -160,16 +159,14 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                         : null
                 const bodyPlanMutationId = readBodyPlanMutationId(snapshot)
                 const chromaticDirectionId = readChromaticDirectionId(snapshot)
+                const adaptation = readDrawnAdaptation(snapshot)
                 const drawnBodyPlanId = drawnBodyPlans.get(Number(entry.version_number))
                 return [
                     {
                         versionNumber: Number(entry.version_number),
                         visualTraitId: entry.visual_trait_id as VisualTraitId,
                         conceptName: entry.concept_name,
-                        evolutionTargetId:
-                            typeof entry.evolution_target_id === 'string'
-                                ? (entry.evolution_target_id as EvolutionTargetId)
-                                : null,
+                        evolutionTargetId: readEvolvedTarget(entry.evolution_target_id, snapshot),
                         evolutionFunction:
                             typeof entry.evolution_function === 'string'
                                 ? (entry.evolution_function as EvolutionFunctionId)
@@ -180,6 +177,7 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                         ...(bodyPlanMutationId ? { bodyPlanMutationId } : {}),
                         ...(drawnBodyPlanId ? { drawnBodyPlanId } : {}),
                         ...(chromaticDirectionId ? { chromaticDirectionId } : {}),
+                        ...(adaptation ? { adaptation } : {}),
                     },
                 ]
             })

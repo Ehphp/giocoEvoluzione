@@ -5,7 +5,6 @@ import type {
 } from '../../../shared/creature-transformations/evolution-targets.ts'
 import type { CreatureVisualProgressTrack } from '../../../shared/creature-transformations/visual-progression.ts'
 import type { VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
-import { adaptationsToDraw } from '../../../shared/creature-transformations/flux-evolution/lived-adaptation-directions.ts'
 import { isAdaptation, readStory, type LivedStory } from '../../../shared/survival/lived-adaptations.ts'
 import type { MutationId } from '../../../shared/survival/types.ts'
 import { parseVisualInspection } from '../../../shared/creature-transformations/visual-inspection.ts'
@@ -202,18 +201,19 @@ export class SupabaseCreatureVisualProgressionRepository {
     }
 
     /**
-     * The adaptations a drawing has to answer, strongest first. Empty for a cub born by chance and for a track opened any
-     * other way. A failed read is empty too: the evolution is already paid for, and it is still a valid one without.
+     * The adaptations a drawing has to answer, strongest first: those of the cub, whether it was lived or came by chance,
+     * because the forest gives it the same trait. Empty for a track opened any other way, and for a failed read: the
+     * evolution is already paid for, and it is still a valid one without.
      */
     async getLivedAdaptations(trackId: string): Promise<readonly MutationId[]> {
-        const [lived, cub] = await Promise.all([
-            this.client.from('creature_lived_evolutions').select('adaptations').eq('track_id', trackId).maybeSingle(),
-            this.client.from('creature_cubs').select('is_lived').eq('track_id', trackId).maybeSingle(),
-        ])
-        const error = lived.error ?? cub.error
+        const { data, error } = await this.client
+            .from('creature_lived_evolutions')
+            .select('adaptations')
+            .eq('track_id', trackId)
+            .maybeSingle()
         if (error) console.warn('visual.lived_adaptations_unavailable', { trackId, message: error.message })
 
-        return adaptationsToDraw(strings(record(lived.data)?.adaptations).filter(isAdaptation), record(cub.data)?.is_lived !== false)
+        return strings(record(data)?.adaptations).filter(isAdaptation)
     }
 
     /** How the cub on this track was earned. Null for any other track, and for a failed read, as above. */

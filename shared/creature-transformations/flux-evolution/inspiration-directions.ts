@@ -31,11 +31,14 @@ export function resolveInspiration(seed: string): string {
     return INSPIRATION_DIRECTIONS[((hash ^ (hash >>> 13)) >>> 0) % INSPIRATION_DIRECTIONS.length]!
 }
 
-/** Always there: a story is an accent, it does not say what the part looks like. */
-export function describeInspiration(inspiration: string | undefined, hasStory: boolean): readonly string[] {
+/**
+ * Always there: a story is an accent, it does not say what the part looks like. Where the form is already given, by a living
+ * answer or by the part that matures, only the surface is left to it: corals and shells covered every torso otherwise.
+ */
+export function describeInspiration(inspiration: string | undefined, hasStory: boolean, hasForm = false): readonly string[] {
     if (!inspiration) return []
 
     return [
-        `INSPIRATION: take the shapes, covering and pattern of the new part from ${inspiration}. Pick what suits the selected target and make it this creature's own; never name or copy a whole animal. The part stays what it is and reads as such at first glance: an ear is still an ear, never a claw, a pincer, a wing or a limb. Leaves, petals, flowers, bark, wood, branches, vines, moss and thorns are not a default here${hasStory ? ', except for the one accent the LIVED STORY names' : ''}. What the creature already wears on other parts stays there and is no reason to repeat it on the new one.`,
+        `INSPIRATION: ${hasForm ? 'the form of the new part is already given above. Take only its covering, texture and pattern' : 'take the shapes, covering and pattern of the new part'} from ${inspiration}. Pick what suits the selected target and make it this creature's own; never name or copy a whole animal. The part stays what it is and reads as such at first glance: an ear is still an ear, never a claw, a pincer, a wing or a limb. Leaves, petals, flowers, bark, wood, branches, vines, moss and thorns are not a default here${hasStory ? ', except for the one accent the LIVED STORY names' : ''}. What the creature already wears on other parts stays there and is no reason to repeat it on the new one.`,
     ]
 }

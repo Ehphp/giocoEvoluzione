@@ -45,16 +45,20 @@ serpentiforme non offre `LIMBS_AND_FEET`, una alata offre `WINGS`.
 
 ## Lineage target-aware
 
-L'immagine sorgente è la verità visiva. Lo storico adottato viene diviso in due, server-side:
+L'immagine sorgente è la verità visiva. Al micro-concept arriva solo l'ultimo stato della stessa parte (`CURRENT TARGET
+STATE`), al prompt dell'immagine niente. La lineage è derivata dal server; il client non può inviarla.
 
-- **CURRENT TARGET STATE** — evoluzioni già adottate sullo stesso target o famiglia anatomica.
-  Il micro-concept deve svilupparle, non sostituirle né ridescriverle da zero.
-- **OTHER ESTABLISHED EVOLUTIONS** — il resto della lineage, già visibile nella sorgente:
-  *preserve, do not recreate, do not reinterpret as the new mutation*.
+- **Stesso adattamento sulla stessa parte**: la struttura matura. Resta riconoscibile, con gli stessi colori, e fa un passo avanti.
+  Niente controllo di novità e niente cambio di struttura del corpo.
+- **Adattamento diverso, o non registrato** (versioni prima del 2026-12-31): una mutazione nuova sopra quella che c'è.
 
-Il prompt FLUX contiene le quattro sezioni in ordine: `CURRENT SOURCE IMAGE`,
-`CURRENT TARGET STATE`, `OTHER ESTABLISHED EVOLUTIONS`, `NEW MUTATION`. Il client non può
-inviare lineage: viene derivata da visuale attiva + trasformazioni adottate.
+L'adattamento disegnato è salvato in `concept_snapshot.adaptation`.
+
+## Parte, bisogno, risposta
+
+- **Dove**: il target anatomico, con il suo contratto.
+- **Perché**: il bisogno dell'adattamento (`lived-adaptation-directions.ts`), anche per i cuccioli nati per caso.
+- **Come**: la forma di un animale vero, una a rotazione (`living-answers.ts`). L'ispirazione dà solo rivestimento e motivo.
 
 ## Capability: mutazioni anatomiche e strutturali
 

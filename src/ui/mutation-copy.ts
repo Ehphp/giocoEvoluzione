@@ -1,6 +1,4 @@
-import type { EvolutionTargetId } from '../../shared/creature-transformations/evolution-targets.ts'
-import { adaptationsToDraw } from '../../shared/creature-transformations/flux-evolution/lived-adaptation-directions.ts'
-import { LIVED_ADAPTATIONS, type LivedStory } from '../../shared/survival/lived-adaptations.ts'
+import type { LivedStory } from '../../shared/survival/lived-adaptations.ts'
 import type { Adaptation, DnaId, FeatId, MutationId } from '../../shared/survival/types.ts'
 
 type MutationCopy = Readonly<{ name: string; isPlural?: boolean; gain: string; cost: string }>
@@ -48,18 +46,6 @@ export const FEAT_COPY: Readonly<Record<FeatId, FeatCopy>> = {
     FASTING: { name: 'Digiuno superato', suffix: 'del digiuno', effect: 'hai meno fame' },
 }
 
-/** What is known of a cub born by chance: the part that changed, not what it became. */
-const CHANGED_PART_COPY: Readonly<Record<EvolutionTargetId, string>> = {
-    HEAD_AND_CROWN: 'Testa nuova',
-    BODY_SHAPE: 'Corpo nuovo',
-    LIMBS_AND_FEET: 'Zampe nuove',
-    TAIL: 'Coda nuova',
-    DORSAL_STRUCTURES: 'Dorso nuovo',
-    SKIN_AND_COVERING: 'Pelle nuova',
-    WINGS: 'Ali nuove',
-    TENTACLES: 'Tentacoli nuovi',
-}
-
 /** The full name of an adaptation: what it is good for, and the feat that marked it. */
 export function nameAdaptation({ mutation, feat }: Pick<Adaptation, 'mutation' | 'feat'>): string {
     const { name, isPlural } = MUTATION_COPY[mutation]
@@ -67,13 +53,6 @@ export function nameAdaptation({ mutation, feat }: Pick<Adaptation, 'mutation' |
     const { suffix, pluralSuffix } = FEAT_COPY[feat]
 
     return `${name} ${isPlural ? pluralSuffix ?? suffix : suffix}`
-}
-
-/** What a cub is born with. It never names a look the drawing was not asked for. */
-export function nameBirth({ mutation, feat, isLived }: Pick<Adaptation, 'mutation' | 'feat'> & Readonly<{ isLived: boolean }>): string {
-    return adaptationsToDraw([mutation], isLived).length > 0
-        ? nameAdaptation({ mutation, feat })
-        : CHANGED_PART_COPY[LIVED_ADAPTATIONS[mutation].target]
 }
 
 /** Where a real mutation comes from, in one line. */

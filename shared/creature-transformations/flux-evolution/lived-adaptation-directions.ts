@@ -5,8 +5,8 @@ import type { EvolutionFunctionId } from '../evolution-targets.ts'
 /**
  * What the forest asks of an evolution, told to the concept model.
  *
- * It says what the creature needs, never what it should grow: a catalogue of features gave the same muzzle and the same
- * long legs to everyone. The part of the body comes from the target; the answer is the model's to invent.
+ * It says what the creature needs. The part of the body comes from the target, and how animals met the same need from
+ * `living-answers.ts`, one in turn: a single fixed feature gave the same muzzle and the same long legs to everyone.
  */
 export type LivedAdaptationDirection = Readonly<{
     /** Completes "this creature had to …". */
@@ -14,8 +14,8 @@ export type LivedAdaptationDirection = Readonly<{
     /** The biological pressures that agree with it; the usual rotation picks among these. */
     functions: readonly EvolutionFunctionId[]
     /**
-     * Only where the look has to be recognised because a rule of the forest rests on it. It is asked for even of a cub
-     * born by chance, and the limbs there are stay: wings in their place would undo it.
+     * Only where the look has to be recognised because a rule of the forest rests on it. The limbs there
+     * are stay: wings in their place would undo it.
      */
     requiredFeature?: string
 }>
@@ -40,11 +40,6 @@ export const LIVED_ADAPTATION_DIRECTIONS: Readonly<Record<MutationId, LivedAdapt
     ARMOR: { need: 'survive bites and blows from behind', functions: ['DEFENSE', 'IMPACT_RESISTANCE'] },
     CAMOUFLAGE: { need: 'vanish into its surroundings', functions: ['CAMOUFLAGE'] },
 })
-
-/** The adaptations the drawing has to answer. A cub born by chance has lived nothing: only a required look is left. */
-export function adaptationsToDraw(adaptations: readonly MutationId[], isLived: boolean): readonly MutationId[] {
-    return isLived ? adaptations : adaptations.filter((id) => LIVED_ADAPTATION_DIRECTIONS[id].requiredFeature)
-}
 
 /** What the food and the fights leave on the new part. Shapes first: they survive any style. */
 export const DNA_MOTIFS: Readonly<Record<DnaId, string>> = Object.freeze({
@@ -75,15 +70,22 @@ export function describeLivedStory(story: LivedStory | null | undefined): readon
     ]
 }
 
-/** The lines added to the concept instructions. The first adaptation leads, the others only colour it. */
-export function describeLivedAdaptations([lead, ...others]: readonly MutationId[]): readonly string[] {
+/**
+ * The lines added to the concept instructions. The first adaptation leads, the others only colour it. The answer is how a
+ * living animal met the same need; there is none when the part matures or when the body plan already says what happens.
+ */
+export function describeLivedAdaptations([lead, ...others]: readonly MutationId[], answer?: string): readonly string[] {
     if (!lead) return []
     const { need, requiredFeature } = LIVED_ADAPTATION_DIRECTIONS[lead]
+    const readable = `Someone who sees only the drawing must understand that this creature can ${need}. conceptName names the new part, not the need.`
 
     return [
         requiredFeature
             ? `LIVED NEED: this creature had to ${need}. The mutation must clearly read as ${requiredFeature}. Material, covering, pattern and proportions are yours to invent.`
-            : `LIVED NEED: this creature had to ${need}. The mutation is how its body answered, on the selected target. Which structure changes and how is entirely yours: think of several very different answers found in living animals, set aside the most obvious one, and choose one that is bold, readable and unlike a mere enlargement. conceptName names what you invented, not the need.`,
+            : `LIVED NEED: this creature had to ${need}. The mutation is how its body answered, on the selected target. ${readable}`,
+        ...(answer
+            ? [`LIVING ANSWER: living animals met this need with ${answer}. Start from that form and make it this creature's own, in its proportions and covering; keep what makes it work, never copy or name the animal.`]
+            : []),
         ...(others.length
             ? [`SECONDARY LIVED NEEDS: it also had to ${others.map((id) => LIVED_ADAPTATION_DIRECTIONS[id].need).join('; ')}. Let them influence the same mutation only where they agree with it; never add a second mutation for them.`]
             : []),

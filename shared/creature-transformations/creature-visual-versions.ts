@@ -5,6 +5,7 @@ import type { FluxEvolutionSnapshot } from './flux-evolution/micro-concept.ts'
 import type { EvolutionFunctionId, EvolutionTargetId } from './evolution-targets.ts'
 import type { VisualTraitId } from './visual-traits.ts'
 import type { VisualInspection } from './visual-inspection.ts'
+import type { MutationId } from '../survival/types.ts'
 
 export type CreatureVisualVersionStatus = 'BASE' | 'ACTIVE' | 'SUPERSEDED' | 'REVOKED'
 
@@ -18,6 +19,8 @@ export type PreviousCreatureTransformationSummary = Readonly<{
     mutationIdea?: string
     /** Palette family of a Skin evolution; absent on versions adopted before it was recorded. */
     chromaticDirectionId?: ChromaticDirectionId
+    /** The adaptation the drawing was asked to answer; absent on versions drawn before it was recorded. */
+    adaptation?: MutationId
     /** Set when this adopted version established a new canonical body plan. */
     bodyPlanMutationId?: BodyPlanMutationId
     /** The body its picture shows, when it could be read. It corrects what was asked for. */

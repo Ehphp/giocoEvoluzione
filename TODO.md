@@ -54,6 +54,7 @@ Restano: creature, evoluzioni, nido, collezione, energia, account.
 
 ## Più avanti
 
-- [ ] Lo stesso tratto evoluto due volte matura invece di cambiare. In attesa del verdetto sulla storia del bosco.
+- [x] Lo stesso adattamento due volte di fila sulla stessa parte la fa maturare invece di cambiarla.
+- [ ] Guardare le prossime evoluzioni vere: "Passo leggero", "Tanta vita" e "Dieta mista" sono i tre che si riconoscono meno.
 - [ ] Creatura iniziale senza foglie, se servono creature meno vegetali.
 - [ ] Versione illustrata del bosco: immagini per neve e acqua.

@@ -301,11 +301,14 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   tree stay those of `creature-visual-progression`. The home goes through one bloodline, parent to parent; brothers are only in the
   tree of the collection. A tree needs every form: a parent that is missing stays missing, nobody is put in its place. Generations are births, never version numbers: ask
   `shared/breeding/family-tree.ts`, or brothers count as parent and child. See the nest with `?ui-preview=nest` and `nest-empty`.
-- **The forest says where and why, the model says what** (`lived-adaptation-directions.ts`): an adaptation reaches the drawing as a
-  *need* ("run faster"), never as a feature to draw, or everyone gets the same muzzle. A cub born by chance orders nothing: its
-  part and the inspiration are enough. A change of body plan (wings, more legs, two legs, two tails) is one evolution in four,
+- **Part, need, answer** are three things (`flux-evolution`): the target says *where*, the adaptation says *why*
+  (`lived-adaptation-directions.ts`), and `living-answers.ts` says *how*, with the form of a living animal, one in turn. One fixed feature
+  gave everyone the same muzzle; the need alone gave shells and corals. This holds for cubs born by chance too: the forest gives them the
+  trait, so the drawing shows it. The inspiration only covers a form already given. A new adaptation needs its row in both files. A change of body plan (wings, more legs, two legs, two tails) is one evolution in four,
   where one is left to take (`evolution-plan.ts`). On the head `head-focus.ts` also says which part changes, or it is always a crest. `requiredFeature` is only for a look that a rule rests on, today the webbed feet.
-  So a cub born by chance is named after the part that changed (`nameBirth`), never after a look nobody asked for.
+- **The same adaptation on the same part matures it** (`evolution-lineage.ts`): next stage of the same structure, same colours, no search
+  for novelty, no new body plan. Another adaptation changes it. The concept snapshot records which one was drawn (`adaptation`); the
+  column `evolution_target_id` of a version is always empty, so read the part with `readEvolvedTarget`, never from the row.
 - **The story of an adaptation reaches the cub**: a mark remembers its DNA and feat, a cub that takes after its parent inherits
   them, and `describeLivedStory` leaves them on the new part as one accent, never as its form. At least one cub of a litter is
   always lived. A new DNA or feat needs its row in `DNA_MOTIFS` or `FEAT_SIGNS`; shapes first, never a separate object.

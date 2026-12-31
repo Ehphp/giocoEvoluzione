@@ -1,4 +1,6 @@
-import type { EvolutionFunctionId, EvolutionTargetId } from '../evolution-targets.ts'
+import { isAdaptation } from '../../survival/lived-adaptations.ts'
+import type { MutationId } from '../../survival/types.ts'
+import { isEvolutionTargetId, type EvolutionFunctionId, type EvolutionTargetId } from '../evolution-targets.ts'
 import {
     isBodyPlanMutationId,
     isEvolutionCapability,
@@ -32,6 +34,8 @@ export type FluxEvolutionSnapshot = FluxMicroConcept &
         resultBodyPlanId?: BodyPlanId
         /** Skin-only palette family, recorded so the next Skin evolution can avoid it. */
         chromaticDirectionId?: ChromaticDirectionId
+        /** The adaptation the drawing answers, recorded so that the same one can mature it. */
+        adaptation?: MutationId
         /** Provider audit metadata lives in the existing JSON snapshot; no DB column is needed. */
         providerSeed?: number
     }>
@@ -87,6 +91,7 @@ export function createFluxEvolutionSnapshot(
         bodyPlanMutationId?: BodyPlanMutationId
         resultBodyPlanId?: BodyPlanId
         chromaticDirectionId?: ChromaticDirectionId
+        adaptation?: MutationId
         providerSeed?: number
     },
 ): FluxEvolutionSnapshot {
@@ -102,6 +107,7 @@ export function createFluxEvolutionSnapshot(
         ...(input.bodyPlanMutationId ? { bodyPlanMutationId: input.bodyPlanMutationId } : {}),
         ...(input.resultBodyPlanId ? { resultBodyPlanId: input.resultBodyPlanId } : {}),
         ...(input.chromaticDirectionId ? { chromaticDirectionId: input.chromaticDirectionId } : {}),
+        ...(input.adaptation ? { adaptation: input.adaptation } : {}),
         ...(input.providerSeed === undefined ? {} : { providerSeed: input.providerSeed }),
     })
 }
@@ -146,4 +152,16 @@ export function readBodyPlanMutationId(conceptSnapshot: unknown): BodyPlanMutati
 export function readChromaticDirectionId(conceptSnapshot: unknown): ChromaticDirectionId | null {
     if (!record(conceptSnapshot)) return null
     return isChromaticDirectionId(conceptSnapshot.chromaticDirectionId) ? conceptSnapshot.chromaticDirectionId : null
+}
+
+/** Reads the adaptation an adopted version was drawn for, if any. */
+export function readDrawnAdaptation(conceptSnapshot: unknown): MutationId | null {
+    if (!record(conceptSnapshot)) return null
+    return isAdaptation(conceptSnapshot.adaptation) ? conceptSnapshot.adaptation : null
+}
+
+/** The part an adopted version changed. Versions are written without the column: only the concept names it. */
+export function readEvolvedTarget(column: unknown, conceptSnapshot: unknown): EvolutionTargetId | null {
+    const value = column ?? (record(conceptSnapshot) ? conceptSnapshot.evolutionTargetId : null)
+    return isEvolutionTargetId(value) ? value : null
 }

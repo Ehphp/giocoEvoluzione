@@ -260,7 +260,7 @@ export function composeFluxMicroConceptInstructions(
         'FIELD ROLES: conceptName is a short visible morphology label, not the biological function. mutationIdea describes concrete anatomy: what grows or reshapes, where it originates or attaches, its main silhouette and the visually dominant transformation. visualDetails contains 1-5 non-overlapping concrete visual details covering, when relevant, proportions or arrangement, growth pattern, large surface pattern, target-linked solid colour and local anatomical integration. avoid contains only mutation-specific failure modes and never forbids changing the very part that mutates; do not include global camera, orientation, framing, background or anatomy rules.',
         DRAWABLE_CONCEPT_INSTRUCTION,
         `SELECTED TARGET: ${plan.evolutionTargetId} — ${target.promptRegion}. Treat it as the primary evolutionary target and default to a local mutation. If the mutation works on its own, describe only that target. Preserve all unrelated anatomy by default. ${secondaryAdaptationRule}`,
-        ...describeLivedAdaptations(plan.livedAdaptations ?? []),
+        ...describeLivedAdaptations(plan.livedAdaptations ?? [], plan.livingAnswer),
         ...(input.visualContinuity
             ? [
                   `VISUAL CONTINUITY (secondary repair context): ${input.visualContinuity}`,
@@ -286,7 +286,8 @@ export function composeFluxMicroConceptInstructions(
             : [
                   'TOPOLOGY: For a normal anatomical mutation, preserve the anatomy contract exactly. Keep each existing target structure continuous and rooted at its current attachment point. Structures integrated into and anchored to the selected target are allowed; do not describe independently rooted appendages, new anatomical roots, extra tails, tentacles, limbs, wings or heads. A tail remains one continuous tail unless an authorized body-plan mutation explicitly says otherwise.',
               ]),
-        `Functional direction: ${functionalDirection}. Use the biological function to invent the mutation, but describe visible anatomy rather than explaining its purpose. It is not a limit on the concrete morphology.`,
+        // The need says it better: "defence" next to "bite harder" turned jaws into shields.
+        ...(plan.livedAdaptations?.length ? [] : [`Functional direction: ${functionalDirection}. Use the biological function to invent the mutation, but describe visible anatomy rather than explaining its purpose. It is not a limit on the concrete morphology.`]),
         'BIOLOGICAL PRIOR: Prefer naturally grown animal anatomy and biological tissues. Evolutionary structures must look grown from this creature itself. Avoid manufactured, mechanical, metallic, technological or worn structures unless the concept explicitly requires them. Biological carapaces, chitin, bone, keratin, scales, mineralized skin, spines and biological plates remain valid.',
         ...(structural && !tailStructural
             ? [
@@ -333,7 +334,7 @@ export function composeFluxMicroConceptInstructions(
         ...(retryForDrawing ? [DRAWABLE_CONCEPT_RETRY] : []),
         ...(retryForTail ? [DRAWABLE_TAIL_RETRY] : []),
         ...describeLivedStory(plan.livedStory),
-        ...describeInspiration(plan.inspiration, Boolean(plan.livedStory)),
+        ...describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing),
         ...describeHeadFocus(plan.headFocus),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
     ].join('\n')
