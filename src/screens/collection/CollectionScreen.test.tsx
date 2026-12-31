@@ -120,19 +120,52 @@ describe('CollectionScreen', () => {
         const onSelectVisualVersion = vi.fn(async () => undefined)
         show({ onSelectVisualVersion })
         expect(container.querySelector('#specimen-title')?.textContent).toBe('Forma 4')
-        expect(find('Usa questo esemplare')).toBeUndefined()
+        expect(find('Usa questo')).toBeUndefined()
 
         await press('Forma 2, generazione 1')
         expect(container.querySelector('#specimen-title')?.textContent).toBe('Forma 2')
         expect(onSelectVisualVersion).not.toHaveBeenCalled()
-        await press('Usa questo esemplare')
+        await press('Usa questo')
         expect(onSelectVisualVersion).toHaveBeenCalledWith({ creatureId: 'creature-a', versionId: 'v2', currentVersionId: 'v4' })
+    })
+
+    it('goes from one to the next with an arrow or a swipe, and round again', async () => {
+        show()
+        const title = () => container.querySelector('#specimen-title')?.textContent
+        await press('Esemplare successivo')
+        expect(title()).toBe('Forma 1')
+        await press('Esemplare precedente')
+        await press('Esemplare precedente')
+        expect(title()).toBe('Forma 3')
+        await press('Mostra Forma 2')
+        expect(title()).toBe('Forma 2')
+
+        const swipe = (fromX: number, toX: number, toY = 100) => act(() => {
+            const card = container.querySelector('.specimen-card')!
+            const touch = (type: string, key: string, clientX: number, clientY: number) => card.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { [key]: [{ clientX, clientY }] }))
+            touch('touchstart', 'touches', fromX, 100)
+            touch('touchend', 'changedTouches', toX, toY)
+        })
+        swipe(200, 100)
+        expect(title()).toBe('Forma 3')
+        swipe(100, 200)
+        expect(title()).toBe('Forma 2')
+        swipe(200, 100, 300)
+        expect(title()).toBe('Forma 2')
+    })
+
+    it('tells the rest in the whole sheet', async () => {
+        show()
+        expect(document.body.textContent).not.toContain('Come si gioca')
+        await press('Scheda completa')
+        expect(document.body.textContent).toContain('Come si gioca')
     })
 
     it('does not take the parent away from a growing cub', async () => {
         show({ onSelectVisualVersion: vi.fn(), family: { creatureId: 'creature-a', becoming: null, nest: { ...NEST, isGrowing: true } } })
         await press('Forma 2, generazione 1')
-        expect(find('Usa questo esemplare')?.disabled).toBe(true)
+        expect(find('Usa questo')).toBeUndefined()
+        expect(find('Prima il cucciolo')?.disabled).toBe(true)
     })
 
     it('looks at another species without playing it, and opens its own nest', async () => {
@@ -152,7 +185,7 @@ describe('CollectionScreen', () => {
         await press('Evolvi')
         expect(onOpenEvolution).toHaveBeenCalledWith('species-b')
         expect(onSetActiveLineage).not.toHaveBeenCalled()
-        await press('Gioca con questa specie')
+        await press('Gioca la specie')
         expect(onSetActiveLineage).toHaveBeenCalledWith('species-b')
     })
 

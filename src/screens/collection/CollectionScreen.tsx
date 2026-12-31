@@ -1,16 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { CreatureVisualVersionSource } from '../../components/creature-visual-progression/visual-versions'
 import type { CreatureBecoming } from '../../lib/creature-becoming-api'
 import type { CreatureNest } from '../../lib/creature-nest-api'
 import type { CreatureLineageRecord, PlayerCreatureRecord } from '../../lib/profile-api'
 import { ASSETS } from '../../ui/assets'
-import { AppShell, Button, ConfirmDialog, Notice, Panel, ScreenHeader, SectionLabel } from '../../ui/components'
+import { AppShell, Button, ConfirmDialog, IconButton, Notice, Overlay, Panel, ScreenHeader, SectionLabel, SheetHeader } from '../../ui/components'
 import { AddIcon } from '../../ui/icons'
 import { CreatureSheet } from '../creature-sheet/CreatureSheet'
 import { buildCollectionViewModel } from './build-collection-view-model'
 import { FamilyTree } from './parts/FamilyTree'
 import { SpeciesTabs } from './parts/SpeciesTabs'
+import { SpecimenCard } from './parts/SpecimenCard'
+import { SpecimenStrip } from './parts/SpecimenStrip'
 
 import './CollectionScreen.css'
 
@@ -79,6 +81,8 @@ export function CollectionScreen({
     const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
+    const [isSheetOpen, setIsSheetOpen] = useState(false)
+    const dexRef = useRef<HTMLDivElement>(null)
     // --- derived: the species on screen and the one of it that was chosen -------
     const viewed = species.find(({ id }) => id === viewedId) ?? species.find(({ id }) => id === playedId) ?? species[0]!
     const viewedCreatureId = viewed.creature.id
@@ -113,6 +117,19 @@ export function CollectionScreen({
         }
     }
 
+    /** Past the last one it starts again from the first. */
+    const handleStep = (step: 1 | -1) => {
+        const { specimens } = viewModel
+        const place = specimens.findIndex(({ id }) => id === selected.id)
+        setSelectedId(specimens[(place + step + specimens.length) % specimens.length]!.id)
+    }
+
+    /** The tree is under the card: what was chosen there shows up here. */
+    const handleTreeSelect = (id: string) => {
+        setSelectedId(id)
+        dexRef.current?.scrollIntoView?.({ block: 'end' })
+    }
+
     const handleCreate = () => attempt('create', async () => setViewedId(await onCreateLineage!()), 'Non è stato possibile creare la specie.')
 
     const handleDelete = () => attempt('delete', async () => {
@@ -130,44 +147,37 @@ export function CollectionScreen({
     return (
         <AppShell sceneryUrl={ASSETS.scenery.forest} sceneryFallbackUrl={ASSETS.scenery.fallback} docked scroll>
             <main className="collection-screen" aria-labelledby="collection-title">
-                <ScreenHeader id="collection-title" title="Collezione" subtitle={viewModel.summary} />
-
-                <section className="collection-section" aria-label="Le tue specie">
-                    <div className="collection-section__heading">
-                        <SectionLabel>Le tue specie</SectionLabel>
-                        {onCreateLineage ? (
-                            <Button tone="cream" size="sm" disabled={isBusy} onClick={() => void handleCreate()}>
-                                <AddIcon aria-hidden="true" />
-                                {pendingAction === 'create' ? 'Creazione...' : 'Nuova specie'}
-                            </Button>
-                        ) : null}
-                    </div>
-                    <SpeciesTabs
-                        species={species.map((entry) => ({ id: entry.id, name: speciesNameOf(entry), isActive: entry.id === playedId }))}
-                        selectedId={viewed.id}
-                        onSelect={setViewedId}
-                    />
-                </section>
-
                 {errorMessage ? <Notice tone="error">{errorMessage}</Notice> : null}
 
-                <section aria-labelledby="specimen-title">
-                    <CreatureSheet sheet={selected.sheet} titleId="specimen-title" badge={selected.isActive ? 'In uso' : undefined}>
+                <div ref={dexRef} className="collection-dex">
+                    <ScreenHeader id="collection-title" title="Collezione" subtitle={viewModel.summary} isInline />
+                    <div className="collection-species">
+                        <SpeciesTabs
+                            species={species.map((entry) => ({ id: entry.id, name: speciesNameOf(entry), isActive: entry.id === playedId }))}
+                            selectedId={viewed.id}
+                            onSelect={setViewedId}
+                        />
+                        {onCreateLineage ? (
+                            <IconButton label={pendingAction === 'create' ? 'Creazione della specie' : 'Nuova specie'} variant="cream" disabled={isBusy} onClick={() => void handleCreate()}>
+                                <AddIcon />
+                            </IconButton>
+                        ) : null}
+                    </div>
+                    <SpecimenCard specimen={selected} titleId="specimen-title" onStep={handleStep}>
                         {canUse ? (
-                            <div className="collection-specimen__action">
-                                <Button tone="use" block disabled={isBusy || viewModel.isGrowing} onClick={() => void handleUse()}>
-                                    {pendingAction === 'use' ? 'Un momento...' : 'Usa questo esemplare'}
-                                </Button>
-                                {viewModel.isGrowing ? <small>Prima completa il cucciolo che sta crescendo nel nido.</small> : null}
-                            </div>
+                            <Button tone="use" size="sm" disabled={isBusy || viewModel.isGrowing} onClick={() => void handleUse()}>
+                                {pendingAction === 'use' ? 'Un momento...' : viewModel.isGrowing ? 'Prima il cucciolo' : 'Usa questo'}
+                            </Button>
                         ) : null}
                         {!isPlayed && onSetActiveLineage ? (
-                            <div className="collection-specimen__action">
-                                <Button tone="gold" block disabled={isBusy} onClick={() => onSetActiveLineage(viewed.id)}>Gioca con questa specie</Button>
-                            </div>
+                            <Button tone="gold" size="sm" disabled={isBusy} onClick={() => onSetActiveLineage(viewed.id)}>Gioca la specie</Button>
                         ) : null}
-                    </CreatureSheet>
-                </section>
+                        <Button tone="cream" size="sm" onClick={() => setIsSheetOpen(true)}>Scheda completa</Button>
+                    </SpecimenCard>
+                    <SpecimenStrip specimens={viewModel.specimens} selectedId={selected.id} onSelect={setSelectedId} onStep={handleStep} />
+                </div>
+
+                {canUse && viewModel.isGrowing ? <Notice tone="warning">Per usare un altro esemplare, prima completa il cucciolo che sta crescendo nel nido.</Notice> : null}
 
                 {onOpenEvolution ? (
                     <Panel className="collection-nest">
@@ -180,13 +190,20 @@ export function CollectionScreen({
 
                 <section className="collection-section" aria-label="Albero di famiglia">
                     <SectionLabel>Albero di famiglia</SectionLabel>
-                    <FamilyTree specimens={viewModel.specimens} selectedId={selected.id} onSelect={setSelectedId} />
+                    <FamilyTree specimens={viewModel.specimens} selectedId={selected.id} onSelect={handleTreeSelect} />
                 </section>
 
                 {onDeleteLineage && species.length > 1 ? (
                     <Button tone="ghost" size="sm" className="collection-delete" disabled={isBusy} onClick={() => setIsConfirmingDelete(true)}>
                         {pendingAction === 'delete' ? 'Eliminazione...' : `Elimina ${viewedName}`}
                     </Button>
+                ) : null}
+
+                {isSheetOpen ? (
+                    <Overlay label={`Scheda di ${selected.name}`} onClose={() => setIsSheetOpen(false)}>
+                        <SheetHeader title="Scheda completa" onClose={() => setIsSheetOpen(false)} />
+                        <CreatureSheet sheet={selected.sheet} titleId="whole-sheet-title" badge={selected.isActive ? 'In uso' : undefined} />
+                    </Overlay>
                 ) : null}
 
                 {isConfirmingDelete ? (

@@ -82,6 +82,17 @@
     font-size: var(--ev-fs-2xl);
 }
 
+.ev-screen-header--inline {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    justify-items: start;
+    padding: 0 var(--ev-s-2);
+}
+
+.ev-screen-header--inline h1 {
+    font-size: var(--ev-fs-xl);
+}
+
 .ev-screen-header p {
     margin: 0;
     color: var(--ev-on-dark-muted);

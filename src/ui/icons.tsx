@@ -4,6 +4,7 @@ import {
     Snowflake,
     Sun,
     ArrowLeft,
+    ArrowRight,
     Backpack,
     Bone,
     Cherry,
@@ -194,6 +195,7 @@ export const ExitIcon = LogOut
 export const LockIcon = Lock
 export const SparkIcon = Sparkles
 export const BackIcon = ArrowLeft
+export const ForwardIcon = ArrowRight
 export const NatureIcon = Leaf
 export const SpringIcon = Flower2
 export const SummerIcon = Sun

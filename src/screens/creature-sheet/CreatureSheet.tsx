@@ -38,22 +38,29 @@ function Diet({ diet }: { diet: SheetDiet }) {
     )
 }
 
+/** Its ten numbers. `isCompact` where everything has to fit on one screen. */
+export function StatGrid({ stats, isCompact = false }: { stats: readonly SheetStat[]; isCompact?: boolean }) {
+    return (
+        <ul className={`creature-sheet__stats ${isCompact ? 'creature-sheet__stats--compact' : ''}`}>
+            {stats.map(({ id, label, score, change, isBetter }) => (
+                <li key={id}>
+                    <span className="creature-sheet__stat">
+                        <span>{label}</span>
+                        {change ? <small data-side={isBetter ? 'gain' : 'cost'}>{change}</small> : null}
+                        <strong>{score}</strong>
+                    </span>
+                    <ProgressBar current={score} total={100} label={label} />
+                </li>
+            ))}
+        </ul>
+    )
+}
+
 function Stats({ stats }: { stats: readonly SheetStat[] }) {
     return (
         <section className="creature-sheet__section">
             <h3>Statistiche</h3>
-            <ul className="creature-sheet__stats">
-                {stats.map(({ id, label, score, change, isBetter }) => (
-                    <li key={id}>
-                        <span className="creature-sheet__stat">
-                            <span>{label}</span>
-                            {change ? <small data-side={isBetter ? 'gain' : 'cost'}>{change}</small> : null}
-                            <strong>{score}</strong>
-                        </span>
-                        <ProgressBar current={score} total={100} label={label} />
-                    </li>
-                ))}
-            </ul>
+            <StatGrid stats={stats} />
             {stats.some(({ change }) => change) ? <small>Le percentuali vengono dalle evoluzioni della sua famiglia.</small> : null}
         </section>
     )

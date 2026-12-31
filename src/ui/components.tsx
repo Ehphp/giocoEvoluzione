@@ -63,6 +63,8 @@ export function Spinner({ label }: { label?: string }) {
 }
 
 type ScreenHeaderProps = {
+    /** On one line, where the screen needs the height. */
+    isInline?: boolean
     /** `id` of the `h1`, for the screen's own `aria-labelledby`. */
     id?: string
     eyebrow?: string
@@ -79,9 +81,9 @@ type ScreenHeaderProps = {
  * you move between destinations, and account settings live behind the player's own row on the home
  * screen rather than being repeated on every screen that had room for them.
  */
-export function ScreenHeader({ id, eyebrow, title, subtitle }: ScreenHeaderProps) {
+export function ScreenHeader({ id, eyebrow, title, subtitle, isInline = false }: ScreenHeaderProps) {
     return (
-        <header className="ev-screen-header">
+        <header className={`ev-screen-header ${isInline ? 'ev-screen-header--inline' : ''}`}>
             {eyebrow ? <span className="ev-eyebrow ev-eyebrow--light">{eyebrow}</span> : null}
             <h1 id={id} className="ev-truncate">{title}</h1>
             {subtitle ? <p>{subtitle}</p> : null}

@@ -16,10 +16,30 @@
     margin: 0;
 }
 
-.collection-section__heading {
-    display: flex;
+/* One creature takes one screen, whatever the phone. Family and nest come after it. */
+.collection-dex {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: var(--ev-s-2);
+    min-width: 0;
+    min-height: var(--ev-collection-dex-height);
+}
+
+/* On a short phone the bar at the bottom already says where we are. The title still names the screen for who cannot see it. */
+@media (max-height: 600px) {
+    .collection-dex {
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+
+    .collection-dex .ev-screen-header {
+        display: none;
+    }
+}
+
+.collection-species {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
     gap: var(--ev-s-2);
 }
 
@@ -53,7 +73,7 @@
     display: flex;
     gap: var(--ev-s-2);
     overflow-x: auto;
-    padding: var(--ev-s-1) var(--ev-s-2) var(--ev-s-2);
+    padding: var(--ev-s-1);
     overscroll-behavior-x: contain;
 }
 
@@ -84,14 +104,4 @@
 .species-tabs__tab[aria-selected='true'] {
     border-color: var(--ev-player);
     box-shadow: var(--ev-shadow-glow-player), var(--ev-lip-cream);
-}
-
-.collection-specimen__action {
-    display: grid;
-    gap: var(--ev-s-2);
-}
-
-.collection-specimen__action small {
-    color: var(--ev-ink-muted);
-    font-size: var(--ev-fs-sm);
 }

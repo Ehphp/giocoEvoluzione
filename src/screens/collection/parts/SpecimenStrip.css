@@ -1,0 +1,70 @@
+/** The quick way from one creature of a species to the next. */
+
+.specimen-strip {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ev-s-2);
+}
+
+/* Positioned, so the place of a portrait is measured from here. */
+.specimen-strip__scroller {
+    position: relative;
+    display: flex;
+    gap: var(--ev-s-2);
+    overflow-x: auto;
+    padding: var(--ev-s-1);
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.specimen-strip__scroller::-webkit-scrollbar {
+    display: none;
+}
+
+.specimen-strip__one {
+    position: relative;
+    flex: 0 0 auto;
+    width: var(--ev-collection-strip-size);
+    height: var(--ev-collection-strip-size);
+    padding: 0;
+    overflow: hidden;
+    border: var(--ev-stroke-width) solid var(--ev-stroke-light);
+    border-radius: var(--ev-r-md);
+    background: var(--ev-grad-cream);
+    box-shadow: var(--ev-shadow-sm);
+    cursor: pointer;
+    transition: transform var(--ev-dur-release) var(--ev-ease-spring);
+}
+
+.specimen-strip__one:active {
+    transform: translateY(var(--ev-press-sink)) scale(var(--ev-press-scale));
+    transition: transform var(--ev-dur-press) var(--ev-ease);
+}
+
+.specimen-strip__one[aria-pressed='true'] {
+    border-color: var(--ev-player);
+    box-shadow: var(--ev-shadow-glow-player);
+}
+
+.specimen-strip__one img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* The one being played, wherever the choice is. */
+.specimen-strip__one[data-active='true']::after {
+    content: '';
+    position: absolute;
+    right: var(--ev-s-1);
+    bottom: var(--ev-s-1);
+    width: var(--ev-s-3);
+    height: var(--ev-s-3);
+    border: var(--ev-stroke-width) solid var(--ev-stroke-light);
+    border-radius: var(--ev-r-pill);
+    background: var(--ev-player);
+}

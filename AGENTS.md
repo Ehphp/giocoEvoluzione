@@ -309,7 +309,9 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **What a creature eats belongs to it** (`shared/breeding/diet.ts`): everybody starts as an omnivore, and only a cub can differ, one step at a
   time, after how its parent lived. Never offer a diet from a menu, and never let a run start before it is known. The server decides
   it with the same function; what was eaten is counted per form. The share of meat is low because bots that eat everything eat next to none.
-- **One sheet tells a creature** (`src/screens/creature-sheet`), before a run and in the collection. Its numbers come from the body the forest
+- **In the collection one creature is one screen** (`SpecimenCard`), without scrolling: a card of fixed places, so that going through them with the
+  strip, the arrows or a swipe each number stays where the eye left it. The family tree is under it and is never the only way to choose.
+- **One sheet tells a creature** (`src/screens/creature-sheet`), before a run and, whole, one touch away in the collection. Its numbers come from the body the forest
   plays with (`body-stats.ts`): never write one by hand. A new field of `BodyProfile` a player should know of gets its row there.
 - **Part, need, answer** are three things (`flux-evolution`): the target says *where*, the adaptation says *why*
   (`lived-adaptation-directions.ts`), and `living-answers.ts` says *how*, with the form of a living animal, one in turn. One fixed feature

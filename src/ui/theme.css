@@ -193,6 +193,12 @@
     --ev-scroll-max-medium: 360px;
     --ev-scroll-max-compact: 260px;
     --ev-collection-timeline-art-size: 54px;
+    /* One creature on one screen: what is left between the top and the dock, up to where a portrait only gets empty. */
+    --ev-collection-dex-height: min(100dvh - var(--ev-safe-top) - var(--ev-s-3) - var(--ev-dock-height) - var(--ev-safe-bottom) - var(--ev-s-4), 760px);
+    --ev-collection-card-art: 132px;
+    --ev-collection-card-stats: clamp(108px, 21dvh, 180px);
+    --ev-collection-strip-size: clamp(40px, 7dvh, 56px);
+    --ev-stat-bar-compact: 6px;
     --ev-collection-specimen-art: 40%;
     --ev-collection-specimen-stage: clamp(150px, 30dvh, 260px);
     --ev-collection-tree-cell: 88px;
