@@ -19,8 +19,8 @@ describe('where a new part takes its look', () => {
 
     it('never puts plants in the mind of the model by itself: they came out two times out of three', () => {
         expect(INSPIRATION_DIRECTIONS.join()).not.toMatch(PLANTS)
-        for (const [id, { need, requiredFeature }] of Object.entries(LIVED_ADAPTATION_DIRECTIONS)) {
-            expect(`${need} ${requiredFeature ?? ''}`, id).not.toMatch(PLANTS)
+        for (const [id, { need }] of Object.entries(LIVED_ADAPTATION_DIRECTIONS)) {
+            expect(need, id).not.toMatch(PLANTS)
             expect(describeLivedAdaptations([id as keyof typeof LIVED_ADAPTATION_DIRECTIONS]).join(), id).not.toMatch(PLANTS)
         }
     })

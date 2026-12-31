@@ -85,11 +85,18 @@ export type MutationId =
     | 'LONG_LEGS' | 'BIG_LUNGS' | 'ARMOR' | 'HORNS' | 'STRONG_JAWS' | 'LARGE'
     | 'SMALL' | 'FAT' | 'CAMOUFLAGE' | 'KEEN_EARS' | 'WIDE_EYES' | 'MIXED_STOMACH' | 'LONG_TAIL' | 'WEBBED_FEET'
 
-export type InnateGainId = 'SWIFT' | 'NIMBLE' | 'TIRELESS' | 'STRONG' | 'ROBUST' | 'TOUGH' | 'THRIFTY' | 'ALERT' | 'WATCHFUL' | 'SILENT' | 'AQUATIC'
+export type InnateGainId = 'SWIFT' | 'NIMBLE' | 'TIRELESS' | 'STRONG' | 'ROBUST' | 'TOUGH' | 'THRIFTY' | 'ALERT' | 'WATCHFUL' | 'SILENT'
 export type InnateCostId = 'SLOW' | 'CLUMSY' | 'BREATHLESS' | 'FRAGILE' | 'HUNGRY' | 'SHORT_SIGHTED' | 'LOUD'
 
 /** What one real evolution of the player's creature is worth in the forest: a gain and its cost. */
 export type InnateTrait = Readonly<{ target: EvolutionTargetId; gain: InnateGainId; cost: InnateCostId }>
+
+/** Something only some bodies can do. */
+export type AbilityId = 'SWIM'
+/** Not at all, a little, well. */
+export type AbilityLevel = 0 | 1 | 2
+/** What a body can do. An ability that is missing was never recorded, or is not there. */
+export type Abilities = Readonly<Partial<Record<AbilityId, AbilityLevel>>>
 
 /** A kind of animal: a diet and what it is born with. Its look is the scene's business. */
 export type ArchetypeId = 'VERDANT' | 'AMETHYST' | 'RUNNER' | 'ARMORED' | 'STALKER' | 'SCROUNGER'
@@ -100,10 +107,10 @@ export type DnaId = 'MEADOW' | 'BERRY' | 'FUNGUS' | 'AMETHYST' | 'RUNNER' | 'ARM
 export type Dna = Readonly<Partial<Record<DnaId, number>>>
 
 /** Something hard it pulled off, which leaves its sign on the next adaptation. */
-export type FeatId = 'AMBUSH' | 'CLOSE_CALL' | 'DODGE' | 'SHADOW' | 'FASTING'
+export type FeatId = 'AMBUSH' | 'CLOSE_CALL' | 'DODGE' | 'SHADOW' | 'FASTING' | 'WATER'
 
 /** Progress towards each feat. */
-export type Trials = Readonly<{ evaded: number; hidden: number; hungry: number; isNearDeath: boolean }>
+export type Trials = Readonly<{ evaded: number; hidden: number; hungry: number; wet: number; isNearDeath: boolean }>
 
 /** An adaptation grown in a run: what it is, the DNA behind it and the feat that marked it. */
 export type Adaptation = Readonly<{ mutation: MutationId; dna: DnaId; feat: FeatId | null }>
@@ -180,6 +187,8 @@ export type CreatureState = Readonly<{
     genes: readonly MutationId[]
     /** Brought from outside: the player's real evolutions. Bots have none. */
     traits: readonly InnateTrait[]
+    /** What its body can do, from outside too. Bots have none beyond their species. */
+    abilities: Abilities
     /** The genes picked during the run, with their story. The body reads the feats from here. */
     adaptations: readonly Adaptation[]
     /** The mass it entered the forest with, before the genes of the run. */

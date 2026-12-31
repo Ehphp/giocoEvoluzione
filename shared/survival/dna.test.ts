@@ -4,6 +4,7 @@ import { MILD_CLIMATE } from './seasons.ts'
 import { ARCHETYPES, buildBody } from './archetypes.ts'
 import { BLOOD_DNA, DNA_ADAPTATIONS, DNA_IDS, OFFER_SIZE, dnaOfFood, drawOffer, rankDna, withDna } from './dna.ts'
 import { FEAT_IDS, NEW_TRIALS, noteFeats } from './feats.ts'
+import { RETIRED_ADAPTATIONS } from './lived-adaptations.ts'
 import { MUTATIONS } from './mutations.ts'
 import { createRandom } from './random.ts'
 import { IDLE_COMMAND, PLAYER_ID, createSurvivalState, stepSurvival } from './simulation.ts'
@@ -34,9 +35,9 @@ describe('the DNA taken in', () => {
         expect(rankDna(withDna(withDna({ MEADOW: 5 }, 'BERRY', 4), 'BERRY', 3))).toEqual(['BERRY', 'MEADOW'])
     })
 
-    it('leaves no adaptation out of reach of whoever may grow it', () => {
+    it('leaves no adaptation out of reach, except those the forest gives no more', () => {
         const reachable = DNA_IDS.flatMap((id) => DNA_ADAPTATIONS[id])
-        expect(new Set(reachable)).toEqual(new Set(Object.keys(MUTATIONS)))
+        expect(new Set(reachable)).toEqual(new Set(Object.keys(MUTATIONS).filter((id) => !RETIRED_ADAPTATIONS.includes(id as MutationId))))
     })
 
     it('offers two from the first kind and one from the second', () => {
@@ -96,6 +97,7 @@ describe('feats', () => {
         expect(after(hidden, 400, [hidden])).toBeNull()
         expect(after(creature('GRAZER', { energy: 10 }), 400)).toBe('FASTING')
         expect(after(creature('GRAZER', { energy: 90 }), 400)).toBeNull()
+        expect([60, 400].map((ticks) => after(creature('GRAZER', { isWading: true }), ticks))).toEqual([null, 'WATER'])
     })
 
     it.each(FEAT_IDS)('%s changes the body for the better, and only that adaptation', (feat) => {
@@ -105,6 +107,7 @@ describe('feats', () => {
         expect(marked).not.toEqual(plain)
         expect(marked.health).toBeGreaterThanOrEqual(plain.health)
         expect(marked.restingCost).toBeLessThanOrEqual(plain.restingCost)
+        expect(marked.staminaRecovery).toBeGreaterThanOrEqual(plain.staminaRecovery)
         expect(marked.noise).toBeLessThanOrEqual(plain.noise)
         expect(buildBody('VERDANT', [mutation], [], [{ mutation, dna: 'BERRY', feat: null }])).toEqual(plain)
     })

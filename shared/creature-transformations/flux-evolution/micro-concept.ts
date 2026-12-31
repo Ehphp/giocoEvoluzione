@@ -1,5 +1,6 @@
-import { isAdaptation } from '../../survival/lived-adaptations.ts'
-import type { MutationId } from '../../survival/types.ts'
+import { UNRECORDED_ABILITIES, isAdaptation } from '../../survival/lived-adaptations.ts'
+import { readAbilities } from '../../survival/abilities.ts'
+import type { Abilities, MutationId } from '../../survival/types.ts'
 import { isEvolutionTargetId, type EvolutionFunctionId, type EvolutionTargetId } from '../evolution-targets.ts'
 import {
     isBodyPlanMutationId,
@@ -36,6 +37,8 @@ export type FluxEvolutionSnapshot = FluxMicroConcept &
         chromaticDirectionId?: ChromaticDirectionId
         /** The adaptation the drawing answers, recorded so that the same one can mature it. */
         adaptation?: MutationId
+        /** What the form asked for lets the creature do. The picture may correct it, see `drawn-abilities.ts`. */
+        abilities?: Abilities
         /** Provider audit metadata lives in the existing JSON snapshot; no DB column is needed. */
         providerSeed?: number
     }>
@@ -92,6 +95,7 @@ export function createFluxEvolutionSnapshot(
         resultBodyPlanId?: BodyPlanId
         chromaticDirectionId?: ChromaticDirectionId
         adaptation?: MutationId
+        abilities?: Abilities
         providerSeed?: number
     },
 ): FluxEvolutionSnapshot {
@@ -108,6 +112,7 @@ export function createFluxEvolutionSnapshot(
         ...(input.resultBodyPlanId ? { resultBodyPlanId: input.resultBodyPlanId } : {}),
         ...(input.chromaticDirectionId ? { chromaticDirectionId: input.chromaticDirectionId } : {}),
         ...(input.adaptation ? { adaptation: input.adaptation } : {}),
+        ...(input.abilities ? { abilities: input.abilities } : {}),
         ...(input.providerSeed === undefined ? {} : { providerSeed: input.providerSeed }),
     })
 }
@@ -170,4 +175,19 @@ export function readDrawnAdaptation(conceptSnapshot: unknown): MutationId | null
 export function readEvolvedTarget(column: unknown, conceptSnapshot: unknown): EvolutionTargetId | null {
     const value = column ?? (record(conceptSnapshot) ? conceptSnapshot.evolutionTargetId : null)
     return isEvolutionTargetId(value) ? value : null
+}
+
+/** Reads what the form an adopted version was asked for can do. Null when nobody recorded it. */
+export function readPlannedAbilities(conceptSnapshot: unknown): Abilities | null {
+    if (!record(conceptSnapshot)) return null
+    const adaptation = readDrawnAdaptation(conceptSnapshot)
+
+    return readAbilities(conceptSnapshot.abilities) ?? (adaptation ? UNRECORDED_ABILITIES[adaptation] ?? null : null)
+}
+
+/** What a version can do: its form, corrected wherever its picture was read. */
+export function settleAbilities(conceptSnapshot: unknown, drawn: Abilities | null | undefined): Abilities | null {
+    const planned = readPlannedAbilities(conceptSnapshot)
+
+    return planned || drawn ? { ...planned, ...drawn } : null
 }

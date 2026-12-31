@@ -23,15 +23,18 @@ export const FEATS: Readonly<Record<FeatId, Feat>> = Object.freeze({
     DODGE: { gain: 1, cost: 0.6, apply: UNCHANGED },
     SHADOW: { gain: 1, cost: 1, apply: (body) => ({ ...body, noise: body.noise * 0.85 }) },
     FASTING: { gain: 1, cost: 1, apply: (body) => ({ ...body, restingCost: body.restingCost * 0.9 }) },
+    WATER: { gain: 1, cost: 1, apply: (body) => ({ ...body, staminaRecovery: body.staminaRecovery * 1.1 }) },
 })
 
 export const FEAT_IDS = Object.keys(FEATS) as FeatId[]
-export const NEW_TRIALS: Trials = Object.freeze({ evaded: 0, hidden: 0, hungry: 0, isNearDeath: false })
+export const NEW_TRIALS: Trials = Object.freeze({ evaded: 0, hidden: 0, hungry: 0, wet: 0, isNearDeath: false })
 
 const EVADED_BLOWS = 2
 /** Ticks: three seconds in the grass with danger around, fifteen on an almost empty stomach. */
 const HIDDEN_TICKS = 60
 const HUNGRY_TICKS = 300
+/** Six seconds in the water, fords and pools included: longer than one crossing. */
+const WET_TICKS = 120
 const HUNGRY_ENERGY = 30
 const DANGER_RANGE = 380
 const NEAR_DEATH = 0.25
@@ -58,6 +61,7 @@ export function noteFeats(
         evaded: trials.evaded + Number(hasEvaded),
         hidden: isHidden(creature) && isWatchful(creature, others) ? trials.hidden + 1 : trials.hidden,
         hungry: trials.hungry + Number(creature.energy < HUNGRY_ENERGY),
+        wet: trials.wet + Number(creature.isWading || creature.isSwimming),
         isNearDeath: share < NEAR_DEATH || (trials.isNearDeath && share < RECOVERED),
     }
 
@@ -66,6 +70,7 @@ export function noteFeats(
     if (next.evaded >= EVADED_BLOWS) return { ...creature, trials: { ...next, evaded: 0 }, feat: { id: 'DODGE', tick, isSpent: false } }
     if (next.hidden >= HIDDEN_TICKS) return { ...creature, trials: { ...next, hidden: 0 }, feat: { id: 'SHADOW', tick, isSpent: false } }
     if (next.hungry >= HUNGRY_TICKS) return { ...creature, trials: { ...next, hungry: 0 }, feat: { id: 'FASTING', tick, isSpent: false } }
+    if (next.wet >= WET_TICKS) return { ...creature, trials: { ...next, wet: 0 }, feat: { id: 'WATER', tick, isSpent: false } }
 
     return { ...creature, trials: next }
 }

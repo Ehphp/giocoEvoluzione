@@ -58,6 +58,10 @@ describe('a litter', () => {
     it('is all chance for a parent that never brought anything home', () => {
         for (const way of [SMALL, LARGE]) expect(litters(way, {}).flat().some(({ isLived }) => isLived)).toBe(false)
     })
+
+    it('never bears an adaptation the forest gives no more, not even from an old mark', () => {
+        expect(litters(SMALL, { WEBBED_FEET: 5 }).flat().some(({ adaptation }) => adaptation === 'WEBBED_FEET')).toBe(false)
+    })
 })
 
 describe('the size of a species', () => {

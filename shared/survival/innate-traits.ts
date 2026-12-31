@@ -46,7 +46,6 @@ const GAINS: Readonly<Record<InnateGainId, Effect>> = Object.freeze({
     ALERT: (body) => ({ ...body, hearing: body.hearing * 1.3 }),
     WATCHFUL: (body) => ({ ...body, fieldOfView: Math.min(MAX_FIELD_OF_VIEW, body.fieldOfView * 1.2) }),
     SILENT: (body) => ({ ...body, noise: body.noise * 0.75 }),
-    AQUATIC: (body) => ({ ...body, locomotion: { ...body.locomotion, swimSpeed: Math.max(body.locomotion.swimSpeed * 1.2, 120) } }),
 })
 
 const COSTS: Readonly<Record<InnateCostId, Effect>> = Object.freeze({

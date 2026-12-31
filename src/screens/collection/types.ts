@@ -22,6 +22,8 @@ export type Specimen = Readonly<{
     sizeLabel: string
     /** What it takes into the forest, its ancestors' legacy included. */
     traits: readonly SpecimenTrait[]
+    /** What its body can do that others cannot. */
+    abilities: string | null
     /** The one being played. */
     isActive: boolean
     /** It is the one being played or one of its ancestors. */

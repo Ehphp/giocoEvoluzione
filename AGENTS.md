@@ -307,7 +307,13 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   (`lived-adaptation-directions.ts`), and `living-answers.ts` says *how*, with the form of a living animal, one in turn. One fixed feature
   gave everyone the same muzzle; the need alone gave shells and corals. This holds for cubs born by chance too: the forest gives them the
   trait, so the drawing shows it. The inspiration only covers a form already given. A new adaptation needs its row in both files. A change of body plan (wings, more legs, two legs, two tails) is one evolution in four,
-  where one is left to take (`evolution-plan.ts`). On the head `head-focus.ts` also says which part changes, or it is always a crest. `requiredFeature` is only for a look that a rule rests on, today the webbed feet.
+  where one is left to take (`evolution-plan.ts`). On the head `head-focus.ts` also says which part changes, or it is always a crest. No adaptation asks for
+  a fixed look: swimming did, and every foot came out the same.
+- **An ability is never picked, the body gives it** (`abilities.ts`; today only swimming): a form of `living-answers.ts` says what else it lets
+  a body do, the finished drawing is looked at and wins when two readings agree (`drawn-abilities.ts`), and each part keeps its own until
+  it becomes another. The feat `WATER` makes those forms more likely, never certain. In a run it arrives as `abilities`, beside the traits.
+  A new ability needs a row in `ABILITY_IDS`, `EFFECTS`, `QUESTIONS` and `ability-copy.ts`, and forms that give it. Try the question on
+  real creatures first. `WEBBED_FEET` is retired (`RETIRED_ADAPTATIONS`): it only names creatures that already have it.
 - **The same adaptation on the same part matures it** (`evolution-lineage.ts`): next stage of the same structure, same colours, no search
   for novelty, no new body plan. Another adaptation changes it. The concept snapshot records which one was drawn (`adaptation`); the
   column `evolution_target_id` of a version is always empty, so read the part with `readEvolvedTarget`, never from the row.
@@ -335,7 +341,7 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   `bearingTo` and `walkingDistance`, never a straight line, or it ends up pushing against the bank. The scene draws the water
   from the same functions, as wide as the season makes it. Thirst only slows breath: nobody dies of it. Whoever
   drinks turns to the water by itself (`turnToWater`), and sees that way too. Swimming is `locomotion.swimSpeed`,
-  zero for whoever stops at the bank; out of breath, the current brings one ashore. `climate.ice` turns the river into a floor.
+  zero for whoever stops at the bank, and it comes from the diet or from an ability; out of breath, the current brings one ashore. `climate.ice` turns the river into a floor.
 - **Balance is `species.ts`, `mutations.ts` and `feats.ts`**, checked with `npm run audit:survival` before and after a
   change. Add `genes` to weigh each mutation, `LARGE:AMBUSH` to weigh a feat.
 - **A creature's look is a row in `creature-design.ts`**, assembled from `creature-parts.ts` on one

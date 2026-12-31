@@ -1,3 +1,4 @@
+import type { Abilities } from '../../shared/survival/types.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
@@ -33,6 +34,7 @@ export type VisualProgressSummary = {
         evolutionTargetId?: string | null
         previousVersionId?: string | null
         conceptName: string | null
+        abilities?: Abilities | null
         signedUrl: string
         expiresAt: string
     }>

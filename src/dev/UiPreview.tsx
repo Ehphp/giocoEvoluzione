@@ -267,7 +267,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     }
 
     if (route === 'survival') {
-        return <SurvivalScreen traits={PREVIEW_TRAITS} readTime={readPreviewTime} seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onHarvest={previewHarvest} onLeave={noop} />
+        return <SurvivalScreen traits={PREVIEW_TRAITS} abilities={{ SWIM: 2 }} readTime={readPreviewTime} seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-sprites') {

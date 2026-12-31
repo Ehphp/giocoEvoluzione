@@ -2,7 +2,7 @@ import { drawnScaleOf } from '../../shared/creature-size.ts'
 import { RETURN_TICKS, createMatch, stepMatch } from '../../shared/survival/match.ts'
 import { perceive } from '../../shared/survival/perception.ts'
 import { PLAYER_ID, TICKS_PER_SECOND, TICK_SECONDS } from '../../shared/survival/simulation.ts'
-import type { Climate, InnateTrait, SpeciesId, SurvivalEvent, SurvivalState, WorldMap } from '../../shared/survival/types.ts'
+import type { Abilities, Climate, InnateTrait, SpeciesId, SurvivalEvent, SurvivalState, WorldMap } from '../../shared/survival/types.ts'
 import { createWorldMap } from '../../shared/survival/world-map.ts'
 import { advanceClock } from './fixed-clock.ts'
 import { buildHud, isSameHud, type SurvivalHud } from './hud.ts'
@@ -34,6 +34,8 @@ type SurvivalRunOptions = Readonly<{
     species: SpeciesId
     /** What the creature's real evolutions give it. */
     traits: readonly InnateTrait[]
+    /** What its body can do, swimming for one. */
+    abilities: Abilities
     /** What the player's creature weighs: how big it is drawn, and who makes way for it. */
     massKg: number
     input: RunInput
@@ -66,9 +68,9 @@ function momentsOf(events: readonly SurvivalEvent[], state: SurvivalState, map: 
  * This module is the only one that pulls PixiJS in, and it is loaded on demand: nobody who stays on
  * the home screen downloads the renderer.
  */
-export async function startSurvivalRun({ host, seed, species, traits, massKg, input, readClimate, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
+export async function startSurvivalRun({ host, seed, species, traits, abilities, massKg, input, readClimate, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
     const map = { ...createWorldMap(seed), climate: readClimate() }
-    let match = createMatch(map, species, [], traits, [], massKg)
+    let match = createMatch(map, species, [], traits, [], massKg, abilities)
     const scene = await createSurvivalScene(host, map, TICKS_PER_SECOND, drawnScaleOf(massKg))
     let previous = match.state
     let percept = perceive(match.player, match.state.creatures, map)

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBody } from './archetypes.ts'
+import { DNA_ADAPTATIONS, DNA_IDS } from './dna.ts'
 import { NEW_MIND, decideBot } from './bot-mind.ts'
 import { distanceBetween } from './geometry.ts'
-import { innateTraitFor } from './innate-traits.ts'
-import { LIVED_ADAPTATIONS } from './lived-adaptations.ts'
 import { resolveCollisions } from './locomotion.ts'
 import { noiseRange } from './perception.ts'
 import { MILD_CLIMATE, climateAt, timeInSeason } from './seasons.ts'
@@ -79,22 +78,25 @@ describe('the river', () => {
 })
 
 describe('swimming', () => {
-    const FEET = { genes: ['WEBBED_FEET'], body: buildBody('VERDANT', ['WEBBED_FEET']) } as const
+    const swimmer = (SWIM: 1 | 2, archetype: 'VERDANT' | 'SCROUNGER' = 'VERDANT') => buildBody(archetype, [], [], [], undefined, { SWIM })
+    const FEET = { body: swimmer(2) } as const
     const BANK = { position: { x: 1880, y: 1000 } }
     const EAST = { x: 1, y: 0 }
 
-    it('takes whoever has webbed feet across the deep, for breath', () => {
-        const swimmer = run(16, MAP, { ...BANK, ...FEET }, EAST)
-        expect(swimmer.isSwimming).toBe(true)
-        expect(swimmer.stamina).toBeLessThan(100)
+    it('takes whoever has the body for it across the deep, for breath', () => {
+        const crossing = run(16, MAP, { ...BANK, ...FEET }, EAST)
+        expect(crossing.isSwimming).toBe(true)
+        expect(crossing.stamina).toBeLessThan(100)
         expect(run(80, MAP, { ...BANK, ...FEET }, EAST).position.x).toBeGreaterThan(2080)
         expect(run(80, MAP, BANK, EAST).position.x).toBeLessThan(1920)
     })
 
-    it('is born with the omnivore and with a cub of webbed feet, and slower than with the adaptation', () => {
-        const speeds = [buildBody('SCROUNGER', []), buildBody('VERDANT', [], [innateTraitFor('LIMBS_AND_FEET', LIVED_ADAPTATIONS.WEBBED_FEET)]), FEET.body].map(({ locomotion }) => locomotion.swimSpeed)
+    it('comes with the omnivore or with the body, better for whoever is built for it, and never from a card', () => {
+        const speeds = [swimmer(1), buildBody('SCROUNGER', []), swimmer(1, 'SCROUNGER'), swimmer(2), swimmer(2, 'SCROUNGER')].map(({ locomotion }) => locomotion.swimSpeed)
         expect(speeds[0]).toBeGreaterThan(0)
         expect(speeds).toEqual(speeds.toSorted((a, b) => a - b))
+        expect(buildBody('VERDANT', []).locomotion.swimSpeed).toBe(0)
+        expect(DNA_IDS.flatMap((id) => DNA_ADAPTATIONS[id])).not.toContain('WEBBED_FEET')
     })
 
     it('gives no breath back in the water, and carries ashore whoever ran out of it, unharmed', () => {

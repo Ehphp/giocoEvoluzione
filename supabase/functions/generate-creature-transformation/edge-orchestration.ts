@@ -27,6 +27,7 @@ import {
 import {
     isFluxEvolutionSnapshot,
     readFluxSnapshotCapability,
+    settleAbilities,
 } from '../../../shared/creature-transformations/flux-evolution/micro-concept.ts'
 import type { CreatureEvolutionPolicy } from './evolution-policy.ts'
 import { FalFluxImageProvider, FalFluxImageProviderError } from './fal-flux-image-provider.ts'
@@ -478,6 +479,7 @@ async function toVisualHistoryResponse(
                 evolutionFunction: version.evolutionFunction ?? null,
                 previousVersionId: version.previousVersionId,
                 conceptName: version.conceptName,
+                abilities: settleAbilities(version.conceptSnapshot, version.visualInspection?.drawnAbilities),
                 signedUrl: signed.signedUrl,
                 expiresAt: signed.expiresAt,
             }

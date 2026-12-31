@@ -61,7 +61,7 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
 - **Il cibo decide di cosa parla l'adattamento** (`dna.ts`): erba, bacche, funghi e carcasse danno DNA diversi, e un
   colpo ne scambia un po' fra chi lo dà e chi lo riceve. Due carte vengono dal DNA più abbondante, una dal secondo.
 - **L'impresa lascia il segno** (`feats.ts`): agguato, salvo per un soffio, due morsi schivati, nascosto dal pericolo,
-  digiuno. L'ultima compiuta tocca il pregio, il costo o il corpo del prossimo adattamento, una volta sola.
+  digiuno, sei secondi in acqua. L'ultima compiuta tocca il pregio, il costo o il corpo del prossimo adattamento, una volta sola.
 - **La scelta mette in pausa.** Vale solo finché si gioca in locale: online servirà un'altra forma.
 - **Bot:** sei tipi (`archetypes.ts`). Il comportamento nasce dal corpo: chi è corazzato affronta il
   predatore, chi è piccolo rende poco e spesso viene ignorato. Anche i bot si evolvono.
@@ -103,7 +103,7 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
 - Un fiume attraversa il bosco con tre guadi, più pozze e pozzanghere (`shared/survival/water.ts`). Il fiume è una
   linea che non torna mai indietro: riva, distanza e guado più vicino sono una sottrazione.
 - L'acqua fonda ferma chi non nuota, il guado si passa piano e si sente da lontano.
-- Nuotano l'onnivoro, piano, e chi ha l'adattamento Nuoto. Nuotare consuma fiato e in acqua non si morde, non si schiva e
+- Nuotano l'onnivoro, piano, e chi ha un corpo adatto (`abilities.ts`): non si sceglie, viene dalla forma di zampe, coda o corpo. Nuotare consuma fiato e in acqua non si morde, non si schiva e
   non si corre. Finito il fiato, la corrente riporta a riva: non si muore.
 - D'inverno il fiume gela: si passa ovunque ma si scivola, e si beve solo alle pozze.
 - Gli animali calcolano la strada a piedi, guado compreso, o dritta se nuotano. Un predatore senza prede gira spesso intorno alle pozze.

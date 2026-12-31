@@ -10,6 +10,7 @@ export function SpecimenCard({ specimen, children }: { specimen: Specimen; child
     const facts = [
         { label: 'Generazione', value: String(specimen.generation) },
         { label: 'Peso', value: specimen.sizeLabel },
+        ...specimen.abilities ? [{ label: 'Capacità', value: specimen.abilities }] : [],
         ...specimen.mutation ? [{ label: 'Nato con', value: specimen.mutation }] : [],
     ]
 

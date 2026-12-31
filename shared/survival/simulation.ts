@@ -10,7 +10,7 @@ import { createRandom, randomBetween, type RandomSource } from './random.ts'
 import { canDrink, headingToWater, isClearOfRiver } from './water.ts'
 import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_GROWTH, FOOD_REACH, SPECIES, STRIKES, foodEfficiency } from './species.ts'
 import type {
-    Adaptation,
+    Abilities, Adaptation,
     ArchetypeId,
     Climate,
     CreatureAction,
@@ -90,8 +90,9 @@ function createCreature(
     traits: readonly InnateTrait[] = [],
     adaptations: readonly Adaptation[] = [],
     birthMass?: number,
+    abilities: Abilities = {},
 ): CreatureState {
-    const body = buildBody(archetype, genes, traits, adaptations, birthMass)
+    const body = buildBody(archetype, genes, traits, adaptations, birthMass, abilities)
 
     return {
         id,
@@ -100,6 +101,7 @@ function createCreature(
         genes,
         adaptations,
         traits,
+        abilities,
         birthMass: birthMass ?? SPECIES[ARCHETYPES[archetype].species].mass,
         body,
         offer: null,
@@ -138,7 +140,7 @@ function evolve(creature: CreatureState, mutation: MutationId | null): CreatureS
 
     const genes = [...creature.genes, adaptation.mutation]
     const adaptations = [...creature.adaptations, adaptation]
-    const body = buildBody(creature.archetype, genes, creature.traits, adaptations, creature.birthMass)
+    const body = buildBody(creature.archetype, genes, creature.traits, adaptations, creature.birthMass, creature.abilities)
 
     return { ...creature, genes, adaptations, body, offer: null, dna: {}, health: creature.health / creature.body.health * body.health, energy: Math.min(creature.energy, body.maxEnergy) }
 }
@@ -187,9 +189,10 @@ export function createSurvivalState(
     playerTraits: readonly InnateTrait[] = [],
     playerAdaptations: readonly Adaptation[] = [],
     playerMass?: number,
+    playerAbilities?: Abilities,
 ): SurvivalState {
     const random = createRandom(map.seed ^ 0x2545f491)
-    const creatures = [createCreature(PLAYER_ID, PLAYER_ARCHETYPES[playerSpecies], map.spawn, 0, playerGenes, playerTraits, playerAdaptations, playerMass)]
+    const creatures = [createCreature(PLAYER_ID, PLAYER_ARCHETYPES[playerSpecies], map.spawn, 0, playerGenes, playerTraits, playerAdaptations, playerMass, playerAbilities)]
     let nextId = 1
 
     for (const archetype of bots) {

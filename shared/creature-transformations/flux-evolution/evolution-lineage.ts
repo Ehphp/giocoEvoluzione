@@ -6,7 +6,7 @@ import {
     type EvolutionTargetFamily,
     type EvolutionTargetId,
 } from '../evolution-targets.ts'
-import type { MutationId } from '../../survival/types.ts'
+import type { Abilities, MutationId } from '../../survival/types.ts'
 import type { BodyPlanMutationId } from './body-plan-mutations.ts'
 
 /**
@@ -24,6 +24,7 @@ export type EvolutionLineageEntry = Readonly<{
     bodyPlanMutationId?: BodyPlanMutationId
     /** The adaptation its drawing answered. */
     adaptation?: MutationId
+    abilities?: Abilities
 }>
 
 export type EvolutionLineageContext = Readonly<{
@@ -54,6 +55,7 @@ function toEntry(summary: PreviousCreatureTransformationSummary): EvolutionLinea
         ...(summary.mutationIdea ? { mutationIdea: summary.mutationIdea } : {}),
         ...(summary.bodyPlanMutationId ? { bodyPlanMutationId: summary.bodyPlanMutationId } : {}),
         ...(summary.adaptation ? { adaptation: summary.adaptation } : {}),
+        ...(summary.abilities ? { abilities: summary.abilities } : {}),
     })
 }
 

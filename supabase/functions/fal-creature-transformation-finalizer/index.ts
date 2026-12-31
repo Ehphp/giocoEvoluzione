@@ -48,6 +48,7 @@ import {
     readBodyPlanMutationId,
     readChromaticDirectionId,
     readDrawnAdaptation,
+    readPlannedAbilities,
     readEvolvedTarget,
     readVisualDetails,
     readFluxSnapshotCapability,
@@ -68,6 +69,7 @@ import {
     GeminiVisualInspectionService,
     readGeminiVisualInspectionConfiguration,
 } from './gemini-visual-inspection-service.ts'
+import { readDrawnAbilities } from './ability-reading-service.ts'
 import { readDrawnBodyPlan } from './limb-count-service.ts'
 import { flipImageHorizontallyToPng } from '../generate-creature-transformation/edge-image-codec.ts'
 import {
@@ -213,6 +215,7 @@ function createPlayerRepository(supabaseAdmin: SupabaseAdminClient): PlayerCreat
                 const bodyPlanMutationId = readBodyPlanMutationId(snapshot)
                 const chromaticDirectionId = readChromaticDirectionId(snapshot)
                 const adaptation = readDrawnAdaptation(snapshot)
+                const abilities = readPlannedAbilities(snapshot)
                 const visualDetails = readVisualDetails(snapshot)
                 const drawnBodyPlanId = drawnBodyPlans.get(Number(entry.version_number))
                 return [
@@ -232,6 +235,7 @@ function createPlayerRepository(supabaseAdmin: SupabaseAdminClient): PlayerCreat
                         ...(drawnBodyPlanId ? { drawnBodyPlanId } : {}),
                         ...(chromaticDirectionId ? { chromaticDirectionId } : {}),
                         ...(adaptation ? { adaptation } : {}),
+                        ...(abilities ? { abilities } : {}),
                         ...(visualDetails ? { visualDetails } : {}),
                     },
                 ]
@@ -487,7 +491,7 @@ async function inspectSeedreamVisual(input: {
               }))
         if (!bodyPlan) return null
         const orientation = source.visualInspection?.observedVisualState?.orientation
-        const [seen, drawnBodyPlanId] = await Promise.all([new GeminiVisualInspectionService(
+        const [seen, drawnBodyPlanId, drawnAbilities] = await Promise.all([new GeminiVisualInspectionService(
             readGeminiVisualInspectionConfiguration((name) => Deno.env.get(name)),
         ).inspect({
             image: input.image,
@@ -502,12 +506,26 @@ async function inspectSeedreamVisual(input: {
             previous: source.bodyPlan?.id ?? bodyPlan.id,
             expected: bodyPlan.id,
             readEnvironment: (name) => Deno.env.get(name),
-        })])
-        const inspection: VisualInspection = drawnBodyPlanId ? Object.freeze({ ...seen, drawnBodyPlanId }) : seen
+        }), snapshot ? readDrawnAbilities({
+            image: input.image,
+            mimeType: input.mimeType,
+            target: snapshot.evolutionTargetId,
+            readEnvironment: (name) => Deno.env.get(name),
+        }) : null])
+        const inspection: VisualInspection = Object.freeze({
+            ...seen,
+            ...(drawnBodyPlanId ? { drawnBodyPlanId } : {}),
+            ...(drawnAbilities ? { drawnAbilities } : {}),
+        })
         console.info('fal.finalizer.drawn_body_plan', {
             providerRequestId: input.record.providerRequestId,
             expected: bodyPlan.id,
             drawn: drawnBodyPlanId ?? 'UNCERTAIN',
+        })
+        console.info('fal.finalizer.drawn_abilities', {
+            providerRequestId: input.record.providerRequestId,
+            expected: snapshot?.abilities ?? null,
+            drawn: drawnAbilities,
         })
         const centerFacingDecision = decideSeedreamCenterFacing({ inspection })
         console.info('fal.finalizer.seedream_visual_inspection', {

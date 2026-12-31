@@ -18,7 +18,7 @@ import {
     type EvolutionLineageEntry,
 } from './evolution-lineage.ts'
 import type { LivedStory } from '../../survival/lived-adaptations.ts'
-import type { MutationId } from '../../survival/types.ts'
+import type { Abilities, AbilityId, FeatId, MutationId } from '../../survival/types.ts'
 import { LIVED_ADAPTATION_DIRECTIONS } from './lived-adaptation-directions.ts'
 import { resolveLivingAnswer } from './living-answers.ts'
 import { resolveHeadFocus, type HeadFocusId } from './head-focus.ts'
@@ -46,6 +46,8 @@ export type FluxEvolutionPlan = Readonly<{
     livedAdaptations?: readonly MutationId[]
     /** How a living animal met the leading need. Absent when the form is already given: a part that matures, a new body plan. */
     livingAnswer?: string
+    /** What the new part should let the creature do, from its form. A part that matures keeps what it could. */
+    abilities: Abilities
     /** How the leading one was earned. */
     livedStory?: LivedStory
     capability: EvolutionCapability
@@ -77,6 +79,9 @@ function stableIndex(value: string, length: number): number {
     for (let index = 0; index < value.length; index += 1) hash = Math.imul(hash ^ value.charCodeAt(index), 16777619)
     return (hash >>> 0) % length
 }
+
+/** A life that calls for an ability, without ever granting it: the forms that have it only come up more often. */
+const FAVOURED_BY_FEAT: Readonly<Partial<Record<FeatId, AbilityId>>> = Object.freeze({ WATER: 'SWIM' })
 
 /** One evolution in this many changes the body plan, where the creature still has a change to take. */
 const BODY_PLAN_MUTATION_RARITY = 4
@@ -152,11 +157,10 @@ export function buildFluxEvolutionPlan(input: {
         previousTransformations: input.previousTransformations,
         ...(lead ? { adaptation: lead } : {}),
     })
-    const canChangeBodyPlan = !lineage.isMaturing && !(lead && LIVED_ADAPTATION_DIRECTIONS[lead].requiredFeature)
     const capability = selectEvolutionCapability({
         bodyPlan: input.bodyPlan,
         evolutionTargetId: input.evolutionTargetId,
-        bodyPlanMutationEnabled: input.bodyPlanMutationEnabled === true && canChangeBodyPlan,
+        bodyPlanMutationEnabled: input.bodyPlanMutationEnabled === true && !lineage.isMaturing,
         ...(input.requestedBodyPlanMutationId
             ? { requestedBodyPlanMutationId: input.requestedBodyPlanMutationId }
             : {}),
@@ -201,6 +205,9 @@ export function buildFluxEvolutionPlan(input: {
     const skinHeritage = resolveSkinHeritage(input)
     // A split says how many tails there are, not what they look like: without a form the old one is drawn twice.
     const hasFreeForm = !lineage.isMaturing && (capability.capability === 'ANATOMICAL_MUTATION' || capability.bodyPlanMutationId === 'TAIL_SPLIT')
+    const favoured = input.livedStory?.feat ? FAVOURED_BY_FEAT[input.livedStory.feat] : undefined
+    const answer = lead && hasFreeForm ? resolveLivingAnswer(input.seed ?? '', lead, favoured) : null
+    const abilities = (lineage.isMaturing ? lineage.currentTargetState?.abilities : answer?.abilities) ?? {}
 
     return Object.freeze({
         evolutionTargetId: input.evolutionTargetId,
@@ -209,7 +216,8 @@ export function buildFluxEvolutionPlan(input: {
         ...(chromaticDirection ? { chromaticDirection } : {}),
         ...(skinHeritage ? { skinHeritage } : {}),
         ...(input.livedAdaptations?.length ? { livedAdaptations: input.livedAdaptations } : {}),
-        ...(lead && hasFreeForm ? { livingAnswer: resolveLivingAnswer(input.seed ?? '', lead) } : {}),
+        ...(answer ? { livingAnswer: answer.form } : {}),
+        abilities,
         ...(input.livedStory ? { livedStory: input.livedStory } : {}),
         ...(input.seed ? { inspiration: resolveInspiration(input.seed) } : {}),
         ...(input.evolutionTargetId === 'HEAD_AND_CROWN' ? { headFocus: resolveHeadFocus(input.seed ?? '', lead) } : {}),

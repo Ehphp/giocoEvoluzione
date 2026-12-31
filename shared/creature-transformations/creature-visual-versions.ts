@@ -5,7 +5,7 @@ import type { FluxEvolutionSnapshot } from './flux-evolution/micro-concept.ts'
 import type { EvolutionFunctionId, EvolutionTargetId } from './evolution-targets.ts'
 import type { VisualTraitId } from './visual-traits.ts'
 import type { VisualInspection } from './visual-inspection.ts'
-import type { MutationId } from '../survival/types.ts'
+import type { Abilities, MutationId } from '../survival/types.ts'
 
 export type CreatureVisualVersionStatus = 'BASE' | 'ACTIVE' | 'SUPERSEDED' | 'REVOKED'
 
@@ -23,6 +23,8 @@ export type PreviousCreatureTransformationSummary = Readonly<{
     chromaticDirectionId?: ChromaticDirectionId
     /** The adaptation the drawing was asked to answer; absent on versions drawn before it was recorded. */
     adaptation?: MutationId
+    /** What the form it was asked for lets it do. */
+    abilities?: Abilities
     /** Set when this adopted version established a new canonical body plan. */
     bodyPlanMutationId?: BodyPlanMutationId
     /** The body its picture shows, when it could be read. It corrects what was asked for. */
@@ -46,6 +48,8 @@ export type SelectableCreatureVisualVersion = Readonly<{
     /** The form it was born from: what makes the history a tree. */
     previousVersionId?: string | null
     conceptName: string | null
+    /** What its part of the body can do. Null when it was drawn before anybody recorded it. */
+    abilities?: Abilities | null
     signedUrl: string
     expiresAt: string
 }>

@@ -1,4 +1,5 @@
 import { familyOf, type Kinship } from '../../../shared/breeding/family-tree.ts'
+import type { Abilities } from '../../../shared/survival/types.ts'
 import { withResolvedCreatureImage } from '../../ui/assets'
 
 /**
@@ -14,6 +15,8 @@ export type CreatureVisualVersionSource = {
     /** The form it was born from. Null for the first one, missing when nobody recorded it. */
     previousVersionId?: string | null
     conceptName: string | null
+    /** What the part it changed can do. Null when nobody recorded it. */
+    abilities?: Abilities | null
     signedUrl: string
 }
 

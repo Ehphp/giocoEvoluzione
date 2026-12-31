@@ -1,3 +1,5 @@
+import { readAbilities } from '../survival/abilities.ts'
+import type { Abilities } from '../survival/types.ts'
 import { isBodyPlanId, type BodyPlanId } from './flux-evolution/body-plan-registry.ts'
 import type { EvolutionTargetId } from './evolution-targets.ts'
 import {
@@ -136,6 +138,8 @@ export type VisualInspection = Readonly<{
     proportionFindings?: readonly ProportionFinding[]
     /** The body the picture shows, when separate readings agreed on it. See `drawn-body-plan.ts`. */
     drawnBodyPlanId?: BodyPlanId
+    /** What the part that changed can do in the picture, where its readings agreed. See `drawn-abilities.ts`. */
+    drawnAbilities?: Abilities
 }>
 
 type RecordValue = Record<string, unknown>
@@ -443,6 +447,7 @@ export function parseVisualInspection(value: unknown): VisualInspection | null {
                     'heightComparison',
                     'proportionFindings',
                     'drawnBodyPlanId',
+                    'drawnAbilities',
                 ].includes(key),
         )
     )
@@ -486,7 +491,8 @@ export function parseVisualInspection(value: unknown): VisualInspection | null {
         (item.assetCorrection !== undefined && !assetCorrection) ||
         (item.heightComparison !== undefined && !heightComparison) ||
         (item.proportionFindings !== undefined && !proportionFindings) ||
-        (item.drawnBodyPlanId !== undefined && !isBodyPlanId(item.drawnBodyPlanId))
+        (item.drawnBodyPlanId !== undefined && !isBodyPlanId(item.drawnBodyPlanId)) ||
+        (item.drawnAbilities !== undefined && !readAbilities(item.drawnAbilities))
     )
         return null
     return Object.freeze({
@@ -506,6 +512,7 @@ export function parseVisualInspection(value: unknown): VisualInspection | null {
         ...(heightComparison ? { heightComparison } : {}),
         ...(proportionFindings ? { proportionFindings } : {}),
         ...(isBodyPlanId(item.drawnBodyPlanId) ? { drawnBodyPlanId: item.drawnBodyPlanId } : {}),
+        ...(item.drawnAbilities === undefined ? {} : { drawnAbilities: readAbilities(item.drawnAbilities)! }),
     })
 }
 

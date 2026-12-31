@@ -93,7 +93,7 @@ export async function startSpriteStage(host: HTMLElement, first: SpriteView, onF
         const paneX = view.crowd || !isWide ? width / 2 : paneWidth * (index + 0.5)
         const paneY = view.crowd || isWide ? height / 2 : paneHeight * (index + 0.5)
         const state: CreatureState = {
-            id: `${index}`, archetype: walker.archetype, species: 'GRAZER', genes: [], traits: [], birthMass: body.mass, body, offer: null,
+            id: `${index}`, archetype: walker.archetype, species: 'GRAZER', genes: [], traits: [], abilities: {}, birthMass: body.mass, body, offer: null,
             adaptations: [], dna: {}, trials: NEW_TRIALS, feat: null,
             position: {
                 x: paneX / zoom + (isStill && !view.crowd ? 0 : Math.cos(walker.angle) * radiusX),

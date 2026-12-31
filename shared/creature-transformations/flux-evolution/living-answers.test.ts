@@ -37,9 +37,23 @@ function planFor(adaptation: MutationId, history: readonly PreviousCreatureTrans
 
 describe('how a need is answered', () => {
     it.each(IDS)('%s has several answers, all of them reachable', (id) => {
-        const seen = new Set(Array.from({ length: 200 }, (_, index) => resolveLivingAnswer(`request-${index}`, id)))
+        const seen = new Set(Array.from({ length: 200 }, (_, index) => resolveLivingAnswer(`request-${index}`, id).form))
         expect(seen.size).toBe(LIVING_ANSWERS[id].length)
         expect(seen.size).toBeGreaterThanOrEqual(3)
+    })
+
+    it('comes more often in a form that swims after a life in the water, and never always', () => {
+        const swimmers = (feat: 'WATER' | null) => Array.from({ length: 300 }, (_, index) => buildFluxEvolutionPlan({
+            bodyPlan: BODY_PLANS.QUADRUPED, evolutionTargetId: 'TAIL', previousTransformations: [], seed: `s-${index}`,
+            livedAdaptations: ['LONG_TAIL'], livedStory: { dna: 'MEADOW', feat },
+        })).filter(({ abilities }) => abilities.SWIM).length / 300
+        expect(swimmers('WATER')).toBeGreaterThan(swimmers(null) + 0.15)
+        expect(swimmers('WATER')).toBeLessThan(0.85)
+    })
+
+    it('keeps what a part could do while it matures', () => {
+        expect(planFor('LONG_TAIL', [drawn(2, 'LONG_TAIL', { abilities: { SWIM: 2 } })]).abilities).toEqual({ SWIM: 2 })
+        expect(planFor('LONG_TAIL', [drawn(2, 'LONG_TAIL')]).abilities).toEqual({})
     })
 
     it('leaves only the surface to the inspiration once the form is given', () => {

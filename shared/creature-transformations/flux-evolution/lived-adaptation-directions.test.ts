@@ -38,11 +38,9 @@ describe('lived adaptations', () => {
         expect(others).toContain('faintest sound')
     })
 
-    it('asks for a need, and for a look only where swimming rests on it', () => {
-        expect(IDS.filter((id) => LIVED_ADAPTATION_DIRECTIONS[id].requiredFeature)).toEqual(['WEBBED_FEET'])
-        expect(describeLivedAdaptations(['WEBBED_FEET'])[0]).toContain('webbed feet')
-        for (const id of IDS.filter((one) => one !== 'WEBBED_FEET'))
-            expect(LIVED_ADAPTATION_DIRECTIONS[id].need, id).not.toMatch(/\b(horns?|jaws?|muzzle|ears?|eyes?|legs?|plates?|chest|belly)\b/i)
+    it('asks for a need, never for a look', () => {
+        for (const id of IDS)
+            expect(LIVED_ADAPTATION_DIRECTIONS[id].need, id).not.toMatch(/\b(horns?|jaws?|muzzle|webbed|feet|ears?|eyes?|legs?|plates?|chest|belly)\b/i)
     })
 
     it('gives the form of a living animal only when there is one to give', () => {
@@ -66,5 +64,11 @@ describe('lived adaptations', () => {
     it('gives a form the trait of the adaptation it came from', () => {
         const forms = withLivedTraits([{ id: 'v1' }, { id: 'v2' }], [{ trackId: 't', versionId: 'v2', adaptation: 'HORNS' }])
         expect(forms).toEqual([{ id: 'v1' }, { id: 'v2', survivalTrait: LIVED_ADAPTATIONS.HORNS }])
+    })
+
+    it('still lets a creature swim that was drawn with webbed feet before anybody recorded it', () => {
+        const lived = [{ trackId: 't', versionId: 'v2', adaptation: 'WEBBED_FEET' as const }]
+        expect(withLivedTraits([{ id: 'v2' }], lived)[0]!.abilities).toEqual({ SWIM: 2 })
+        expect(withLivedTraits([{ id: 'v2', abilities: {} }], lived)[0]!.abilities).toEqual({})
     })
 })

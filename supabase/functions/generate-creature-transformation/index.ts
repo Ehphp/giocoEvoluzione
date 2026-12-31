@@ -5,6 +5,7 @@ import {
     readBodyPlanMutationId,
     readChromaticDirectionId,
     readDrawnAdaptation,
+    readPlannedAbilities,
     readEvolvedTarget,
     readVisualDetails,
 } from '../../../shared/creature-transformations/flux-evolution/micro-concept.ts'
@@ -161,6 +162,7 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                 const bodyPlanMutationId = readBodyPlanMutationId(snapshot)
                 const chromaticDirectionId = readChromaticDirectionId(snapshot)
                 const adaptation = readDrawnAdaptation(snapshot)
+                const abilities = readPlannedAbilities(snapshot)
                 const visualDetails = readVisualDetails(snapshot)
                 const drawnBodyPlanId = drawnBodyPlans.get(Number(entry.version_number))
                 return [
@@ -180,6 +182,7 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                         ...(drawnBodyPlanId ? { drawnBodyPlanId } : {}),
                         ...(chromaticDirectionId ? { chromaticDirectionId } : {}),
                         ...(adaptation ? { adaptation } : {}),
+                        ...(abilities ? { abilities } : {}),
                         ...(visualDetails ? { visualDetails } : {}),
                     },
                 ]

@@ -89,6 +89,18 @@ colori e i dettagli del suo concept.
 - **Perché**: il bisogno dell'adattamento (`lived-adaptation-directions.ts`), anche per i cuccioli nati per caso.
 - **Come**: la forma di un animale vero, una a rotazione (`living-answers.ts`). L'ispirazione dà solo rivestimento e motivo.
 
+### Le capacità vengono dalla forma
+
+Nuotare non è un adattamento: nessuno lo sceglie. Una forma di `living-answers.ts` può portare una capacità con il suo livello (0 no, 1 un po',
+2 bene): coda a remo, coda da castoro, corpo da lontra, zoccoli larghi. Il livello previsto resta nello snapshot (`abilities`).
+
+- **Controllo**: il finalizer guarda due volte la parte cambiata sul disegno finito (`ability-reading-service.ts`). Se le letture concordano
+  vince il disegno (`visual_inspection.drawnAbilities`), altrimenti vale la forma chiesta. Il 31 dicembre 2026, su 41 creature vere: 4 palmate su 4
+  riconosciute, nessun'altra scambiata per una che nuota bene, letture concordi 40 volte su 41.
+- **Memoria**: ogni parte tiene la sua capacità finché non cambia; se matura la conserva.
+- **Il bosco influenza**: l'impresa `WATER` rende tre volte più probabili le forme che nuotano, senza obbligare.
+- **Creature già palmate**: nate prima, continuano a nuotare bene.
+
 ## Capability: mutazioni anatomiche e strutturali
 
 - `ANATOMICAL_MUTATION` — rispetta la topologia corrente. È il caso normale.

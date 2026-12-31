@@ -186,7 +186,7 @@ describe('flux evolution plan', () => {
         expect(plan.anatomyContract.topologyInvariants.join(' ')).toContain('Keep exactly 6 limbs')
     })
 
-    it('changes the body plan about one time out of four, reaching every change, and never for webbed feet', () => {
+    it('changes the body plan about one time out of four, reaching every change, whatever the need', () => {
         const plansOf = (lead: 'WEBBED_FEET' | 'LONG_LEGS') => Array.from({ length: 800 }, (_, index) => buildFluxEvolutionPlan({
             bodyPlan: BODY_PLANS.QUADRUPED,
             evolutionTargetId: 'LIMBS_AND_FEET',
@@ -200,7 +200,7 @@ describe('flux evolution plan', () => {
         expect(changed.length / 800).toBeGreaterThan(0.2)
         expect(changed.length / 800).toBeLessThan(0.3)
         expect(new Set(changed.map(({ bodyPlanMutationId }) => bodyPlanMutationId))).toEqual(new Set(['ADD_LIMB_PAIR', 'FORELIMBS_TO_WINGS']))
-        expect(plansOf('WEBBED_FEET')).toEqual([])
+        expect(plansOf('WEBBED_FEET').length).toBe(changed.length)
     })
 
     it('never selects a structural mutation already adopted', () => {

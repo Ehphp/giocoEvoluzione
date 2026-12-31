@@ -18,6 +18,7 @@ import { useFirstPortrait } from './app/use-first-portrait'
 import { isNestEnabled, useCreatureNest } from './app/use-creature-nest'
 import { ConnectedCubReveal } from './screens/nest/ConnectedCubReveal'
 import { ConnectedNestScreen } from './screens/nest/ConnectedNestScreen'
+import { abilitiesOf } from '../shared/survival/abilities.ts'
 import { innateTraitsOf } from '../shared/survival/innate-traits.ts'
 import { withLivedTraits } from '../shared/survival/lived-adaptations.ts'
 import type { MatchOutcome } from '../shared/survival/match.ts'
@@ -87,16 +88,19 @@ function App() {
   })
   // Read again on every return home too: a portrait turned down leaves the version as it was.
   const { nest, refresh: refreshNest } = useCreatureNest(activeCreature?.id, `${visualProgress?.currentVersion.id}:${currentScreen === 'home'}`)
-  const innateTraits = useMemo(
+  const bloodline = useMemo(
     () => {
       if (!visualProgress) return null
       // With young a species has branches: what a brother became is not in this one's blood.
       const forebears = forebearsOf(visualProgress.history, nest, visualProgress.currentVersion.id)
 
-      return innateTraitsOf(withLivedTraits(visualProgress.history.filter(({ id }) => forebears.includes(id)), becoming?.forms ?? []), visualProgress.currentVersion.versionNumber)
+      return withLivedTraits(visualProgress.history.filter(({ id }) => forebears.includes(id)), becoming?.forms ?? [])
     },
     [becoming, nest, visualProgress],
   )
+  const currentVersionNumber = visualProgress?.currentVersion.versionNumber ?? 1
+  const innateTraits = useMemo(() => bloodline && innateTraitsOf(bloodline, currentVersionNumber), [bloodline, currentVersionNumber])
+  const abilities = useMemo(() => bloodline ? abilitiesOf(bloodline, currentVersionNumber) : undefined, [bloodline, currentVersionNumber])
   const creatureMass = useMemo(
     () => visualProgress
       ? massOfVersion({ history: visualProgress.history, becoming, nest, version: visualProgress.currentVersion, heightMeters: activeCreature?.heightMeters })
@@ -289,6 +293,7 @@ function App() {
         node: (
           <SurvivalScreen
             traits={innateTraits}
+            abilities={abilities}
             massKg={creatureMass ?? undefined}
             showsFrameRate={import.meta.env.DEV}
             loadLook={loadOwnLook}

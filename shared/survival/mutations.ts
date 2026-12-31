@@ -97,6 +97,7 @@ export const MUTATIONS: Readonly<Record<MutationId, Mutation>> = Object.freeze({
         gain: (body) => withLocomotion(body, { turnRate: 1.3, turnRateAtSpeed: 1.3, acceleration: 1.3 }),
         cost: (body) => ({ ...body, staminaDrain: body.staminaDrain * 1.04 }),
     },
+    // No longer on any card: creatures drawn after it still carry its name, see `RETIRED_ADAPTATIONS`.
     WEBBED_FEET: {
         species: EVERYONE,
         gain: (body) => ({ ...body, locomotion: { ...body.locomotion, swimSpeed: Math.max(body.locomotion.swimSpeed * 1.4, 150) } }),

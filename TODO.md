@@ -50,6 +50,8 @@ Restano: creature, evoluzioni, nido, collezione, energia, account.
 - [x] Adattamento "Zampe palmate", che arriva al cucciolo e al disegno (serve una migration).
 - [x] Inverno: il fiume gela.
 - [x] Migration `202612300007_webbed_feet.sql` e funzioni, vedi `TODO_SUPABASE.md`.
+- [x] Il nuoto non si sceglie più: è una capacità del corpo (`shared/survival/abilities.ts`).
+- [ ] Stesso motore per arrampicarsi (frutti sugli alberi) e saltare (rocce).
 - [ ] Prova su un telefono vero: nuoto e ghiaccio si capiscono da soli?
 
 ## 6. Alimentazione della creatura

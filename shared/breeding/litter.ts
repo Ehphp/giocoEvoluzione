@@ -1,5 +1,5 @@
 import { EVOLUTION_TARGET_IDS, type EvolutionTargetId } from '../creature-transformations/evolution-targets.ts'
-import { LIVED_ADAPTATIONS } from '../survival/lived-adaptations.ts'
+import { LIVED_ADAPTATIONS, RETIRED_ADAPTATIONS } from '../survival/lived-adaptations.ts'
 import { createRandom, type RandomSource } from '../survival/random.ts'
 import type { MutationId } from '../survival/types.ts'
 import { CUB_SIZES, type CubSize } from './cub-size.ts'
@@ -17,7 +17,7 @@ export type Cub = Readonly<{
     size: CubSize
 }>
 
-const ADAPTATIONS = Object.keys(LIVED_ADAPTATIONS) as MutationId[]
+const ADAPTATIONS = (Object.keys(LIVED_ADAPTATIONS) as MutationId[]).filter((adaptation) => !RETIRED_ADAPTATIONS.includes(adaptation))
 const PARTS = EVOLUTION_TARGET_IDS
     .map((target) => ADAPTATIONS.filter((adaptation) => LIVED_ADAPTATIONS[adaptation].target === target))
     .filter((adaptations) => adaptations.length > 0)

@@ -1,8 +1,9 @@
+import { applyAbilities } from './abilities.ts'
 import { FEATS } from './feats.ts'
 import { applyInnateTraits } from './innate-traits.ts'
 import { applyMutation } from './mutations.ts'
 import { SPECIES } from './species.ts'
-import type { Adaptation, ArchetypeId, BodyProfile, InnateTrait, MutationId, SpeciesId } from './types.ts'
+import type { Abilities, Adaptation, ArchetypeId, BodyProfile, InnateTrait, MutationId, SpeciesId } from './types.ts'
 
 export type Archetype = Readonly<{
     species: SpeciesId
@@ -34,6 +35,7 @@ export function buildBody(
     traits: readonly InnateTrait[] = [],
     adaptations: readonly Adaptation[] = [],
     birthMass = SPECIES[ARCHETYPES[archetype].species].mass,
+    abilities: Abilities = {},
 ): BodyProfile {
     const { species, genes: innate } = ARCHETYPES[archetype]
 
@@ -41,5 +43,5 @@ export function buildBody(
         const feat = adaptations.find(({ mutation }) => mutation === gene)?.feat
 
         return feat ? FEATS[feat].apply(applyMutation(body, gene, FEATS[feat])) : applyMutation(body, gene)
-    }, applyInnateTraits({ ...SPECIES[species], mass: birthMass }, traits))
+    }, applyInnateTraits(applyAbilities({ ...SPECIES[species], mass: birthMass }, abilities), traits))
 }

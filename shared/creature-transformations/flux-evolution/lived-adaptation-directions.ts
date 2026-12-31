@@ -13,20 +13,11 @@ export type LivedAdaptationDirection = Readonly<{
     need: string
     /** The biological pressures that agree with it; the usual rotation picks among these. */
     functions: readonly EvolutionFunctionId[]
-    /**
-     * Only where the look has to be recognised because a rule of the forest rests on it. The limbs there
-     * are stay: wings in their place would undo it.
-     */
-    requiredFeature?: string
 }>
 
 export const LIVED_ADAPTATION_DIRECTIONS: Readonly<Record<MutationId, LivedAdaptationDirection>> = Object.freeze({
     LONG_LEGS: { need: 'run faster than whatever was chasing it', functions: ['PROPULSION', 'ACCELERATION'] },
-    WEBBED_FEET: {
-        need: 'swim across deep water',
-        functions: ['AQUATIC_ADAPTATION', 'PROPULSION'],
-        requiredFeature: 'broad webbed feet: the existing feet grow wider, with skin stretched between their long spread toes',
-    },
+    WEBBED_FEET: { need: 'swim across deep water', functions: ['AQUATIC_ADAPTATION', 'PROPULSION'] },
     LONG_TAIL: { need: 'turn sharply at full speed without losing its balance', functions: ['BALANCE', 'MANEUVERABILITY'] },
     HORNS: { need: 'fight back head first, so that nobody attacks it lightly', functions: ['DEFENSE', 'IMPACT_RESISTANCE'] },
     STRONG_JAWS: { need: 'bite and crush much harder', functions: ['DEFENSE', 'IMPACT_RESISTANCE'] },
@@ -59,6 +50,7 @@ export const FEAT_SIGNS: Readonly<Record<FeatId, string>> = Object.freeze({
     DODGE: 'its outline is swept back and streamlined',
     SHADOW: 'its colours are darker, broken by dappled shade patches',
     FASTING: 'it is lean and wiry, with visible sinews',
+    WATER: 'its edges are smooth and rounded, like a stone worn by a river',
 })
 
 /** How this very creature earned it. An accent on the mutation: it never decides its form, and never adds another one. */
@@ -76,13 +68,11 @@ export function describeLivedStory(story: LivedStory | null | undefined): readon
  */
 export function describeLivedAdaptations([lead, ...others]: readonly MutationId[], answer?: string): readonly string[] {
     if (!lead) return []
-    const { need, requiredFeature } = LIVED_ADAPTATION_DIRECTIONS[lead]
+    const { need } = LIVED_ADAPTATION_DIRECTIONS[lead]
     const readable = `Someone who sees only the drawing must understand that this creature can ${need}. conceptName names the new part, not the need.`
 
     return [
-        requiredFeature
-            ? `LIVED NEED: this creature had to ${need}. The mutation must clearly read as ${requiredFeature}. Material, covering, pattern and proportions are yours to invent.`
-            : `LIVED NEED: this creature had to ${need}. The mutation is how its body answered, on the selected target. ${readable}`,
+        `LIVED NEED: this creature had to ${need}. The mutation is how its body answered, on the selected target. ${readable}`,
         ...(answer
             ? [`LIVING ANSWER: living animals met this need with ${answer}. Start from that form and make it this creature's own, in its proportions and covering; keep what makes it work, never copy or name the animal.`]
             : []),

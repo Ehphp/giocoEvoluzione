@@ -7,13 +7,14 @@ import type { Adaptation, ArchetypeId, CreatureState, Dna, DnaId, FoodState, Mut
  *
  * Eating fills the bar, the kind of food says what the adaptation will be about. A blow trades blood:
  * both sides carry some of the other away, which is the only way a plant eater gets to horns and armour.
+ * Swimming is not here: it is an ability of the body (`abilities.ts`), nobody picks it.
  */
 export const DNA_ADAPTATIONS: Readonly<Record<DnaId, readonly MutationId[]>> = Object.freeze({
-    MEADOW: ['LONG_LEGS', 'BIG_LUNGS', 'LONG_TAIL', 'WEBBED_FEET'],
+    MEADOW: ['LONG_LEGS', 'BIG_LUNGS', 'LONG_TAIL'],
     BERRY: ['FAT', 'SMALL', 'LARGE'],
     FUNGUS: ['CAMOUFLAGE', 'MIXED_STOMACH', 'KEEN_EARS'],
-    AMETHYST: ['KEEN_EARS', 'WIDE_EYES', 'CAMOUFLAGE', 'WEBBED_FEET'],
-    RUNNER: ['LONG_TAIL', 'LONG_LEGS', 'SMALL', 'WEBBED_FEET'],
+    AMETHYST: ['KEEN_EARS', 'WIDE_EYES', 'CAMOUFLAGE'],
+    RUNNER: ['LONG_TAIL', 'LONG_LEGS', 'SMALL'],
     ARMORED: ['ARMOR', 'HORNS', 'LARGE', 'BIG_LUNGS'],
     PREDATOR: ['STRONG_JAWS', 'LARGE', 'HORNS', 'ARMOR', 'FAT'],
 })

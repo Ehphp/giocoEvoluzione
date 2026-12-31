@@ -12,7 +12,6 @@ const GAIN_COPY: Readonly<Record<InnateGainId, string>> = {
     ALERT: 'senti più lontano',
     WATCHFUL: 'vedi di più ai lati',
     SILENT: 'fai meno rumore',
-    AQUATIC: 'sai nuotare',
 }
 
 const COST_COPY: Readonly<Record<InnateCostId, string>> = {

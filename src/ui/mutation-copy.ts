@@ -22,6 +22,7 @@ export const MUTATION_COPY: Readonly<Record<MutationId, MutationCopy>> = {
     KEEN_EARS: { name: 'Udito lontano', gain: 'Senti gli altri da più lontano', cost: 'Vedi un po\u2019 meno lontano' },
     WIDE_EYES: { name: 'Vista ampia', gain: 'Vedi molto di più ai lati', cost: 'Vedi meno lontano' },
     LONG_TAIL: { name: 'Curve strette', isPlural: true, gain: 'Curvi molto più stretto', cost: 'Scattare ti stanca un po\u2019 di più' },
+    // No longer offered: it names creatures and cubs that already have it.
     WEBBED_FEET: { name: 'Nuoto', gain: 'Attraversi il fiume a nuoto', cost: 'Corri un po\u2019 più piano' },
     MIXED_STOMACH: { name: 'Dieta mista', gain: 'Mangi sia piante sia carcasse', cost: 'Il tuo cibo ti sazia meno' },
 }
@@ -44,6 +45,7 @@ export const FEAT_COPY: Readonly<Record<FeatId, FeatCopy>> = {
     DODGE: { name: 'Due morsi schivati', suffix: 'sfuggente', pluralSuffix: 'sfuggenti', effect: 'costo più leggero' },
     SHADOW: { name: 'Nascosto dal pericolo', suffix: 'd\u2019ombra', effect: 'fai meno rumore' },
     FASTING: { name: 'Digiuno superato', suffix: 'del digiuno', effect: 'hai meno fame' },
+    WATER: { name: 'A lungo nell\u2019acqua', suffix: 'd\u2019acqua', effect: 'recuperi fiato prima' },
 }
 
 /** The full name of an adaptation: what it is good for, and the feat that marked it. */

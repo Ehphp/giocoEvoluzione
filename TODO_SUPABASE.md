@@ -1,5 +1,13 @@
 # TODO Supabase
 
+## 2026-12-31 — Le capacità del corpo: DA FARE
+
+Il nuoto non è più un adattamento: viene dalla forma, controllata sul disegno. Nessuna migration, nessun secret. Due domande in più al
+modello di visione per ogni evoluzione di zampe, coda o corpo.
+
+- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer`, `fal-creature-transformation-webhook` e
+      `lay-creature-litter`.
+
 ## 2026-12-31 — Registro delle partite: FATTO
 
 Ogni partita lascia una riga: dieta, esito, raccolto, durata, chi ha ucciso, versione del gioco. Solo aggiunte, nessun secret,

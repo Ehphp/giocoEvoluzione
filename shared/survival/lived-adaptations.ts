@@ -1,7 +1,7 @@
 import type { EvolutionTargetId } from '../creature-transformations/evolution-targets.ts'
 import { DNA_IDS } from './dna.ts'
 import { FEAT_IDS } from './feats.ts'
-import type { DnaId, FeatId, InnateCostId, InnateGainId, MutationId } from './types.ts'
+import type { Abilities, DnaId, FeatId, InnateCostId, InnateGainId, MutationId } from './types.ts'
 
 /**
  * What an adaptation of the forest does to the real creature.
@@ -21,7 +21,7 @@ export type LivedForm = Readonly<{ trackId: string; versionId: string | null; ad
 
 export const LIVED_ADAPTATIONS: Readonly<Record<MutationId, LivedAdaptation>> = Object.freeze({
     LONG_LEGS: { target: 'LIMBS_AND_FEET', gain: 'SWIFT', cost: 'CLUMSY' },
-    WEBBED_FEET: { target: 'LIMBS_AND_FEET', gain: 'AQUATIC', cost: 'SLOW' },
+    WEBBED_FEET: { target: 'LIMBS_AND_FEET', gain: 'TIRELESS', cost: 'SLOW' },
     LONG_TAIL: { target: 'TAIL', gain: 'NIMBLE', cost: 'BREATHLESS' },
     HORNS: { target: 'HEAD_AND_CROWN', gain: 'STRONG', cost: 'HUNGRY' },
     STRONG_JAWS: { target: 'HEAD_AND_CROWN', gain: 'STRONG', cost: 'HUNGRY' },
@@ -36,6 +36,15 @@ export const LIVED_ADAPTATIONS: Readonly<Record<MutationId, LivedAdaptation>> = 
     CAMOUFLAGE: { target: 'SKIN_AND_COVERING', gain: 'SILENT', cost: 'FRAGILE' },
 })
 
+/**
+ * Adaptations the forest does not give any more. Their names stay, for the creatures and the cubs that have them, but no
+ * litter is born with one. Swimming was the only one that forced a look, and every foot came out the same.
+ */
+export const RETIRED_ADAPTATIONS: readonly MutationId[] = Object.freeze(['WEBBED_FEET'])
+
+/** What a form drawn before abilities were recorded can do. */
+export const UNRECORDED_ABILITIES: Readonly<Partial<Record<MutationId, Abilities>>> = Object.freeze({ WEBBED_FEET: { SWIM: 2 } })
+
 export function isAdaptation(value: unknown): value is MutationId {
     return typeof value === 'string' && Object.hasOwn(LIVED_ADAPTATIONS, value)
 }
@@ -47,14 +56,14 @@ export function readStory({ dna, feat }: Readonly<{ dna?: unknown; feat?: unknow
     return known ? { dna: known, feat: FEAT_IDS.find((id) => id === feat) ?? null } : null
 }
 
-/** Tells each form of the history which adaptation it came from, so its trait in the forest matches it. */
-export function withLivedTraits<Form extends Readonly<{ id: string }>>(
+/** Tells each form of the history which adaptation it came from, so what it is worth in the forest matches it. */
+export function withLivedTraits<Form extends Readonly<{ id: string; abilities?: Abilities | null }>>(
     history: readonly Form[],
     lived: readonly LivedForm[],
-): readonly (Form & Readonly<{ survivalTrait?: LivedAdaptation }>)[] {
+): readonly (Form & Readonly<{ survivalTrait?: LivedAdaptation; abilities?: Abilities | null }>)[] {
     return history.map((form) => {
         const adaptation = lived.find(({ versionId }) => versionId === form.id)?.adaptation
 
-        return adaptation ? { ...form, survivalTrait: LIVED_ADAPTATIONS[adaptation] } : form
+        return adaptation ? { ...form, survivalTrait: LIVED_ADAPTATIONS[adaptation], abilities: form.abilities ?? UNRECORDED_ABILITIES[adaptation] } : form
     })
 }

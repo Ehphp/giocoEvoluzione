@@ -1,0 +1,63 @@
+import { ABILITY_IDS, isAbilityLevel } from '../../survival/abilities.ts'
+import type { Abilities, AbilityId } from '../../survival/types.ts'
+import type { EvolutionTargetId } from '../evolution-targets.ts'
+
+/**
+ * What the part that evolved can really do, judged on its picture.
+ *
+ * The form asked for already says it, but the drawing model may not have followed: a tail meant to be an oar can come out
+ * round. The picture wins only when two readings agree, else what was asked for stands.
+ */
+
+/** The parts a body moves with. A crest or a skin never makes a swimmer, so nobody asks. */
+const READABLE_PARTS: Readonly<Partial<Record<EvolutionTargetId, string>>> = Object.freeze({
+    LIMBS_AND_FEET: 'its legs and feet',
+    TAIL: 'its tail, or tails',
+    BODY_SHAPE: 'the shape of its trunk, without head, legs and tail',
+})
+
+const QUESTIONS: Readonly<Record<AbilityId, string>> = Object.freeze({
+    SWIM: [
+        'SWIM: does this part push or carry an animal through deep water?',
+        '2 = clearly built for it: skin stretched between spread toes, paddle feet or flippers; a tail flattened like an oar or a paddle; a sleek tube-shaped trunk like an otter\'s.',
+        '1 = helps a little: very wide splayed feet or hooves; a thick rounded trunk padded with fat like a seal\'s or a hippo\'s.',
+        '0 = an ordinary land animal\'s part, whatever its colour or covering: plain paws, claws, slender legs, wings; a round, bushy, whip-like or clubbed tail; any other trunk. This is the usual answer.',
+    ].join('\n'),
+})
+
+export const ABILITY_READING_SCHEMA = Object.freeze({
+    type: 'object',
+    additionalProperties: false,
+    required: ['shape', ...ABILITY_IDS],
+    properties: {
+        shape: { type: 'string' },
+        ...Object.fromEntries(ABILITY_IDS.map((id) => [id, { type: 'integer', enum: [0, 1, 2] }])),
+    },
+})
+
+export function canReadAbilities(target: EvolutionTargetId): boolean {
+    return READABLE_PARTS[target] !== undefined
+}
+
+export function composeAbilityPrompt(target: EvolutionTargetId): string {
+    return [
+        `Look at one part of this cartoon creature only: ${READABLE_PARTS[target] ?? 'its body'}. Ignore every other part.`,
+        'First describe in shape, in one short sentence, the outline you actually see. Judge the outline, not what the creature might be.',
+        ...ABILITY_IDS.map((id) => QUESTIONS[id]),
+    ].join('\n')
+}
+
+export function parseAbilityReading(value: unknown): Abilities | null {
+    if (!value || typeof value !== 'object') return null
+    const source = value as Record<string, unknown>
+    if (!ABILITY_IDS.every((id) => isAbilityLevel(source[id]))) return null
+
+    return Object.fromEntries(ABILITY_IDS.map((id) => [id, source[id]]))
+}
+
+/** What every reading says. An ability they do not agree on is left out, for the form to decide. */
+export function agreedAbilities([first, ...others]: readonly (Abilities | null)[]): Abilities | null {
+    if (!first || !others.length || others.includes(null)) return null
+
+    return Object.fromEntries(ABILITY_IDS.flatMap((id) => (others.every((other) => other![id] === first[id]) ? [[id, first[id]]] : [])))
+}
