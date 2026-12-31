@@ -6,7 +6,7 @@ import type { Abilities, AbilityId, AbilityLevel, BodyProfile } from './types.ts
  * The form says it first (`living-answers.ts`), then the finished drawing is looked at and wins when its readings agree
  * (`drawn-abilities.ts`). A new ability is a row here, its numbers in `EFFECTS`, and forms that give it.
  */
-export const ABILITY_IDS: readonly AbilityId[] = Object.freeze(['SWIM'])
+export const ABILITY_IDS: readonly AbilityId[] = Object.freeze(['SWIM', 'CLIMB'])
 
 /** One form of a creature's history: the part it changed, and what that part can do. */
 export type AbleForm = Readonly<{
@@ -28,6 +28,7 @@ const EFFECTS: Readonly<Record<AbilityId, (body: BodyProfile, level: Exclude<Abi
 
         return { ...body, locomotion: { ...body.locomotion, swimSpeed: Math.max(speed, body.locomotion.swimSpeed * factor) } }
     },
+    CLIMB: (body, level) => ({ ...body, climb: level }),
 })
 
 export function isAbilityLevel(value: unknown): value is AbilityLevel {

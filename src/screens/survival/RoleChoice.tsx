@@ -40,6 +40,8 @@ const RULES = [
     'Torna alla tana, freccia dorata, e fermati: l\u2019energia è al sicuro e paga le evoluzioni. Se muori ne salvi un terzo.',
     'Quando hai sete, freccia azzurra, fermati accanto all\u2019acqua: a secco il fiato torna piano. Il fiume si passa dai guadi, dove l\u2019acqua è chiara.',
     'Nell\u2019acqua fonda passa solo chi sa nuotare: l\u2019onnivoro, o chi è nato con un corpo adatto. Nuotare consuma fiato.',
+    'Chi sa arrampicarsi sale spingendo dritto contro un tronco: lassù nessuno ti vede e c\u2019è la frutta, ma tieniti d\u2019occhio il fiato. Alza il dito e spingi per scendere.',
+    'Qualche predatore sa arrampicarsi: se ti vede salire viene a buttarti giù. Chi pesa troppo non sale.',
     'Più resti fuori, più predatori arrivano.',
     'Una preda con Carica potente o Resistenza risponde ai morsi anche da ferma, se li vede arrivare e ha fiato.',
     'Chi pesa di più non si fa spostare, e la sua carica respinge più lontano.',
@@ -47,7 +49,7 @@ const RULES = [
     'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',
     'La stagione cambia ogni dieci minuti, uguale per tutti, anche mentre giochi.',
     'Ciò che mangi e chi combatti danno DNA diverso: colora la barra Adattamento e decide cosa ti viene proposto.',
-    'Un agguato, una fuga per un soffio, due morsi schivati, un nascondiglio, un digiuno o un po\u2019 di tempo nell\u2019acqua segnano il prossimo adattamento.',
+    'Un agguato, una fuga per un soffio, due morsi schivati, un nascondiglio, un digiuno, un po\u2019 di tempo nell\u2019acqua o qualche tentativo di salire su un albero segnano il prossimo adattamento.',
     'Ogni adattamento ha un pregio e un costo, e finisce con la partita.',
     'Se lo riporti alla tana, può passare alla prossima evoluzione.',
 ]

@@ -26,26 +26,33 @@ function isQuiet(creature: CreatureState): boolean {
     return creature.speed <= QUIET_SPEED && !creature.action && creature.loudTicks === 0
 }
 
+/** Up among the leaves nobody is ever seen, only heard. */
 export function isHidden(creature: CreatureState): boolean {
-    return creature.isInGrass && isQuiet(creature)
+    return creature.perch !== null || creature.isInGrass && isQuiet(creature)
 }
 
 export function noiseRange(creature: CreatureState): number {
     if (creature.loudTicks > 0) return SPRINT_NOISE * creature.body.noise
+    if (creature.perch) return creature.isEating ? WALK_NOISE * creature.body.noise : 0
 
     return creature.speed > QUIET_SPEED && !creature.action ? WALK_NOISE * creature.body.noise * (creature.isWading || creature.isSwimming ? SPLASH : 1) : 0
 }
 
+/** How wide it sees. From a tree, all the way round. */
+export function fieldOfViewOf({ body, perch }: Pick<CreatureState, 'body' | 'perch'>): number {
+    return perch ? Math.PI * 2 : body.fieldOfView
+}
+
 /** Whether a creature is in the open, inside the observer's field of view and behind nothing solid. */
 export function isInView(observer: CreatureState, target: CreatureState, { obstacles }: Pick<WorldMap, 'obstacles'>): boolean {
-    const { fieldOfView, sightRange } = observer.body
+    const { sightRange } = observer.body
     const range = sightRange
         * (observer.isEating || observer.isDrinking ? EATING_SIGHT : 1)
         * (isQuiet(target) ? target.body.camouflage : 1)
 
     return !isHidden(target)
         && distanceBetween(observer.position, target.position) <= range
-        && Math.abs(shortestTurn(observer.heading, headingTo(observer.position, target.position))) <= fieldOfView / 2
+        && Math.abs(shortestTurn(observer.heading, headingTo(observer.position, target.position))) <= fieldOfViewOf(observer) / 2
         && !isBehindCover(observer.position, target.position, obstacles)
 }
 
@@ -65,7 +72,7 @@ export function perceive(observer: CreatureState, creatures: readonly CreatureSt
 
     for (const target of creatures) {
         if (target.id === observer.id) continue
-        if (isInView(observer, target, map) || distanceBetween(observer.position, target.position) <= TOUCH_RANGE) seen.push(target)
+        if (isInView(observer, target, map) || !target.perch && distanceBetween(observer.position, target.position) <= TOUCH_RANGE) seen.push(target)
         else if (canHear(observer, target, map)) heard.push(target.position)
     }
 

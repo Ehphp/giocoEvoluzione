@@ -24,7 +24,7 @@ export const OFFER_SIZE = 3
 /** What one blow is worth, in units of food. */
 export const BLOOD_DNA = 8
 
-const FOOD_DNA = { PASTURE: 'MEADOW', BERRIES: 'BERRY', FUNGI: 'FUNGUS' } as const
+const FOOD_DNA = { PASTURE: 'MEADOW', BERRIES: 'BERRY', FUNGI: 'FUNGUS', FRUIT: 'BERRY' } as const
 
 const ARCHETYPE_DNA: Readonly<Record<ArchetypeId, DnaId>> = Object.freeze({
     VERDANT: 'AMETHYST', AMETHYST: 'AMETHYST', RUNNER: 'RUNNER', ARMORED: 'ARMORED', STALKER: 'PREDATOR', SCROUNGER: 'PREDATOR',

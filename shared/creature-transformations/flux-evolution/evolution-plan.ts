@@ -81,7 +81,7 @@ function stableIndex(value: string, length: number): number {
 }
 
 /** A life that calls for an ability, without ever granting it: the forms that have it only come up more often. */
-const FAVOURED_BY_FEAT: Readonly<Partial<Record<FeatId, AbilityId>>> = Object.freeze({ WATER: 'SWIM' })
+const FAVOURED_BY_FEAT: Readonly<Partial<Record<FeatId, AbilityId>>> = Object.freeze({ WATER: 'SWIM', CLIMB: 'CLIMB' })
 
 /** One evolution in this many changes the body plan, where the creature still has a change to take. */
 const BODY_PLAN_MUTATION_RARITY = 4

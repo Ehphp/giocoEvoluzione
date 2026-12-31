@@ -9,6 +9,7 @@ import type { Percept } from '../../../shared/survival/perception.ts'
 import type { Climate, CreatureState, MutationId, SurvivalEvent, SurvivalState, Vector, WorldMap } from '../../../shared/survival/types.ts'
 import type { WorldPointer } from '../player-aids.ts'
 import { cameraFocus, cameraZoom } from './camera.ts'
+import { PERCH_LIFT, createClimbView } from './climb-view.ts'
 import { FOOD_NOTICE_DISTANCE, type Cover, type Standing } from './cover.ts'
 import { TOP_DOWN_LOOK, type CreatureLook } from './creature-look.ts'
 import type { CreatureFigure } from './creature-figure.ts'
@@ -23,6 +24,14 @@ import { createWeather } from './weather.ts'
 /** Past 2 the extra pixels cost heat and nobody sees them on a phone. */
 const MAX_RESOLUTION = 2
 const FOOD_REACH_ON_SCREEN = 60
+/** Fruit is drawn this far above the foot of its tree, more or less. */
+const FRUIT_REACH_ON_SCREEN = 190
+/** How high the fruit hangs in a standing tree, in trunk radii. */
+const FRUIT_LIFT = 5
+/** Fruit is drawn for a trunk of this radius. */
+const USUAL_TRUNK = 24
+/** The crown somebody hides in stays whole, or nearly, when another creature is right behind it. */
+const OWN_CROWN_ALPHA = 0.7
 /** A creature of the usual size, for what the leaves may hide. Generous: long necks count too. */
 const STANDING_CREATURE = { height: 130, halfWidth: 32 }
 /** Only its middle: a tree that brushes the edge of a meadow is not in the way. */
@@ -93,6 +102,8 @@ export async function createSurvivalScene(
     const world = new Container()
     const foods = new Container()
     const creatures = new Container()
+    /** Over the crowns, when they are seen from above. */
+    const fruits = new Container()
     const senses = createSenses(map.obstacles)
     const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const weather = createWeather(isStill)
@@ -106,6 +117,7 @@ export async function createSurvivalScene(
     let scenery = FACETED_SCENERY
     let terrain = scenery.createTerrain(map)
     let den = scenery.createDen(map.spawn)
+    const climbs = createClimbView({ obstacles: map.obstacles, growFoliage: (tree) => terrain.growFoliage(tree.position), layer: creatures, isStill })
     let seconds = 0
     /** The season the forest is wearing. Null when it has just been drawn. */
     let worn: Climate | null = null
@@ -116,7 +128,7 @@ export async function createSurvivalScene(
     /** From the bottom up. What stands is in the layer of the creatures, sorted with them. */
     function layOut() {
         terrain.standIn(look.isSortedByDepth ? creatures : null)
-        world.addChild(terrain.ground, water.view, terrain.low, rain.ground, den.view, foods, creatures, terrain.high, senses.shade)
+        world.addChild(terrain.ground, water.view, terrain.low, rain.ground, den.view, foods, creatures, terrain.high, fruits, senses.shade)
     }
 
     /** Puts up the scenery that goes with the creatures. The run underneath does not notice. */
@@ -124,6 +136,7 @@ export async function createSurvivalScene(
         const wanted = look.isSortedByDepth && illustrated ? illustrated : FACETED_SCENERY
 
         if (wanted !== scenery) {
+            climbs.clear()
             for (const { view } of [...terrain.props, ...foodFigures.values(), den]) view.destroy({ children: true })
             for (const layer of [terrain.ground, terrain.low, terrain.high]) layer.destroy({ children: true })
             foodFigures.clear()
@@ -142,6 +155,10 @@ export async function createSurvivalScene(
         worn = climate
         terrain.dress(climate)
         water.dress(climate)
+    }
+
+    function trunkAt({ x, y }: Vector): number {
+        return map.obstacles.find(({ position }) => position.x === x && position.y === y)?.radius ?? USUAL_TRUNK
     }
 
     /** The figure of a creature, put together again when it has evolved: the parts are the genes. */
@@ -175,7 +192,10 @@ export async function createSurvivalScene(
             const shown = interpolate(from, creature, blend)
             const turnRate = shortestTurn(from.heading, creature.heading) * ticksPerSecond
 
-            figureFor(creature, player.id).update(shown, turnRate, creature.id === player.id || seenIds.has(creature.id), frameSeconds)
+            const figure = figureFor(creature, player.id)
+            figure.update(shown, turnRate, creature.id === player.id || seenIds.has(creature.id), frameSeconds)
+            // Seen from above there is no up.
+            if (look.isSortedByDepth) climbs.lift(figure.view, creature, frameSeconds, seconds)
             if (creature.id === player.id) shownPlayer = shown
         }
 
@@ -184,13 +204,16 @@ export async function createSurvivalScene(
             figure.view.destroy({ children: true })
             figures.delete(id)
             figureGenes.delete(id)
+            climbs.forget(id)
         }
 
         return shownPlayer
     }
 
     /** Seen standing, a bush takes its turn among the creatures. What lies on the ground never does. */
-    function layerOf({ isStanding }: FoodFigure): Container {
+    function layerOf({ isStanding, isHanging }: FoodFigure): Container {
+        if (isHanging) return look.isSortedByDepth ? creatures : fruits
+
         return look.isSortedByDepth && isStanding ? creatures : foods
     }
 
@@ -201,11 +224,15 @@ export async function createSurvivalScene(
     function standingInSight({ current, percept }: SceneFrame, player: CreatureState): Standing[] {
         const sized = (position: Vector, size: number) => ({ position, height: STANDING_CREATURE.height * size, halfWidth: STANDING_CREATURE.halfWidth * size })
 
+        // From above, its own leaves are always in the way of whoever is up in a tree.
+        const own = player.perch ? { x: player.perch.tree.x, y: player.perch.tree.y - 1 } : player.position
+        const lift = player.perch ? trunkAt(player.perch.tree) * PERCH_LIFT : 0
+
         // From above only the player is ever under the leaves.
-        if (!look.isSortedByDepth) return [sized(player.position, playerSize)]
+        if (!look.isSortedByDepth) return [sized(own, playerSize)]
 
         return [
-            sized(player.position, playerSize),
+            { ...sized(own, playerSize), height: STANDING_CREATURE.height * playerSize + lift },
             ...percept.seen.map(({ position }) => sized(position, HATCHLING_DRAWN_SCALE)),
             ...current.foods
                 .filter(({ position }) => Math.hypot(position.x - player.position.x, position.y - player.position.y) < FOOD_NOTICE_DISTANCE)
@@ -221,8 +248,25 @@ export async function createSurvivalScene(
             for (const { view, hiddenAlpha } of parts) view.alpha += ((isHiding ? hiddenAlpha : 1) - view.alpha) * ease
         }
 
-        for (const cover of terrain.covers) if (cover.view.visible) fade(cover)
+        const ownTree = climbs.treeOf(player.id)?.position
+        const others = inSight.slice(1, 1 + frame.percept.seen.length)
+
+        for (const cover of terrain.covers) {
+            if (!cover.view.visible) continue
+            const leaves = cover.parts[0]!.view
+
+            if (cover.position !== ownTree) fade(cover)
+            else for (const { view } of cover.parts) view.alpha += ((others.some(cover.hides) ? OWN_CROWN_ALPHA : 1) - view.alpha) * ease
+            if (cover.isTree) leaves.rotation = climbs.swayOf(cover.position, seconds)
+        }
         for (const { view, cover } of foodFigures.values()) if (cover && view.visible) fade(cover)
+    }
+
+    function hangFruit({ view }: FoodFigure, tree: Vector) {
+        const trunk = trunkAt(tree)
+        view.scale.set(trunk / USUAL_TRUNK)
+        view.y = tree.y - (look.isSortedByDepth ? trunk * FRUIT_LIFT : 0)
+        view.zIndex = tree.y + 0.5
     }
 
     function drawFoods(current: SurvivalState, isOnScreen: (position: Vector, reach: number) => boolean) {
@@ -238,7 +282,8 @@ export async function createSurvivalScene(
                 layerOf(figure).addChild(figure.view)
             }
 
-            figure.view.visible = isOnScreen(food.position, FOOD_REACH_ON_SCREEN)
+            if (figure.isHanging) hangFruit(figure, food.position)
+            figure.view.visible = isOnScreen(food.position, figure.isHanging ? FRUIT_REACH_ON_SCREEN : FOOD_REACH_ON_SCREEN)
             if (figure.view.visible) figure.update(food)
         }
 
@@ -295,6 +340,7 @@ export async function createSurvivalScene(
         setLook(next) {
             look = next ?? TOP_DOWN_LOOK
             creatures.sortableChildren = look.isSortedByDepth
+            climbs.clear()
             for (const { view } of figures.values()) view.destroy({ children: true })
             figures.clear()
             figureGenes.clear()

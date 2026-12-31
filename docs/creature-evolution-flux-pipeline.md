@@ -91,14 +91,14 @@ colori e i dettagli del suo concept.
 
 ### Le capacità vengono dalla forma
 
-Nuotare non è un adattamento: nessuno lo sceglie. Una forma di `living-answers.ts` può portare una capacità con il suo livello (0 no, 1 un po',
+Nuotare e arrampicarsi non sono adattamenti: nessuno li sceglie. Una forma di `living-answers.ts` può portare una capacità con il suo livello (0 no, 1 un po',
 2 bene): coda a remo, coda da castoro, corpo da lontra, zoccoli larghi. Il livello previsto resta nello snapshot (`abilities`).
 
 - **Controllo**: il finalizer guarda due volte la parte cambiata sul disegno finito (`ability-reading-service.ts`). Se le letture concordano
   vince il disegno (`visual_inspection.drawnAbilities`), altrimenti vale la forma chiesta. Il 31 dicembre 2026, su 41 creature vere: 4 palmate su 4
-  riconosciute, nessun'altra scambiata per una che nuota bene, letture concordi 40 volte su 41.
+  riconosciute, nessun'altra scambiata per una che nuota bene, letture concordi 40 volte su 41. Per l'arrampicata, sulle stesse 41: letture sempre concordi, tre creature con artigli o coda a gancio riconosciute.
 - **Memoria**: ogni parte tiene la sua capacità finché non cambia; se matura la conserva.
-- **Il bosco influenza**: l'impresa `WATER` rende tre volte più probabili le forme che nuotano, senza obbligare.
+- **Il bosco influenza**: le imprese `WATER` e `CLIMB` rendono tre volte più probabili le forme che nuotano o si arrampicano, senza obbligare.
 - **Creature già palmate**: nate prima, continuano a nuotare bene.
 
 ## Capability: mutazioni anatomiche e strutturali

@@ -15,6 +15,8 @@ export type Prop = Readonly<{ view: Container; position: Vector; reach: number }
 
 /** A prop that gets out of the way of what must not be lost from sight. */
 export type Cover = Prop & Readonly<{
+    /** Its first part is a crown, which moves when somebody is in it. */
+    isTree?: boolean
     hides: (standing: Standing) => boolean
     /** What fades, and how faint it gets. */
     parts: ReadonlyArray<Readonly<{ view: Container; hiddenAlpha: number }>>

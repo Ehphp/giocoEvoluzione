@@ -6,7 +6,7 @@ import { isClearOfRiver } from '../../../shared/survival/water.ts'
 import { coversBox, coversStanding, type Cover, type Prop, type Standing } from '../scene/cover.ts'
 import { SCENE_PALETTE } from '../scene/scene-palette.ts'
 import { blendSeasonTints } from '../scene/season-colors.ts'
-import { HIDDEN_LEAVES_ALPHA, HIDDEN_STEM_ALPHA, drawFallen, type Terrain } from '../scene/terrain.ts'
+import { FOLIAGE, HIDDEN_LEAVES_ALPHA, HIDDEN_STEM_ALPHA, drawFallen, type Terrain } from '../scene/terrain.ts'
 import { GROUND_TILE } from './atlas/forest-layout.ts'
 import { drawContactShadow } from './contact-shadow.ts'
 import type { ForestAtlas } from './forest-frames.ts'
@@ -17,6 +17,8 @@ const LARGE_ROCK = 50
 const ROCK_SINK = 0.15
 /** Crown of a tree drawn at its natural size: how wide, and how high its middle is. */
 const CROWN = { radius: 84, lift: 146 }
+/** A little above where the trunk begins, or a clump of leaves shows its own. */
+const FOLIAGE_CUT = 0.94
 const TUFT = { across: 46, down: 34, height: 48, halfWidth: 34, hiddenAlpha: 0.4 }
 const FERN = { height: 46, halfWidth: 28, hiddenAlpha: 0.45 }
 const DEN_BACK = { height: 118, halfWidth: 108, hiddenAlpha: 0.45 }
@@ -40,7 +42,7 @@ function place(view: Container, position: Vector, reach: number): Prop {
     return { view, position, reach }
 }
 
-function plantTree(atlas: ForestAtlas, { position, radius }: Obstacle, random: RandomSource): Readonly<{ tree: Cover; shadow: Prop }> {
+function plantTree(atlas: ForestAtlas, { position, radius }: Obstacle, random: RandomSource): Readonly<{ tree: Cover; shadow: Prop; growFoliage: () => Container }> {
     const { frame, isMirrored } = atlas.pick('tree', random)
     const scale = radius / frame.solidRadius!
     // One drawing in two slices: the leaves fade much more than the trunk, which is what stops you.
@@ -54,10 +56,24 @@ function plantTree(atlas: ForestAtlas, { position, radius }: Obstacle, random: R
     return {
         tree: {
             ...place(view, position, 240 * scale),
+            isTree: true,
             hides: (standing) => coversStanding(crown, standing),
             parts: [{ view: leaves, hiddenAlpha: HIDDEN_LEAVES_ALPHA }, { view: trunk, hiddenAlpha: HIDDEN_STEM_ALPHA }],
         },
         shadow: place(drawContactShadow(atlas, { halfWidth: radius * 1.15, spread: radius * 3.2 }), position, 120 * scale),
+        // The same crown in small: leaves of the right kind, with a whole outline.
+        growFoliage() {
+            const foliage = new Container()
+
+            for (const [along, down, share] of FOLIAGE) {
+                const clump = atlas.draw(frame, { scale: scale * share, isMirrored: along > 0 !== isMirrored }, [0, frame.crownLine! * FOLIAGE_CUT])
+                clump.position.set(crown.radius * along, crown.radius * down + crown.lift * share)
+                clump.tint = leaves.tint
+                foliage.addChild(clump)
+            }
+
+            return foliage
+        },
     }
 }
 
@@ -215,6 +231,7 @@ export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: Worl
         low,
         high,
         dress,
+        growFoliage: ({ x, y }) => trees.find(({ tree }) => tree.position.x === x && tree.position.y === y)?.growFoliage() ?? new Container(),
         standIn: (layer) => { (layer ?? high).addChild(...standing.map(({ view }) => view)) },
         props: [...soils, ...shadows, ...standing],
         covers,

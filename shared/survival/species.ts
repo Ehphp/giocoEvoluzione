@@ -35,6 +35,7 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
             bodyRadius: 24, walkSpeed: 185, sprintSpeed: 300, acceleration: 640, braking: 900, turnRate: 9, turnRateAtSpeed: 0.62, swimSpeed: 0,
         }),
         mass: HATCHLING_KG,
+        climb: 0,
         health: 100,
         damageTaken: 1,
         maxEnergy: 100,
@@ -59,6 +60,7 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
             bodyRadius: 26, walkSpeed: 190, sprintSpeed: 350, acceleration: 700, braking: 900, turnRate: 8, turnRateAtSpeed: 0.4, swimSpeed: 0,
         }),
         mass: HATCHLING_KG,
+        climb: 0,
         health: 110,
         damageTaken: 1,
         maxEnergy: 100,
@@ -83,6 +85,7 @@ export const SPECIES: Readonly<Record<SpeciesId, BodyProfile>> = Object.freeze({
             bodyRadius: 25, walkSpeed: 188, sprintSpeed: 322, acceleration: 660, braking: 900, turnRate: 8.5, turnRateAtSpeed: 0.52, swimSpeed: 95,
         }),
         mass: HATCHLING_KG,
+        climb: 0,
         health: 115,
         damageTaken: 1,
         maxEnergy: 100,
@@ -119,15 +122,15 @@ export const STRIKES: Readonly<Record<StrikeId, StrikeProfile>> = Object.freeze(
 export const DODGE = Object.freeze({ ticks: 5, speed: 520, cooldownTicks: 34, staminaCost: 20 })
 
 /** How much energy one second of eating takes off each food. */
-export const BITE_SIZE: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 7, BERRIES: 15, FUNGI: 11, CARCASS: 20 })
+export const BITE_SIZE: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 7, BERRIES: 15, FUNGI: 11, FRUIT: 14, CARCASS: 20 })
 
 /** Energy per second a food gains, up to its capacity. A carcass loses it instead. */
-export const FOOD_GROWTH: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 0.35, BERRIES: 0.3, FUNGI: 0.35, CARCASS: -0.7 })
+export const FOOD_GROWTH: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 0.35, BERRIES: 0.3, FUNGI: 0.35, FRUIT: 0.3, CARCASS: -0.7 })
 
-export const FOOD_CAPACITY: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 40, BERRIES: 34, FUNGI: 38, CARCASS: 120 })
+export const FOOD_CAPACITY: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 40, BERRIES: 34, FUNGI: 38, FRUIT: 40, CARCASS: 120 })
 
 /** How far from its centre a food can be eaten. */
-export const FOOD_REACH: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 62, BERRIES: 54, FUNGI: 56, CARCASS: 58 })
+export const FOOD_REACH: Readonly<Record<FoodKind, number>> = Object.freeze({ PASTURE: 62, BERRIES: 54, FUNGI: 56, FRUIT: 20, CARCASS: 58 })
 
 export function foodEfficiency(body: BodyProfile, food: FoodKind): number {
     return food === 'CARCASS' ? body.meatEfficiency : body.plantEfficiency

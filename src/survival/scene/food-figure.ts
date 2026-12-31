@@ -10,6 +10,8 @@ export type FoodFigure = Readonly<{
     view: Container
     /** Tall enough to stand in front of someone. The rest lies on the ground. */
     isStanding: boolean
+    /** Up in a crown: the scene lifts it there and sizes it to the tree. */
+    isHanging?: boolean
     /** Not given when it never hides anyone. */
     cover?: Pick<Cover, 'hides' | 'parts'>
     update: (food: FoodState) => void
@@ -30,11 +32,18 @@ function drawPieces(food: FoodState): Graphics[] {
         }
 
         const angle = random() * Math.PI * 2
-        const distance = Math.sqrt(random()) * (food.kind === 'BERRIES' ? 25 : food.kind === 'FUNGI' ? 34 : 44)
+        const distance = Math.sqrt(random()) * (food.kind === 'BERRIES' ? 25 : food.kind === 'FUNGI' ? 34 : food.kind === 'FRUIT' ? 38 : 44)
         const x = Math.cos(angle) * distance
         const y = Math.sin(angle) * distance
 
         if (food.kind === 'BERRIES') return piece.circle(x, y, 4.6).fill(SCENE_PALETTE.berry)
+
+        if (food.kind === 'FRUIT') {
+            return piece
+                .moveTo(x, y - 7).lineTo(x + 2, y - 13).stroke({ color: SCENE_PALETTE.trunk, width: 2.5 })
+                .circle(x, y, 8).fill(SCENE_PALETTE.fruit).stroke({ color: SCENE_PALETTE.shadow, width: 1.5, alpha: 0.6 })
+                .circle(x - 2.5, y - 2.5, 2.4).fill(SCENE_PALETTE.fruitShine)
+        }
 
         if (food.kind === 'FUNGI') {
             return piece
@@ -51,7 +60,7 @@ function drawPieces(food: FoodState): Graphics[] {
 }
 
 function drawBase(food: FoodState): Graphics | null {
-    if (food.kind === 'PASTURE' || food.kind === 'FUNGI') return null
+    if (food.kind === 'PASTURE' || food.kind === 'FUNGI' || food.kind === 'FRUIT') return null
     if (food.kind === 'CARCASS') return new Graphics().ellipse(0, 0, 31, 18).fill(SCENE_PALETTE.flesh)
 
     return new Graphics()
@@ -72,6 +81,7 @@ export function createFoodFigure(food: FoodState): FoodFigure {
     return {
         view,
         isStanding: food.kind === 'BERRIES',
+        isHanging: food.kind === 'FRUIT',
         update({ kind, energy }) {
             const share = energy / FOOD_CAPACITY[kind]
 

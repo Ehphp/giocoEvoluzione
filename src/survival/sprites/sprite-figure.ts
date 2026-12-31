@@ -15,6 +15,7 @@ const FLASH_SECONDS = 0.2
 const HIDDEN_ALPHA = 0.6
 const HEALTH_BAR_WIDTH = 44
 const RING_RADIUS = 46
+const PERCHED_RING_LIFT = 48
 const BREATH_STEP = 2
 /** Further than this in one frame and the body did not walk there. */
 const TELEPORT_DISTANCE = 140
@@ -161,6 +162,10 @@ export function createSpriteFigure({ body: drawing, scale, isPlayer }: SpriteFig
         pointer.rotation = heading
         warning.rotation = heading
         warning.visible = isWindingUp
+        // Among the leaves there is no ground to mark, and the breath goes around the body: the feet are covered.
+        shadow.visible = !creature.perch
+        pointer.visible = !creature.perch
+        breathRing.y += ((creature.perch ? -PERCHED_RING_LIFT * scale : 0) - breathRing.y) * ease(8)
         waterline.update(creature, breath)
         shadow.scale.set(1 - Math.abs(depth) * 0.15, 1 + Math.abs(depth) * 0.25)
 

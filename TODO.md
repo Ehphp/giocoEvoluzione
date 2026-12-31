@@ -51,7 +51,9 @@ Restano: creature, evoluzioni, nido, collezione, energia, account.
 - [x] Inverno: il fiume gela.
 - [x] Migration `202612300007_webbed_feet.sql` e funzioni, vedi `TODO_SUPABASE.md`.
 - [x] Il nuoto non si sceglie più: è una capacità del corpo (`shared/survival/abilities.ts`).
-- [ ] Stesso motore per arrampicarsi (frutti sugli alberi) e saltare (rocce).
+- [x] Arrampicarsi: alberi, frutta, nascondiglio (`shared/survival/climbing.ts`).
+- [ ] Stesso motore per saltare sulle rocce.
+- [ ] Le creature disegnate prima non hanno mai avuto la domanda sull'arrampicata: decidere se farla sui disegni che ci sono.
 - [ ] Prova su un telefono vero: nuoto e ghiaccio si capiscono da soli?
 
 ## 6. Alimentazione della creatura

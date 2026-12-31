@@ -20,6 +20,8 @@ export const SCENE_PALETTE = {
     pastureFlower: 0xd9d6b0,
     bush: 0x4a5c3a,
     berry: 0xa8483f,
+    fruit: 0xe08a2e,
+    fruitShine: 0xffd79a,
     fungusStem: 0xe6dcc6,
     fungusCap: 0xb8794a,
     fungusDot: 0xf0e4c8,

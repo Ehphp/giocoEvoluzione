@@ -9,13 +9,14 @@ export type LivingAnswer = Readonly<{ form: string; abilities?: Abilities }>
  * Told only the need, the concept model left the body with shells and corals; told one fixed feature, every creature got
  * the same muzzle. One answer in turn keeps the function readable and the creatures different. Shapes only: colour and
  * covering come from the inspiration. Every answer has to fit the anatomy contract of its target. A form that also lets a
- * body do something else says so: this is how a creature comes to swim, never by asking for it.
+ * body do something else says so: this is how a creature comes to swim or to climb, never by asking for it.
  */
 export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]>> = Object.freeze({
     LONG_LEGS: [
         { form: 'long slender legs standing on small hard hooves, as in antelopes' },
         { form: 'long, strongly folded hind legs made to spring, and lighter front ones, as in hares' },
         { form: 'long lean legs on narrow feet with gripping claws, as in cheetahs' },
+        { form: 'long, loose legs on big wide-spread paws with strongly hooked claws, as in martens', abilities: { CLIMB: 2 } },
         { form: 'long bare scaly legs with powerful thighs and few thick toes, as in ostriches' },
         { form: 'long sturdy legs on very wide, splayed two-toed hooves, as in moose', abilities: { SWIM: 1 } },
     ],
@@ -31,6 +32,7 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]
         { form: 'a long, heavy tail in dense soft fur, as thick as a leg to its very end, with a rounded tip, as in snow leopards' },
         { form: 'a long, tall tail flattened from side to side like the blade of an oar, with a low ridge on top, as in monitor lizards', abilities: { SWIM: 2 } },
         { form: 'a stiff, strong tail that ends in a heavy round club of bone, as in ankylosaurs' },
+        { form: 'a long, bare, strong tail that ends curled in a thick gripping hook, as in opossums', abilities: { CLIMB: 2 } },
         { form: 'a short-rooted, very broad tail, flat as a paddle and covered in large scales, as in beavers', abilities: { SWIM: 2 } },
     ],
     HORNS: [
@@ -67,9 +69,9 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]
         { form: 'a wide, low, thickset body with no waist, as in hippos', abilities: { SWIM: 1 } },
     ],
     SMALL: [
-        { form: 'a very slim, narrow, flexible body, as in weasels' },
+        { form: 'a very slim, narrow, flexible body, as in weasels', abilities: { CLIMB: 1 } },
         { form: 'a small, light body with a high tucked belly, as in gazelles' },
-        { form: 'a narrow, flattened body that fits in any crack, as in geckos' },
+        { form: 'a narrow, flattened body that fits in any crack, as in geckos', abilities: { CLIMB: 1 } },
         { form: 'a long, sleek, tube-shaped body, as in otters', abilities: { SWIM: 2 } },
     ],
     FAT: [

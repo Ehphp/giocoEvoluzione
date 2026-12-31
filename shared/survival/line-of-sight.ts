@@ -21,7 +21,8 @@ export function findSightBlock(from: Vector, heading: number, obstacles: readonl
         const along = dx * x + dy * y
         const aside = Math.abs(dx * y - dy * x)
 
-        if (along <= 0 || aside >= radius) continue
+        // Whoever is up in a tree looks out of it.
+        if (along <= 0 || aside >= radius || Math.hypot(dx, dy) < radius) continue
 
         const halfChord = Math.sqrt(radius * radius - aside * aside)
         if (!nearest || along - halfChord < nearest.entry) nearest = { entry: along - halfChord, exit: along + halfChord }

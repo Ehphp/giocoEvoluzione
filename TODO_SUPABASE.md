@@ -1,5 +1,12 @@
 # TODO Supabase
 
+## 2026-12-31 — Arrampicarsi: DA FARE
+
+Una capacità in più, letta sul disegno insieme al nuoto. Nessuna migration, nessun secret, nessuna domanda in più.
+
+- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer`, `fal-creature-transformation-webhook` e
+      `lay-creature-litter`.
+
 ## 2026-12-31 — Le capacità del corpo: FATTO
 
 Il nuoto non è più un adattamento: viene dalla forma, controllata sul disegno. Nessuna migration, nessun secret. Due domande in più al

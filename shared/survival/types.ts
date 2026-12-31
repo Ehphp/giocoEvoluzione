@@ -11,8 +11,8 @@ export type Obstacle = Readonly<{ kind: ObstacleKind; position: Vector; radius: 
 /** Tall grass: it slows whoever crosses it, and hides whoever is quiet in it. */
 export type GrassPatch = Readonly<{ position: Vector; radius: number }>
 
-/** Where something edible grows, and how much of it. */
-export type FoodSite = Readonly<{ kind: 'PASTURE' | 'BERRIES' | 'FUNGI'; position: Vector }>
+/** Where something edible grows, and how much of it. Fruit hangs in a tree, at the place of its trunk. */
+export type FoodSite = Readonly<{ kind: 'PASTURE' | 'BERRIES' | 'FUNGI' | 'FRUIT'; position: Vector }>
 
 /** Where the river is shallow enough to walk through. `at` is how far down the river, in world units. */
 export type Ford = Readonly<{ at: number; halfLength: number }>
@@ -92,7 +92,7 @@ export type InnateCostId = 'SLOW' | 'CLUMSY' | 'BREATHLESS' | 'FRAGILE' | 'HUNGR
 export type InnateTrait = Readonly<{ target: EvolutionTargetId; gain: InnateGainId; cost: InnateCostId }>
 
 /** Something only some bodies can do. */
-export type AbilityId = 'SWIM'
+export type AbilityId = 'SWIM' | 'CLIMB'
 /** Not at all, a little, well. */
 export type AbilityLevel = 0 | 1 | 2
 /** What a body can do. An ability that is missing was never recorded, or is not there. */
@@ -107,10 +107,10 @@ export type DnaId = 'MEADOW' | 'BERRY' | 'FUNGUS' | 'AMETHYST' | 'RUNNER' | 'ARM
 export type Dna = Readonly<Partial<Record<DnaId, number>>>
 
 /** Something hard it pulled off, which leaves its sign on the next adaptation. */
-export type FeatId = 'AMBUSH' | 'CLOSE_CALL' | 'DODGE' | 'SHADOW' | 'FASTING' | 'WATER'
+export type FeatId = 'AMBUSH' | 'CLOSE_CALL' | 'DODGE' | 'SHADOW' | 'FASTING' | 'WATER' | 'CLIMB'
 
 /** Progress towards each feat. */
-export type Trials = Readonly<{ evaded: number; hidden: number; hungry: number; wet: number; isNearDeath: boolean }>
+export type Trials = Readonly<{ evaded: number; hidden: number; hungry: number; wet: number; climbing: number; isNearDeath: boolean }>
 
 /** An adaptation grown in a run: what it is, the DNA behind it and the feat that marked it. */
 export type Adaptation = Readonly<{ mutation: MutationId; dna: DnaId; feat: FeatId | null }>
@@ -139,6 +139,8 @@ export type BodyProfile = Readonly<{
     locomotion: LocomotionProfile
     /** In kilograms. It decides who gives way and who is thrown, never health or damage. */
     mass: number
+    /** How well it climbs, if its mass lets it: ask `canClimb`. */
+    climb: AbilityLevel
     health: number
     /** Share of a blow that gets through. */
     damageTaken: number
@@ -233,6 +235,10 @@ export type CreatureState = Readonly<{
     stunTicks: number
     /** Units per second a charge is still throwing it at, on top of its own movement. */
     shove: Vector
+    /** Ticks spent pushing against the same trunk, whether it can climb or not. */
+    gripTicks: number
+    /** The tree it is up in. */
+    perch: Perch | null
     /** Energy eaten since the start, full stomach or not: the harvest it brings home. */
     eaten: number
     /** Who hurt it last, so a slow death still has an author. */
@@ -248,6 +254,15 @@ export type CreatureCommand = Readonly<{
     wantsDodge: boolean
     /** One of the mutations on offer, or null. */
     evolve: MutationId | null
+}>
+
+/** Where a creature is up in, and how it got there. */
+export type Perch = Readonly<{
+    tree: Vector
+    /** The way it was pushing when it went up. */
+    entry: number
+    /** From here a push means coming down. */
+    isArmed: boolean
 }>
 
 export type FoodKind = FoodSite['kind'] | 'CARCASS'

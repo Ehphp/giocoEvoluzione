@@ -277,7 +277,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     if (route === 'survival-sprites-run' || route === 'survival-scenery') {
         const query = new URLSearchParams(window.location.search)
 
-        return <SurvivalScreen traits={PREVIEW_TRAITS} readTime={readPreviewTime} seed={Number(query.get('seed')) || PREVIEW_SURVIVAL_SEED} massKg={Number(query.get('kg')) || undefined} showsFrameRate loadLook={loadSprites} loadScenery={route === 'survival-scenery' ? loadPreviewScenery : undefined} onHarvest={previewHarvest} onLeave={noop} />
+        return <SurvivalScreen traits={PREVIEW_TRAITS} readTime={readPreviewTime} seed={Number(query.get('seed')) || PREVIEW_SURVIVAL_SEED} massKg={Number(query.get('kg')) || undefined} abilities={query.has('climb') ? { CLIMB: 2 } : undefined} showsFrameRate loadLook={loadSprites} loadScenery={route === 'survival-scenery' ? loadPreviewScenery : undefined} onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-run' || route === 'survival-hunt') {

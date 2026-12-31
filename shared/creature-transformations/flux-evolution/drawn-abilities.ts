@@ -23,6 +23,12 @@ const QUESTIONS: Readonly<Record<AbilityId, string>> = Object.freeze({
         '1 = helps a little: very wide splayed feet or hooves; a thick rounded trunk padded with fat like a seal\'s or a hippo\'s.',
         '0 = an ordinary land animal\'s part, whatever its colour or covering: plain paws, claws, slender legs, wings; a round, bushy, whip-like or clubbed tail; any other trunk. This is the usual answer.',
     ].join('\n'),
+    CLIMB: [
+        'CLIMB: is this part built to go up a tree trunk and hold on to it?',
+        '2 = clearly built for it: big paws with wide-spread gripping toes and long, strongly hooked claws; hands or feet that wrap around a branch; a tail whose end curls into a gripping hook.',
+        '1 = helps a little: a very slim, long, weasel-like trunk; a flat, narrow, gecko-like trunk.',
+        '0 = an ordinary part, whatever its colour or covering. Almost every cartoon creature has rounded paws with a few short or pointed claws: that is 0. So are hooves, webbed feet, wings, a tail that only bends or waves, and any round, broad or heavy trunk. This is the usual answer.',
+    ].join('\n'),
 })
 
 export const ABILITY_READING_SCHEMA = Object.freeze({

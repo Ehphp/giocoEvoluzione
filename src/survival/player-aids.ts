@@ -1,3 +1,4 @@
+import { canClimb } from '../../shared/survival/climbing.ts'
 import { nearestDrink, walkingDistance } from '../../shared/survival/water.ts'
 import { distanceBetween, headingTo, shortestTurn } from '../../shared/survival/geometry.ts'
 import { canStandGround } from '../../shared/survival/mass.ts'
@@ -56,7 +57,7 @@ function findAim(player: CreatureState, percept: Percept, range: number): Creatu
 }
 
 function isEdible(player: CreatureState, food: FoodState): boolean {
-    return food.energy >= WORTHWHILE_FOOD && foodEfficiency(player.body, food.kind) > 0
+    return food.energy >= WORTHWHILE_FOOD && foodEfficiency(player.body, food.kind) > 0 && (food.kind !== 'FRUIT' || canClimb(player.body))
 }
 
 /** Whoever is winding up a blow on the player, among those it can see, with this many ticks left or fewer. */
@@ -153,8 +154,8 @@ export function aimStrike(command: CreatureCommand, player: CreatureState, perce
 
 /** Standing over a meal without eating it: moving, most likely. */
 export function isOverFood(player: CreatureState, foods: readonly FoodState[]): boolean {
-    return !player.isEating
-        && foods.some((food) => isEdible(player, food) && distanceBetween(food.position, player.position) <= FOOD_REACH[food.kind])
+    return !player.isEating && !player.perch
+        && foods.some((food) => food.kind !== 'FRUIT' && isEdible(player, food) && distanceBetween(food.position, player.position) <= FOOD_REACH[food.kind])
 }
 
 /** What the player perceives and a narrow screen may cut off, plus the closest meal, the closest water for whoever is thirsty, and the way home. */

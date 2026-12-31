@@ -51,6 +51,7 @@ export const FEAT_SIGNS: Readonly<Record<FeatId, string>> = Object.freeze({
     SHADOW: 'its colours are darker, broken by dappled shade patches',
     FASTING: 'it is lean and wiry, with visible sinews',
     WATER: 'its edges are smooth and rounded, like a stone worn by a river',
+    CLIMB: 'its surface is lightly scuffed and polished, like bark many claws have gone up',
 })
 
 /** How this very creature earned it. An accent on the mutation: it never decides its form, and never adds another one. */

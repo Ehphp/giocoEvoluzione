@@ -4,6 +4,7 @@ import type { Abilities, AbilityId, AbilityLevel } from '../../shared/survival/t
 /** What a body can do, in words. Nobody picks these, so they are never written as an adaptation. */
 const ABILITY_COPY: Readonly<Record<AbilityId, Readonly<Record<Exclude<AbilityLevel, 0>, string>>>> = {
     SWIM: { 1: 'sa nuotare un po\u2019', 2: 'sa nuotare bene' },
+    CLIMB: { 1: 'sa arrampicarsi un po\u2019', 2: 'sa arrampicarsi bene' },
 }
 
 /** Null when it can do nothing others cannot. */

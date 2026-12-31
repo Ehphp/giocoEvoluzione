@@ -22,6 +22,8 @@ const GRASS_RADIUS = { minimum: 90, maximum: 190 }
 const PASTURE_COUNT = 24
 const FUNGI_COUNT = 10
 const BERRIES_COUNT = 18
+/** Trees that bear fruit: one in seven or so, for whoever can get up there. */
+const FRUIT_COUNT = 14
 const FOOD_SPACING = 190
 const FOOD_CLEARANCE = 46
 /** Nothing to eat on the doorstep of the den: every harvest starts with leaving it. */
@@ -125,6 +127,16 @@ function createFoodSites(random: RandomSource, spawn: Vector, obstacles: readonl
     return sites
 }
 
+/** In the crowns, and on its own sequence: what grows on the ground stays where it was. */
+function createFruitSites(random: RandomSource, spawn: Vector, obstacles: readonly Obstacle[]): FoodSite[] {
+    return obstacles
+        .filter(({ kind, position }) => kind === 'TREE' && distanceBetween(position, spawn) >= FOOD_DEN_DISTANCE)
+        .map(({ position }) => ({ position, order: random() }))
+        .sort((one, other) => one.order - other.order)
+        .slice(0, FRUIT_COUNT)
+        .map(({ position }) => ({ kind: 'FRUIT', position }))
+}
+
 /** The same seed always grows the same forest. */
 export function createWorldMap(seed: number): WorldMap {
     const random = createRandom(seed)
@@ -149,7 +161,7 @@ export function createWorldMap(seed: number): WorldMap {
         spawn,
         obstacles,
         grass,
-        foodSites,
+        foodSites: [...foodSites, ...createFruitSites(createRandom(seed ^ 0x1b873593), spawn, obstacles)],
         river,
         pools,
         climate: MILD_CLIMATE,

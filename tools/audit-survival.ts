@@ -3,10 +3,11 @@ import { NEW_MIND, decideBot, goTo } from '../shared/survival/bot-mind.ts'
 import { createMatch, stepMatch } from '../shared/survival/match.ts'
 import { INNATE_COST_IDS, INNATE_GAIN_IDS, innateTraitFor } from '../shared/survival/innate-traits.ts'
 import { MUTATIONS } from '../shared/survival/mutations.ts'
+import { ABILITY_IDS } from '../shared/survival/abilities.ts'
 import { FEAT_IDS } from '../shared/survival/feats.ts'
 import { TICKS_PER_SECOND } from '../shared/survival/simulation.ts'
 import { MILD_CLIMATE, SEASON_IDS, SEASON_SECONDS, climateAt, timeInSeason } from '../shared/survival/seasons.ts'
-import type { Adaptation, Climate, InnateTrait, MutationId, SpeciesId } from '../shared/survival/types.ts'
+import type { Abilities, Adaptation, Climate, InnateTrait, MutationId, SpeciesId } from '../shared/survival/types.ts'
 import { createWorldMap } from '../shared/survival/world-map.ts'
 
 /**
@@ -23,6 +24,8 @@ import { createWorldMap } from '../shared/survival/world-map.ts'
  * `TAIL:STRONG:SLOW` for a pair that is not the usual one.
  *
  * A feat is weighed on a mutation, against the mutation alone: `LARGE:AMBUSH`.
+ *
+ * An ability is weighed at its best: `SWIM`, `CLIMB`.
  *
  * With a season, `WINTER`, the whole run is played in it. Without, there is none: the numbers seasons are weighed against.
  * Leave the genes empty with `-`.
@@ -50,8 +53,8 @@ function climateOf(tick: number): Climate {
     return climateAt(timeInSeason(season, SETTLED_SECONDS + tick / TICKS_PER_SECOND % (SEASON_SECONDS - SETTLED_SECONDS)))
 }
 
-function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[], traits: readonly InnateTrait[], adaptations: readonly Adaptation[]) {
-    let match = createMatch({ ...createWorldMap(seed), climate: climateOf(0) }, species, genes, traits, adaptations, mass)
+function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[], traits: readonly InnateTrait[], adaptations: readonly Adaptation[], abilities: Abilities) {
+    let match = createMatch({ ...createWorldMap(seed), climate: climateOf(0) }, species, genes, traits, adaptations, mass, abilities)
     let mind = NEW_MIND
     const deaths: Record<string, number> = {}
     let hits = 0
@@ -61,7 +64,7 @@ function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[
         const player = match.state.creatures.find(({ id }) => id === 'player')!
         const decision = decideBot(player, mind, match.state, match.map, seed ^ Math.imul(match.state.tick + 7, 0x27d4eb2f))
         mind = decision.mind
-        const isGoingHome = player.eaten >= wantedHarvest && !(mind.threat && match.state.tick < mind.threatUntil)
+        const isGoingHome = player.eaten >= wantedHarvest && !player.perch && !(mind.threat && match.state.tick < mind.threatUntil)
         match = stepMatch(match, isGoingHome ? { ...goTo(player, match.map.spawn, match.map), evolve: decision.command.evolve } : decision.command, climateOf(match.state.tick))
 
         for (const event of match.state.events) {
@@ -78,8 +81,8 @@ function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[
     return { outcome, deaths, hits, ambushes, minutes: match.state.tick / TICKS_PER_SECOND / 60 }
 }
 
-function audit(species: SpeciesId, genes: readonly MutationId[], traits: readonly InnateTrait[] = [], adaptations: readonly Adaptation[] = []) {
-    const results = Array.from({ length: matches }, (_, index) => playMatch(species, firstSeed + index, genes, traits, adaptations))
+function audit(species: SpeciesId, genes: readonly MutationId[], traits: readonly InnateTrait[] = [], adaptations: readonly Adaptation[] = [], abilities: Abilities = {}) {
+    const results = Array.from({ length: matches }, (_, index) => playMatch(species, firstSeed + index, genes, traits, adaptations, abilities))
     const total = (pick: (result: (typeof results)[number]) => number) => results.reduce((sum, result) => sum + pick(result), 0)
 
     return { results, total, survived: total(({ outcome }) => Number(outcome.result === 'RETURNED')) / matches }
@@ -142,6 +145,12 @@ for (const species of ['GRAZER', 'HUNTER', 'FORAGER'] as const) {
     }
 
     for (const words of weighed) {
+        const ability = ABILITY_IDS.find((id) => id === words)
+        if (ability) {
+            const result = audit(species, [], [], [], { [ability]: 2 })
+            console.log(`  ${words.padEnd(22)} ${percent(result.survived).padStart(4)}  saved ${(result.total(({ outcome }) => outcome.saved) / matches).toFixed(0)}`)
+            continue
+        }
         const adaptation = parseAdaptation(words)
         if (adaptation) {
             const result = audit(species, [adaptation.mutation], [], [adaptation])

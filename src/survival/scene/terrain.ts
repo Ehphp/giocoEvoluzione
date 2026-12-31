@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js'
 
 import { createRandom, randomBetween, type RandomSource } from '../../../shared/survival/random.ts'
-import type { Climate, GrassPatch, Obstacle, WorldMap } from '../../../shared/survival/types.ts'
+import type { Climate, GrassPatch, Obstacle, Vector, WorldMap } from '../../../shared/survival/types.ts'
 import { coversFromAbove, coversStanding, type Cover, type Crown, type Prop } from './cover.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 import { blendSeasonColors } from './season-colors.ts'
@@ -17,6 +17,8 @@ export type Terrain = Readonly<{
     high: Container
     props: readonly Prop[]
     covers: readonly Cover[]
+    /** A few leaves of the tree at this place, around the origin: laid over whoever sits in it. */
+    growFoliage: (tree: Vector) => Container
     /**
      * Puts trees and rocks in a layer sorted by `zIndex`, the trees standing up, or back where they lie
      * when seen from above.
@@ -35,6 +37,8 @@ const SHADES = { full: 0xffffff, ground: 0xebebeb, leaves: 0xcccccc, grass: 0xb0
 const CANOPY_RATIO = 3.1
 /** Bare trunk between the ground and the leaves of a standing tree, in trunk radii. */
 const BARE_TRUNK = 1.5
+/** Clumps of leaves in front of a perched creature: where, and how big, as shares of the crown. The middle one comes last. */
+export const FOLIAGE: readonly (readonly [number, number, number])[] = [[-0.42, 0.08, 0.36], [0.44, 0.06, 0.36], [0.02, 0.16, 0.4]]
 export const HIDDEN_LEAVES_ALPHA = 0.34
 /** Fainter than the ground around it would hide that there is a tree. */
 export const HIDDEN_STEM_ALPHA = 0.55
@@ -177,6 +181,7 @@ export function createTerrain(map: WorldMap): Terrain {
     let isStanding = false
     const covers = canopies.map((canopy): Cover => ({
         ...canopy,
+        isTree: true,
         hides: (standing) => (isStanding ? coversStanding(canopy, standing) : coversFromAbove(canopy, standing.position)),
         parts: [{ view: canopy.leaves, hiddenAlpha: HIDDEN_LEAVES_ALPHA }, { view: canopy.stem, hiddenAlpha: HIDDEN_STEM_ALPHA }],
     }))
@@ -214,5 +219,22 @@ export function createTerrain(map: WorldMap): Terrain {
         for (const { snow } of rocks) snow.alpha = climate.weights.WINTER
     }
 
-    return { ground, low, high, standIn, dress, props: [...grass, ...trunks, ...rocks, ...canopies], covers }
+    function growFoliage({ x, y }: Vector): Container {
+        const foliage = new Container()
+        const canopy = canopies.find(({ position }) => position.x === x && position.y === y)
+        if (!canopy) return foliage
+
+        for (const [along, down, share] of FOLIAGE) {
+            const radius = canopy.radius * share
+            const shape = facetedShape(createRandom(Math.round(x + along * 100)), radius, 9)
+            const clump = new Graphics().poly(shape).fill(SHADES.leaves).poly(litFacet(shape, radius)).fill(SHADES.full)
+            clump.position.set(canopy.radius * along, canopy.radius * down)
+            clump.tint = canopy.leaves.tint
+            foliage.addChild(clump)
+        }
+
+        return foliage
+    }
+
+    return { ground, low, high, growFoliage, standIn, dress, props: [...grass, ...trunks, ...rocks, ...canopies], covers }
 }
