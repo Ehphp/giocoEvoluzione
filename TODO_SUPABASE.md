@@ -1,10 +1,10 @@
 # TODO Supabase
 
-## 2026-12-31 — Il dorso copre la schiena: DA FARE
+## 2026-12-31 — Il dorso copre la schiena: FATTO
 
 Non più una fila sulla spina ma una copertura fino a metà fianchi, nei colori della creatura. Nessuna migration, nessun secret.
 
-- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
+- [x] Pubblicate `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
 
 ## 2026-12-31 — La pelle copre tutto e passa alle altre parti: FATTO
 
