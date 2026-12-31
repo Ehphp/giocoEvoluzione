@@ -33,6 +33,7 @@ export const ASSETS = {
 
     /** Painted backdrop behind every screen, keyed by scene. */
     scenery: {
+        clearing: '/assets/battle/backgrounds/home-clearing.webp',
         forest: '/assets/battle/backgrounds/enchanted-forest.webp',
         fallback: '/assets/game-ui/placeholders/background.svg',
     },
@@ -63,6 +64,10 @@ const SRC_SETS: Readonly<Record<string, string>> = {
         '/assets/branding/evori-logo.webp 900w',
     ].join(', '),
 
+    '/assets/battle/backgrounds/home-clearing.webp': [
+        '/assets/battle/backgrounds/home-clearing-720w.webp 720w',
+        '/assets/battle/backgrounds/home-clearing.webp 863w',
+    ].join(', '),
     '/assets/battle/backgrounds/enchanted-forest.webp': [
         '/assets/battle/backgrounds/enchanted-forest-720w.webp 720w',
         '/assets/battle/backgrounds/enchanted-forest.webp 941w',

@@ -215,7 +215,7 @@ export function HomeScreen({ viewModel, actions }: HomeScreenProps) {
                             src={ASSETS.branding.logo}
                             srcSet={srcSetFor(ASSETS.branding.logo)}
                             /* A 108px mark: without `sizes` this alone would pull the widest file. */
-                            sizes="108px"
+                            sizes="(max-height: 540px) 84px, 108px"
                             alt="Evori"
                         />
                     </h1>
