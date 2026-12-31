@@ -1,11 +1,11 @@
 # TODO Supabase
 
-## 2026-12-31 — Il disegno mostra l'adattamento, lo stesso tratto matura
+## 2026-12-31 — Il disegno mostra l'adattamento, lo stesso tratto matura: FATTO
 
 Il bisogno arriva a tutti i cuccioli, con la forma di un animale vero a rotazione. La storia della parte non arrivava mai al
 prompt, perché letta da una colonna sempre vuota. Nessuna migration, nessun secret.
 
-- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
+- [x] Pubblicate `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
 
 ## 2026-12-30 — Cambi di struttura rari, uno su quattro: FATTO
 
