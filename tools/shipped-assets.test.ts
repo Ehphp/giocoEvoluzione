@@ -21,6 +21,7 @@ const SOURCE_ROOT = resolve(process.cwd(), 'assets-source')
 const BUDGET_KB: Readonly<Record<string, number>> = {
     'branding/evori-logo.webp': 150,
     'battle/backgrounds/enchanted-forest.webp': 220,
+    'battle/backgrounds/home-clearing.webp': 220,
     'battle/creatures/verdant-hatchling.webp': 90,
     'battle/creatures/verdant-hatchling-inked.webp': 90,
     'battle/creatures/amethyst-hatchling.webp': 90,
