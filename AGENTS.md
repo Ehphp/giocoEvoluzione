@@ -321,7 +321,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   from the sky (`weather.ts`, `rain.ts`) is only drawn; the wet ground and the splashes lie under the creatures, which must stay easy to see. Add `&season=WINTER&at=300` to a survival preview, and `WINTER` to the audit.
 - **Water is a place, not a wall** (`water.ts`): one river with three fords, ponds and puddles. Whatever walks somewhere asks
   `bearingTo` and `walkingDistance`, never a straight line, or it ends up pushing against the bank. The scene draws the water
-  from the same functions, as wide as the season makes it. Thirst only slows breath: nobody dies of it. Swimming is `locomotion.swimSpeed`,
+  from the same functions, as wide as the season makes it. Thirst only slows breath: nobody dies of it. Whoever
+  drinks turns to the water by itself (`turnToWater`), and sees that way too. Swimming is `locomotion.swimSpeed`,
   zero for whoever stops at the bank; out of breath, the current brings one ashore. `climate.ice` turns the river into a floor.
 - **Balance is `species.ts`, `mutations.ts` and `feats.ts`**, checked with `npm run audit:survival` before and after a
   change. Add `genes` to weigh each mutation, `LARGE:AMBUSH` to weigh a feat.

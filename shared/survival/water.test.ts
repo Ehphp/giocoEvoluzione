@@ -156,6 +156,26 @@ describe('thirst', () => {
         expect(run(20, map, { ...beside, water: 100 }).isDrinking).toBe(false)
     })
 
+    it('turns whoever drinks to the water, on either bank and by a pond, without a jerk', () => {
+        const facing = (map: WorldMap, x: number, heading: number, ticks = 30) => Math.cos(run(ticks, map, { position: { x, y: 2000 }, water: 20, heading }).heading)
+        const pond = { ...MAP, river: null, pools: [POND] }
+
+        expect(facing(MAP, 1885, Math.PI)).toBeCloseTo(1)
+        expect(facing(MAP, 2115, 0)).toBeCloseTo(-1)
+        expect(facing(pond, 1110, 0)).toBeCloseTo(-1)
+        expect(facing(pond, 1110, 0, 3)).toBeGreaterThan(0)
+    })
+
+    it('leaves alone whoever stands in the water, is not thirsty or is striking', () => {
+        const pond = { ...MAP, river: null, pools: [POND] }
+        const beside = { position: { x: 1110, y: 2000 }, water: 20, heading: 0 }
+        const strike = { kind: 'CHARGE', phase: 'RECOVERY', ticksLeft: 60, heading: 0, hasLanded: false } as const
+
+        expect(run(20, pond, { ...beside, position: { x: 1040, y: 2000 } }).heading).toBe(0)
+        expect(run(5, pond, { ...beside, water: 100 }).heading).toBe(0)
+        expect(run(20, pond, { ...beside, action: strike }).heading).toBe(0)
+    })
+
     it('slows the breath of whoever is dry, and does nothing else', () => {
         const map = { ...MAP, river: null }
         const [dry, fine] = [run(20, map, { water: 0, stamina: 20 }), run(20, map, { water: 60, stamina: 20 })]

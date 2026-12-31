@@ -112,6 +112,17 @@ export function canDrink(position: Vector, bodyRadius: number, map: Watered): bo
     return distanceToWater(position, map) <= bodyRadius + DRINKING_REACH
 }
 
+/** The way to face the nearest water. Null for whoever stands in it, where any way will do. */
+export function headingToWater(position: Vector, map: Watered): number | null {
+    const distance = distanceToWater(position, map)
+    if (distance === 0 || distance === Infinity) return null
+
+    const pool = poolsNow(map).find((candidate) => distanceBetween(position, candidate.position) - candidate.radius <= distance)
+    if (pool) return headingTo(position, pool.position)
+
+    return headingTo(position, pointAlong(map.river!, alongOf(map.river!, position), 0))
+}
+
 /** Keeps a body out of the deep: back to its bank, or into the ford it is brushing past. */
 export function keepOnBank(position: Vector, radius: number, map: Watered): Vector {
     const { river } = map

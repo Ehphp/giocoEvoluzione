@@ -7,7 +7,7 @@ import { impactOf, yieldShare } from './mass.ts'
 import { hasEarnedEvolution } from './mutations.ts'
 import { canHear, isInView } from './perception.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
-import { canDrink, isClearOfRiver } from './water.ts'
+import { canDrink, headingToWater, isClearOfRiver } from './water.ts'
 import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_GROWTH, FOOD_REACH, SPECIES, STRIKES, foodEfficiency } from './species.ts'
 import type {
     Adaptation,
@@ -38,6 +38,8 @@ const STARTING_WATER = 80
 const THIRST = 0.42
 const RUNNING_THIRST = 0.5
 const DRINKING = 24
+/** Radians a second: a creature that drinks turns to the water by itself. */
+const DRINKING_TURN = 5
 /** Breath per second it takes to swim. Nobody gets any back in the water. */
 const SWIMMING_DRAIN = 17
 /** Below this much water breath starts to come back slower, down to this share of it. */
@@ -456,13 +458,21 @@ function findEvaders(creatures: readonly CreatureState[], before: readonly Creat
         .map(({ id }) => id))
 }
 
+/** Never during a blow, which goes where it was aimed. */
+function turnToWater({ position, heading, action }: CreatureState, map: WorldMap): number {
+    const wanted = action ? null : headingToWater(position, map)
+    if (wanted === null) return heading
+
+    return heading + clamp(shortestTurn(heading, wanted), -DRINKING_TURN * TICK_SECONDS, DRINKING_TURN * TICK_SECONDS)
+}
+
 /** Whoever stands still by the water drinks, until it has had enough. */
 function quench(creatures: CreatureState[], commands: ReadonlyMap<string, CreatureCommand>, map: WorldMap) {
     for (const [index, creature] of creatures.entries()) {
         if (creature.water >= FULL_METER - 1 || !isStandingStill(creature, commands)) continue
         if (!canDrink(creature.position, creature.body.locomotion.bodyRadius, map)) continue
 
-        creatures[index] = { ...creature, isDrinking: true, water: Math.min(FULL_METER, creature.water + DRINKING * TICK_SECONDS) }
+        creatures[index] = { ...creature, isDrinking: true, heading: turnToWater(creature, map), water: Math.min(FULL_METER, creature.water + DRINKING * TICK_SECONDS) }
     }
 }
 
