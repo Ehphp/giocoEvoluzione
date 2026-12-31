@@ -113,3 +113,8 @@ export function resolveLivingAnswer(seed: string, adaptation: MutationId, favour
 
     return answers[((hash ^ (hash >>> 13)) >>> 0) % answers.length]!
 }
+
+/** The form alone: a concept that is given the animal repeats its name, and the drawing takes more of it than the form. */
+export function withoutAnimal(answer: string): string {
+    return answer.replace(/,? as in [^,;.]+/g, '')
+}

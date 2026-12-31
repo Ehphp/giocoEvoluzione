@@ -1,6 +1,8 @@
 import type { CreatureSemanticIdentity } from '../contracts.ts'
 import { EVOLUTION_TARGET_BY_ID } from '../evolution-targets.ts'
+import type { MutationId } from '../../survival/types.ts'
 import type { AnatomyContract } from './anatomy-contract.ts'
+import { bodyFormSections } from './body-form.ts'
 import { dorsalSections } from './dorsal-cover.ts'
 import type { FluxMicroConcept } from './micro-concept.ts'
 import { replacementSections } from './replacement-rule.ts'
@@ -12,6 +14,8 @@ export type ComposeFluxPromptInput = Readonly<{
     anatomyContract: AnatomyContract
     microConcept: FluxMicroConcept
     skinHeritage?: SkinHeritage
+    /** The need this evolution answers, when it was lived. */
+    adaptation?: MutationId
     /** Retries tighten an already-mandatory framing constraint. */
     framingAttempt?: number
 }>
@@ -84,6 +88,7 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
     const contract = input.anatomyContract
     const structural = contract.capability === 'BODY_PLAN_MUTATION'
     const tailPresentationLock = contract.target === 'TAIL'
+    const bodyFollowsTrunk = contract.target === 'BODY_SHAPE' && !structural
     const tailStructural = isTailStructuralMutation(contract)
     const anatomyInvariants = tailStructural
         ? withoutTailInvariant(contract.topologyInvariants)
@@ -106,6 +111,8 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
         'VIEWPOINT LOCK',
         tailPresentationLock
             ? 'Preserve the exact same camera angle, 3/4 view, facing direction, overall pose and body plan as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nDo not change posture, stance, neck length, torso proportions or limb placement.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.'
+            : bodyFollowsTrunk
+              ? 'Preserve the same camera angle, 3/4 view and facing direction as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nThe creature keeps standing the way it stands. Its proportions change, so its outline does not match the source image.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.'
             : structural
               ? 'Preserve the same camera angle, 3/4 view, facing direction and overall presentation as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nOnly the posture and silhouette changes required by the authorized structural mutation are allowed.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.'
               : 'Preserve the exact same camera angle, 3/4 view, facing direction and overall pose as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nThe mutation must be achieved without changing how the creature is oriented.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.',
@@ -150,6 +157,7 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
         ...replacementSections(contract),
         ...skinSections(contract.target, input.skinHeritage),
         ...tailFormSections(contract, Boolean(retryFraming)),
+        ...bodyFormSections(contract, input.adaptation),
         ...dorsalSections(contract.target),
         'BIOLOGICAL PRIOR',
         'Prefer living animal tissue and naturally grown anatomy.\n\nEvolutionary structures must look grown from the creature itself.\n\nNo metal, machinery, technology, manufactured accessories or artificial materials unless explicitly required by the mutation.',
@@ -158,6 +166,8 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
             ? 'SKIN AND COVERING AUTHORITY\n\nThe selected target may redesign the skin and body covering across the entire existing anatomy. Change the dominant palette, pigmentation, patterns, skin and surface texture, and biological covering or material appearance on the head, neck, torso, limbs and tail. The current source-image colour is mutable covering, not an individual identity invariant for this target.\n\nANATOMY AND PRESENTATION LOCK\n\nPreserve the individual identity, recognisable face, eye arrangement, head shape, topology, limb counts and roots, body silhouette and body shape, posture, stance, proportions, camera angle and facing direction. Do not add, remove, relocate or reshape anatomical structures. The covering must follow the existing anatomy.'
             : tailPresentationLock
             ? 'Preserve the head, face, neck proportions, torso proportions, limb roots, limb placement, original stance and overall body presentation.\n\nDo not redesign the creature to present the tail mutation.\n\nOnly the minimum local anatomical continuity, tail-root integration or tightly linked target material or colour propagation is allowed.'
+            : bodyFollowsTrunk
+              ? 'Do not redesign head, face, tail or body coloration.\n\nNeck, shoulders, hips and legs keep their kind, their skin and their claws and change only in proportion, to go with the new trunk.'
             : structural
               ? 'Preserve unrelated body regions by default.\n\nDo not redesign anatomy outside the authorized structural change.\n\nOnly the supporting integration required by that exact mutation is allowed.'
               : `Preserve unrelated body regions by default.\n\nDo not redesign unrelated limbs, tail, ${contract.target === 'HEAD_AND_CROWN' ? '' : 'face, '}body coloration or pose.\n\nOnly minor local anatomical integration required by the selected mutation is allowed.`,
@@ -167,6 +177,8 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
         [
             tailPresentationLock
                 ? 'The creature changes its original pose, stance, body plan, neck length, torso proportions, limb placement, camera angle, facing direction or overall presentation.'
+                : bodyFollowsTrunk
+                  ? 'The creature becomes front-facing, profile-facing, mirrored or turned toward the opposite direction. New body proportions are required; a camera or facing change is not allowed.'
                 : structural
                   ? 'The creature becomes front-facing, profile-facing, mirrored or turned toward the opposite direction. The authorized posture and silhouette change is allowed; a camera or facing change is not.'
                   : 'The creature becomes front-facing, profile-facing, mirrored, turned toward the opposite direction, or otherwise changes its original presentation.',

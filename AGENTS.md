@@ -325,9 +325,13 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **The same adaptation on the same part matures it** (`evolution-lineage.ts`): next stage of the same structure, same colours, no search
   for novelty, no new body plan. Another adaptation changes it. The concept snapshot records which one was drawn (`adaptation`); the
   column `evolution_target_id` of a version is always empty, so read the part with `readEvolvedTarget`, never from the row.
-- **A back that evolves is covered, not decorated** (`dorsal-cover.ts`): from the nape to the tail and down to mid flank. Called "local" and
+- **A back that evolves is covered, not decorated** (`dorsal-cover.ts`): from the nape to the tail and down to the top of shoulder and thigh,
+  with the mane cut short where it begins. An idea that is still "a row" or "a ridge" is sent back once. Called "local" and
   "subordinate", it was always the same thin row behind the mane, 6% of the drawing. It matures twice, in width
   and never in spikes, then takes a new form: only one adaptation reaches it.
+- **A body that evolves has another outline** (`body-form.ts`): each adaptation has its own measure one can see, and neck, shoulders, hips and
+  legs follow the trunk. Asked to change and to keep pose, weight and legs in the same prompt, eight torsos out of nine stayed almost as they were: never
+  give a target a lock that forbids what it asks for. It keeps the side it is seen from and stays on its feet.
 - **A tail is one animal's tail, root to tip** (`tail-form.ts`): fins, fans and segments named in the rules ended up on every tail. Two tails
   get a form too, or the old one is drawn twice; a creature that has two is always asked for two. It matures like the back. The body never
   shrinks to make room for it.

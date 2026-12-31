@@ -54,13 +54,20 @@ function freeze(items: readonly string[]): readonly string[] {
     return Object.freeze(items.filter((item) => item.trim().length > 0))
 }
 
-function limbSentence(topology: CreatureTopology, allowPresentationChange = false): string | null {
+/** What the legs may do: stay as they are, follow a trunk that changes size, or take a new stance with the body plan. */
+type LimbFreedom = 'LOCKED' | 'FOLLOW_TRUNK' | 'NEW_STANCE'
+
+const LIMB_RULES: Readonly<Record<LimbFreedom, string>> = Object.freeze({
+    LOCKED: ' Keep every limb in its existing anatomical root and body region. Preserve the existing pose, stance, weight distribution and overall body presentation.',
+    FOLLOW_TRUNK: ' The creature stands on them in the same step and looks the same way; their thickness, length and distance from each other follow the new trunk.',
+    NEW_STANCE: ' Their relative visual positions may adapt only as required by the authorized body-plan mutation; no limb may migrate to a different anatomical region.',
+})
+
+function limbSentence(topology: CreatureTopology, freedom: LimbFreedom): string | null {
     const limbs = topology.forelimbCount + topology.hindLimbCount
     if (!limbs) return 'The creature has no limbs; it stays limbless.'
     const pairs = limbs / 2
-    const presentationRule = allowPresentationChange
-        ? ' Their relative visual positions may adapt only as required by the authorized body-plan mutation; no limb may migrate to a different anatomical region.'
-        : ' Keep every limb in its existing anatomical root and body region. Preserve the existing pose, stance, weight distribution and overall body presentation.'
+    const presentationRule = LIMB_RULES[freedom]
     return Number.isInteger(pairs)
         ? `Keep exactly ${limbs} limbs, in ${pairs} symmetrical pair${pairs === 1 ? '' : 's'}, connected to the same anatomical roots and body regions.${presentationRule}`
         : `Keep exactly ${limbs} limbs connected to the same anatomical roots and body regions.${presentationRule}`
@@ -70,11 +77,11 @@ function countSentence(count: number, singular: string, plural: string): string 
     return count > 0 ? `Keep exactly ${count} ${count === 1 ? singular : plural}.` : null
 }
 
-function topologyInvariants(bodyPlan: CreatureBodyPlan, allowPresentationChange = false): string[] {
+function topologyInvariants(bodyPlan: CreatureBodyPlan, freedom: LimbFreedom): string[] {
     const topology = bodyPlan.topology
     return [
         `Keep exactly ${topology.headCount} head${topology.headCount === 1 ? '' : 's'} with the recognisable face of this individual.`,
-        limbSentence(topology, allowPresentationChange),
+        limbSentence(topology, freedom),
         countSentence(topology.wingCount, 'wing', 'wings'),
         countSentence(topology.tentacleCount, 'tentacle', 'tentacles'),
         countSentence(topology.tailCount, 'tail', 'tails'),
@@ -122,20 +129,20 @@ const TARGET_CONTRACTS: Readonly<Record<EvolutionTargetId, TargetContract>> = Ob
             'The creature may become clearly longer, shorter, heavier or leaner through its torso morphology and mass distribution. This target is a change of body form, not an added plate or crest or a new presentation of the creature.',
         ],
         preservation: [
-            'Keep the head and face recognisable, and keep limb and tail counts and anatomical roots unchanged. Preserve the same base pose, viewpoint, facing direction, overall orientation and composition. Limbs and tail may make only minimal proportional adjustments needed to follow the new torso shape, without changing the base pose, stance or presentation.',
+            'Keep the head and face recognisable, and keep limb and tail counts and anatomical roots unchanged. The creature is seen from the same side, looks the same way and stands on the same feet. Neck, shoulders, hips and legs change their proportions as the new trunk needs.',
         ],
         failures: [
             'Plates, crests or spines may only be necessary, subordinate secondary adaptations; they cannot replace the primary body-form mutation or become a new dominant mutation.',
-            'Changing pose, stance, facing direction, overall orientation, viewpoint or composition is invalid. The body-form mutation must be achieved by morphology within the existing presentation; only the minimal technical reframing needed to keep the full creature visible is allowed.',
+            'A body with nearly the outline of the source image is invalid, and so is one that turns, sits, lies down or stands up on its hind legs.',
         ],
     },
     DORSAL_STRUCTURES: {
         allowances: [
-            'Add or develop biologically rooted dorsal structures along the back and spine, beginning posterior to the nape: spines, ridges, osteoderms, keratinous or bony plates, knobs, humps, shields or coats of quills that cover the back.',
-            'The structure covers the back and the upper half of the flanks and changes the upper silhouette: it is the first thing one sees after the face. It stays smaller than the body that carries it.',
+            'Add or develop biologically rooted dorsal structures along the back and spine, beginning posterior to the nape: domed shells, overlapping horny or bony scales, bands running from flank to flank, humps, shields or coats of quills that cover the back.',
+            'The structure covers the back and the flanks down to the top of the shoulder and of the thigh and changes the upper silhouette: it is the first thing one sees after the face.',
         ],
         preservation: [
-            'Keep every new dorsal structure rooted along the existing back and spine region, strictly posterior to the nape. Preserve the skull, crown, forehead, head, face and their silhouette; the neck may only provide a short transition and cannot become a second dominant target.',
+            'Keep every new dorsal structure rooted along the existing back and spine region, strictly posterior to the nape. Preserve the skull, crown, forehead, head, face and their silhouette; the neck may only provide a short transition and cannot become a second dominant target. A mane or crest that hangs over the back gets shorter there and ends at the nape.',
         ],
         failures: [
             'No structure may originate on or propagate onto the skull, crown, forehead or head. A continuous crown-to-neck-to-back or head-to-tail crest is invalid.',
@@ -232,6 +239,7 @@ export function buildAnatomyContract(input: {
     }
     const mutation = resolveAuthorizedMutation({ ...input, capability })
     const resultBodyPlan = mutation ? applyBodyPlanMutation(input.bodyPlan, mutation.id)! : input.bodyPlan
+    const freedom = mutation?.id === 'BIPEDAL_TRANSITION' ? 'NEW_STANCE' : !mutation && input.evolutionTargetId === 'BODY_SHAPE' ? 'FOLLOW_TRUNK' : 'LOCKED'
     const target = EVOLUTION_TARGET_BY_ID[input.evolutionTargetId]
     const contract = TARGET_CONTRACTS[input.evolutionTargetId]
     return Object.freeze({
@@ -241,7 +249,7 @@ export function buildAnatomyContract(input: {
         resultBodyPlanId: resultBodyPlan.id,
         sourceTopology: Object.freeze({ ...input.bodyPlan.topology }),
         resultTopology: Object.freeze({ ...resultBodyPlan.topology }),
-        topologyInvariants: freeze(topologyInvariants(resultBodyPlan, mutation?.id === 'BIPEDAL_TRANSITION')),
+        topologyInvariants: freeze(topologyInvariants(resultBodyPlan, freedom)),
         targetAllowances: freeze([`Work on ${target.promptRegion}.`, ...contract.allowances]),
         preservationRules: freeze(mutation ? mutation.structuralGuardrails : contract.preservation),
         ...(mutation ? { structuralChange: mutation.structuralChange, bodyPlanMutationId: mutation.id } : {}),

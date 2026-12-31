@@ -29,7 +29,7 @@ adoption/rollback sono invariati: il refactor riguarda il dominio dell'evoluzion
 | `LIMBS_AND_FEET` | arti come **sistema unico**: lunghezza, massa, articolazioni, piedi, artigli, membrane |
 | `HEAD_AND_CROWN` | corna, palchi, antenne, creste, orecchie, strutture craniali e sensoriali |
 | `BODY_SHAPE` | volume, lunghezza del tronco, torace, dorso, distribuzione delle masse, silhouette |
-| `DORSAL_STRUCTURES` | gusci, scaglie, bande, aculei e gobbe che coprono la schiena fino a metà fianchi |
+| `DORSAL_STRUCTURES` | gusci, scaglie, bande, aculei e gobbe che coprono la schiena e i fianchi fino a spalla e coscia |
 | `SKIN_AND_COVERING` | materiale, texture, pattern, colore e traslucenza del rivestimento |
 | `WINGS` | solo per body-plan alati: apertura, membrane, nervature, profilo |
 | `TENTACLES` | solo per body-plan tentacolari: lunghezza, sezione, ventose, appendici |
@@ -56,11 +56,20 @@ L'adattamento disegnato è salvato in `concept_snapshot.adaptation`.
 
 ### Il dorso copre la schiena
 
-`dorsal-cover.ts`. La struttura va dalla nuca alla coda e scende a metà fianchi, dal lato che si vede. Con la vecchia regola ("locale e
+`dorsal-cover.ts`. La struttura va dalla nuca alla coda e scende fino all'attacco di spalla e coscia, dal lato che si vede; la criniera si accorcia dove comincia. Con la vecchia regola ("locale e
 subordinata") cambiava il 6% del disegno, contro il 20% e più delle altre parti.
 
 - **Maturazione**: due volte, in larghezza. Poi una forma nuova che conserva qualcosa della vecchia, perché al dorso arriva solo "Coriaceo".
+- **Una fila non basta**: se l'idea parla di "row", "ridge" o "crest" lungo la spina, viene chiesta di nuovo una volta.
 - **Controllo**: al secondo tentativo si tolgono le frasi fuori regola (pinne, vele, ali) invece di far fallire l'evoluzione.
+
+### Il corpo cambia sagoma
+
+`body-form.ts`. Il prompt chiedeva un corpo diverso e insieme vietava di toccare posa, peso e zampe: su quattro zampe la sagoma si muoveva
+quasi sempre dell'1-6%. Ora ogni adattamento ha una misura che si vede (la pancia a metà delle zampe, il tronco largo una volta e mezza) e collo, spalle,
+fianchi e zampe la seguono. Restano il lato da cui si guarda, il numero delle zampe e lo stare in piedi.
+
+- **Idee timide**: senza una misura, o con "slightly", l'idea viene chiesta di nuovo una volta; se la seconda non è valida resta la prima.
 
 ### La coda è di un animale solo
 

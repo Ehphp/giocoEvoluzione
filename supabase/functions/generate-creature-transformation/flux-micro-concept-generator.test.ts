@@ -197,8 +197,8 @@ describe('FluxMicroConceptGenerator', () => {
         })
 
         expect(prompt).toContain('BODY-SHAPE PRESENTATION LOCK')
-        expect(prompt).toMatch(/same base pose, viewpoint, facing direction, overall orientation and composition/i)
-        expect(prompt).toMatch(/Do not describe a new stance, camera angle, rotation, tilt or re-staging/i)
+        expect(prompt).toMatch(/seen from the same side and stands on the same feet/i)
+        expect(prompt).toMatch(/do not describe a new stance, camera angle, rotation, tilt or re-staging/i)
         expect(prompt).not.toMatch(/differently balanced|posture rebalancing/i)
     })
 
@@ -211,7 +211,9 @@ describe('FluxMicroConceptGenerator', () => {
 
             expect(prompt, evolutionTargetId).not.toMatch(/posture rebalancing|stance rebalancing|supporting anatomy/i)
             expect(prompt, evolutionTargetId).toMatch(
-                /never add one by default, rebalance posture, change stance, redistribute weight/i,
+                evolutionTargetId === 'BODY_SHAPE'
+                    ? /Do not turn, sit, lie down or stand up, and add no other mutation/
+                    : /never add one by default, rebalance posture, change stance, redistribute weight/i,
             )
         }
     })
@@ -236,9 +238,15 @@ describe('FluxMicroConceptGenerator', () => {
                 microConcept: concept,
             })
 
-            expect(conceptInstructions, evolutionTargetId).toMatch(/never add one by default, rebalance posture, change stance/i)
+            // A trunk of another size cannot keep the outline: it keeps the side it is seen from and the way it stands.
+            const isBody = evolutionTargetId === 'BODY_SHAPE'
+            expect(conceptInstructions, evolutionTargetId).toMatch(
+                isBody ? /Do not turn, sit, lie down or stand up/ : /never add one by default, rebalance posture, change stance/i,
+            )
             expect(finalPrompt, evolutionTargetId).toMatch(
-                /exact same camera angle, 3\/4 view, facing direction(?:,| and) overall pose/i,
+                isBody
+                    ? /same camera angle, 3\/4 view and facing direction[\s\S]*keeps standing the way it stands/
+                    : /exact same camera angle, 3\/4 view, facing direction(?:,| and) overall pose/i,
             )
             expect(finalPrompt, evolutionTargetId).not.toMatch(/may adapt only as required by the authorized body-plan mutation/i)
         }
@@ -651,5 +659,23 @@ describe('FluxMicroConceptGenerator', () => {
             conceptName: 'Knobbed Mace Tail',
         })
         expect(fetchImplementation).toHaveBeenCalledTimes(2)
+    })
+
+    it('asks once for a bolder body, and keeps the first idea when the second is worth less', async () => {
+        const answer = (mutationIdea: string) =>
+            new Response(JSON.stringify({ output_text: JSON.stringify({ conceptName: 'Barrel Body', mutationIdea, visualDetails: ['round flanks'], avoid: [] }) }))
+        const timid = 'The trunk grows into a round barrel.'
+        const bold = 'The trunk is about one and a half times as thick as now.'
+        const secondTries = [
+            [() => answer(bold), bold],
+            [() => answer('The trunk is twice as thick, with independently rooted appendages.'), timid],
+            [() => new Response('', { status: 500 }), timid],
+        ] as const
+        for (const [second, expected] of secondTries) {
+            const fetchImplementation = vi.fn().mockResolvedValueOnce(answer(timid)).mockResolvedValueOnce(second())
+            const generator = new FluxMicroConceptGenerator({ apiKey: 'test-key', model: 'test-model', fetchImplementation })
+            await expect(generator.generate({ identity: TEST_CREATURE_IDENTITY, plan: normalPlanFor('BODY_SHAPE') })).resolves.toMatchObject({ mutationIdea: expected })
+            expect(fetchImplementation).toHaveBeenCalledTimes(2)
+        }
     })
 })

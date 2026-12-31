@@ -47,7 +47,7 @@ describe('replacing the old part', () => {
     it('frees the face for the head alone', () => {
         expect(promptFor('HEAD_AND_CROWN')).toContain('one muzzle, one mouth and one pair of nostrils')
         expect(promptFor('HEAD_AND_CROWN')).not.toContain('tail, face, body coloration')
-        expect(promptFor('BODY_SHAPE')).toContain('tail, face, body coloration')
+        expect(promptFor('BODY_SHAPE')).toContain('head, face, tail or body coloration')
     })
 })
 

@@ -42,6 +42,7 @@ export async function composeSeedreamQueuePrompt(input: {
         anatomyContract: input.plan.anatomyContract,
         microConcept: input.concept,
         ...(input.plan.skinHeritage ? { skinHeritage: input.plan.skinHeritage } : {}),
+        ...(input.plan.livedAdaptations?.[0] ? { adaptation: input.plan.livedAdaptations[0] } : {}),
         framingAttempt: input.framingAttempt,
     })
     const prompt = input.repairBrief ? `${lockedPrompt}\n\n${input.repairBrief}` : lockedPrompt

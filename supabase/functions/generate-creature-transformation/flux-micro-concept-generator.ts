@@ -18,7 +18,8 @@ import {
     isDrawableConcept,
     withoutLightEffects,
 } from '../../../shared/creature-transformations/flux-evolution/drawable-concept.ts'
-import { describeDorsalCover } from '../../../shared/creature-transformations/flux-evolution/dorsal-cover.ts'
+import { bodyFormRetry, describeBodyForm } from '../../../shared/creature-transformations/flux-evolution/body-form.ts'
+import { describeDorsalCover, dorsalCoverRetry } from '../../../shared/creature-transformations/flux-evolution/dorsal-cover.ts'
 import { describeTailForm } from '../../../shared/creature-transformations/flux-evolution/tail-form.ts'
 import { describeSkinEcho, describeSkinToEvolve, describeTorsoSkin, describeWhatStays } from '../../../shared/creature-transformations/flux-evolution/skin-heritage.ts'
 import { withoutNegatedClauses } from '../../../shared/creature-transformations/flux-evolution/negated-text.ts'
@@ -238,6 +239,7 @@ export function composeFluxMicroConceptInstructions(
     retryForTopology = false,
     retryForDrawing = false,
     retryForTail = false,
+    formRetry: string | null = null,
 ): string {
     const plan = input.plan
     const contract = plan.anatomyContract
@@ -252,6 +254,8 @@ export function composeFluxMicroConceptInstructions(
         ? 'Introduce a secondary adaptation only when it is necessary for local anatomical continuity, local structural integration, minimal local proportion adjustment or tightly linked visual propagation. A secondary adaptation must be subordinate, less visually prominent and clearly derived from the primary mutation. Any change to posture, stance, weight distribution or overall body presentation must be explicitly required by the AUTHORIZED BODY-PLAN MUTATION; never infer one as secondary support.'
         : tailPresentationLock
           ? 'Introduce a secondary adaptation only when it is necessary for local anatomical continuity, tail-root integration or tightly linked target material or colour propagation. A secondary adaptation must be subordinate, less visually prominent and clearly derived from the primary mutation; never add one by default, rebalance posture, change stance, redistribute weight, redesign the torso or neck, reposition limbs or change overall body presentation.'
+        : bodyShapePresentationLock
+          ? 'The only secondary adaptation is that neck, shoulders, hips and legs change their proportions to go with the new trunk. Do not turn, sit, lie down or stand up, and add no other mutation.'
         : 'Introduce a secondary adaptation only when it is necessary for local anatomical continuity, target-root integration, minimal local proportion adjustment within the existing pose, local structural integration or tightly linked visual propagation. A secondary adaptation must be subordinate, less visually prominent and clearly derived from the primary mutation; never add one by default, rebalance posture, change stance, redistribute weight, reposition the head, torso or limbs, or change pose, facing, orientation, viewpoint, composition or overall body presentation.'
     const isSkin = plan.evolutionTargetId === 'SKIN_AND_COVERING'
     // Written for the hatchling: once the skin has evolved, those are colours it no longer has.
@@ -268,7 +272,7 @@ export function composeFluxMicroConceptInstructions(
         'Invent one creature mutation that is visually distinctive, surprising, clearly readable at gameplay scale and anatomically integrated.',
         'FIELD ROLES: conceptName is a short visible morphology label, not the biological function. mutationIdea describes concrete anatomy: what grows or reshapes, where it originates or attaches, its main silhouette and the visually dominant transformation. visualDetails contains 1-5 non-overlapping concrete visual details covering, when relevant, proportions or arrangement, growth pattern, large surface pattern, target-linked solid colour and local anatomical integration. avoid contains only mutation-specific failure modes and never forbids changing the very part that mutates; do not include global camera, orientation, framing, background or anatomy rules.',
         DRAWABLE_CONCEPT_INSTRUCTION,
-        `SELECTED TARGET: ${plan.evolutionTargetId} — ${target.promptRegion}. ${isSkin ? 'It is the primary evolutionary target and it is everywhere: the mutation is of the whole surface of the creature, never of one region. Preserve all anatomy under it. ' : `Treat it as the primary evolutionary target and default to a local mutation. If the mutation works on its own, describe only that target. Preserve all unrelated anatomy by default. `}${secondaryAdaptationRule}`,
+        `SELECTED TARGET: ${plan.evolutionTargetId} — ${target.promptRegion}. ${isSkin ? 'It is the primary evolutionary target and it is everywhere: the mutation is of the whole surface of the creature, never of one region. Preserve all anatomy under it. ' : bodyShapePresentationLock ? 'It is the primary evolutionary target and it is the whole trunk: the outline of the creature changes, not a detail of it. ' : `Treat it as the primary evolutionary target and default to a local mutation. If the mutation works on its own, describe only that target. Preserve all unrelated anatomy by default. `}${secondaryAdaptationRule}`,
         ...describeLivedAdaptations(plan.livedAdaptations ?? [], plan.livingAnswer),
         ...(input.visualContinuity
             ? [
@@ -287,7 +291,7 @@ export function composeFluxMicroConceptInstructions(
             : []),
         ...(bodyShapePresentationLock
             ? [
-                  'BODY-SHAPE PRESENTATION LOCK: Reshape the torso strongly through morphology while preserving the same base pose, viewpoint, facing direction, overall orientation and composition. Do not describe a new stance, camera angle, rotation, tilt or re-staging as part of this mutation.',
+                  'BODY-SHAPE PRESENTATION LOCK: Reshape the torso strongly. The creature is seen from the same side and stands on the same feet: do not describe a new stance, camera angle, rotation, tilt or re-staging.',
               ]
             : []),
         ...(tailStructural
@@ -323,7 +327,7 @@ export function composeFluxMicroConceptInstructions(
         ...(dorsalPresentationLocalityLock
             ? [
                   'DORSAL LOCALITY AND PRESENTATION LOCK: Start every dorsal structure on the back or spine strictly posterior to the skull and nape. Preserve the head, skull, crown, forehead and cranial silhouette; do not grow or propagate the structure forward onto them. The neck may be only a short transition, never a second dominant target. Do not create a continuous crown-to-neck-to-back or head-to-tail crest.',
-                  'DORSAL BODY LOCK: The structure stays smaller than the body that carries it and leaves chest, belly, limbs and tail as they are. Preserve the original pose, stance, weight distribution, orientation and overall body presentation; a dorsal mutation does not authorize rebalancing or re-staging.',
+                  'DORSAL BODY LOCK: The structure leaves chest, belly, limbs and tail as they are. Preserve the original pose, stance, weight distribution, orientation and overall body presentation; a dorsal mutation does not authorize rebalancing or re-staging.',
               ]
             : []),
         `CURRENT SOURCE IMAGE: the creature currently looks like the supplied source image. Creature identity: ${input.identity.description} Preserve: ${input.identity.identityFeatures.join('; ')}.`,
@@ -342,6 +346,7 @@ export function composeFluxMicroConceptInstructions(
               ]
             : []),
         ...(retryForDrawing ? [DRAWABLE_CONCEPT_RETRY] : []),
+        ...(formRetry ? [formRetry] : []),
         ...(retryForTail ? [drawableTailRetry(contract.resultTopology.tailCount)] : []),
         ...describeLivedStory(plan.livedStory, plan.livedMotif),
         // With its form already given, all the inspiration would bring to a torso is a coat that ends there, to a tail a covering that
@@ -349,7 +354,8 @@ export function composeFluxMicroConceptInstructions(
         ...(((bodyShapePresentationLock || tailPresentationLock) && (plan.livingAnswer || plan.lineage.isMaturing)) || (dorsalPresentationLocalityLock && plan.lineage.isMaturing) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
         ...describeHeadFocus(plan.headFocus),
         ...(isSkin && plan.skinHeritage ? [describeWhatStays(plan.skinHeritage)] : describeSkinEcho(plan.evolutionTargetId, plan.skinHeritage)),
-        ...describeDorsalCover(plan.evolutionTargetId, plan.lineage),
+        ...describeBodyForm(contract, plan.livedAdaptations?.[0], plan.lineage.isMaturing, plan.livingAnswer),
+        ...describeDorsalCover(plan.evolutionTargetId, plan.lineage, plan.livingAnswer),
         ...describeTailForm(contract, plan.lineage, plan.livingAnswer),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
     ].join('\n')
@@ -405,6 +411,8 @@ export class FluxMicroConceptGenerator {
         let retryForTopology = false
         let retryForDrawing = false
         let retryForTail = false
+        let formRetry: string | null = null
+        let firstUsable: FluxMicroConcept | null = null
         let semanticRetryViolations: readonly FluxMicroConceptSemanticViolationCode[] = []
         for (let attempt = 0; attempt < 2; attempt += 1) {
             const controller = new AbortController()
@@ -429,6 +437,7 @@ export class FluxMicroConceptGenerator {
                                             retryForTopology,
                                             retryForDrawing,
                                             retryForTail,
+                                            formRetry,
                                         ),
                                     },
                                 ],
@@ -466,17 +475,14 @@ export class FluxMicroConceptGenerator {
                     ? validateFluxMicroConceptTargetSemantics(concept, input.plan)
                     : { valid: false, violations: [] }
                 const isDrawable = concept ? isDrawableConcept(concept) : false
+                // Like a similar idea: worth one more try, never the evolution.
+                formRetry = concept && (bodyFormRetry(input.plan.anatomyContract, concept) ?? dorsalCoverRetry(input.plan.evolutionTargetId, concept))
                 const isTailDrawable = concept ? !needsDrawableTail(input.plan) || isDrawableTail(concept, tailCount) : false
-                if (
-                    concept &&
-                    isTopologyCompatible &&
-                    semanticValidation.valid &&
-                    isNovel &&
-                    (attempt > 0 || (isDrawable && isTailDrawable))
-                ) {
+                if (concept && isTopologyCompatible && semanticValidation.valid && isNovel) {
                     const drawable = isDrawable ? concept : withoutLightEffects(concept)
-
-                    return isTailDrawable ? drawable : withoutUndrawableTail(drawable, tailCount)
+                    const usable = isTailDrawable ? drawable : withoutUndrawableTail(drawable, tailCount)
+                    if (attempt > 0 || (isDrawable && isTailDrawable && !formRetry)) return usable
+                    firstUsable = usable
                 }
                 retryForDrawing = Boolean(concept && !isDrawable)
                 retryForTail = Boolean(concept && !isTailDrawable)
@@ -489,6 +495,8 @@ export class FluxMicroConceptGenerator {
                     'Il micro-concept FLUX non rispetta il contratto.',
                 )
             } catch (error) {
+                // A second try asked for a better idea must not cost the one there was, however it fails.
+                if (firstUsable) return firstUsable
                 if (error instanceof FluxMicroConceptGeneratorError) throw error
                 if (controller.signal.aborted)
                     throw new FluxMicroConceptGeneratorError(

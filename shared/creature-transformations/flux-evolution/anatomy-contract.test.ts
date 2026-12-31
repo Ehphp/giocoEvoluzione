@@ -65,14 +65,14 @@ describe('anatomy contract', () => {
             /Keep exactly 4 limbs, in 2 symmetrical pairs, connected to the same anatomical roots and body regions/i,
         )
         expect(contract.preservationRules.join(' ')).toMatch(
-            /same base pose, viewpoint, facing direction, overall orientation and composition/i,
+            /same side, looks the same way and stands on the same feet/i,
         )
-        expect(contract.preservationRules.join(' ')).toMatch(/only minimal proportional adjustments/i)
+        expect(contract.preservationRules.join(' ')).toMatch(/legs change their proportions as the new trunk needs/i)
         expect(contract.preservationRules.join(' ')).not.toMatch(
             /differently balanced|posture and balance|may shift in relative visual position/i,
         )
         expect(contract.failureConditions.join(' ')).toMatch(
-            /Changing pose, stance, facing direction, overall orientation, viewpoint or composition is invalid/i,
+            /nearly the outline of the source image is invalid/i,
         )
     })
 
@@ -90,9 +90,9 @@ describe('anatomy contract', () => {
         const contract = contractFor('DORSAL_STRUCTURES')
 
         expect(contract.targetAllowances.join(' ')).toMatch(
-            /spines, ridges, osteoderms, keratinous or bony plates, knobs, humps, shields or coats of quills that cover the back/i,
+            /domed shells, overlapping horny or bony scales, bands running from flank to flank, humps, shields or coats of quills that cover the back/i,
         )
-        expect(contract.targetAllowances.join(' ')).toMatch(/upper half of the flanks.*stays smaller than the body/i)
+        expect(contract.targetAllowances.join(' ')).toMatch(/flanks down to the top of the shoulder and of the thigh/i)
         expect(contract.targetAllowances.join(' ')).not.toMatch(/fins, plates, membranes, sails/i)
         expect(contract.preservationRules.join(' ')).toMatch(/strictly posterior to the nape/i)
         expect(contract.preservationRules.join(' ')).toMatch(/Preserve the skull, crown, forehead, head/i)
