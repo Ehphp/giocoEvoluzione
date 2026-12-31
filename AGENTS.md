@@ -334,7 +334,9 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   looked like a skin that stopped at the chest. The skin never matures: it has one adaptation only. Ask for what stays at the end of the instructions, or it is forgotten.
 - **The story of an adaptation reaches the cub**: a mark remembers its DNA and feat, a cub that takes after its parent inherits
   them, and `describeLivedStory` leaves them on the new part as one accent, never as its form. At least one cub of a litter is
-  always lived. A new DNA or feat needs its row in `DNA_MOTIFS` or `FEAT_SIGNS`; shapes first, never a separate object.
+  always lived. A new DNA or feat needs its row in `DNA_MOTIFS` (`lived-sign.ts`) or `FEAT_SIGNS`; shapes first, never a separate object.
+  Each DNA has several signs, one in turn, and none names its food: "berries" put the same red and blue balls on everyone. The entry starts
+  with `Lived sign:`, and `isLivedSign` keeps it out of the skin handed to other parts, or one belly of berries comes back on ears, back and coat.
 - **Food says what an adaptation is about, a feat leaves its sign on it** (`dna.ts`, `feats.ts`). Two cards come from the
   DNA there is most of, one from the next; the latest feat marks all three, once. Every DNA must leave each species three
   cards to choose from: a test holds it. Names and colours are in `src/ui/mutation-copy.ts`; build a name with `nameAdaptation`.

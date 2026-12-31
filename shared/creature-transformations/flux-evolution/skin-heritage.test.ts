@@ -52,6 +52,15 @@ describe('the skin of a creature', () => {
         expect(read([torso(2, 'plates in deep red and blue'), skin(3, 'Banded Hide')])?.worn).toMatch(/^Banded Hide/)
     })
 
+    it('never takes what a creature lived for its skin', () => {
+        const signs = ['Lived sign: a deep red blush', 'clusters of small bead-like bumps in deep red and blue']
+        for (const sign of signs) {
+            const torso = skin(2, 'Round Torso', { evolutionTargetId: 'BODY_SHAPE', visualDetails: ['a round belly', sign] })
+            expect(resolveSkinHeritage({ evolutionTargetId: 'HEAD_AND_CROWN', previousTransformations: [torso], seed: 'one' })).toBeUndefined()
+            expect(resolveSkinHeritage({ evolutionTargetId: 'TAIL', previousTransformations: [skin(2, 'Banded Hide', { visualDetails: ['ochre stripes', sign] })], seed: 'one' })!.worn).not.toMatch(/blush|bead/)
+        }
+    })
+
     it('changes the form of a torso and never its coat', () => {
         expect(describeTorsoSkin('BODY_SHAPE', undefined).join(' ')).toMatch(/keeps the skin the creature already has/)
         expect(skinSections('BODY_SHAPE', undefined).join(' ')).toMatch(/begin and end on the torso/)

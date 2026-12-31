@@ -1,6 +1,7 @@
 import type { PreviousCreatureTransformationSummary } from '../creature-visual-versions.ts'
 import type { EvolutionTargetId } from '../evolution-targets.ts'
 import { CHROMATIC_DIRECTION_BY_ID } from './chromatic-directions.ts'
+import { isLivedSign } from './lived-sign.ts'
 
 /**
  * The skin is the thread of a creature: it is the one part that is everywhere.
@@ -11,6 +12,7 @@ import { CHROMATIC_DIRECTION_BY_ID } from './chromatic-directions.ts'
  *
  * A torso can repaint a creature too: red and blue plates drawn for a bigger body were a new skin to whoever looked at them,
  * and stopped at the chest. So a torso changes its shape under the skin it has, and those already painted count as skin.
+ * What a creature lived is not skin: taken for it, a few berries on a belly came back on the ears, the back and the next coat.
  */
 export const SKIN_BONDS = Object.freeze(['COLOUR', 'PATTERN', 'COVERING'] as const)
 
@@ -53,7 +55,7 @@ function resolveBond(seed: string): SkinBond {
 
 function describeWorn({ conceptName, mutationIdea, visualDetails, chromaticDirectionId }: PreviousCreatureTransformationSummary): string {
     const palette = chromaticDirectionId ? `${CHROMATIC_DIRECTION_BY_ID[chromaticDirectionId].description}.` : ''
-    const words = [`${conceptName}:`, palette, ...(visualDetails ?? []), mutationIdea ?? ''].filter(Boolean).join(' ')
+    const words = [`${conceptName}:`, palette, ...(visualDetails ?? []).filter((detail) => !isLivedSign(detail)), mutationIdea ?? ''].filter(Boolean).join(' ')
 
     return words.length > MAX_WORN_LENGTH ? `${words.slice(0, words.lastIndexOf(' ', MAX_WORN_LENGTH))}…` : words
 }
@@ -63,7 +65,7 @@ function describeTorsoCovering(previousTransformations: readonly PreviousCreatur
     return previousTransformations
         .filter(({ evolutionTargetId }) => evolutionTargetId === 'BODY_SHAPE')
         .flatMap(({ conceptName, visualDetails }) => {
-            const painted = visualDetails?.find((detail) => COLOUR_WORDS.test(detail))
+            const painted = visualDetails?.find((detail) => COLOUR_WORDS.test(detail) && !isLivedSign(detail))
             return painted ? [`${conceptName}: ${painted}`] : []
         })
         .slice(-2)
@@ -132,7 +134,7 @@ export function skinSections(target: EvolutionTargetId, heritage: SkinHeritage |
     if (target === 'SKIN_AND_COVERING')
         return [
             'COVER THE WHOLE CREATURE',
-            `The new skin reaches every region: head, crown, neck, back, flanks, chest, every limb down to the feet and the whole tail to its tip, even where the mutation above names only some of them. A new torso on an unchanged head, limbs or tail is wrong. Eyes, mouth interior, teeth and claws stay as they are; face and belly may be a lighter version of the new skin.\n\nHorns, plates, wings, crests and tails keep their shape and material and take on the new colours or pattern.\n\nDo not wipe the past away: about a quarter of the body still shows ${heritage ? KEPT[heritage.bond] : KEPT.COLOUR}, taken from the skin in the source image.`,
+            `The new skin reaches every region: head, crown, neck, back, flanks, chest, every limb down to the feet and the whole tail to its tip, even where the mutation above names only some of them. A new torso on an unchanged head, limbs or tail is wrong. Eyes, mouth interior, teeth and claws stay as they are; face and belly may be a lighter version of the new skin.\n\nHorns, plates, wings, crests and tails keep their shape and material and take on the new colours or pattern. Small beads and bumps left by an older evolution melt into the new skin and lose their own colours.\n\nDo not wipe the past away: about a quarter of the body still shows ${heritage ? KEPT[heritage.bond] : KEPT.COLOUR}, taken from the skin in the source image.`,
         ]
     if (target === 'BODY_SHAPE')
         return [

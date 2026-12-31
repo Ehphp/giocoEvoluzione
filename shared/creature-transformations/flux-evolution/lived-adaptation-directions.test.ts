@@ -6,6 +6,7 @@ import { FEAT_IDS } from '../../survival/feats.ts'
 import { LIVED_ADAPTATIONS, readStory, withLivedTraits } from '../../survival/lived-adaptations.ts'
 import type { MutationId } from '../../survival/types.ts'
 import { EVOLUTION_TARGET_FUNCTIONS, resolveEvolutionDirection } from '../evolution-targets.ts'
+import { DNA_MOTIFS, SIGN_LABEL, isLivedSign, resolveMotif } from './lived-sign.ts'
 import { LIVED_ADAPTATION_DIRECTIONS, describeLivedAdaptations, describeLivedStory } from './lived-adaptation-directions.ts'
 
 const IDS = Object.keys(LIVED_ADAPTATIONS) as MutationId[]
@@ -49,10 +50,24 @@ describe('lived adaptations', () => {
     })
 
     it('draws every story differently, and says nothing when there is none', () => {
-        const stories = DNA_IDS.flatMap((dna) => [null, ...FEAT_IDS].map((feat) => describeLivedStory({ dna, feat })[0]))
-        expect(new Set(stories).size).toBe(DNA_IDS.length * (FEAT_IDS.length + 1))
-        expect(describeLivedStory({ dna: 'FUNGUS', feat: 'CLOSE_CALL' })[0]).toMatch(/mushroom.*healed scar/)
-        expect(describeLivedStory(null)).toEqual([])
+        const stories = DNA_IDS.flatMap((dna) => DNA_MOTIFS[dna].flatMap((motif) => [null, ...FEAT_IDS].map((feat) => describeLivedStory({ dna, feat }, motif)[0])))
+        expect(new Set(stories).size).toBe(stories.length)
+        expect(describeLivedStory({ dna: 'FUNGUS', feat: 'CLOSE_CALL' }, 'pale spots')[0]).toMatch(/Lived sign:.*pale spots.*healed scar/)
+        expect(describeLivedStory(null, undefined)).toEqual([])
+    })
+
+    it('gives the same food several signs, and none that can be drawn as the food', () => {
+        for (const dna of DNA_IDS) {
+            const drawn = Array.from({ length: 60 }, (_, index) => resolveMotif(`seed-${index}`, { dna, feat: null }))
+            expect(new Set(drawn)).toEqual(new Set(DNA_MOTIFS[dna]))
+            expect(DNA_MOTIFS[dna].join(' ')).not.toMatch(/berr|grape|mushroom|grass|leaf|leaves|bead|crystal|gem\b/i)
+        }
+    })
+
+    it('recognises a sign, the old ones without a label too', () => {
+        expect(isLivedSign(`${SIGN_LABEL} a dark tip`)).toBe(true)
+        expect(isLivedSign('The torso features distinct clusters of small bead-like bumps, reminiscent of berries, in deep red and blue')).toBe(true)
+        expect(isLivedSign('plates in deep red and blue')).toBe(false)
     })
 
     it('reads only the names it knows', () => {

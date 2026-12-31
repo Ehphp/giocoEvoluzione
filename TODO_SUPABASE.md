@@ -1,5 +1,11 @@
 # TODO Supabase
 
+## 2026-12-31 — Segni del cibo diversi, non più ereditati come pelle: DA FARE
+
+Basta bacche rosse e blu su tutte. Nessuna migration, nessun secret.
+
+- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
+
 ## 2026-12-31 — La dieta è della creatura: FATTO
 
 Una colonna sui cuccioli, una tabella con il cibo riportato, due funzioni nuove. Tutte le forme esistenti diventano onnivore. Nessun secret.

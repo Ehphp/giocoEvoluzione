@@ -1,6 +1,7 @@
 import type { LivedStory } from '../../survival/lived-adaptations.ts'
-import type { DnaId, FeatId, MutationId } from '../../survival/types.ts'
+import type { FeatId, MutationId } from '../../survival/types.ts'
 import type { EvolutionFunctionId } from '../evolution-targets.ts'
+import { SIGN_LABEL } from './lived-sign.ts'
 
 /**
  * What the forest asks of an evolution, told to the concept model.
@@ -32,17 +33,6 @@ export const LIVED_ADAPTATION_DIRECTIONS: Readonly<Record<MutationId, LivedAdapt
     CAMOUFLAGE: { need: 'vanish into its surroundings', functions: ['CAMOUFLAGE'] },
 })
 
-/** What the food and the fights leave on the new part. Shapes first: they survive any style. */
-export const DNA_MOTIFS: Readonly<Record<DnaId, string>> = Object.freeze({
-    MEADOW: 'meadow grass: long slender blades, layered and slightly bent, with pale tips',
-    BERRY: 'berries: round glossless bead-like bumps in small clusters, in deep red and blue',
-    FUNGUS: 'mushrooms: rounded caps, fine gill ridges underneath and pale round spots',
-    AMETHYST: 'amethyst: chunky faceted violet points with flat opaque faces',
-    RUNNER: 'a swift running animal: smooth swept-back outlines and thin lengthwise stripes',
-    ARMORED: 'an armoured animal: thick overlapping rounded scutes with worn edges',
-    PREDATOR: 'a predator: hooked, tapering points and dark tiger-like stripes',
-})
-
 /** The sign a feat leaves on it. Small: the motif leads. */
 export const FEAT_SIGNS: Readonly<Record<FeatId, string>> = Object.freeze({
     AMBUSH: 'its points lean forward, as if ready to strike',
@@ -56,11 +46,11 @@ export const FEAT_SIGNS: Readonly<Record<FeatId, string>> = Object.freeze({
 })
 
 /** How this very creature earned it. An accent on the mutation: it never decides its form, and never adds another one. */
-export function describeLivedStory(story: LivedStory | null | undefined): readonly string[] {
-    if (!story) return []
+export function describeLivedStory(story: LivedStory | null | undefined, motif: string | undefined): readonly string[] {
+    if (!story || !motif) return []
 
     return [
-        `LIVED STORY: the new part carries a small memory of ${DNA_MOTIFS[story.dna]}. Give it exactly one visualDetails entry, as a minor accent of shape or pattern on a part whose form comes from elsewhere; conceptName and mutationIdea do not mention it.${story.feat ? ` One more visualDetails entry adds this sign, on the same part: ${FEAT_SIGNS[story.feat]}.` : ''} It is living tissue of the creature in its drawing style, never a separate object, plant or animal, and every other rule wins over it.`,
+        `LIVED STORY: one visualDetails entry starts with "${SIGN_LABEL}" and gives the new part this: ${motif}. It is a small accent of shape or pattern in the skin of a part whose form comes from elsewhere, about a tenth of its surface, never balls, beads, fruits or anything stuck on; conceptName and mutationIdea do not mention it.${story.feat ? ` One more visualDetails entry, with the same beginning, adds this sign on the same part: ${FEAT_SIGNS[story.feat]}.` : ''} It is living tissue of the creature in its drawing style, never a separate object, plant or animal, and every other rule wins over it.`,
     ]
 }
 

@@ -20,6 +20,7 @@ import {
 import type { LivedStory } from '../../survival/lived-adaptations.ts'
 import type { Abilities, AbilityId, FeatId, MutationId } from '../../survival/types.ts'
 import { LIVED_ADAPTATION_DIRECTIONS } from './lived-adaptation-directions.ts'
+import { resolveMotif } from './lived-sign.ts'
 import { resolveLivingAnswer } from './living-answers.ts'
 import { resolveHeadFocus, type HeadFocusId } from './head-focus.ts'
 import { resolveSkinHeritage, type SkinHeritage } from './skin-heritage.ts'
@@ -50,6 +51,8 @@ export type FluxEvolutionPlan = Readonly<{
     abilities: Abilities
     /** How the leading one was earned. */
     livedStory?: LivedStory
+    /** The sign its food leaves on the part, one in turn. */
+    livedMotif?: string
     capability: EvolutionCapability
     bodyPlanMutationId?: BodyPlanMutationId
     bodyPlanId: BodyPlanId
@@ -221,7 +224,7 @@ export function buildFluxEvolutionPlan(input: {
         ...(input.livedAdaptations?.length ? { livedAdaptations: input.livedAdaptations } : {}),
         ...(answer ? { livingAnswer: answer.form } : {}),
         abilities,
-        ...(input.livedStory ? { livedStory: input.livedStory } : {}),
+        ...(input.livedStory ? { livedStory: input.livedStory, livedMotif: resolveMotif(input.seed ?? '', input.livedStory) } : {}),
         ...(input.seed ? { inspiration: resolveInspiration(input.seed) } : {}),
         ...(input.evolutionTargetId === 'HEAD_AND_CROWN' ? { headFocus: resolveHeadFocus(input.seed ?? '', lead) } : {}),
         capability: capability.capability,

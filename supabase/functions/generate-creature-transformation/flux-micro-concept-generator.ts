@@ -343,7 +343,7 @@ export function composeFluxMicroConceptInstructions(
             : []),
         ...(retryForDrawing ? [DRAWABLE_CONCEPT_RETRY] : []),
         ...(retryForTail ? [drawableTailRetry(contract.resultTopology.tailCount)] : []),
-        ...describeLivedStory(plan.livedStory),
+        ...describeLivedStory(plan.livedStory, plan.livedMotif),
         // With its form already given, all the inspiration would bring to a torso is a coat that ends there, to a tail a covering that
         // hides which tail it is, and to a back that matures a row of spines.
         ...(((bodyShapePresentationLock || tailPresentationLock) && (plan.livingAnswer || plan.lineage.isMaturing)) || (dorsalPresentationLocalityLock && plan.lineage.isMaturing) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
