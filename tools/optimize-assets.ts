@@ -56,7 +56,14 @@ const ASSETS: readonly AssetSpec[] = [
         output: 'branding/evori-logo',
         widths: [300, 600, 900],
         budgetKb: 150,
-        reason: 'Widest use is 300 CSS px on the home screen (`.home-brand__logo`), so 1x/2x/3x of that.',
+        reason: 'Three steps for the compact header and the larger sign-in and loading marks.',
+    },
+    {
+        source: 'battle/backgrounds/home-clearing.png',
+        output: 'battle/backgrounds/home-clearing',
+        widths: [720, 863],
+        budgetKb: 220,
+        reason: 'Portrait home stage, capped at the original painted width.',
     },
     {
         source: 'battle/backgrounds/enchanted-forest.png',

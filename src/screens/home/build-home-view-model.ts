@@ -185,7 +185,7 @@ export function buildHomeViewModel(input: BuildHomeViewModelInput): HomeViewMode
             visualVersions,
         },
         stage: {
-            backgroundSrc: ASSETS.scenery.forest,
+            backgroundSrc: ASSETS.scenery.clearing,
             backgroundFallbackSrc: HOME_BACKGROUND_FALLBACK,
         },
         resources: input.survivalEnergy ? [buildEnergyResource(input.survivalEnergy, input.becoming, input.nest)] : [],
