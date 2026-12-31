@@ -103,8 +103,9 @@ export const STRIKES: Readonly<Record<StrikeId, StrikeProfile>> = Object.freeze(
         windupTicks: 7, strikeTicks: 5, recoveryTicks: 7, missTicks: 9, cooldownTicks: 14,
         speed: 520, damage: 36, ambushFactor: 1.9, stunTicks: 3, staminaCost: 14,
     }),
+    // Shorter than a bite's: a prey that answers one late still lands its own blow, and the stun is its way out.
     CHARGE: Object.freeze({
-        windupTicks: 6, strikeTicks: 8, recoveryTicks: 6, missTicks: 8, cooldownTicks: 70,
+        windupTicks: 4, strikeTicks: 8, recoveryTicks: 6, missTicks: 8, cooldownTicks: 70,
         speed: 430, damage: 24, ambushFactor: 1, stunTicks: 24, staminaCost: 30,
     }),
 })

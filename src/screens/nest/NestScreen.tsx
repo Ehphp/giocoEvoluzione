@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
-import { ASSETS, fallbackToDefaultCreatureImage } from '../../ui/assets'
+import { ASSETS } from '../../ui/assets'
+import { CreatureImage } from '../../ui/CreatureImage'
 import { AppShell, Button, Chip, ConfirmDialog, Notice, Panel, ProgressBar, ScreenHeader, SectionLabel } from '../../ui/components'
 import { DnaIcon, SparkIcon } from '../../ui/icons'
 import type { NestCubViewModel, NestGrowthViewModel, NestViewModel } from './types'
@@ -26,7 +27,7 @@ function CubCard({ cub, imageUrl, action }: { cub: NestCubViewModel; imageUrl: s
             <Panel className="nest-cub">
                 {/* Not drawn yet: its parent, as small as it was born. */}
                 <span className="nest-cub__portrait" data-size={cub.size} aria-hidden="true">
-                    <img src={imageUrl} alt="" onError={(event) => fallbackToDefaultCreatureImage(event.currentTarget)} />
+                    <CreatureImage src={imageUrl} />
                 </span>
                 <div className="nest-cub__copy">
                     <strong>{cub.name}</strong>
@@ -48,7 +49,7 @@ function GrowingCub({ growth, imageUrl, isBusy, onGrow }: { growth: NestGrowthVi
     return (
         <Panel className="nest-card nest-growing" role="status" aria-live="polite">
             <span className={`nest-growing__portrait ${isWaiting ? 'is-waiting' : ''}`} aria-hidden="true">
-                <img src={imageUrl} alt="" onError={(event) => fallbackToDefaultCreatureImage(event.currentTarget)} />
+                <CreatureImage src={imageUrl} />
             </span>
             <div className="nest-growing__copy">
                 <h2>{title}</h2>

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { ASSETS, srcSetFor } from '../../ui/assets'
-import { AppShell, Notice, Panel } from '../../ui/components'
+import { AppShell, Notice, Panel, Spinner } from '../../ui/components'
 
 import './SystemScreens.css'
 
@@ -22,18 +22,23 @@ function CenteredCard({ children, ...rest }: { children: ReactNode } & React.HTM
     )
 }
 
-/** Shown while the session and profile are being restored. */
-export function BootScreen() {
+/** Covers whatever is not ready to be seen: the player meets a finished picture, never its first draft. */
+export function LoadingScreen({ title, description }: { title: string; description: string }) {
     return (
         <AppShell sceneryUrl={SCENERY} sceneryFallbackUrl={ASSETS.scenery.fallback}>
             <CenteredCard role="status" aria-live="polite" aria-busy="true">
                 <span className="ev-eyebrow">Un momento</span>
-                <h1>Preparazione in corso</h1>
-                <p className="system-card__copy">Sto ritrovando il tuo profilo e la tua creatura.</p>
-                <span className="system-card__spinner" aria-hidden="true" />
+                <h1>{title}</h1>
+                <p className="system-card__copy">{description}</p>
+                <Spinner />
             </CenteredCard>
         </AppShell>
     )
+}
+
+/** Shown while the session, the profile and the portrait of the creature are being restored. */
+export function BootScreen() {
+    return <LoadingScreen title="Preparazione in corso" description="Sto ritrovando il tuo profilo e la tua creatura." />
 }
 
 /** Shown when the Supabase environment variables are missing. */

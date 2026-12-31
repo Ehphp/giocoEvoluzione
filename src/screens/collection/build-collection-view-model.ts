@@ -3,7 +3,6 @@ import { innateTraitsOf } from '../../../shared/survival/innate-traits.ts'
 import { EVOLUTION_TARGET_BY_ID, isEvolutionTargetId } from '../../../shared/creature-transformations/evolution-targets.ts'
 import { buildCreatureVisualVersions } from '../../components/creature-visual-progression/visual-versions'
 import type { CreatureNest } from '../../lib/creature-nest-api'
-import { ASSETS } from '../../ui/assets'
 import { describeMass } from '../../ui/creature-size-copy'
 import { describeInnateSides } from '../../ui/innate-trait-copy'
 import { nameBirth } from '../../ui/mutation-copy'
@@ -39,7 +38,7 @@ export function buildCollectionViewModel({
             versionNumber: visualVersionNumber ?? 1,
             visualTraitId: null,
             conceptName: null,
-            signedUrl: visualUrl ?? ASSETS.creatures.default,
+            signedUrl: visualUrl ?? '',
         },
     })
     const active = versions.find(({ isCurrent }) => isCurrent)

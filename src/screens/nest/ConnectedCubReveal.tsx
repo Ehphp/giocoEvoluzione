@@ -5,7 +5,6 @@ import { LIVED_ADAPTATIONS } from '../../../shared/survival/lived-adaptations.ts
 import type { MutationId } from '../../../shared/survival/types.ts'
 import { fetchCreatureBecoming } from '../../lib/creature-becoming-api'
 import { fetchCubPortrait, welcomeCub, type CubPortrait } from '../../lib/cub-growth-api'
-import { ASSETS } from '../../ui/assets'
 import { describeInnateTrait } from '../../ui/innate-trait-copy'
 import { CubReveal } from './CubReveal'
 
@@ -66,7 +65,7 @@ export function ConnectedCubReveal({ creatureId, onWelcomed, onClose }: Connecte
                 description: loaded.portrait.description,
                 trait: traitOf(loaded),
                 imageUrl: loaded.portrait.imageUrl,
-                parentImageUrl: loaded.portrait.parentImageUrl ?? ASSETS.creatures.default,
+                parentImageUrl: loaded.portrait.parentImageUrl ?? '',
             } : null}
             isBusy={isBusy}
             errorMessage={errorMessage}

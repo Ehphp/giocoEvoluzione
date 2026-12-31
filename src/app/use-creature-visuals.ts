@@ -53,6 +53,12 @@ export type LineageVisualSummary = Record<
 const REFRESH_MARGIN_MS = 30_000
 const MINIMUM_REFRESH_DELAY_MS = 15_000
 
+/** The artwork of one creature, with whose it is: another creature must never be shown wearing it. */
+type ActivePortrait = Readonly<{ creatureId: string; official: OfficialVisual | null; progress: VisualProgressSummary | null; hasFailed: boolean }>
+
+/** `MISSING` is a portrait that could not be read; it is asked for again by itself. */
+export type PortraitState = 'READY' | 'LOADING' | 'MISSING'
+
 async function loadVisual(creatureId: string) {
     const [visual, progression] = await Promise.all([
         getCurrentCreatureVisual({ operation: 'GET_CURRENT_VISUAL', creatureId }),
@@ -99,8 +105,7 @@ export function useCreatureVisuals(input: {
     refreshProfile: () => Promise<void>
 }) {
     // --- state -----------------------------------------------------------------
-    const [officialVisual, setOfficialVisual] = useState<OfficialVisual | null>(null)
-    const [visualProgress, setVisualProgress] = useState<VisualProgressSummary | null>(null)
+    const [portrait, setPortrait] = useState<ActivePortrait | null>(null)
     const [lineageVisuals, setLineageVisuals] = useState<LineageVisualSummary>({})
     /**
      * Bumped by the two handlers that change a visual. The lineage record carries no version, so a
@@ -117,11 +122,18 @@ export function useCreatureVisuals(input: {
         lineages.map((lineage) => `${lineage.id}:${lineage.creature.id}`).join('|'),
     )
 
+    const activePortrait = portrait && portrait.creatureId === activeCreature?.id ? portrait : null
+    const officialVisual = activePortrait?.official ?? null
+    const visualProgress = activePortrait?.progress ?? null
+    // Without generated artwork there is nothing to wait for: the starting image is the creature.
+    const portraitState: PortraitState = !isCreatureVisualProgressionEnabled || officialVisual
+        ? 'READY'
+        : activePortrait?.hasFailed ? 'MISSING' : 'LOADING'
+
     // --- effects ---------------------------------------------------------------
     useEffect(() => {
         if (!isCreatureVisualProgressionEnabled || !profile || !activeCreature) {
-            setOfficialVisual(null)
-            setVisualProgress(null)
+            setPortrait(null)
             return
         }
 
@@ -132,8 +144,7 @@ export function useCreatureVisuals(input: {
             try {
                 const next = await loadVisual(activeCreature.id)
                 if (!active) return
-                setOfficialVisual(next.official)
-                setVisualProgress(next.progress)
+                setPortrait({ creatureId: activeCreature.id, official: next.official, progress: next.progress, hasFailed: false })
                 const wait = Math.max(
                     MINIMUM_REFRESH_DELAY_MS,
                     Date.parse(next.expiresAt) - Date.now() - REFRESH_MARGIN_MS,
@@ -142,8 +153,16 @@ export function useCreatureVisuals(input: {
                     void load()
                 }, wait)
             } catch {
-                // The stable base asset remains the UI fallback during rollout or URL errors.
-                if (active) setOfficialVisual(null)
+                if (!active) return
+                setPortrait((current) => ({
+                    creatureId: activeCreature.id,
+                    official: null,
+                    progress: current?.creatureId === activeCreature.id ? current.progress : null,
+                    hasFailed: true,
+                }))
+                refreshTimer = window.setTimeout(() => {
+                    void load()
+                }, MINIMUM_REFRESH_DELAY_MS)
             }
         }
 
@@ -191,12 +210,18 @@ export function useCreatureVisuals(input: {
     }, [stableLineages, visualsRevision])
 
     // --- handlers --------------------------------------------------------------
-    /** Called after an adoption: drops the stale URL and lets the effect above reload. */
+    /** Reads the new artwork before anyone goes back to look at it, so the form it replaces never shows again. */
+    const reloadActive = useCallback(async (creatureId: string) => {
+        const next = await loadVisual(creatureId)
+        setPortrait({ creatureId, official: next.official, progress: next.progress, hasFailed: false })
+    }, [])
+
+    /** Called after an adoption. When the new artwork cannot be read, the effect above tries again. */
     const onVisualChanged = useCallback(async () => {
-        setOfficialVisual(null)
+        if (activeCreature) await reloadActive(activeCreature.id).catch(() => setPortrait(null))
         setVisualsRevision((revision) => revision + 1)
         await refreshProfile()
-    }, [refreshProfile])
+    }, [activeCreature, refreshProfile, reloadActive])
 
     const selectVisualVersion = useCallback(
         async (selection: { creatureId: string; targetVersionId: string; currentVersionId: string }) => {
@@ -207,16 +232,12 @@ export function useCreatureVisuals(input: {
                 expectedCurrentVisualVersionId: selection.currentVersionId,
             })
             // Only the active creature is on screen; the others reload with the revision bump.
-            if (activeCreature?.id === selection.creatureId) {
-                const next = await loadVisual(selection.creatureId)
-                setOfficialVisual(next.official)
-                setVisualProgress(next.progress)
-            }
+            if (activeCreature?.id === selection.creatureId) await reloadActive(selection.creatureId)
             setVisualsRevision((revision) => revision + 1)
             await refreshProfile()
         },
-        [activeCreature?.id, refreshProfile],
+        [activeCreature?.id, refreshProfile, reloadActive],
     )
 
-    return { officialVisual, visualProgress, lineageVisuals, onVisualChanged, selectVisualVersion }
+    return { officialVisual, visualProgress, portraitState, lineageVisuals, onVisualChanged, selectVisualVersion }
 }

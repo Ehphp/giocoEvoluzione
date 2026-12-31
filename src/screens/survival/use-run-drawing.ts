@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-/** Slow drawings do not hold the forest back: they take over when they arrive. */
-const PATIENCE_MS = 6_000
+/** How long the loading screen waits. A drawing later than this is left out: nothing changes look during a run. */
+const PATIENCE_MS = 20_000
 
 type Drawing = Readonly<{ destroy?: () => void }>
 
@@ -20,15 +20,18 @@ export function useRunDrawing<T extends Drawing>(load: (() => Promise<T>) | unde
 
     useEffect(() => {
         let isCurrent = true
+        let isLate = false
         let shown: T | null = null
+        let patience: number | undefined
 
         async function start(loadOnce: () => Promise<T>) {
             try {
                 const loaded = await loadOnce()
-                if (!isCurrent) {
+                if (!isCurrent || isLate) {
                     loaded.destroy?.()
                     return
                 }
+                window.clearTimeout(patience)
                 shown = loaded
                 setDrawing(loaded)
             } catch (error) {
@@ -38,8 +41,11 @@ export function useRunDrawing<T extends Drawing>(load: (() => Promise<T>) | unde
         }
 
         if (!startingLoad) return
+        patience = window.setTimeout(() => {
+            isLate = true
+            setIsAwaited(false)
+        }, PATIENCE_MS)
         void start(startingLoad)
-        const patience = window.setTimeout(() => setIsAwaited(false), PATIENCE_MS)
 
         return () => {
             isCurrent = false

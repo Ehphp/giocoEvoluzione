@@ -115,7 +115,7 @@ Adding a new colour means adding a family to the palette, never a hex in a compo
 `src/ui/components.tsx` is the vocabulary:
 
 `AppShell` · `Panel` · `Button` · `IconButton` · `Chip` · `Pill` · `Badge` ·
-`SectionLabel` · `Avatar` · `ProgressBar` · `Overlay` · `SheetHeader` · `Notice` · `Toast`
+`SectionLabel` · `Avatar` · `ProgressBar` · `Spinner` · `Overlay` · `SheetHeader` · `Notice` · `Toast`
 
 `ScreenTransition` is a primitive too, but it lives in its own file because it wraps whole screens
 rather than sitting inside one — see §5.
@@ -194,6 +194,9 @@ Rules that keep it honest:
 - **`prefers-reduced-motion` is handled once**, in `theme.css`, by collapsing the duration *and*
   the travel tokens. A 1ms slide is a jump; a 1ms cut is a cut. Never add a motion value that
   bypasses those tokens.
+- **Nothing is shown before it is itself.** What is not ready is covered by `LoadingScreen`, or its frame stays empty: a first
+  draft that turns into the right picture, or another creature standing in, reads as a bug. The boot waits for the portrait
+  (`use-first-portrait.ts`), a run for its drawings (`use-run-drawing.ts`), and one that comes too late is left out.
 - The outgoing screen is re-rendered, not re-mounted, so its scroll position and state survive the
   exit. Do not restructure the layers in a way that changes that — see the test for what it costs.
 
@@ -278,6 +281,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   picked during a run and dies with it. Never call one by the name of the other in the interface.
 - **Same for the counters of a run.** *Vita* is health, *cibo* is the hunger bar, *energia* is only what is carried home
   and spent on evolutions. Eating feeds all of them, so a text that says "energia" for hunger makes the game unreadable.
+- **An adaptation is named after what it does**, never after a part of the body (`mutation-copy.ts`): "Udito lontano", not
+  "Orecchie grandi". The drawing answers a need in its own way, so a part in the name is a promise nobody keeps.
 - **A real evolution is worth one gain and one cost in the forest** (`innate-traits.ts`), for the last three
   parts evolved. Whoever chooses the pair picks names from the closed lists, never numbers, and anything
   invalid falls back to the table. The words are in `src/ui/innate-trait-copy.ts`.

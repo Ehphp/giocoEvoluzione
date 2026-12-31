@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 
-import { fallbackToDefaultCreatureImage } from '../../../ui/assets'
+import { CreatureImage } from '../../../ui/CreatureImage'
 import { layOutFamily, type FamilyPlace } from '../lay-out-family'
 import type { Specimen } from '../types'
 
@@ -56,7 +56,7 @@ export function FamilyTree({ specimens, selectedId, onSelect }: FamilyTreeProps)
                         onClick={() => onSelect(specimen.id)}
                     >
                         <span className="family-tree__portrait">
-                            <img src={specimen.image} alt="" loading="lazy" onError={(event) => fallbackToDefaultCreatureImage(event.currentTarget)} />
+                            <CreatureImage src={specimen.image} loading="lazy" />
                         </span>
                         <span className="family-tree__label">{specimen.isActive ? 'In uso' : `Gen. ${specimen.generation}`}</span>
                     </button>

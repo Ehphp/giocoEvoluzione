@@ -51,7 +51,7 @@ describe('the nest', () => {
     it('tells how this body has its young', () => {
         expect(build(NEST, 0, 8).next.title).toBe('Depone 4 o 5 uova')
         expect(build(NEST, 0, 50).next.title).toBe('Depone 3 uova')
-        expect(build(NEST, 0, 200).next).toMatchObject({ title: 'Partorisce 1 o 2 cuccioli', marks: ['Corazza', 'Zampe lunghe'] })
+        expect(build(NEST, 0, 200).next).toMatchObject({ title: 'Partorisce 1 o 2 cuccioli', marks: ['Resistenza', 'Corsa veloce'] })
     })
 
     it('stops raising at the end of the day, not laying', () => {
@@ -91,14 +91,14 @@ describe('the nest', () => {
     it('tells how a cub was earned, in its name and in its origin', () => {
         const story = { dna: 'FUNGUS', feat: 'CLOSE_CALL' } as const
         const { cubs } = build({ ...NEST, litter: { ...NEST.litter!, cubs: [{ ...CUB, adaptation: 'HORNS', isLived: true, story }] } }, 0)
-        expect(cubs[0]).toMatchObject({ name: 'Corna del sopravvissuto', originLabel: 'Dal DNA di funghi \u00b7 Salvo per un soffio' })
+        expect(cubs[0]).toMatchObject({ name: 'Carica potente del sopravvissuto', originLabel: 'Dal DNA di funghi \u00b7 Salvo per un soffio' })
         expect(readNest({ marks: { HORNS: 1, ARMOR: 1 }, stories: { HORNS: story, ARMOR: { dna: 'MOON' } } }).stories).toEqual({ HORNS: story })
     })
 
     it('names a cub born by chance after its part, unless its look is certain', () => {
         const nameOf = (adaptation: 'HORNS' | 'WEBBED_FEET') => build({ ...NEST, litter: { ...NEST.litter!, cubs: [{ ...CUB, adaptation, isLived: false }] } }, 0).cubs[0]?.name
         expect(nameOf('HORNS')).toBe('Testa nuova')
-        expect(nameOf('WEBBED_FEET')).toBe('Zampe palmate')
+        expect(nameOf('WEBBED_FEET')).toBe('Nuoto')
     })
 
     it('ignores what it does not understand', () => {

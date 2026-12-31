@@ -14,6 +14,7 @@ import { isCreatureVisualProgressionEnabled, useEvolutionRoute } from './app/use
 import { loadScenery } from './app/load-scenery'
 import { isIllustratedRunEnabled, useCreatureRig } from './app/use-creature-rig'
 import { useCreatureVisuals } from './app/use-creature-visuals'
+import { useFirstPortrait } from './app/use-first-portrait'
 import { isNestEnabled, useCreatureNest } from './app/use-creature-nest'
 import { ConnectedCubReveal } from './screens/nest/ConnectedCubReveal'
 import { ConnectedNestScreen } from './screens/nest/ConnectedNestScreen'
@@ -58,12 +59,13 @@ function App() {
     profileId,
     isOnline,
   })
-  const { officialVisual, visualProgress, lineageVisuals, onVisualChanged, selectVisualVersion } = useCreatureVisuals({
+  const { officialVisual, visualProgress, portraitState, lineageVisuals, onVisualChanged, selectVisualVersion } = useCreatureVisuals({
     profile: auth.profile,
     activeCreature,
     lineages: auth.lineages,
     refreshProfile,
   })
+  const isPortraitHere = useFirstPortrait({ profileId, state: portraitState, url: officialVisual?.signedUrl })
   const { readyCreatureId, dismiss: dismissReadyCreature } = useUnfinishedDrawings({
     profileId,
     isEnabled: isCreatureVisualProgressionEnabled,
@@ -113,13 +115,14 @@ function App() {
         profile: auth.profile,
         creature: activeCreature,
         officialVisualUrl: officialVisual?.signedUrl,
+        portraitState,
         visualVersionNumber: visualProgress?.currentVersion.versionNumber ?? officialVisual?.versionNumber,
         visualTrait: visualProgress?.currentVersion.visualTraitId ?? officialVisual?.visualTraitId ?? null,
         visualHistory: visualProgress?.history,
         currentVisualVersionId: visualProgress?.currentVersion.id ?? officialVisual?.versionId,
       })
       : null,
-    [activeCreature, auth.profile, becoming, errorMessage, isOnline, nest, officialVisual?.signedUrl, officialVisual?.versionId, officialVisual?.versionNumber, officialVisual?.visualTraitId, survivalEnergy, visualProgress],
+    [activeCreature, auth.profile, becoming, errorMessage, isOnline, nest, officialVisual?.signedUrl, officialVisual?.versionId, officialVisual?.versionNumber, officialVisual?.visualTraitId, portraitState, survivalEnergy, visualProgress],
   )
 
   function handleOpenCreatureEvolution(lineageId: string) {
@@ -210,6 +213,9 @@ function App() {
         ),
       }
     }
+
+    // The creature comes on stage as it is, or not yet: never as another one first.
+    if (!isPortraitHere) return { id: 'boot', node: <BootScreen /> }
 
     if (currentScreen === 'creature-evolution' && isCreatureVisualProgressionEnabled && !isNestEnabled && evolutionCreature) {
       return {

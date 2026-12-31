@@ -250,7 +250,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
                 {route === 'cub-reveal' ? (
                     <CubReveal
                         cub={{
-                            name: 'Corazza del sopravvissuto',
+                            name: 'Resistenza del sopravvissuto',
                             description: 'Placche spesse e arrotondate lungo la schiena, con una vecchia cicatrice.',
                             trait: 'Nel bosco hai più vita, ma sei un po’ più lento.',
                             imageUrl: ASSETS.creatures.default,

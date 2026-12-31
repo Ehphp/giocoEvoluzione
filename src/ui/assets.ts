@@ -17,7 +17,8 @@
  * a file nobody produces; `npm run assets:check` catches the mismatch in either direction.
  */
 
-const DEFAULT_CREATURE_IMAGE = '/assets/battle/creatures/verdant-hatchling.webp'
+/** The first hatchling. Only the species born from it still show it, as their own first form: never a stand-in. */
+const ORIGINAL_HATCHLING_IMAGE = '/assets/battle/creatures/verdant-hatchling.webp'
 const INKED_HATCHLING_IMAGE = '/assets/battle/creatures/verdant-hatchling-inked.webp'
 
 /** Starting images that ship with the app, keyed by the hash of their master, which names them in Storage. */
@@ -37,12 +38,10 @@ export const ASSETS = {
     },
 
     creatures: {
-        default: DEFAULT_CREATURE_IMAGE,
-        player: DEFAULT_CREATURE_IMAGE,
+        /** What every new lineage starts from, and what stands in for a picture that does not load. */
+        default: INKED_HATCHLING_IMAGE,
+        original: ORIGINAL_HATCHLING_IMAGE,
         amethyst: '/assets/battle/creatures/amethyst-hatchling.webp',
-        base: DEFAULT_CREATURE_IMAGE,
-        /** What lineages born since the inked style start from. */
-        inkedBase: INKED_HATCHLING_IMAGE,
     },
 
 } as const
@@ -104,8 +103,10 @@ export function fallbackToDefaultCreatureImage(image: HTMLImageElement): void {
 /** Serves a base form from the bundle, in the drawing its lineage was born with. */
 export function withResolvedCreatureImage<T extends { signedUrl: string, versionNumber?: number, isBaseVersion?: boolean }>(visual: T): T {
     if (visual.isBaseVersion !== true && visual.versionNumber !== 1) return visual
+    // Not known yet: an empty frame is honest, somebody else's creature is not.
+    if (!visual.signedUrl) return visual
     // Already resolved: its new address no longer says which drawing it was.
     if (Object.values<string>(ASSETS.creatures).includes(visual.signedUrl)) return visual
     const sha256 = /[a-f0-9]{64}(?=\.png)/.exec(visual.signedUrl)?.[0] ?? ''
-    return { ...visual, signedUrl: SHIPPED_BASE_IMAGES[sha256] ?? ASSETS.creatures.default }
+    return { ...visual, signedUrl: SHIPPED_BASE_IMAGES[sha256] ?? ASSETS.creatures.original }
 }

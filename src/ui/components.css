@@ -989,3 +989,14 @@
     clip-path: inset(50%);
     white-space: nowrap;
 }
+
+/* Something is on its way. */
+.ev-spinner {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--ev-r-pill);
+    border: 3px solid rgba(46, 62, 44, .16);
+    border-top-color: var(--ev-player-strong);
+    animation: ev-spin 900ms linear infinite;
+}

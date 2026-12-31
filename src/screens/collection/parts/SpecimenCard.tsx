@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { fallbackToDefaultCreatureImage } from '../../../ui/assets'
+import { CreatureImage } from '../../../ui/CreatureImage'
 import { Panel, Pill } from '../../../ui/components'
 import { EvolutionTargetIcon } from '../../../ui/icons'
 import type { Specimen } from '../types'
@@ -16,7 +16,7 @@ export function SpecimenCard({ specimen, children }: { specimen: Specimen; child
     return (
         <Panel className="specimen">
             <div className="specimen__stage">
-                <img src={specimen.image} alt={specimen.name} onError={(event) => fallbackToDefaultCreatureImage(event.currentTarget)} />
+                <CreatureImage src={specimen.image} alt={specimen.name} />
                 {specimen.isActive ? <Pill className="specimen__badge">In uso</Pill> : null}
             </div>
             <div className="specimen__name">

@@ -88,6 +88,45 @@ describe('SurvivalScreen', () => {
         expect(run.destroy.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(scenery.destroy!).mock.invocationCallOrder[0]!)
     })
 
+    it('covers the forest until its drawings are the right ones', async () => {
+        const look = { destroy: vi.fn() } as unknown as CreatureLook
+        let deliver = (_: CreatureLook) => {}
+        const cover = () => document.querySelector('.survival-screen__loading')!.getAttribute('data-done')
+
+        await act(async () => root.render(
+            <SurvivalScreen traits={TRAITS} initialSpecies="GRAZER" loadLook={() => new Promise((resolve) => { deliver = resolve })} onHarvest={onHarvest} onLeave={onLeave} />,
+        ))
+        await vi.waitFor(() => expect(run.start).toHaveBeenCalled())
+        await act(async () => lastRun().onHud(HUD))
+        expect(cover()).toBe('false')
+        expect(document.querySelector('[data-testid="survival-joystick"]')).toBeNull()
+        // Whoever is tired of waiting can still leave.
+        expect(button('Esci dalla partita')).toBeDefined()
+
+        await act(async () => deliver(look))
+        await vi.waitFor(() => expect(cover()).toBe('true'))
+        expect(run.setLook).toHaveBeenLastCalledWith(look)
+    })
+
+    it('never changes the drawings once the run is on screen', async () => {
+        vi.useFakeTimers()
+        try {
+            const look = { destroy: vi.fn() } as unknown as CreatureLook
+            let deliver = (_: CreatureLook) => {}
+
+            await act(async () => root.render(
+                <SurvivalScreen traits={TRAITS} initialSpecies="GRAZER" loadLook={() => new Promise((resolve) => { deliver = resolve })} onHarvest={onHarvest} onLeave={onLeave} />,
+            ))
+            await act(async () => vi.advanceTimersByTimeAsync(20_000))
+            expect(document.querySelector('.survival-screen__loading')!.getAttribute('data-done')).toBe('true')
+            await act(async () => deliver(look))
+            expect(run.setLook).not.toHaveBeenCalled()
+            expect(look.destroy).toHaveBeenCalled()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
     it('starts nothing until a side is chosen', async () => {
         await act(async () => root.render(<SurvivalScreen traits={TRAITS} onHarvest={onHarvest} onEvolveCreature={onEvolveCreature} onLeave={onLeave} />))
         expect(run.start).not.toHaveBeenCalled()
@@ -153,7 +192,7 @@ describe('SurvivalScreen', () => {
         expect(run.setPaused).toHaveBeenLastCalledWith(true)
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('DNA di bacche')
 
-        await act(async () => button('Taglia piccola del digiuno')!.click())
+        await act(async () => button('Passo leggero del digiuno')!.click())
         expect(lastRun().input.evolve).toBe('SMALL')
         expect(run.setPaused).toHaveBeenLastCalledWith(false)
         expect(document.querySelector('[role="dialog"]')).toBeNull()
@@ -188,7 +227,7 @@ describe('SurvivalScreen', () => {
             ...HUD, health: 0, outcome: { result: 'DIED', killedBy: 'HUNTER', seconds: 90, harvest: 61, saved: 20, kills: 0, genes: ['LARGE'], adaptations: [{ mutation: 'LARGE', dna: 'BERRY', feat: 'AMBUSH' }], keptGenes: [] },
         }))
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ti ha preso un predatore')
-        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Grande mole da agguato')
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Tanta vita da agguato')
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ne hai persa 41')
         expect(onHarvest.mock.calls).toEqual([[expect.objectContaining({ saved: 20, keptGenes: [] })]])
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Nessun segno')

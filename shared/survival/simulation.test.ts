@@ -163,6 +163,8 @@ function play(state: SurvivalState, ticks: number, commandsAt: (tick: number) =>
     return states
 }
 
+/** The grazer of a duel. */
+const HUNTED = createSurvivalState(EMPTY_MAP, 'HUNTER', ['AMETHYST']).creatures[1]!.id
 const bite = (tick: number) => ({ [PLAYER_ID]: { wantsStrike: tick === 0 } })
 const hitsOf = (states: SurvivalState[]) => states.flatMap(({ events }) => events.filter((event) => event.type === 'HIT'))
 
@@ -174,6 +176,12 @@ describe('the hunt', () => {
         expect(states[1]!.events).toContainEqual({ type: 'STRIKE_STARTED', creatureId: PLAYER_ID })
         expect(landedAt).toBeGreaterThan(STRIKES.BITE.windupTicks)
         expect(hitsOf(states)).toHaveLength(1)
+    })
+
+    it('lets a prey that answers a bite late still stun whoever bit it', () => {
+        const states = play(duel({}, { heading: Math.PI }), 30, (tick) => ({ ...bite(tick), [HUNTED]: { wantsStrike: tick === 4 } }))
+
+        expect(hitsOf(states)).toContainEqual(expect.objectContaining({ attackerId: HUNTED, targetId: PLAYER_ID }))
     })
 
     it('hurts more when the prey never noticed', () => {

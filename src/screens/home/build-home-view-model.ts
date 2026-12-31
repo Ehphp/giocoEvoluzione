@@ -7,6 +7,7 @@ import type { PlayerCreatureRecord, ProfileRecord } from '../../lib/profile-api'
 import type { CreatureBecoming } from '../../lib/creature-becoming-api'
 import type { CreatureNest } from '../../lib/creature-nest-api'
 import type { SurvivalEnergy } from '../../lib/survival-energy'
+import type { PortraitState } from '../../app/use-creature-visuals'
 import { MUTATION_COPY } from '../../ui/mutation-copy'
 import { ASSETS } from '../../ui/assets'
 import { buildCreatureVisualVersions, type CreatureVisualVersionSource } from '../../components/creature-visual-progression/visual-versions'
@@ -23,6 +24,8 @@ export type BuildHomeViewModelInput = {
     profile: ProfileRecord
     creature: PlayerCreatureRecord
     officialVisualUrl?: string | null
+    /** Whether the portrait is known. `READY` when it is not given. */
+    portraitState?: PortraitState
     visualVersionNumber?: number | null
     visualTrait?: string | null
     visualHistory?: ReadonlyArray<CreatureVisualVersionSource>
@@ -37,7 +40,7 @@ function describeBecoming(next: CreatureBecoming['next'], isReady: boolean): str
     if (!next) return undefined
     const { name } = MUTATION_COPY[next.adaptations[0]!]
 
-    return isReady ? `Pronta a evolversi: ${name.toLowerCase()}` : `Sta diventando: ${name.toLowerCase()}`
+    return isReady ? `Pronta a evolversi: ${name.toLowerCase()}` : `Sta sviluppando: ${name.toLowerCase()}`
 }
 
 /** One line at most: why the number is not what the player expects, or how to make it grow. */
@@ -135,6 +138,7 @@ function describeProblems({ isOnline, errorMessage }: BuildHomeViewModelInput): 
 }
 
 export function buildHomeViewModel(input: BuildHomeViewModelInput): HomeViewModel {
+    const portraitState = input.portraitState ?? 'READY'
     const family = buildCreatureVisualVersions({
         history: input.visualHistory,
         currentVersionId: input.currentVisualVersionId,
@@ -144,7 +148,7 @@ export function buildHomeViewModel(input: BuildHomeViewModelInput): HomeViewMode
             versionNumber: input.visualVersionNumber ?? 1,
             visualTraitId: input.visualTrait ?? null,
             conceptName: null,
-            signedUrl: input.officialVisualUrl ?? PLAYER_CREATURE_FALLBACK,
+            signedUrl: input.officialVisualUrl ?? (portraitState === 'READY' ? PLAYER_CREATURE_FALLBACK : ''),
         },
     })
     const bloodline = family.find(({ isCurrent }) => isCurrent)?.bloodline ?? []
@@ -155,6 +159,7 @@ export function buildHomeViewModel(input: BuildHomeViewModelInput): HomeViewMode
         name: version.name,
         image: {
             src: version.signedUrl,
+            ...(version.signedUrl ? null : { state: portraitState }),
             fallbackSrc: PLAYER_CREATURE_FALLBACK,
             alt: `${input.creature.name ?? 'La tua creatura'}, Generazione ${version.generation}`,
             ...(input.visualHistory ? {

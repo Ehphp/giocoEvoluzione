@@ -43,7 +43,7 @@ describe('what the collection tells', () => {
             creature: CREATURE, visualHistory: HISTORY, currentVisualVersionId: 'v4',
             becoming: { forms: [{ trackId: 't', versionId: 'v4', adaptation: 'ARMOR', story }] } as never,
         }).specimens[3]!.mutation
-        expect([mutationOf({ dna: 'FUNGUS', feat: null }), mutationOf(null)]).toEqual(['Corazza', 'Dorso nuovo'])
+        expect([mutationOf({ dna: 'FUNGUS', feat: null }), mutationOf(null)]).toEqual(['Resistenza', 'Dorso nuovo'])
     })
 
     it('keeps the bloodline on the first row and opens one for each brother', () => {

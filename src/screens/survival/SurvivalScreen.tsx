@@ -13,6 +13,7 @@ import type { InnateTrait, MutationId, SpeciesId } from '../../../shared/surviva
 import { Button, ConfirmDialog, IconButton, Notice, Pill } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
 import { BackIcon, DnaIcon } from '../../ui/icons'
+import { LoadingScreen } from '../system/SystemScreens'
 import { MovementJoystick } from './MovementJoystick'
 import { MutationDraft } from './MutationDraft'
 import { RoleChoice } from './RoleChoice'
@@ -97,6 +98,8 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, readTime, lo
     const [isLookShown, setIsLookShown] = useState(true)
     const [isSceneryShown, setIsSceneryShown] = useState(true)
     const [frameRate, setFrameRate] = useState<number | null>(null)
+    /** The loading screen is gone: the forest under it is the finished one. */
+    const [isUncovered, setIsUncovered] = useState(false)
 
     // --- derived ---------------------------------------------------------------
     const hostRef = useRef<HTMLDivElement>(null)
@@ -193,6 +196,9 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, readTime, lo
     const isGrowing = loadState === 'loading' || (loadState === 'ready' && isAwaited)
     const isPlaying = loadState === 'ready' && !isAwaited && !outcome
 
+    // After the drawings were handed over, so the picture under the cover is already the right one.
+    useEffect(() => setIsUncovered(!isGrowing), [isGrowing])
+
     // --- handlers --------------------------------------------------------------
     function handleReload() {
         setLoadState('loading')
@@ -222,6 +228,10 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, readTime, lo
         <main className="survival-screen" aria-label="Sopravvivenza" aria-busy={isGrowing}>
             <div ref={hostRef} className="survival-screen__world" aria-hidden="true" data-testid="survival-world" />
 
+            <div className="survival-screen__loading" data-done={isUncovered}>
+                <LoadingScreen title="La foresta sta crescendo" description="Preparo il bosco e la tua creatura." />
+            </div>
+
             {isPlaying ? <MovementJoystick input={input} onMove={handleMove} onSprint={handleSprint} /> : null}
             {isPlaying && hud?.offer ? (
                 <div className="survival-screen__evolve">
@@ -236,7 +246,7 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, readTime, lo
                 <IconButton label="Esci dalla partita" onClick={() => setIsLeaveConfirmOpen(true)}>
                     <BackIcon aria-hidden="true" />
                 </IconButton>
-                {hud ? <SurvivalMeters hud={hud} /> : null}
+                {hud && !isGrowing ? <SurvivalMeters hud={hud} /> : null}
             </header>
             {frameRate === null ? null : <div className="survival-screen__frame-rate"><Pill>{frameRate} fps</Pill></div>}
             {look && isPlaying && showsFrameRate ? (
@@ -275,8 +285,6 @@ function SurvivalRun({ seed, species, traits, size, showsFrameRate, readTime, lo
                     </span>
                 </p>
             ) : null}
-
-            {isGrowing ? <p className="survival-screen__hint" role="status">La foresta sta crescendo</p> : null}
 
             {loadState === 'failed' ? (
                 <div className="survival-screen__failure">

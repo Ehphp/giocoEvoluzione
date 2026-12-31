@@ -1,3 +1,5 @@
+import type { PortraitState } from '../../app/use-creature-visuals'
+
 export type HomeNotice = {
     id: 'offline' | 'error'
     tone: 'warning' | 'error'
@@ -5,7 +7,10 @@ export type HomeNotice = {
 }
 
 export type HomeCreatureImage = {
+    /** Empty while `state` is not `READY`. */
     src: string
+    /** `READY` when it is not given. */
+    state?: PortraitState
     fallbackSrc: string
     alt: string
     scale?: number

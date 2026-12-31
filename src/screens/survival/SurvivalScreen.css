@@ -20,6 +20,19 @@
     display: block;
 }
 
+/* Over the canvas, under the way out: whoever waits can still leave. */
+.survival-screen__loading {
+    position: absolute;
+    inset: 0;
+}
+
+.survival-screen__loading[data-done='true'] {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--ev-dur-screen) var(--ev-ease-screen), visibility 0s linear var(--ev-dur-screen);
+}
+
 .survival-screen__bar {
     position: absolute;
     top: calc(var(--ev-s-3) + var(--ev-safe-top));

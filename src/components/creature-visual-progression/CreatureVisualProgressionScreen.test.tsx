@@ -148,7 +148,7 @@ describe('CreatureVisualProgressionScreen', () => {
         becomingMock.mockResolvedValue(LONG_LEGS)
         const onSpent = await renderWithEnergy(320, 1)
         expect(choice()).toBeNull()
-        expect(container.textContent).toContain('Zampe lunghe')
+        expect(container.textContent).toContain('Corsa veloce')
         expect(container.textContent).toContain('Nel bosco corri più veloce, ma curvi più largo')
         await act(async () => evolve()!.click())
         expect(openLivedMock).toHaveBeenCalledWith('creature')

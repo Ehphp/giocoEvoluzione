@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { heightOf, portraitShareOf } from '../../../shared/creature-size.ts'
-import { AppShell, Avatar, Button, Notice, Pill, PopoverMenu, ProgressBar } from '../../ui/components'
+import { AppShell, Avatar, Button, Notice, Pill, PopoverMenu, ProgressBar, Spinner } from '../../ui/components'
 import { ChevronIcon, DnaIcon, ExitIcon, FeedbackOffIcon, FeedbackOnIcon, SurvivalIcon } from '../../ui/icons'
 import { ASSETS, srcSetFor } from '../../ui/assets'
 import { playCue } from '../../ui/feedback/feedback'
@@ -52,7 +52,7 @@ function CreatureArt({ image, generation, isActive, isFetchable }: { image: Home
      * the file rather than by the creature in it.
      */
     useEffect(() => {
-        if (!isActive) return
+        if (!isActive || !source) return
         let isCurrent = true
 
         setSubject(null)
@@ -79,7 +79,11 @@ function CreatureArt({ image, generation, isActive, isFetchable }: { image: Home
         } : null),
     } as CSSProperties
 
-    if (hasFailed) {
+    if (image.state === 'LOADING') {
+        return <div className="home-stage__creature home-stage__creature--missing" role="status"><Spinner label="La tua creatura sta arrivando" /></div>
+    }
+
+    if (hasFailed || image.state === 'MISSING') {
         return <div className="home-stage__creature home-stage__creature--missing" role="img" aria-label={image.alt}>Creatura non disponibile</div>
     }
 

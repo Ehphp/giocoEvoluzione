@@ -67,8 +67,8 @@ let container: HTMLDivElement
 let root: Root
 let api: ReturnType<typeof useCreatureVisuals>
 
-function Probe({ lineages }: { lineages: readonly CreatureLineageRecord[] }) {
-    api = useCreatureVisuals({ profile: PROFILE, activeCreature: null, lineages, refreshProfile })
+function Probe({ lineages, active = null }: { lineages: readonly CreatureLineageRecord[]; active?: PlayerCreatureRecord | null }) {
+    api = useCreatureVisuals({ profile: PROFILE, activeCreature: active, lineages, refreshProfile })
     return null
 }
 
@@ -159,5 +159,34 @@ describe('useCreatureVisuals lineage thumbnails', () => {
 
         expect(rollbackCreatureVisualVersion).toHaveBeenCalledTimes(1)
         expect(lineageFetches()).toBe(2)
+    })
+})
+
+describe('useCreatureVisuals active portrait', () => {
+    const first = lineage('lineage-1', 'creature-1').creature
+    const second = lineage('lineage-2', 'creature-2').creature
+    const renderActive = (active: PlayerCreatureRecord) => act(async () => root.render(createElement(Probe, { lineages: [], active })))
+
+    it('never lends the portrait of one creature to the next', async () => {
+        await renderActive(first)
+        expect(api.officialVisual?.versionId).toBe('version-creature-1')
+
+        let deliver = () => {}
+        getCurrentCreatureVisual.mockImplementationOnce(() => new Promise((resolve) => {
+            deliver = () => resolve({ visual: { signedUrl: 'https://example.test/creature-2.webp', expiresAt: '2030-01-01T00:00:00.000Z', versionNumber: 4, versionId: 'version-creature-2', visualTraitId: 'ARMOR', isBaseVersion: false } })
+        }))
+        await renderActive(second)
+        expect(api.officialVisual).toBeNull()
+        expect(api.portraitState).toBe('LOADING')
+
+        await act(async () => deliver())
+        expect(api.officialVisual?.versionId).toBe('version-creature-2')
+        expect(api.portraitState).toBe('READY')
+    })
+
+    it('says when a portrait cannot be read', async () => {
+        getCurrentCreatureVisual.mockRejectedValueOnce(new Error('offline'))
+        await renderActive(first)
+        expect(api.portraitState).toBe('MISSING')
     })
 })

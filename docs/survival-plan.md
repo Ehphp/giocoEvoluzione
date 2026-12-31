@@ -103,7 +103,7 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
 - Un fiume attraversa il bosco con tre guadi, più pozze e pozzanghere (`shared/survival/water.ts`). Il fiume è una
   linea che non torna mai indietro: riva, distanza e guado più vicino sono una sottrazione.
 - L'acqua fonda ferma chi non nuota, il guado si passa piano e si sente da lontano.
-- Nuotano l'onnivoro, piano, e chi ha le zampe palmate. Nuotare consuma fiato e in acqua non si morde, non si schiva e
+- Nuotano l'onnivoro, piano, e chi ha l'adattamento Nuoto. Nuotare consuma fiato e in acqua non si morde, non si schiva e
   non si corre. Finito il fiato, la corrente riporta a riva: non si muore.
 - D'inverno il fiume gela: si passa ovunque ma si scivola, e si beve solo alle pozze.
 - Gli animali calcolano la strada a piedi, guado compreso, o dritta se nuotano. Un predatore senza prede gira spesso intorno alle pozze.
@@ -147,7 +147,7 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
 - L'AI riceve l'adattamento più frequente come indicazione principale del disegno; gli altri della stessa parte
   la influenzano soltanto. Nel bosco la forma tiene il vantaggio di quell'adattamento, più leggero.
 - Senza segni si sceglie a mano, come prima. I tratti già pagati con i duelli restano spendibili.
-- "Coda lunga" esiste perché la coda non aveva adattamenti. Con i bot è neutra, e un po' debole per l'onnivoro.
+- "Curve strette" (`LONG_TAIL`) esiste perché la coda non aveva adattamenti. Con i bot è neutra, e un po' debole per l'onnivoro.
 
 ## Quando proseguire dopo la fase 3
 

@@ -12,7 +12,7 @@ import './StyleTest.css'
 type StyleTestProps = { onLeave: () => void }
 
 const PORTRAITS: Partial<Record<ArchetypeId, string>> = {
-    VERDANT: ASSETS.creatures.default,
+    VERDANT: ASSETS.creatures.original,
     AMETHYST: ASSETS.creatures.amethyst,
 }
 

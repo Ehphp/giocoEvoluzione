@@ -6,22 +6,26 @@ import type { Adaptation, DnaId, FeatId, MutationId } from '../../shared/surviva
 type MutationCopy = Readonly<{ name: string; isPlural?: boolean; gain: string; cost: string }>
 type FeatCopy = Readonly<{ name: string; suffix: string; pluralSuffix?: string; effect: string }>
 
-/** Every mutation in words, always with both sides of the bargain. The numbers are in `mutations.ts`. */
+/**
+ * Every mutation in words, always with both sides of the bargain. The name says what the creature can do, never what
+ * it looks like: the drawing answers the need in its own way, and "big ears" would promise ears nobody asked for.
+ * The numbers are in `mutations.ts`.
+ */
 export const MUTATION_COPY: Readonly<Record<MutationId, MutationCopy>> = {
-    LONG_LEGS: { name: 'Zampe lunghe', isPlural: true, gain: 'Corri più veloce', cost: 'Curvi più largo' },
-    BIG_LUNGS: { name: 'Grandi polmoni', isPlural: true, gain: 'Scatti più a lungo e recuperi prima', cost: 'Hai fame un po\u2019 prima' },
-    ARMOR: { name: 'Corazza', gain: 'Subisci molti meno danni', cost: 'Sei un po\u2019 più lento' },
-    HORNS: { name: 'Corna', isPlural: true, gain: 'La carica fa molto più male', cost: 'Hai fame un po\u2019 prima' },
-    STRONG_JAWS: { name: 'Mascelle forti', isPlural: true, gain: 'Il morso fa più male', cost: 'Hai fame un po\u2019 prima' },
-    LARGE: { name: 'Grande mole', gain: 'Molta più vita', cost: 'Più fame, più rumore, meno agile' },
-    SMALL: { name: 'Taglia piccola', gain: 'Meno fame, meno rumore, più agile', cost: 'Meno vita' },
-    FAT: { name: 'Riserve di grasso', isPlural: true, gain: 'Hai più scorte di cibo e attutisci i colpi', cost: 'Parti più piano' },
-    CAMOUFLAGE: { name: 'Manto mimetico', gain: 'Se vai piano ti vedono solo da vicino', cost: 'Un po\u2019 meno vita' },
-    KEEN_EARS: { name: 'Orecchie grandi', isPlural: true, gain: 'Senti gli altri da più lontano', cost: 'Vedi un po\u2019 meno lontano' },
-    WIDE_EYES: { name: 'Occhi laterali', isPlural: true, gain: 'Vedi molto di più ai lati', cost: 'Vedi meno lontano' },
-    LONG_TAIL: { name: 'Coda lunga', gain: 'Curvi molto più stretto', cost: 'Scattare ti stanca un po\u2019 di più' },
-    WEBBED_FEET: { name: 'Zampe palmate', isPlural: true, gain: 'Attraversi il fiume a nuoto', cost: 'Corri un po\u2019 più piano' },
-    MIXED_STOMACH: { name: 'Stomaco misto', gain: 'Mangi sia piante sia carcasse', cost: 'Il tuo cibo ti sazia meno' },
+    LONG_LEGS: { name: 'Corsa veloce', gain: 'Corri più veloce', cost: 'Curvi più largo' },
+    BIG_LUNGS: { name: 'Fiato lungo', gain: 'Scatti più a lungo e recuperi prima', cost: 'Hai fame un po\u2019 prima' },
+    ARMOR: { name: 'Resistenza', gain: 'Subisci molti meno danni', cost: 'Sei un po\u2019 più lento' },
+    HORNS: { name: 'Carica potente', gain: 'La carica fa molto più male', cost: 'Hai fame un po\u2019 prima' },
+    STRONG_JAWS: { name: 'Morso potente', gain: 'Il morso fa più male', cost: 'Hai fame un po\u2019 prima' },
+    LARGE: { name: 'Tanta vita', gain: 'Sei più grosso e hai molta più vita', cost: 'Più fame, più rumore, meno agile' },
+    SMALL: { name: 'Passo leggero', gain: 'Sei più piccolo: meno fame, meno rumore, più agile', cost: 'Meno vita' },
+    FAT: { name: 'Scorte abbondanti', isPlural: true, gain: 'Hai più scorte di cibo e attutisci i colpi', cost: 'Parti più piano' },
+    CAMOUFLAGE: { name: 'Mimetismo', gain: 'Se vai piano ti vedono solo da vicino', cost: 'Un po\u2019 meno vita' },
+    KEEN_EARS: { name: 'Udito lontano', gain: 'Senti gli altri da più lontano', cost: 'Vedi un po\u2019 meno lontano' },
+    WIDE_EYES: { name: 'Vista ampia', gain: 'Vedi molto di più ai lati', cost: 'Vedi meno lontano' },
+    LONG_TAIL: { name: 'Curve strette', isPlural: true, gain: 'Curvi molto più stretto', cost: 'Scattare ti stanca un po\u2019 di più' },
+    WEBBED_FEET: { name: 'Nuoto', gain: 'Attraversi il fiume a nuoto', cost: 'Corri un po\u2019 più piano' },
+    MIXED_STOMACH: { name: 'Dieta mista', gain: 'Mangi sia piante sia carcasse', cost: 'Il tuo cibo ti sazia meno' },
 }
 
 /** Where the DNA comes from, and its colour in the bar and on the cards. */
@@ -56,7 +60,7 @@ const CHANGED_PART_COPY: Readonly<Record<EvolutionTargetId, string>> = {
     TENTACLES: 'Tentacoli nuovi',
 }
 
-/** The full name of an adaptation: what grew, and the feat that marked it. */
+/** The full name of an adaptation: what it is good for, and the feat that marked it. */
 export function nameAdaptation({ mutation, feat }: Pick<Adaptation, 'mutation' | 'feat'>): string {
     const { name, isPlural } = MUTATION_COPY[mutation]
     if (!feat) return name

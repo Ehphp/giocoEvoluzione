@@ -57,6 +57,11 @@ export function AppShell({ sceneryUrl, sceneryFallbackUrl, children, docked = fa
     )
 }
 
+/** Something is on its way. With no `label` the text beside it already says what. */
+export function Spinner({ label }: { label?: string }) {
+    return <span className="ev-spinner" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'} />
+}
+
 type ScreenHeaderProps = {
     /** `id` of the `h1`, for the screen's own `aria-labelledby`. */
     id?: string

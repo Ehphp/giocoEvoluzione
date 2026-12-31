@@ -7,7 +7,6 @@ import { useCreatureBecoming } from '../../app/use-creature-becoming'
 import { useCreatureNest } from '../../app/use-creature-nest'
 import { useCubGrowth } from '../../app/use-cub-growth'
 import { drawCub } from '../../lib/cub-growth-api'
-import { ASSETS } from '../../ui/assets'
 import type { CreatureVisualVersionSource } from '../../components/creature-visual-progression/visual-versions'
 import { massOfVersion } from '../home/build-home-view-model'
 import { buildNestViewModel } from './build-nest-view-model'
@@ -50,7 +49,7 @@ export function ConnectedNestScreen({ creature, currentVersionId, visualHistory,
             energy,
             massKg: massOfVersion({ history: visualHistory, becoming, nest, version, heightMeters: creature.heightMeters }),
             currentVersionId: version.id,
-            imageOf: (versionId) => visualHistory.find(({ id }) => id === versionId)?.signedUrl ?? ASSETS.creatures.default,
+            imageOf: (versionId) => visualHistory.find(({ id }) => id === versionId)?.signedUrl ?? '',
         })
     }, [becoming, creature.heightMeters, creature.name, currentVersionId, energy, growth, isBusy, isStuck, nest, visualHistory])
 

@@ -202,6 +202,19 @@ describe('HomeScreen', () => {
         expect(creatureImage.getAttribute('src')).toBe('/assets/battle/creatures/verdant-hatchling.webp')
     })
 
+    it('waits for the portrait instead of showing another creature', () => {
+        const creature = { id: 'creature', profile_id: 'profile', lineage_id: 'lineage', base_creature_key: 'VERDANT_HATCHLING', name: 'Verdante', progression_state: {}, heightMeters: 1.4, created_at: '2026-01-01', updated_at: '2026-01-01' }
+        const profile = { id: 'profile', nickname: 'Ada', created_at: '2026-01-01', updated_at: '2026-01-01' }
+
+        render(buildHomeViewModel({ isOnline: true, errorMessage: null, profile, creature, portraitState: 'LOADING' }))
+        expect(container.querySelector('img.home-stage__creature')).toBeNull()
+        expect(container.querySelector('[aria-label="La tua creatura sta arrivando"]')).not.toBeNull()
+
+        render(buildHomeViewModel({ isOnline: true, errorMessage: null, profile, creature, portraitState: 'MISSING' }))
+        expect(container.querySelector('img.home-stage__creature')).toBeNull()
+        expect(container.textContent).toContain('Creatura non disponibile')
+    })
+
     it('shows the creature and nothing else: no caption, and no dialog behind it', () => {
         render(createVisualLineageViewModel())
 

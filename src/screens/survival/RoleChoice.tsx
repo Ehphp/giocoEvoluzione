@@ -36,7 +36,7 @@ const RULES = [
     'Se il cibo finisce perdi vita. Se finisce la vita la partita è persa.',
     'Torna alla tana, freccia dorata, e fermati: l\u2019energia è al sicuro e paga le evoluzioni. Se muori ne salvi un terzo.',
     'Quando hai sete, freccia azzurra, fermati accanto all\u2019acqua: a secco il fiato torna piano. Il fiume si passa dai guadi, dove l\u2019acqua è chiara.',
-    'Nell\u2019acqua fonda passa solo chi sa nuotare: l\u2019onnivoro, o chi ha le zampe palmate. Nuotare consuma fiato.',
+    'Nell\u2019acqua fonda passa solo chi sa nuotare: l\u2019onnivoro, o chi ha l\u2019adattamento Nuoto. Nuotare consuma fiato.',
     'Più resti fuori, più predatori arrivano.',
     'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
     'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',
