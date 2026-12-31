@@ -1,10 +1,10 @@
 # TODO Supabase
 
-## 2026-12-31 — La pelle copre tutto e passa alle altre parti: DA FARE
+## 2026-12-31 — La pelle copre tutto e passa alle altre parti: FATTO
 
-Una pelle nuova conserva qualcosa di quella di prima, le altre parti ne riprendono un terzo. Nessuna migration, nessun secret.
+Una pelle nuova conserva qualcosa di quella di prima, le altre parti ne riprendono un terzo, il torso cambia forma e tiene la pelle che ha. Nessuna migration, nessun secret.
 
-- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
+- [x] Pubblicate `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
 
 ## 2026-12-31 — Il disegno mostra l'adattamento, lo stesso tratto matura: FATTO
 
