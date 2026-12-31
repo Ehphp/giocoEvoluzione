@@ -16,6 +16,7 @@ import type { CreatureFigure } from './creature-figure.ts'
 import type { FoodFigure } from './food-figure.ts'
 import { createRain } from './rain.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
+import { liftOntoRock } from './rock-view.ts'
 import { FACETED_SCENERY, type Scenery } from './scenery.ts'
 import { createSenses } from './senses.ts'
 import { createWater } from './water.ts'
@@ -195,7 +196,11 @@ export async function createSurvivalScene(
             const figure = figureFor(creature, player.id)
             figure.update(shown, turnRate, creature.id === player.id || seenIds.has(creature.id), frameSeconds)
             // Seen from above there is no up.
-            if (look.isSortedByDepth) climbs.lift(figure.view, creature, frameSeconds, seconds)
+            if (look.isSortedByDepth) {
+                figure.view.rotation = 0
+                climbs.lift(figure.view, creature, frameSeconds, seconds)
+                liftOntoRock(figure.view, shown, terrain.rockTop, isStill)
+            }
             if (creature.id === player.id) shownPlayer = shown
         }
 
@@ -225,8 +230,9 @@ export async function createSurvivalScene(
         const sized = (position: Vector, size: number) => ({ position, height: STANDING_CREATURE.height * size, halfWidth: STANDING_CREATURE.halfWidth * size })
 
         // From above, its own leaves are always in the way of whoever is up in a tree.
-        const own = player.perch ? { x: player.perch.tree.x, y: player.perch.tree.y - 1 } : player.position
-        const lift = player.perch ? trunkAt(player.perch.tree) * PERCH_LIFT : 0
+        const tree = player.perch?.kind === 'TREE' ? player.perch : null
+        const own = tree ? { x: tree.at.x, y: tree.at.y - 1 } : player.position
+        const lift = tree ? tree.radius * PERCH_LIFT : 0
 
         // From above only the player is ever under the leaves.
         if (!look.isSortedByDepth) return [sized(own, playerSize)]

@@ -2,11 +2,13 @@ import { ARCHETYPES, PLAYER_ARCHETYPES, bornAbilities, buildBody } from './arche
 import { BLOOD_DNA, dnaOfAnimal, dnaOfFood, drawOffer, withDna } from './dna.ts'
 import { NEW_TRIALS, noteFeats } from './feats.ts'
 import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
-import { CRAWL_SPEED, GRIP_TICKS, canClimb, canGoUp, holdingDrain, isSameTree, pushedTree, rearm } from './climbing.ts'
+import { holdingDrain } from './climbing.ts'
 import { canFloat, glide, moveBody, resolveCollisions, type Motion } from './locomotion.ts'
+import { BALANCING_EASE, JUMP_COST } from './jumping.ts'
 import { impactOf, yieldShare } from './mass.ts'
 import { hasEarnedEvolution } from './mutations.ts'
 import { canHear, isInView } from './perception.ts'
+import { canGetOn, canStayOn, comeDown, getOn, moveOnPerch, pushedObstacle, settlePerches, ticksToGetOn } from './perch.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
 import { canDrink, headingToWater, isClearOfRiver } from './water.ts'
 import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_GROWTH, FOOD_REACH, SPECIES, STRIKES, foodEfficiency } from './species.ts'
@@ -129,6 +131,7 @@ function createCreature(
         stunTicks: 0,
         shove: NO_SHOVE,
         gripTicks: 0,
+        grip: null,
         perch: null,
         eaten: 0,
         lastHurtBy: null,
@@ -327,38 +330,20 @@ function fadeShove({ x, y }: Vector): Vector {
     return Math.hypot(left.x, left.y) < SHOVE_OVER ? NO_SHOVE : left
 }
 
-/** Back on the ground, on the side of the trunk this heading points to. */
-function comeDown(creature: CreatureState, heading: number, map: WorldMap): CreatureState {
-    const { perch, body } = creature
-    if (!perch) return creature
-    const { bodyRadius } = body.locomotion
-    const trunk = map.obstacles.find(({ position }) => position.x === perch.tree.x && position.y === perch.tree.y)?.radius ?? 0
-    const step = fromHeading(heading, trunk + bodyRadius + 1)
-
-    return {
-        ...creature,
-        perch: null,
-        heading,
-        position: resolveCollisions({ x: perch.tree.x + step.x, y: perch.tree.y + step.y }, bodyRadius, map),
-    }
-}
-
-/** Up in a tree there is only holding on, which costs breath, and coming down. */
+/** Up on something there is no walking: holding on in a tree, which costs breath, or balancing on a rock, which gives some back. */
 function advancePerched(creature: CreatureState, command: CreatureCommand, map: WorldMap): CreatureState {
     const { perch, body } = creature
     if (!perch) return creature
     const isPushing = Math.hypot(command.move.x, command.move.y) > STANDING_INPUT
-    const stamina = Math.max(0, creature.stamina - holdingDrain(body) * TICK_SECONDS)
-    const gap = distanceBetween(creature.position, perch.tree)
-    const crawl = fromHeading(headingTo(creature.position, perch.tree), Math.min(gap, CRAWL_SPEED * TICK_SECONDS))
+    const change = perch.kind === 'TREE' ? -holdingDrain(body) : body.staminaRecovery * BALANCING_EASE * breathOf(creature.water)
+    const stamina = clamp(creature.stamina + change * TICK_SECONDS, 0, FULL_METER)
     const held: CreatureState = {
         ...creature,
-        position: { x: creature.position.x + crawl.x, y: creature.position.y + crawl.y },
         speed: 0,
         isInGrass: false,
         isWading: false,
         stamina,
-        isWinded: stamina === 0,
+        isWinded: stamina === 0 || (creature.isWinded && stamina < WINDED_UNTIL),
         energy: Math.max(0, creature.energy - body.restingCost * map.climate.hunger * TICK_SECONDS),
         water: Math.max(0, creature.water - THIRST * map.climate.thirst * TICK_SECONDS),
         isEating: false,
@@ -366,13 +351,12 @@ function advancePerched(creature: CreatureState, command: CreatureCommand, map: 
         strikeCooldown: Math.max(0, creature.strikeCooldown - 1),
         dodgeCooldown: Math.max(0, creature.dodgeCooldown - 1),
         loudTicks: Math.max(0, creature.loudTicks - 1),
-        perch: rearm(perch, command.move, isPushing),
     }
 
     // Out of breath, or grown too heavy up there: down the way it came.
-    if (stamina === 0 || !canClimb(body)) return comeDown(held, perch.entry + Math.PI, map)
+    if (stamina === 0 || !canStayOn(held)) return comeDown(held, perch.entry + Math.PI, map)
 
-    return held.perch?.isArmed && isPushing ? comeDown(held, Math.atan2(command.move.y, command.move.x), map) : held
+    return moveOnPerch(held, command.move, isPushing, map, TICK_SECONDS)
 }
 
 /** Movement, breath and noise of one creature. Nothing here depends on the others. */
@@ -385,9 +369,10 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
     const { action } = acting
     const isFree = !action && acting.stunTicks === 0
     const isPushing = Math.hypot(command.move.x, command.move.y) > STANDING_INPUT
-    const tree = isFree && isPushing && !acting.isSwimming ? pushedTree(acting.position, body.locomotion.bodyRadius, command.move, map) : null
-    const isGripping = tree !== null && canGoUp(acting)
-    const gripTicks = tree ? acting.gripTicks + 1 : 0
+    const obstacle = isFree && isPushing && !acting.isSwimming ? pushedObstacle(acting.position, body.locomotion.bodyRadius, command.move, map) : null
+    const isGripping = obstacle !== null && canGetOn(acting, obstacle)
+    const gripTicks = obstacle ? acting.gripTicks + 1 : 0
+    const perch = isGripping && gripTicks >= ticksToGetOn(obstacle.kind) ? getOn(obstacle, acting.position) : null
     const isSprinting = isFree && !isGripping && command.isSprinting && isPushing && !acting.isWinded && !acting.isSwimming
     const { locomotion } = body
     let motion: Motion
@@ -400,13 +385,13 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
         motion = glide(acting, action.heading, speed, locomotion, map, TICK_SECONDS)
     } else {
         motion = moveBody(acting, isFree ? command.move : IDLE_COMMAND.move, isSprinting, locomotion, map, TICK_SECONDS, acting.isWinded)
-        // Holding the bark it no longer slides around the trunk.
+        // Holding on it no longer slides around.
         if (isGripping) motion = { ...motion, position: acting.position, speed: 0 }
     }
 
     const aimed = action?.phase === 'WINDUP' ? { ...action, heading: motion.heading } : action
     const stamina = clamp(
-        acting.stamina + (motion.isSwimming ? -SWIMMING_DRAIN : isSprinting ? -body.staminaDrain : action ? 0 : body.staminaRecovery * easeOf(acting.position, map) * breathOf(acting.water)) * TICK_SECONDS,
+        acting.stamina + (motion.isSwimming ? -SWIMMING_DRAIN : isSprinting ? -body.staminaDrain : action ? 0 : body.staminaRecovery * easeOf(acting.position, map) * breathOf(acting.water)) * TICK_SECONDS - (perch?.kind === 'ROCK' ? JUMP_COST : 0),
         0,
         FULL_METER,
     )
@@ -427,22 +412,8 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
         loudTicks: isSprinting ? LOUD_TICKS : Math.max(0, acting.loudTicks - 1),
         stunTicks: Math.max(0, acting.stunTicks - 1),
         gripTicks,
-        perch: isGripping && gripTicks >= GRIP_TICKS
-            ? { tree: tree.position, entry: headingTo(acting.position, tree.position), isArmed: false }
-            : null,
-    }
-}
-
-/** One creature to a tree. A hunter that climbs after somebody shakes them down on the far side; anyone else finds it taken. */
-function settleTrees(creatures: CreatureState[], before: readonly CreatureState[], map: WorldMap) {
-    for (const [index, climber] of creatures.entries()) {
-        const { perch } = climber
-        if (!perch || before[index]?.perch) continue
-        const other = creatures.findIndex((creature, place) => place !== index && isSameTree(creature.perch, perch))
-        if (other < 0) continue
-
-        if (climber.species === 'HUNTER' && creatures[other]!.species !== 'HUNTER') creatures[other] = comeDown(creatures[other]!, perch.entry, map)
-        else creatures[index] = { ...climber, perch: null, gripTicks: 0 }
+        grip: obstacle && { kind: obstacle.kind, radius: obstacle.radius },
+        perch,
     }
 }
 
@@ -572,7 +543,8 @@ function feed(creatures: CreatureState[], foods: FoodState[], commands: Readonly
         const foodIndex = foods.findIndex((food) => (
             food.energy > 0.5
             // Fruit hangs in the crown, everything else lies on the ground.
-            && (food.kind === 'FRUIT') === (creature.perch !== null)
+            && (food.kind === 'FRUIT') === (creature.perch?.kind === 'TREE')
+            && creature.perch?.kind !== 'ROCK'
             && foodEfficiency(creature.body, food.kind) > 0
             && distanceBetween(food.position, creature.position) <= FOOD_REACH[food.kind]
         ))
@@ -638,7 +610,7 @@ export function stepSurvival(
         }
     }
 
-    settleTrees(creatures, state.creatures, map)
+    settlePerches(creatures, state.creatures, map)
     separate(creatures, map)
     resolveStrikes(creatures, state.creatures, events, map)
     feed(creatures, foods, commands)

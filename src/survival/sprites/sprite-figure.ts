@@ -163,9 +163,10 @@ export function createSpriteFigure({ body: drawing, scale, isPlayer }: SpriteFig
         warning.rotation = heading
         warning.visible = isWindingUp
         // Among the leaves there is no ground to mark, and the breath goes around the body: the feet are covered.
-        shadow.visible = !creature.perch
-        pointer.visible = !creature.perch
-        breathRing.y += ((creature.perch ? -PERCHED_RING_LIFT * scale : 0) - breathRing.y) * ease(8)
+        const isInTree = creature.perch?.kind === 'TREE'
+        shadow.visible = !isInTree
+        pointer.visible = !isInTree
+        breathRing.y += ((isInTree ? -PERCHED_RING_LIFT * scale : 0) - breathRing.y) * ease(8)
         waterline.update(creature, breath)
         shadow.scale.set(1 - Math.abs(depth) * 0.15, 1 + Math.abs(depth) * 0.25)
 

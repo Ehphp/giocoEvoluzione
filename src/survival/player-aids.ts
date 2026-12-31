@@ -42,7 +42,7 @@ function findAim(player: CreatureState, percept: Percept, range: number): Creatu
     for (const target of percept.seen) {
         const distance = distanceBetween(player.position, target.position)
 
-        if (target.species === player.species || distance > range) continue
+        if (target.species === player.species || target.perch || distance > range) continue
 
         const turn = Math.abs(shortestTurn(player.heading, headingTo(player.position, target.position)))
         const cost = distance * (1 + turn / Math.PI)

@@ -81,7 +81,10 @@ function stableIndex(value: string, length: number): number {
 }
 
 /** A life that calls for an ability, without ever granting it: the forms that have it only come up more often. */
-const FAVOURED_BY_FEAT: Readonly<Partial<Record<FeatId, AbilityId>>> = Object.freeze({ WATER: 'SWIM', CLIMB: 'CLIMB' })
+const FAVOURED_BY_FEAT: Readonly<Partial<Record<FeatId, AbilityId>>> = Object.freeze({ WATER: 'SWIM', CLIMB: 'CLIMB', JUMP: 'JUMP' })
+
+/** Wings never carry these creatures through the air, but a beat of them helps a jump. */
+const WINGED: Abilities = Object.freeze({ JUMP: 1 })
 
 /** One evolution in this many changes the body plan, where the creature still has a change to take. */
 const BODY_PLAN_MUTATION_RARITY = 4
@@ -207,7 +210,7 @@ export function buildFluxEvolutionPlan(input: {
     const hasFreeForm = !lineage.isMaturing && (capability.capability === 'ANATOMICAL_MUTATION' || capability.bodyPlanMutationId === 'TAIL_SPLIT')
     const favoured = input.livedStory?.feat ? FAVOURED_BY_FEAT[input.livedStory.feat] : undefined
     const answer = lead && hasFreeForm ? resolveLivingAnswer(input.seed ?? '', lead, favoured) : null
-    const abilities = (lineage.isMaturing ? lineage.currentTargetState?.abilities : answer?.abilities) ?? {}
+    const abilities = (lineage.isMaturing ? lineage.currentTargetState?.abilities : capability.bodyPlanMutationId === 'FORELIMBS_TO_WINGS' ? WINGED : answer?.abilities) ?? {}
 
     return Object.freeze({
         evolutionTargetId: input.evolutionTargetId,

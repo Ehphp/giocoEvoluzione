@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
 
-import { fieldOfViewOf } from '../../../shared/survival/perception.ts'
+import { fieldOfViewOf, isOnTop } from '../../../shared/survival/perception.ts'
 import type { CreatureState, Obstacle, Vector } from '../../../shared/survival/types.ts'
 import type { PointerKind, WorldPointer } from '../player-aids.ts'
 import { isOnScreen, placeOnEdge } from './edge.ts'
@@ -58,7 +58,7 @@ export function createSenses(obstacles: readonly Obstacle[]): Senses {
         noises,
         pointers,
         updateShade(player, frameSeconds) {
-            unseen.update({ position: player.position, heading: player.heading, fieldOfView: fieldOfViewOf(player) })
+            unseen.update({ position: player.position, heading: player.heading, fieldOfView: fieldOfViewOf(player), isAbove: isOnTop(player) })
             shade.position.set(player.position.x, player.position.y)
             headDown.alpha += ((player.isEating || player.isDrinking ? 1 : 0) - headDown.alpha) * Math.min(1, frameSeconds * 7)
         },

@@ -29,14 +29,16 @@ export const PLAYER_ARCHETYPES: Readonly<Record<SpeciesId, ArchetypeId>> = Objec
     GRAZER: 'VERDANT', HUNTER: 'STALKER', FORAGER: 'SCROUNGER',
 })
 
-/** One hunter in this many climbs. The rest have to wait below, so a tree is worth going up. */
-const CLIMBING_HUNTERS = 3
+/** Of this many hunters one climbs and one jumps. The rest have to wait below, so a tree or a rock is worth going up. */
+const ABLE_HUNTERS = 3
 
-/** What the other animals can do: every runner climbs, and some of the hunters. */
+/** What the other animals can do: every runner climbs and jumps, and some of the hunters do one of the two. */
 export function bornAbilities(archetype: ArchetypeId, order: number): Abilities {
-    if (archetype === 'RUNNER') return { CLIMB: 1 }
+    if (archetype === 'RUNNER') return { CLIMB: 1, JUMP: 1 }
+    if (archetype !== 'STALKER') return {}
+    const turn = order % ABLE_HUNTERS
 
-    return archetype === 'STALKER' && order % CLIMBING_HUNTERS === 0 ? { CLIMB: 1 } : {}
+    return turn === 0 ? { CLIMB: 1 } : turn === 1 ? { JUMP: 2 } : {}
 }
 
 export function buildBody(

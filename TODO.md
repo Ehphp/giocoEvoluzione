@@ -52,8 +52,8 @@ Restano: creature, evoluzioni, nido, collezione, energia, account.
 - [x] Migration `202612300007_webbed_feet.sql` e funzioni, vedi `TODO_SUPABASE.md`.
 - [x] Il nuoto non si sceglie più: è una capacità del corpo (`shared/survival/abilities.ts`).
 - [x] Arrampicarsi: alberi, frutta, nascondiglio (`shared/survival/climbing.ts`).
-- [ ] Stesso motore per saltare sulle rocce.
-- [ ] Le creature disegnate prima non hanno mai avuto la domanda sull'arrampicata: decidere se farla sui disegni che ci sono.
+- [x] Saltare sulle rocce, con lo stesso motore (`shared/survival/jumping.ts`).
+- [ ] Le creature disegnate prima non hanno mai avuto le domande su arrampicata e salto: decidere se farla sui disegni che ci sono.
 - [ ] Prova su un telefono vero: nuoto e ghiaccio si capiscono da soli?
 
 ## 6. Alimentazione della creatura

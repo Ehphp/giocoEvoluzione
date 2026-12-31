@@ -19,6 +19,8 @@ export type Terrain = Readonly<{
     covers: readonly Cover[]
     /** A few leaves of the tree at this place, around the origin: laid over whoever sits in it. */
     growFoliage: (tree: Vector) => Container
+    /** How high the top of a standing rock is drawn, in radii of the rock. */
+    rockTop: number
     /**
      * Puts trees and rocks in a layer sorted by `zIndex`, the trees standing up, or back where they lie
      * when seen from above.
@@ -236,5 +238,5 @@ export function createTerrain(map: WorldMap): Terrain {
         return foliage
     }
 
-    return { ground, low, high, growFoliage, standIn, dress, props: [...grass, ...trunks, ...rocks, ...canopies], covers }
+    return { ground, low, high, growFoliage, rockTop: 0.35, standIn, dress, props: [...grass, ...trunks, ...rocks, ...canopies], covers }
 }

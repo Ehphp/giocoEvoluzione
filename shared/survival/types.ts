@@ -92,7 +92,7 @@ export type InnateCostId = 'SLOW' | 'CLUMSY' | 'BREATHLESS' | 'FRAGILE' | 'HUNGR
 export type InnateTrait = Readonly<{ target: EvolutionTargetId; gain: InnateGainId; cost: InnateCostId }>
 
 /** Something only some bodies can do. */
-export type AbilityId = 'SWIM' | 'CLIMB'
+export type AbilityId = 'SWIM' | 'CLIMB' | 'JUMP'
 /** Not at all, a little, well. */
 export type AbilityLevel = 0 | 1 | 2
 /** What a body can do. An ability that is missing was never recorded, or is not there. */
@@ -107,10 +107,10 @@ export type DnaId = 'MEADOW' | 'BERRY' | 'FUNGUS' | 'AMETHYST' | 'RUNNER' | 'ARM
 export type Dna = Readonly<Partial<Record<DnaId, number>>>
 
 /** Something hard it pulled off, which leaves its sign on the next adaptation. */
-export type FeatId = 'AMBUSH' | 'CLOSE_CALL' | 'DODGE' | 'SHADOW' | 'FASTING' | 'WATER' | 'CLIMB'
+export type FeatId = 'AMBUSH' | 'CLOSE_CALL' | 'DODGE' | 'SHADOW' | 'FASTING' | 'WATER' | 'CLIMB' | 'JUMP'
 
 /** Progress towards each feat. */
-export type Trials = Readonly<{ evaded: number; hidden: number; hungry: number; wet: number; climbing: number; isNearDeath: boolean }>
+export type Trials = Readonly<{ evaded: number; hidden: number; hungry: number; wet: number; climbing: number; jumping: number; isNearDeath: boolean }>
 
 /** An adaptation grown in a run: what it is, the DNA behind it and the feat that marked it. */
 export type Adaptation = Readonly<{ mutation: MutationId; dna: DnaId; feat: FeatId | null }>
@@ -141,6 +141,8 @@ export type BodyProfile = Readonly<{
     mass: number
     /** How well it climbs, if its mass lets it: ask `canClimb`. */
     climb: AbilityLevel
+    /** How well it jumps, if its mass lets it: ask `canJumpOnto`. */
+    jump: AbilityLevel
     health: number
     /** Share of a blow that gets through. */
     damageTaken: number
@@ -235,9 +237,10 @@ export type CreatureState = Readonly<{
     stunTicks: number
     /** Units per second a charge is still throwing it at, on top of its own movement. */
     shove: Vector
-    /** Ticks spent pushing against the same trunk, whether it can climb or not. */
+    /** Ticks spent pushing straight against something solid, whether it can get on it or not, and what that is. */
     gripTicks: number
-    /** The tree it is up in. */
+    grip: Pick<Obstacle, 'kind' | 'radius'> | null
+    /** The tree it is up in, or the rock it is on. */
     perch: Perch | null
     /** Energy eaten since the start, full stomach or not: the harvest it brings home. */
     eaten: number
@@ -256,13 +259,19 @@ export type CreatureCommand = Readonly<{
     evolve: MutationId | null
 }>
 
-/** Where a creature is up in, and how it got there. */
+/** What a creature is on top of, and how it got there. */
 export type Perch = Readonly<{
-    tree: Vector
+    kind: ObstacleKind
+    at: Vector
+    radius: number
     /** The way it was pushing when it went up. */
     entry: number
-    /** From here a push means coming down. */
+    /** In a tree: from here a push means coming down. */
     isArmed: boolean
+    /** On a rock: ticks spent on its top. */
+    ticksOnTop: number
+    /** On a rock: the way it is going off it. */
+    exit: number | null
 }>
 
 export type FoodKind = FoodSite['kind'] | 'CARCASS'

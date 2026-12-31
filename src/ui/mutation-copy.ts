@@ -47,6 +47,7 @@ export const FEAT_COPY: Readonly<Record<FeatId, FeatCopy>> = {
     FASTING: { name: 'Digiuno superato', suffix: 'del digiuno', effect: 'hai meno fame' },
     WATER: { name: 'A lungo nell\u2019acqua', suffix: 'd\u2019acqua', effect: 'recuperi fiato prima' },
     CLIMB: { name: 'Voglia di alberi', suffix: 'dei rami', effect: 'correre ti stanca meno' },
+    JUMP: { name: 'Voglia di saltare', suffix: 'dei massi', effect: 'parti più in fretta' },
 }
 
 /** The full name of an adaptation: what it is good for, and the feat that marked it. */

@@ -9,12 +9,12 @@ export type LivingAnswer = Readonly<{ form: string; abilities?: Abilities }>
  * Told only the need, the concept model left the body with shells and corals; told one fixed feature, every creature got
  * the same muzzle. One answer in turn keeps the function readable and the creatures different. Shapes only: colour and
  * covering come from the inspiration. Every answer has to fit the anatomy contract of its target. A form that also lets a
- * body do something else says so: this is how a creature comes to swim or to climb, never by asking for it.
+ * body do something else says so: this is how a creature comes to swim, climb or jump, never by asking for it.
  */
 export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]>> = Object.freeze({
     LONG_LEGS: [
-        { form: 'long slender legs standing on small hard hooves, as in antelopes' },
-        { form: 'long, strongly folded hind legs made to spring, and lighter front ones, as in hares' },
+        { form: 'long slender legs standing on small hard hooves, as in antelopes', abilities: { JUMP: 1 } },
+        { form: 'long, strongly folded hind legs made to spring, and lighter front ones, as in hares', abilities: { JUMP: 2 } },
         { form: 'long lean legs on narrow feet with gripping claws, as in cheetahs' },
         { form: 'long, loose legs on big wide-spread paws with strongly hooked claws, as in martens', abilities: { CLIMB: 2 } },
         { form: 'long bare scaly legs with powerful thighs and few thick toes, as in ostriches' },
@@ -23,7 +23,7 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]
     // Not grown in the forest any more, but cubs born with it may still be waiting to be drawn.
     WEBBED_FEET: [
         { form: 'broad feet with skin stretched between three long toes, as in ducks', abilities: { SWIM: 2 } },
-        { form: 'long folded legs on very long, thin, webbed toes, as in frogs', abilities: { SWIM: 2 } },
+        { form: 'long folded legs on very long, thin, webbed toes, as in frogs', abilities: { SWIM: 2, JUMP: 2 } },
         { form: 'short, strong, thickly furred legs on wide paddle feet, as in otters', abilities: { SWIM: 2 } },
         { form: 'sturdy legs on wide blunt toes joined by a little skin, as in capybaras', abilities: { SWIM: 2 } },
     ],
@@ -70,7 +70,7 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]
     ],
     SMALL: [
         { form: 'a very slim, narrow, flexible body, as in weasels', abilities: { CLIMB: 1 } },
-        { form: 'a small, light body with a high tucked belly, as in gazelles' },
+        { form: 'a small, light body with a high tucked belly, as in gazelles', abilities: { JUMP: 1 } },
         { form: 'a narrow, flattened body that fits in any crack, as in geckos', abilities: { CLIMB: 1 } },
         { form: 'a long, sleek, tube-shaped body, as in otters', abilities: { SWIM: 2 } },
     ],

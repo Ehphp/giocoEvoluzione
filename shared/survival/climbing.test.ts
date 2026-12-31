@@ -33,7 +33,7 @@ const REST = { x: 0, y: 0 }
 describe('climbing', () => {
     it('takes half a second of pushing straight at a trunk, and a body made for it', () => {
         expect(own(push(start({ CLIMB: 1 }), RIGHT, GRIP_TICKS - 1)).perch).toBeNull()
-        expect(own(push(start({ CLIMB: 1 }), RIGHT, GRIP_TICKS)).perch?.tree).toEqual(TREE.position)
+        expect(own(push(start({ CLIMB: 1 }), RIGHT, GRIP_TICKS)).perch?.at).toEqual(TREE.position)
         expect(own(push(start({}), RIGHT, 60)).perch).toBeNull()
         expect(own(push(start({ CLIMB: 1 }), { x: 0.5, y: 0.85 }, 8)).perch).toBeNull()
         expect(own(push(start({ CLIMB: 2 }, { stamina: CLIMBING_BREATH - 10 }), RIGHT, GRIP_TICKS)).perch).toBeNull()

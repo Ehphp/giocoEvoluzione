@@ -49,7 +49,7 @@ describe('the picture that decides', () => {
     })
 
     it('refuses an answer that is not one', () => {
-        expect(parseAbilityReading({ shape: 'an oar', SWIM: 2, CLIMB: 0 })).toEqual({ SWIM: 2, CLIMB: 0 })
+        expect(parseAbilityReading({ shape: 'an oar', SWIM: 2, CLIMB: 0, JUMP: 0 })).toEqual({ SWIM: 2, CLIMB: 0, JUMP: 0 })
         for (const wrong of [null, {}, { SWIM: 2 }, { SWIM: 3 }, { SWIM: '2' }]) expect(parseAbilityReading(wrong)).toBeNull()
     })
 

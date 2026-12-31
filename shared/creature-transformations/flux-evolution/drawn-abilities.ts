@@ -29,6 +29,12 @@ const QUESTIONS: Readonly<Record<AbilityId, string>> = Object.freeze({
         '1 = helps a little: a very slim, long, weasel-like trunk; a flat, narrow, gecko-like trunk.',
         '0 = an ordinary part, whatever its colour or covering. Almost every cartoon creature has rounded paws with a few short or pointed claws: that is 0. So are hooves, webbed feet, wings, a tail that only bends or waves, and any round, broad or heavy trunk. This is the usual answer.',
     ].join('\n'),
+    JUMP: [
+        'JUMP: is this part built to spring high off the ground?',
+        '2 = clearly built for it: hind legs much longer or bigger than the front ones and strongly folded, like a hare\'s, a frog\'s or a kangaroo\'s.',
+        '1 = helps a little: legs clearly long for the body and very slender on small hooves, like an antelope\'s; wings; a slim, light trunk with a high tucked belly like a gazelle\'s.',
+        '0 = an ordinary part, whatever its colour or covering: legs all of one length, short or sturdy legs, plain paws; any tail; any other trunk. This is the usual answer.',
+    ].join('\n'),
 })
 
 export const ABILITY_READING_SCHEMA = Object.freeze({

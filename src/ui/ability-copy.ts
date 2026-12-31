@@ -5,6 +5,7 @@ import type { Abilities, AbilityId, AbilityLevel } from '../../shared/survival/t
 const ABILITY_COPY: Readonly<Record<AbilityId, Readonly<Record<Exclude<AbilityLevel, 0>, string>>>> = {
     SWIM: { 1: 'sa nuotare un po\u2019', 2: 'sa nuotare bene' },
     CLIMB: { 1: 'sa arrampicarsi un po\u2019', 2: 'sa arrampicarsi bene' },
+    JUMP: { 1: 'sa saltare un po\u2019', 2: 'sa saltare bene' },
 }
 
 /** Null when it can do nothing others cannot. */

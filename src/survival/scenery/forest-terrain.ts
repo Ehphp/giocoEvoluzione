@@ -15,6 +15,8 @@ import type { ForestAtlas } from './forest-frames.ts'
 const LARGE_ROCK = 50
 /** The drawings end above the bottom of the solid circle: lowered by this much of it, one bumps into what one sees. */
 const ROCK_SINK = 0.15
+/** Where feet rest on one, in radii: a little in front of its highest point. */
+const ROCK_TOP = 1.02
 /** Crown of a tree drawn at its natural size: how wide, and how high its middle is. */
 const CROWN = { radius: 84, lift: 146 }
 /** A little above where the trunk begins, or a clump of leaves shows its own. */
@@ -231,6 +233,7 @@ export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: Worl
         low,
         high,
         dress,
+        rockTop: ROCK_TOP,
         growFoliage: ({ x, y }) => trees.find(({ tree }) => tree.position.x === x && tree.position.y === y)?.growFoliage() ?? new Container(),
         standIn: (layer) => { (layer ?? high).addChild(...standing.map(({ view }) => view)) },
         props: [...soils, ...shadows, ...standing],

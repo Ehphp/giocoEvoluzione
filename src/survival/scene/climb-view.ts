@@ -52,9 +52,9 @@ export function createClimbView({ obstacles, growFoliage, layer, isStill }: Clim
     const climbs = new Map<string, Climb>()
     const trees = obstacles.filter(({ kind }) => kind === 'TREE')
 
-    function treeUnder({ perch, position, gripTicks, body, ...rest }: CreatureState): Obstacle | null {
-        if (perch) return trees.find((tree) => tree.position.x === perch.tree.x && tree.position.y === perch.tree.y) ?? null
-        if (gripTicks === 0 || !canGoUp({ body, ...rest })) return null
+    function treeUnder({ perch, position, gripTicks, grip, body, ...rest }: CreatureState): Obstacle | null {
+        if (perch) return perch.kind === 'TREE' ? trees.find((tree) => tree.position.x === perch.at.x && tree.position.y === perch.at.y) ?? null : null
+        if (gripTicks === 0 || grip?.kind !== 'TREE' || !canGoUp({ body, ...rest })) return null
 
         return trees.find((tree) => distanceBetween(tree.position, position) < tree.radius + body.locomotion.bodyRadius + TRUNK_REACH) ?? null
     }

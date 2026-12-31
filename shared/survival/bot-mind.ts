@@ -1,6 +1,8 @@
 import { canClimb, canGoUp } from './climbing.ts'
 import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
+import { canJumpOnto } from './jumping.ts'
 import { canStandGround, impactOf } from './mass.ts'
+import { canGetOn } from './perch.ts'
 import { perceive, type Percept } from './perception.ts'
 import { createRandom, type RandomSource } from './random.ts'
 import { IDLE_COMMAND, TICKS_PER_SECOND } from './simulation.ts'
@@ -26,7 +28,7 @@ export type BotMind = Readonly<{
     detourSide: 1 | -1
     /** Just down from a tree, it stays down until this tick: or it would go up and down for ever. */
     groundedUntil: number
-    /** The tree it means to go up right now. Any other trunk is only in the way. */
+    /** The tree or the rock it means to go up right now. Any other is only in the way. */
     tree: Vector | null
 }>
 
@@ -58,7 +60,7 @@ const THIRSTY = 35
 const QUENCHED = 90
 const RUSH_RANGE = 205
 const CROSSING_BREATH = 50
-/** How far a scared climber looks for a tree, and how close to a trunk it stops steering around it. */
+/** How far a scared creature looks for a tree or a rock it can get on, and how close to a trunk it stops steering around it. */
 const REFUGE_RANGE = 230
 const TRUNK_RANGE = 130
 /** It goes up with this much breath, and down again with this much left. A scared one keeps enough to run. */
@@ -66,6 +68,8 @@ const PICKING_BREATH = 60
 const REFUGE_BREATH = 50
 const PERCHED_BREATH = 22
 const SCARED_BREATH = 30
+/** This close to the edge of its rock, a hunter that crouches is coming. */
+const LEAP_RANGE = 60
 const GROUNDED_TICKS = 6 * TICKS_PER_SECOND
 /** A hunter that climbs looks up the trunk its prey vanished at, and takes longer over it. */
 const CLIMBING_SEARCH = 3
@@ -197,16 +201,17 @@ function goUp(creature: CreatureState, tree: Vector, map: WorldMap, isSprinting 
         : head(creature, bearing(creature, tree, map), map, 1, isSprinting)
 }
 
-/** The closest tree it can get to before the hunter does. */
+/** The closest tree or rock it can get on before the hunter gets there. Never a rock this hunter would jump on too: it would be thrown off. */
 function findRefuge(creature: CreatureState, hunter: CreatureState, map: WorldMap): Vector | null {
-    if (!canGoUp(creature) || creature.stamina < REFUGE_BREATH) return null
-    const trees = map.obstacles.filter(({ kind, position }) => (
-        kind === 'TREE'
-        && distanceBetween(position, creature.position) < REFUGE_RANGE
-        && distanceBetween(position, creature.position) < distanceBetween(position, hunter.position) * 0.8
+    if (creature.stamina < REFUGE_BREATH) return null
+    const refuges = map.obstacles.filter((obstacle) => (
+        distanceBetween(obstacle.position, creature.position) < REFUGE_RANGE
+        && distanceBetween(obstacle.position, creature.position) < distanceBetween(obstacle.position, hunter.position) * 0.8
+        && canGetOn(creature, obstacle)
+        && !(obstacle.kind === 'ROCK' && canJumpOnto(hunter.body, obstacle.radius))
     ))
 
-    return nearest(creature.position, trees)?.position ?? null
+    return nearest(creature.position, refuges)?.position ?? null
 }
 
 function goEat(creature: CreatureState, food: FoodState, map: WorldMap): CreatureCommand {
@@ -284,6 +289,9 @@ function bestPrey(creature: CreatureState, prey: readonly CreatureState[], map: 
         const { carcassEnergy, damageTaken, strikePower } = target.body
         const value = carcassEnergy * damageTaken / strikePower / ((target.health + 40) * (220 + wayTo(creature, target.position, map)))
 
+        // On a rock it cannot get on, a prey is only a view.
+        if (target.perch && !canJumpOnto(creature.body, target.perch.radius)) continue
+
         if (value > bestValue) {
             best = target
             bestValue = value
@@ -294,6 +302,8 @@ function bestPrey(creature: CreatureState, prey: readonly CreatureState[], map: 
 }
 
 function chase(creature: CreatureState, prey: CreatureState, mind: BotMind, map: WorldMap, random: RandomSource): BotDecision {
+    if (prey.perch) return { mind: { ...mind, wander: null, tree: prey.perch.at }, command: goUp(creature, prey.perch.at, map) }
+
     const gap = distanceBetween(creature.position, prey.position)
     // Aims ahead of a running animal, not at where it was.
     const lead = clamp(gap / creature.body.locomotion.sprintSpeed, 0, 0.7)
@@ -414,15 +424,36 @@ function decideForager(creature: CreatureState, mind: BotMind, percept: Percept,
 
 const DECISIONS = { GRAZER: decideGrazer, HUNTER: decideHunter, FORAGER: decideForager } as const
 
+/** On a rock: safe from most, until one of them crouches to follow. */
+function decideOnRock(creature: CreatureState, mind: BotMind, percept: Percept, state: SurvivalState): BotDecision {
+    const { perch, species } = creature
+    if (!perch) return { mind, command: IDLE_COMMAND }
+    const isHunter = species === 'HUNTER'
+    const closest = nearest(creature.position, percept.seen.filter((other) => (other.species === 'HUNTER') !== isHunter && other.perch?.kind !== 'TREE'))
+    const calm = { ...mind, quarry: null, wander: null }
+    if (!closest) return { mind: calm, command: { ...IDLE_COMMAND, move: fromHeading(perch.entry) } }
+
+    const gap = distanceBetween(closest.position, creature.position)
+    const towards = headingTo(creature.position, closest.position)
+    if (isHunter) return { mind: calm, command: { ...IDLE_COMMAND, move: fromHeading(towards) } }
+
+    const isFollowed = closest.grip?.kind === 'ROCK' && gap < perch.radius + LEAP_RANGE
+    const next = { ...calm, threat: closest.position, threatUntil: state.tick + FEAR_TICKS }
+    if (gap < FEAR_RANGE && !isFollowed) return { mind: next, command: IDLE_COMMAND }
+
+    return { mind: { ...next, groundedUntil: state.tick + GROUNDED_TICKS }, command: { ...IDLE_COMMAND, move: fromHeading(towards + Math.PI) } }
+}
+
 /** Up in a tree: how long to hold on, and which side to come down on. */
 function decidePerched(creature: CreatureState, mind: BotMind, percept: Percept, state: SurvivalState): BotDecision {
     const { perch, body, stamina, species } = creature
     if (!perch) return { mind, command: IDLE_COMMAND }
+    if (perch.kind === 'ROCK') return decideOnRock(creature, mind, percept, state)
     const isHunter = species === 'HUNTER'
     const others = percept.seen.filter((other) => (other.species === 'HUNTER') !== isHunter)
     const closest = nearest(creature.position, others)
     const isScared = !isHunter && closest !== null && distanceBetween(closest.position, creature.position) < FEAR_RANGE * (closest.loudTicks > 0 ? 1.6 : 1)
-    const fruit = state.foods.find(({ kind, position }) => kind === 'FRUIT' && position.x === perch.tree.x && position.y === perch.tree.y)
+    const fruit = state.foods.find(({ kind, position }) => kind === 'FRUIT' && position.x === perch.at.x && position.y === perch.at.y)
     const isEating = foodEfficiency(body, 'FRUIT') > 0 && (fruit?.energy ?? 0) > 2 && creature.energy < body.maxEnergy * 0.97
     const calm = { ...mind, quarry: null, wander: null }
     const next = isScared ? { ...calm, threat: closest.position, threatUntil: state.tick + FEAR_TICKS } : calm
@@ -444,8 +475,8 @@ export function decideBot(creature: CreatureState, mind: BotMind, state: Surviva
     const isStuck = isPushing && creature.speed < 18 && !creature.action && !creature.perch && !decision.mind.tree && creature.stunTicks === 0
     const stuckTicks = isStuck ? mind.stuckTicks + 1 : 0
 
-    // A climber that keeps pushing at a trunk ends up in the tree.
-    if (stuckTicks > (canGoUp(creature) ? 4 : 12)) {
+    // Whoever climbs or jumps ends up on top of what it keeps pushing at.
+    if (stuckTicks > (canGoUp(creature) || creature.body.jump > 0 ? 4 : 12)) {
         return {
             mind: { ...decision.mind, stuckTicks: 0, wander: null, detourUntil: state.tick + 14, detourSide: random() < 0.5 ? 1 : -1 },
             command,

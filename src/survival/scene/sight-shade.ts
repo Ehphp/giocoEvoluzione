@@ -17,15 +17,15 @@ const COVER_RAYS = [-1.001, -0.999, -0.5, 0, 0.5, 0.999, 1.001]
 const EDGE = 0.0005
 const MAX_RAYS = EVEN_RAYS + 4 + MAX_COVERS * COVER_RAYS.length + 1
 
-export type Eyes = Readonly<{ position: Vector; heading: number; fieldOfView: number }>
+export type Eyes = Readonly<{ position: Vector; heading: number; fieldOfView: number; /** Looking over everything solid. */ isAbove?: boolean }>
 
 /** From which distance each direction is out of sight, all the way round. */
 export type SightEdge = readonly Readonly<{ angle: number; distance: number }>[]
 
 export type SightShade = Readonly<{ view: Mesh; update: (eyes: Eyes) => void }>
 
-export function traceSightEdge({ position, heading, fieldOfView }: Eyes, obstacles: readonly Obstacle[]): SightEdge {
-    const near = obstacles
+export function traceSightEdge({ position, heading, fieldOfView, isAbove }: Eyes, obstacles: readonly Obstacle[]): SightEdge {
+    const near = (isAbove ? [] : obstacles)
         .filter((obstacle) => distanceBetween(obstacle.position, position) < NEAR + obstacle.radius)
         .slice(0, MAX_COVERS)
     const half = fieldOfView / 2

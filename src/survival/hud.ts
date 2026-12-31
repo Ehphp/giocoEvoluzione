@@ -2,6 +2,7 @@ import { harvestOf, isInDen, type MatchOutcome, type SurvivalMatch } from '../..
 import { isHidden } from '../../shared/survival/perception.ts'
 import { PRESSURE_TICKS, TICKS_PER_SECOND, isInShade, isPressureTick } from '../../shared/survival/simulation.ts'
 import { CLIMBING_BREATH, canClimb } from '../../shared/survival/climbing.ts'
+import { canJumpOnto, canLift, hasBreathToJump } from '../../shared/survival/jumping.ts'
 import { rankDna } from '../../shared/survival/dna.ts'
 import { EVOLUTION_COSTS } from '../../shared/survival/mutations.ts'
 import { DODGE } from '../../shared/survival/species.ts'
@@ -9,7 +10,7 @@ import { canDrink, isOnIce } from '../../shared/survival/water.ts'
 import type { Adaptation, CreatureState, Dna, DnaId, FeatId, MutationId, SeasonId, SpeciesId } from '../../shared/survival/types.ts'
 import { THIRST_SHOWN, isOverFood } from './player-aids.ts'
 
-export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'DRINKING' | 'OVER_WATER' | 'THIRSTY' | 'SWIMMING' | 'ADRIFT' | 'ON_ICE' | 'PERCHED' | 'CANNOT_CLIMB' | 'TOO_HEAVY' | 'NO_BREATH_TO_CLIMB' | 'RAINING' | null
+export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'DRINKING' | 'OVER_WATER' | 'THIRSTY' | 'SWIMMING' | 'ADRIFT' | 'ON_ICE' | 'PERCHED' | 'CANNOT_CLIMB' | 'TOO_HEAVY' | 'NO_BREATH_TO_CLIMB' | 'ON_ROCK' | 'CANNOT_JUMP' | 'TOO_HEAVY_TO_JUMP' | 'ROCK_TOO_HIGH' | 'RAINING' | null
 
 export type DnaShare = Readonly<{ id: DnaId; share: number }>
 
@@ -65,9 +66,20 @@ function dnaShares(dna: Dna): readonly DnaShare[] {
         .filter(({ share }) => share > 0)
 }
 
+/** The same for a rock. */
+function refusedByRock({ body, isWinded, stamina }: CreatureState, radius: number): HudStatus {
+    if (body.jump === 0) return 'CANNOT_JUMP'
+    if (!canLift(body)) return 'TOO_HEAVY_TO_JUMP'
+    if (!canJumpOnto(body, radius)) return 'ROCK_TOO_HIGH'
+
+    return hasBreathToJump({ isWinded, stamina }) ? null : 'NO_BREATH_TO_CLIMB'
+}
+
 /** Why pushing at a trunk does nothing. Only after a moment: brushing past one is not a wish. */
-function refusedByTree({ gripTicks, body, isWinded, stamina }: CreatureState): HudStatus {
-    if (gripTicks < TRUNK_TICKS) return null
+function refusalOf(player: CreatureState): HudStatus {
+    const { gripTicks, grip, body, isWinded, stamina } = player
+    if (!grip || gripTicks < TRUNK_TICKS) return null
+    if (grip.kind === 'ROCK') return refusedByRock(player, grip.radius)
     if (body.climb === 0) return 'CANNOT_CLIMB'
     if (!canClimb(body)) return 'TOO_HEAVY'
 
@@ -83,8 +95,8 @@ function statusOf({ player, state, map, returnTicks }: SurvivalMatch): HudStatus
     if (map.climate.weights[map.climate.season] < NEW_SEASON_UNTIL) return 'NEW_SEASON'
     if (player.isSwimming) return player.isWinded || player.body.locomotion.swimSpeed === 0 ? 'ADRIFT' : 'SWIMMING'
     if (player.isEating) return 'EATING'
-    if (player.perch) return 'PERCHED'
-    const refusal = refusedByTree(player)
+    if (player.perch) return player.perch.kind === 'TREE' ? 'PERCHED' : 'ON_ROCK'
+    const refusal = refusalOf(player)
     if (refusal) return refusal
     if (player.isDrinking) return 'DRINKING'
     // Out of breath nothing jumps aside any more: the one thing a prey has to know.
