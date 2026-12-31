@@ -189,6 +189,62 @@
         0.5,
         0.5
       ]
+    },
+    {
+      "id": "fungi-01",
+      "kind": "fungi",
+      "file": "gameplay/fungi-01.png",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "canMirror": false
+    },
+    {
+      "id": "fungi-02",
+      "kind": "fungi",
+      "file": "gameplay/fungi-02.png",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "canMirror": false
+    },
+    {
+      "id": "fruit-01",
+      "kind": "fruit",
+      "file": "gameplay/fruit-01.png",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "canMirror": false
+    },
+    {
+      "id": "fruit-02",
+      "kind": "fruit",
+      "file": "gameplay/fruit-02.png",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "canMirror": false
     }
   ]
 }

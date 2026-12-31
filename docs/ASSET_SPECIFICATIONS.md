@@ -25,7 +25,7 @@ Le misure segnate **[misurato]** vengono dal codice e da 60 mappe generate davve
 | Ombra a terra | **mai** dentro lo sprite: la disegna il gioco |
 | Terreno | una texture ripetibile 2048×2048, senza oggetti riconoscibili |
 | Primo test | **13 sprite + 1 terreno** |
-| Bioma completo | **52 sprite + 1 terreno** |
+| Bioma completo | **56 sprite + 1 terreno** |
 | Peso finale nel gioco | circa 1 MB scaricato e 28 MB di memoria grafica, entro 32 |
 
 Le tre regole che contano più di tutte:
@@ -160,6 +160,8 @@ In tre quarti la chioma copre ciò che sta dietro il tronco. Effetto di diverse 
 | `clover` | 3 | 40 × 34 | 160 × 136 | 0,50 · 0,75 | prato da mangiare: chiaro, basso, con fiorellini color crema |
 | `bush-berry` | 2 | 96 × 84 | 384 × 336 | 0,50 · 0,71 | cespuglio **senza bacche** |
 | `berries` | 2 | 18 × 18 | 72 × 72 | 0,50 · 0,50 | grappolo di 3-4 bacche, sovrapposto dal gioco |
+| `fungi` | 2 | 32 × 32 | 128 × 128 | 0,50 · 0,88 | funghi commestibili, separati da quelli decorativi |
+| `fruit` | 2 | 32 × 32 | 128 × 128 | 0,50 · 0,50 | frutti dorati appesi alla chioma |
 | `carcass` | 2 | 84 × 60 | 336 × 240 | 0,50 · 0,50 | 01 con carne, 02 solo ossa. Stessa posa, nessun dettaglio crudo |
 | `den-back` | 1 | 230 × 150 | 920 × 600 | 0,50 · 0,85 | arco posteriore della tana: terra, radici, pietre, ingresso scuro |
 | `den-ground` | 1 | 230 × 200 | 920 × 800 | 0,50 · 0,50 | fondo di terra battuta, visto dall'alto, bordi sfumati |
@@ -182,7 +184,7 @@ In tre quarti la chioma copre ciò che sta dietro il tronco. Effetto di diverse 
 | `thicket` | 3 | 300 × 190 | 1200 × 760 | 0,50 · 0,90 | muro di vegetazione fitta e scura. I lati si sovrappongono al vicino |
 | `ground` | 1 | 512 × 512 | 2048 × 2048 | nessuna | ripetibile (sezione 7) |
 
-Totale: **52 sprite e 1 terreno**. Con lo specchio orizzontale le varianti percepite sono circa il doppio.
+Totale: **56 sprite e 1 terreno**. Con lo specchio orizzontale le varianti percepite sono circa il doppio.
 
 ### Requisiti per i casi delicati
 
@@ -271,6 +273,7 @@ evori-forest-v1.zip
     │   ├── clover-01.png … clover-03.png
     │   ├── bush-berry-01.png, bush-berry-02.png
     │   ├── berries-01.png, berries-02.png
+    │   ├── fungi-01.png, fungi-02.png, fruit-01.png, fruit-02.png
     │   ├── carcass-01.png, carcass-02.png
     │   └── den-back-01.png, den-ground-01.png
     ├── decor/
@@ -437,7 +440,7 @@ infastidisce, si allarga la base disegnata; cambiare le collisioni toccherebbe r
 
 | Voce | Primo test | Bioma completo | Tetto |
 |---|---|---|---|
-| Sprite | 13 | 52 | 60 |
+| Sprite | 13 | 56 | 60 |
 | Atlante | 1024 × 2048 | 2048 × 2048, pieno al 65% circa | **1 solo**, mai oltre 2048 |
 | Terreno nel gioco | 1024 × 1024 | 1024 × 1024 | 1 |
 | Download (WebP) **[stima]** | 450 KB | 1 MB | 1,2 MB |

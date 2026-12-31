@@ -17,5 +17,9 @@ export const FOREST_FRAMES: readonly Frame[] = [
     { id: 'tallgrass-02', kind: 'tallgrass', x: 372, y: 697, width: 160, height: 90, density: 2, anchor: [80, 88.6], canMirror: true },
     { id: 'tallgrass-01', kind: 'tallgrass', x: 536, y: 697, width: 135, height: 89, density: 2, anchor: [80, 87.6], canMirror: true },
     { id: 'clover-01', kind: 'clover', x: 944, y: 622, width: 68, height: 61, density: 2, anchor: [34, 47], canMirror: true },
-    { id: 'berries-01', kind: 'berries', x: 944, y: 687, width: 29, height: 28, density: 2, anchor: [15, 14], canMirror: true },
+    { id: 'fruit-02', kind: 'fruit', x: 944, y: 687, width: 51, height: 58, density: 2, anchor: [25, 29], canMirror: false },
+    { id: 'fruit-01', kind: 'fruit', x: 676, y: 697, width: 47, height: 58, density: 2, anchor: [24, 29], canMirror: false },
+    { id: 'fungi-01', kind: 'fungi', x: 728, y: 697, width: 53, height: 54, density: 2, anchor: [24, 52.32], canMirror: false },
+    { id: 'fungi-02', kind: 'fungi', x: 788, y: 728, width: 49, height: 54, density: 2, anchor: [20, 52.32], canMirror: false },
+    { id: 'berries-01', kind: 'berries', x: 844, y: 728, width: 29, height: 28, density: 2, anchor: [15, 14], canMirror: true },
 ]
