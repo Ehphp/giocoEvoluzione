@@ -1,10 +1,10 @@
 # TODO Supabase
 
-## 2026-12-31 — Segni del cibo diversi, non più ereditati come pelle: DA FARE
+## 2026-12-31 — Segni del cibo diversi, non più ereditati come pelle: FATTO
 
 Basta bacche rosse e blu su tutte. Nessuna migration, nessun secret.
 
-- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
+- [x] Pubblicate `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
 
 ## 2026-12-31 — La dieta è della creatura: FATTO
 
