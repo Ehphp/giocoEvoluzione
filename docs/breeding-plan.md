@@ -42,7 +42,7 @@ chi esisteva già. Le regole sono in `shared/breeding/diet.ts`.
 |---|---|---|
 | onnivoro | predatore | almeno il 30% dell'energia riportata dall'ultima cucciolata è carne |
 | onnivoro | preda | altrimenti, con almeno 60 di energia riportata |
-| preda | onnivoro | "Dieta mista" riportata alla tana |
+| preda | onnivoro | "Mangiatutto" riportata alla tana |
 | predatore | onnivoro | un adattamento del digiuno riportato alla tana |
 
 - La dieta nuova va a un cucciolo solo, mai all'unico: se serve ne nasce uno in più. Chi alleva decide.

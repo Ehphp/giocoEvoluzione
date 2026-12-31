@@ -59,7 +59,7 @@ L'adattamento disegnato è salvato in `concept_snapshot.adaptation`.
 `dorsal-cover.ts`. La struttura va dalla nuca alla coda e scende a metà fianchi, dal lato che si vede. Con la vecchia regola ("locale e
 subordinata") cambiava il 6% del disegno, contro il 20% e più delle altre parti.
 
-- **Maturazione**: due volte, in larghezza. Poi una forma nuova che conserva qualcosa della vecchia, perché al dorso arriva solo "Resistenza".
+- **Maturazione**: due volte, in larghezza. Poi una forma nuova che conserva qualcosa della vecchia, perché al dorso arriva solo "Coriaceo".
 - **Controllo**: al secondo tentativo si tolgono le frasi fuori regola (pinne, vele, ali) invece di far fallire l'evoluzione.
 
 ### La coda è di un animale solo

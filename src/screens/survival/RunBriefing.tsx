@@ -33,7 +33,7 @@ const RULES = [
     'Qualche predatore sa arrampicarsi: se ti vede salire viene a buttarti giù. Chi pesa troppo non sale.',
     'Chi sa saltare supera le rocce spingendo dritto: se continui a spingere le scavalchi, se alzi il dito resti in cima. Lì quasi nessuno ti raggiunge, ma ti vedono tutti.',
     'Più resti fuori, più predatori arrivano.',
-    'Una preda con Carica potente o Resistenza risponde ai morsi anche da ferma, se li vede arrivare e ha fiato.',
+    'Una preda che diventa Ariete o Coriaceo risponde ai morsi anche da ferma, se li vede arrivare e ha fiato.',
     'Chi pesa di più non si fa spostare, e la sua carica respinge più lontano.',
     'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
     'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',

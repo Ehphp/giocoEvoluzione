@@ -32,7 +32,7 @@ export function describeDietShift(life: Parameters<typeof dietShiftOf>[0]): Diet
     const shift = dietShiftOf(life)
     const title = shift ? `Un cucciolo nascerà ${DIET_COPY[shift].name.toLowerCase()}` : 'I cuccioli mangeranno come te'
 
-    if (life.diet === 'GRAZER') return { title, meat: null, note: shift ? 'Hai il ricordo di Dieta mista.' : 'Riporta alla tana l\u2019adattamento Dieta mista e un cucciolo nascerà onnivoro.' }
+    if (life.diet === 'GRAZER') return { title, meat: null, note: shift ? 'Hai il ricordo di Mangiatutto.' : 'Diventa Mangiatutto e torna alla tana: un cucciolo nascerà onnivoro.' }
     if (life.diet === 'HUNTER') return { title, meat: null, note: shift ? 'Hai un ricordo del digiuno.' : 'Resisti a lungo quasi senza cibo e riporta alla tana un adattamento del digiuno: un cucciolo nascerà onnivoro.' }
     const wanted = Math.round(MEAT_SHARE_OF_A_HUNTER * 100)
 

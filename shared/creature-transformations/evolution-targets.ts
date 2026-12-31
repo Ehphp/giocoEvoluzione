@@ -231,7 +231,7 @@ export const EVOLUTION_TARGETS = Object.freeze([
     }),
     defineTarget({
         id: 'LIMBS_AND_FEET',
-        label: 'Arti e zampe',
+        label: 'Zampe',
         description: 'Evolve gli arti come sistema unico: lunghezza, massa, articolazioni, piedi, artigli e membrane.',
         family: 'LIMBS',
         promptRegion: 'the existing limbs and feet, treated as one system',
@@ -246,7 +246,7 @@ export const EVOLUTION_TARGETS = Object.freeze([
     }),
     defineTarget({
         id: 'HEAD_AND_CROWN',
-        label: 'Testa e corona',
+        label: 'Testa',
         description: 'Sviluppa corna, palchi, antenne, creste, orecchie e strutture craniali o sensoriali.',
         family: 'HEAD',
         promptRegion: 'the existing head, its crown and its sensory structures',
@@ -256,7 +256,7 @@ export const EVOLUTION_TARGETS = Object.freeze([
     }),
     defineTarget({
         id: 'BODY_SHAPE',
-        label: 'Forma del corpo',
+        label: 'Corpo',
         description: 'Cambia volume, proporzioni, torace, schiena e distribuzione delle masse del tronco.',
         family: 'BODY_VOLUME',
         promptRegion: 'the overall body shape: torso length, volume, chest, back line and mass distribution',
@@ -266,7 +266,7 @@ export const EVOLUTION_TARGETS = Object.freeze([
     }),
     defineTarget({
         id: 'DORSAL_STRUCTURES',
-        label: 'Strutture dorsali',
+        label: 'Dorso',
         description: 'Aggiunge o sviluppa spine, creste, pinne, placche, membrane e gobbe ancorate al dorso.',
         family: 'DORSAL',
         promptRegion: 'structures anchored to the back and spine',
@@ -276,7 +276,7 @@ export const EVOLUTION_TARGETS = Object.freeze([
     }),
     defineTarget({
         id: 'SKIN_AND_COVERING',
-        label: 'Pelle e rivestimento',
+        label: 'Pelle',
         description: 'Evolve superficie, materiale, texture e pattern del rivestimento su tutta l anatomia esistente.',
         family: 'COVERING',
         promptRegion: 'the skin and body covering across the existing anatomy',

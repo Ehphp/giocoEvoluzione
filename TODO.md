@@ -70,6 +70,6 @@ Deciso il 31 dicembre 2026. La dieta è della creatura, non più una scelta a og
 ## Più avanti
 
 - [x] Lo stesso adattamento due volte di fila sulla stessa parte la fa maturare invece di cambiarla.
-- [ ] Guardare le prossime evoluzioni vere: "Passo leggero", "Tanta vita" e "Dieta mista" sono i tre che si riconoscono meno.
+- [ ] Guardare le prossime evoluzioni vere: "Folletto", "Colosso" e "Mangiatutto" sono i tre che si riconoscono meno.
 - [ ] Creatura iniziale senza foglie, se servono creature meno vegetali.
 - [ ] Versione illustrata del bosco: immagini per neve e acqua.

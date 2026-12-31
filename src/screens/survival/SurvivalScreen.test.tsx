@@ -214,7 +214,7 @@ describe('SurvivalScreen', () => {
         expect(run.setPaused).toHaveBeenLastCalledWith(true)
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('DNA di bacche')
 
-        await act(async () => button('Passo leggero del digiuno')!.click())
+        await act(async () => button('Folletto del digiuno')!.click())
         expect(lastRun().input.evolve).toBe('SMALL')
         expect(run.setPaused).toHaveBeenLastCalledWith(false)
         expect(document.querySelector('[role="dialog"]')).toBeNull()
@@ -276,7 +276,7 @@ describe('SurvivalScreen', () => {
             ...HUD, health: 0, outcome: { result: 'DIED', killedBy: 'HUNTER', seconds: 90, harvest: 61, saved: 20, savedMeat: 0, kills: 0, genes: ['LARGE'], adaptations: [{ mutation: 'LARGE', dna: 'BERRY', feat: 'AMBUSH' }], keptGenes: [] },
         }))
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ti ha preso un predatore')
-        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Tanta vita da agguato')
+        expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Colosso da agguato')
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ne hai persa 41')
         expect(onHarvest.mock.calls).toEqual([[expect.objectContaining({ saved: 20, keptGenes: [] })]])
         expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Nessun ricordo')

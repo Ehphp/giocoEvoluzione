@@ -10,8 +10,8 @@ const ABILITY_OF: Readonly<Partial<Record<FeatId, AbilityId>>> = { WATER: 'SWIM'
 describe('how the forest reaches the young, in words', () => {
     it('tells what was inherited and how the parent came to it', () => {
         expect(describeHeritage('LONG_LEGS', { dna: 'MEADOW', feat: 'AMBUSH' }))
-            .toBe('Ha ereditato Corsa veloce. Il genitore si era adattato così mangiando erba, dopo un agguato riuscito.')
-        expect(describeHeritage('ARMOR', null)).toBe('È nato con Resistenza.')
+            .toBe('È nato Velocista, come il genitore nel bosco: lo era diventato mangiando erba, dopo un agguato riuscito.')
+        expect(describeHeritage('ARMOR', null)).toBe('È nato Coriaceo.')
         expect(describeChange('TAIL', 'LONG_TAIL')).toBe('Coda: curvi più stretto, ma scattare ti stanca di più')
     })
 

@@ -18,8 +18,8 @@ type BuildCreatureSheetInput = Readonly<{
     image: string
     generation: number
     massKg: number
-    /** What it was born with, in one or two words, and whether its parent had lived it. */
-    birthright: Readonly<{ name: string; isInherited: boolean }> | null
+    /** What it was born as, and how to call that. */
+    birthright: Readonly<{ label: string; value: string }> | null
     diet: SpeciesId | null
     traits: readonly InnateTrait[]
     /** The adaptation behind each part that changed, where it is known. */
@@ -63,7 +63,7 @@ export function buildCreatureSheet({ name, originLabel, image, generation, massK
         facts: [
             { label: 'Generazione', value: String(generation) },
             { label: 'Peso', value: describeMass(massKg) },
-            ...birthright ? [{ label: birthright.isInherited ? 'Ha ereditato' : 'Nato con', value: birthright.name }] : [],
+            ...birthright ? [birthright] : [],
         ],
         diet: diet && body && dietOf(diet, body),
         stats: diet && body ? statsFor(body, buildBody(PLAYER_ARCHETYPES[diet], [])) : [],

@@ -89,8 +89,8 @@ export function buildCollectionViewModel({
                     heightMeters: version.isCurrent ? creature.heightMeters : undefined,
                 }),
                 birthright: lived
-                    ? { name: MUTATION_COPY[lived.adaptation].name, isInherited: Boolean(lived.story) }
-                    : isEvolutionTargetId(target) ? { name: EVOLUTION_TARGET_BY_ID[target].label, isInherited: false } : null,
+                    ? { label: lived.story ? 'Ha ereditato' : 'È nato', value: MUTATION_COPY[lived.adaptation].name }
+                    : isEvolutionTargetId(target) ? { label: 'È cambiato', value: EVOLUTION_TARGET_BY_ID[target].label } : null,
                 diet,
                 traits: innateTraitsOf(family, version.versionNumber),
                 heritage: heritageOf(family, version.versionNumber, becoming?.forms ?? []),

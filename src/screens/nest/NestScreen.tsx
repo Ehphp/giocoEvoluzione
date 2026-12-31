@@ -115,7 +115,7 @@ export function NestScreen({ viewModel, isUnknown, isBusy, errorMessage, onRaise
                                             cub={cub}
                                             imageUrl={viewModel.parentImageUrl}
                                             action={viewModel.canRaise ? (
-                                                <Button tone="evolve" size="sm" disabled={isBusy} aria-label={`Alleva il cucciolo con ${cub.name}`} onClick={() => onRaise(cub.id)}>
+                                                <Button tone="evolve" size="sm" disabled={isBusy} aria-label={`Alleva il cucciolo ${cub.name}`} onClick={() => onRaise(cub.id)}>
                                                     {viewModel.raiseLabel}
                                                 </Button>
                                             ) : null}

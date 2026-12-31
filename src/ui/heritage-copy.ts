@@ -14,7 +14,7 @@ import { DNA_COPY, FEAT_COPY, MUTATION_COPY } from './mutation-copy'
 
 type Wish = Readonly<{ adaptations: readonly MutationId[]; hope: string }>
 
-/** Completes "Il genitore si era adattato così…". */
+/** Completes "lo era diventato…". */
 const DNA_DEEDS: Readonly<Record<DnaId, string>> = {
     MEADOW: 'mangiando erba',
     BERRY: 'mangiando bacche e frutta',
@@ -46,10 +46,10 @@ export const WISHES: Readonly<Partial<Record<FeatId, Wish>>> = {
 /** A whole sentence or two, for the moment a cub is met. Chance is not told apart from a story nobody wrote down. */
 export function describeHeritage(adaptation: MutationId, story: LivedStory | null | undefined): string {
     const { name } = MUTATION_COPY[adaptation]
-    if (!story) return `È nato con ${name}.`
+    if (!story) return `È nato ${name}.`
     const deeds = [DNA_DEEDS[story.dna], ...story.feat ? [FEAT_DEEDS[story.feat]] : []].join(', ')
 
-    return `Ha ereditato ${name}. Il genitore si era adattato così ${deeds}.`
+    return `È nato ${name}, come il genitore nel bosco: lo era diventato ${deeds}.`
 }
 
 /** Where a cub got it from, short enough for a chip. */

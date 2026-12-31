@@ -283,8 +283,9 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   nothing from it but a sign and maybe an ability. Never show a player the English texts written for the drawing models.
 - **Same for the counters of a run.** *Vita* is health, *cibo* is the hunger bar, *energia* is only what is carried home
   and spent on evolutions. Eating feeds all of them, so a text that says "energia" for hunger makes the game unreadable.
-- **An adaptation is named after what it does**, never after a part of the body (`mutation-copy.ts`): "Udito lontano", not
-  "Orecchie grandi". The drawing answers a need in its own way, so a part in the name is a promise nobody keeps.
+- **An adaptation is named after who the creature becomes** (`mutation-copy.ts`), one word with some character: "Velocista", "Fantasma". What it
+  does is always written beside it where the player chooses. Never a part of the body, which the drawing may not show, and never the name of a
+  number ("Udito lontano" read like a table). It has to fit the cub too, where the effect can differ: "È nato Fantasma".
 - **A real evolution is worth one gain and one cost in the forest** (`innate-traits.ts`), for the last three
   parts evolved. Whoever chooses the pair picks names from the closed lists, never numbers, and anything
   invalid falls back to the table. The words are in `src/ui/innate-trait-copy.ts`.

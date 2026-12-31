@@ -51,7 +51,7 @@ describe('the nest', () => {
     it('tells how this body has its young', () => {
         expect(build(NEST, 0, 8).next.title).toBe('Depone 4 o 5 uova')
         expect(build(NEST, 0, 50).next.title).toBe('Depone 3 uova')
-        expect(build(NEST, 0, 200).next).toMatchObject({ title: 'Partorisce 1 o 2 cuccioli', marks: ['Resistenza', 'Corsa veloce'] })
+        expect(build(NEST, 0, 200).next).toMatchObject({ title: 'Partorisce 1 o 2 cuccioli', marks: ['Coriaceo', 'Velocista'] })
     })
 
     it('stops raising at the end of the day, not laying', () => {
@@ -72,7 +72,7 @@ describe('the nest', () => {
 
     it('raises the cub that was pressed', () => {
         const { onRaise } = show(NEST, 200)
-        press('Alleva il cucciolo con Carica potente')
+        press('Alleva il cucciolo Ariete')
         expect(onRaise).toHaveBeenCalledWith('other')
     })
 
@@ -98,13 +98,13 @@ describe('the nest', () => {
     it('tells how a cub was earned in its origin, never in its name: the feat is worth nothing to it', () => {
         const story = { dna: 'FUNGUS', feat: 'CLOSE_CALL' } as const
         const { cubs } = build({ ...NEST, litter: { ...NEST.litter!, cubs: [{ ...CUB, adaptation: 'HORNS', isLived: true, story }] } }, 0)
-        expect(cubs[0]).toMatchObject({ name: 'Carica potente', originLabel: 'Ereditato \u00b7 DNA di funghi \u00b7 Salvo per un soffio' })
+        expect(cubs[0]).toMatchObject({ name: 'Ariete', originLabel: 'Ereditato \u00b7 DNA di funghi \u00b7 Salvo per un soffio' })
         expect(readNest({ marks: { HORNS: 1, ARMOR: 1 }, stories: { HORNS: story, ARMOR: { dna: 'MOON' } } }).stories).toEqual({ HORNS: story })
     })
 
     it('names a cub born by chance after what it can do, like any other', () => {
         const { cubs } = build({ ...NEST, litter: { ...NEST.litter!, cubs: [{ ...CUB, adaptation: 'HORNS', isLived: false }] } }, 0)
-        expect(cubs[0]).toMatchObject({ name: 'Carica potente', originLabel: 'Nato per caso' })
+        expect(cubs[0]).toMatchObject({ name: 'Ariete', originLabel: 'Nato per caso' })
     })
 
     it('ignores what it does not understand', () => {

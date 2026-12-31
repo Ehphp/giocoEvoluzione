@@ -151,7 +151,7 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
 - L'AI riceve l'adattamento più frequente come indicazione principale del disegno; gli altri della stessa parte
   la influenzano soltanto. Nel bosco la forma tiene il vantaggio di quell'adattamento, più leggero.
 - Senza segni si sceglie a mano, come prima. I tratti già pagati con i duelli restano spendibili.
-- "Curve strette" (`LONG_TAIL`) esiste perché la coda non aveva adattamenti. Con i bot è neutra, e un po' debole per l'onnivoro.
+- "Acrobata" (`LONG_TAIL`) esiste perché la coda non aveva adattamenti. Con i bot è neutra, e un po' debole per l'onnivoro.
 
 ## Quando proseguire dopo la fase 3
 

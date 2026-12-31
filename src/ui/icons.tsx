@@ -65,7 +65,7 @@ function TailIcon(props: IconProps) {
     )
 }
 
-/** Arti e zampe: a clawed foot standing for the whole limb system. */
+/** Zampe: a clawed foot standing for the whole limb system. */
 function LimbsAndFeetIcon(props: IconProps) {
     return (
         <Svg {...props}>
@@ -82,7 +82,7 @@ function LimbsAndFeetIcon(props: IconProps) {
     )
 }
 
-/** Testa e corona: cranio con corna e creste. */
+/** Testa: cranio con corna e creste. */
 function HeadAndCrownIcon(props: IconProps) {
     return (
         <Svg {...props}>
@@ -94,7 +94,7 @@ function HeadAndCrownIcon(props: IconProps) {
     )
 }
 
-/** Strutture dorsali: dorso con spine e creste. */
+/** Dorso: dorso con spine e creste. */
 function DorsalStructuresIcon(props: IconProps) {
     return (
         <Svg {...props}>
@@ -105,7 +105,7 @@ function DorsalStructuresIcon(props: IconProps) {
     )
 }
 
-/** Pelle e rivestimento: overlapping scales, read through the gaps between them. */
+/** Pelle: overlapping scales, read through the gaps between them. */
 function SkinAndCoveringIcon(props: IconProps) {
     return (
         <Svg {...props}>
@@ -122,7 +122,7 @@ function SkinAndCoveringIcon(props: IconProps) {
     )
 }
 
-/** Forma del corpo: volume e proporzioni del tronco. */
+/** Corpo: volume e proporzioni del tronco. */
 function BodyShapeIcon(props: IconProps) {
     return (
         <Svg {...props}>
