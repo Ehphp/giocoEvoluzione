@@ -13,6 +13,7 @@ import { FOOD_NOTICE_DISTANCE, type Cover, type Standing } from './cover.ts'
 import { TOP_DOWN_LOOK, type CreatureLook } from './creature-look.ts'
 import type { CreatureFigure } from './creature-figure.ts'
 import type { FoodFigure } from './food-figure.ts'
+import { createRain } from './rain.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 import { FACETED_SCENERY, type Scenery } from './scenery.ts'
 import { createSenses } from './senses.ts'
@@ -95,6 +96,7 @@ export async function createSurvivalScene(
     const senses = createSenses(map.obstacles)
     const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const weather = createWeather(isStill)
+    const rain = createRain(map, isStill)
     const water = createWater(map, isStill)
     const figures = new Map<string, CreatureFigure>()
     const figureGenes = new Map<string, readonly MutationId[]>()
@@ -109,12 +111,12 @@ export async function createSurvivalScene(
     let worn: Climate | null = null
 
     layOut()
-    app.stage.addChild(world, weather.view, senses.noises, senses.pointers)
+    app.stage.addChild(world, weather.view, rain.sky, senses.noises, senses.pointers)
 
     /** From the bottom up. What stands is in the layer of the creatures, sorted with them. */
     function layOut() {
         terrain.standIn(look.isSortedByDepth ? creatures : null)
-        world.addChild(terrain.ground, water.view, terrain.low, den.view, foods, creatures, terrain.high, senses.shade)
+        world.addChild(terrain.ground, water.view, terrain.low, rain.ground, den.view, foods, creatures, terrain.high, senses.shade)
     }
 
     /** Puts up the scenery that goes with the creatures. The run underneath does not notice. */
@@ -262,6 +264,7 @@ export async function createSurvivalScene(
         wearSeason(frame.climate)
         water.flow(seconds)
         weather.update(frame.climate, { width, height }, { x: x * zoom, y: y * zoom }, seconds)
+        rain.update(frame.climate, { width, height }, { x, y: y + (height / 2 - focus.y) / zoom }, zoom, seconds, frame.frameSeconds)
         world.scale.set(zoom)
         world.position.set(focus.x - x * zoom, focus.y - y * zoom)
         den.update(frame.returnShare)

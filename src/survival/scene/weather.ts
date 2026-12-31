@@ -4,7 +4,7 @@ import { createRandom, randomBetween } from '../../../shared/survival/random.ts'
 import type { Climate, Vector } from '../../../shared/survival/types.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 
-type FallId = 'RAIN' | 'MOTES' | 'LEAVES' | 'SNOW'
+type FallId = 'MOTES' | 'LEAVES' | 'SNOW'
 
 type Fall = Readonly<{
     count: number
@@ -27,10 +27,8 @@ export type Weather = Readonly<{
 
 /** Past the edge, so nothing appears or goes while one looks at it. */
 const MARGIN = 24
-const RAIN_SHADE = 0.2
 
 const FALLS: Readonly<Record<FallId, Fall>> = {
-    RAIN: { count: 70, velocity: { x: -130, y: 780 }, swing: 0, spin: 0, alpha: 0.5, draw: (context) => context.poly([0, 0, 2, 0, -3, 24, -5, 24]).fill(SCENE_PALETTE.rain) },
     MOTES: { count: 16, velocity: { x: 9, y: -7 }, swing: 16, spin: 0, alpha: 0.55, draw: (context) => context.circle(0, 0, 2).fill(SCENE_PALETTE.sunMote) },
     LEAVES: { count: 16, velocity: { x: -34, y: 46 }, swing: 26, spin: 0.25, alpha: 0.9, draw: (context) => context.poly([-7, 0, 0, -4, 7, 0, 0, 4]).fill(SCENE_PALETTE.fallenLeaf) },
     SNOW: { count: 60, velocity: { x: -14, y: 54 }, swing: 12, spin: 0, alpha: 0.85, draw: (context) => context.circle(0, 0, 2.6).fill(SCENE_PALETTE.snow) },
@@ -43,13 +41,11 @@ function wrap(value: number, length: number): number {
 /**
  * What comes down between the forest and the eyes. It only tells the season: no rule reads it.
  *
- * With `isStill`, for whoever asked their device for less motion, nothing falls. The rain still darkens the
- * forest, because it changes what can be heard.
+ * The rain is in `rain.ts`. With `isStill`, for whoever asked their device for less motion, nothing falls.
  */
 export function createWeather(isStill: boolean): Weather {
     const random = createRandom(0x51ed270b)
     const view = new Container()
-    const shade = new Graphics().rect(0, 0, 1, 1).fill(SCENE_PALETTE.rainShade)
     const falls = (Object.keys(FALLS) as FallId[]).map((id) => {
         const fall = FALLS[id]
         const layer = new Container()
@@ -65,16 +61,11 @@ export function createWeather(isStill: boolean): Weather {
         return { id, fall, layer, drops }
     })
 
-    view.addChildAt(shade, 0)
-
     return {
         view,
-        update({ rain, weights }, { width, height }, camera, seconds) {
-            const amounts: Readonly<Record<FallId, number>> = { RAIN: rain, MOTES: weights.SUMMER, LEAVES: weights.AUTUMN, SNOW: weights.WINTER }
+        update({ weights }, { width, height }, camera, seconds) {
+            const amounts: Readonly<Record<FallId, number>> = { MOTES: weights.SUMMER, LEAVES: weights.AUTUMN, SNOW: weights.WINTER }
 
-            shade.scale.set(width, height)
-            shade.alpha = rain * RAIN_SHADE
-            shade.visible = rain > 0
             for (const { id, fall, layer, drops } of falls) {
                 layer.visible = amounts[id] > 0
                 layer.alpha = amounts[id] * fall.alpha
