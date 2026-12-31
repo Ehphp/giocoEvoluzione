@@ -397,6 +397,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   `creature-samples.local/`, which git ignores. Never commit one.
 - **A new drawing is finished wherever the player is** (`use-unfinished-drawings.ts`): the ground is taken away in a worker, never in the
   page, which would freeze for seconds. `finish-creature-drawing.ts` is the only place that does it; a `Toast` tells when it is ready.
+  The drawing comes on one flat grey, so `cut-flat-ground.ts` takes that colour away from the border inwards; the model that guesses an outline
+  is only for another ground: it made holes in the pupils and ate the ink under the feet, and the young inherited the scars.
 - **A cub grows inside the nest, never on a page of its own** (`use-cub-growth.ts`): raising it starts its drawing. `CubReveal` is
   the layer where the player meets it, over whatever screen is there; closing it leaves the cub waiting. A creature that was
   drawn is never thrown away: there is no discard. The evolution screen is only for a game with the nest turned off.
