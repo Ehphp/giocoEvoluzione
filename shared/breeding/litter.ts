@@ -1,7 +1,7 @@
 import { EVOLUTION_TARGET_IDS, type EvolutionTargetId } from '../creature-transformations/evolution-targets.ts'
 import { LIVED_ADAPTATIONS, RETIRED_ADAPTATIONS } from '../survival/lived-adaptations.ts'
 import { createRandom, type RandomSource } from '../survival/random.ts'
-import type { MutationId } from '../survival/types.ts'
+import type { MutationId, SpeciesId } from '../survival/types.ts'
 import { CUB_SIZES, type CubSize } from './cub-size.ts'
 import type { Reproduction } from './reproduction.ts'
 
@@ -51,9 +51,9 @@ function pickByChance(taken: ReadonlySet<MutationId>, random: RandomSource): Mut
  * The same parent, marks and seed always give the same litter. No two cubs are alike, and the first
  * always takes after something its parent lived: the strongest of it only for a devoted one.
  */
-export function conceiveLitter({ young: [fewest, most], fidelity, isDevoted }: Reproduction, marks: Marks, seed: number): readonly Cub[] {
+export function conceiveLitter({ young: [fewest, most], fidelity, isDevoted }: Reproduction, marks: Marks, seed: number, atLeast = 1): readonly Cub[] {
     const random = createRandom(seed)
-    const count = fewest + Math.floor(random() * (most - fewest + 1))
+    const count = Math.max(atLeast, fewest + Math.floor(random() * (most - fewest + 1)))
     const taken = new Set<MutationId>()
 
     return Array.from({ length: count }, (_, index) => {
@@ -65,4 +65,18 @@ export function conceiveLitter({ young: [fewest, most], fidelity, isDevoted }: R
 
         return { adaptation, target: LIVED_ADAPTATIONS[adaptation].target, isLived: lived !== null, size: pickOne(CUB_SIZES, random) }
     })
+}
+
+/** Young enough for a new diet to be a choice: never the only cub. */
+export const YOUNG_TO_CHOOSE_FROM = 2
+
+/**
+ * What each cub eats: the same as its parent, but for one when the parent's life leaned another way. That is the one
+ * born with a mixed stomach if there is one, or else the last, so the one most like its parent stays like it.
+ */
+export function feedLitter<Young extends Cub>(cubs: readonly Young[], diet: SpeciesId, shift: SpeciesId | null): ReadonlyArray<Young & Readonly<{ diet: SpeciesId }>> {
+    const mixed = cubs.findIndex(({ adaptation }) => adaptation === 'MIXED_STOMACH')
+    const changed = shift === 'FORAGER' && mixed >= 0 ? mixed : cubs.length - 1
+
+    return cubs.map((cub, index) => ({ ...cub, diet: shift && index === changed ? shift : diet }))
 }

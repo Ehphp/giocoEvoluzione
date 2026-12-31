@@ -1,0 +1,274 @@
+/** One creature, whole. The same sheet before a run and in the collection. */
+
+.creature-sheet,
+.creature-sheet__body {
+    display: grid;
+    gap: var(--ev-s-3);
+    min-width: 0;
+}
+
+.creature-sheet p,
+.creature-sheet h2,
+.creature-sheet h3,
+.creature-sheet ul,
+.creature-sheet dl,
+.creature-sheet dd {
+    margin: 0;
+}
+
+.creature-sheet ul {
+    padding: 0;
+    list-style: none;
+}
+
+.creature-sheet__stage {
+    position: relative;
+    height: var(--ev-collection-specimen-stage);
+    border-radius: var(--ev-r-lg);
+    background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--ev-player-light) 40%, transparent), transparent 68%);
+}
+
+.creature-sheet__stage img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(var(--ev-shadow-sm));
+}
+
+.creature-sheet__badge {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.creature-sheet__name {
+    text-align: center;
+}
+
+.creature-sheet__name h2 {
+    font-size: var(--ev-fs-2xl);
+    line-height: 1.2;
+}
+
+.creature-sheet__name p,
+.creature-sheet__section > small {
+    color: var(--ev-ink-muted);
+    font-size: var(--ev-fs-sm);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Diet                                                                        */
+/* -------------------------------------------------------------------------- */
+
+.creature-sheet__diet {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ev-s-2) var(--ev-s-3);
+    padding: var(--ev-s-3);
+    border-radius: var(--ev-r-lg);
+    color: var(--ev-on-dark);
+    background: linear-gradient(150deg, var(--ev-nav), var(--ev-nav-dark));
+}
+
+.creature-sheet__diet[data-diet='GRAZER'] {
+    background: linear-gradient(150deg, var(--ev-player-dark), var(--ev-slate));
+}
+
+.creature-sheet__diet[data-diet='HUNTER'] {
+    background: linear-gradient(150deg, var(--ev-danger), var(--ev-danger-dark));
+}
+
+.creature-sheet__diet > svg {
+    font-size: var(--ev-fs-3xl);
+}
+
+.creature-sheet__diet h3 {
+    font-size: var(--ev-fs-xl);
+    line-height: 1.2;
+}
+
+.creature-sheet__diet p {
+    font-size: var(--ev-fs-md);
+    font-weight: 700;
+}
+
+.creature-sheet__diet ul {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    gap: var(--ev-s-1);
+}
+
+.creature-sheet__diet li {
+    padding: var(--ev-s-1) var(--ev-s-2);
+    border-radius: var(--ev-r-pill);
+    color: var(--ev-ink);
+    background: var(--ev-cream);
+    font-size: var(--ev-fs-sm);
+    font-weight: 800;
+}
+
+.creature-sheet__diet li[data-eats='false'] {
+    color: var(--ev-on-dark);
+    background: var(--ev-glass);
+    text-decoration: line-through;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Facts and numbers                                                           */
+/* -------------------------------------------------------------------------- */
+
+/* The last one, the only one that can be long, takes a line of its own when it has to. */
+.creature-sheet__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ev-s-2);
+}
+
+.creature-sheet__facts > div {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: var(--ev-s-2) var(--ev-s-3);
+    border-radius: var(--ev-r-md);
+    background: color-mix(in srgb, var(--ev-player-light) 18%, transparent);
+    text-align: center;
+}
+
+.creature-sheet__facts dt {
+    color: var(--ev-ink-muted);
+    font-size: var(--ev-fs-xs);
+    font-weight: 800;
+}
+
+.creature-sheet__facts dd {
+    font-family: var(--ev-font-display);
+    font-size: var(--ev-fs-lg);
+    font-weight: 700;
+}
+
+.creature-sheet__section {
+    display: grid;
+    gap: var(--ev-s-2);
+    min-width: 0;
+    font-size: var(--ev-fs-md);
+}
+
+.creature-sheet__section h3 {
+    font-size: var(--ev-fs-lg);
+}
+
+.creature-sheet__stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ev-s-3) var(--ev-s-4);
+}
+
+.creature-sheet__stats li {
+    display: grid;
+    gap: var(--ev-s-1);
+    min-width: 0;
+}
+
+.creature-sheet__stat {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ev-s-1);
+    font-size: var(--ev-fs-sm);
+    font-weight: 800;
+}
+
+.creature-sheet__stat > :first-child {
+    flex: 1;
+}
+
+.creature-sheet__stat strong {
+    font-family: var(--ev-font-display);
+    font-size: var(--ev-fs-lg);
+    line-height: 1.2;
+}
+
+.creature-sheet__stat small {
+    font-size: var(--ev-fs-xs);
+    font-weight: 900;
+}
+
+.creature-sheet [data-side='gain'] {
+    color: var(--ev-player-dark);
+}
+
+.creature-sheet [data-side='cost'] {
+    color: var(--ev-danger-dark);
+}
+
+.creature-sheet__meat {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ev-s-2);
+    font-size: var(--ev-fs-sm);
+    font-weight: 800;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Lists                                                                       */
+/* -------------------------------------------------------------------------- */
+
+.creature-sheet__abilities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ev-s-2);
+}
+
+.creature-sheet__tips,
+.creature-sheet__traits {
+    display: grid;
+    gap: var(--ev-s-2);
+}
+
+.creature-sheet__traits li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ev-s-3);
+}
+
+.creature-sheet__traits li > svg {
+    color: var(--ev-opponent-dark);
+    font-size: var(--ev-fs-2xl);
+}
+
+.creature-sheet__traits li > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--ev-s-3);
+    font-size: var(--ev-fs-sm);
+}
+
+.creature-sheet__traits strong {
+    flex: 1 0 100%;
+    font-size: var(--ev-fs-md);
+}
+
+.creature-sheet__traits [data-side]::before {
+    font-weight: 900;
+}
+
+.creature-sheet__traits [data-side='gain']::before {
+    content: '+ ';
+}
+
+.creature-sheet__traits [data-side='cost']::before {
+    content: '\2212  ';
+}
+
+/* Sideways the portrait stands beside what is said of it. */
+@media (orientation: landscape) and (max-height: 540px) {
+    .creature-sheet {
+        grid-template-columns: var(--ev-collection-specimen-art) minmax(0, 1fr);
+        align-items: start;
+    }
+}

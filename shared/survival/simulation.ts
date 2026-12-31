@@ -134,6 +134,7 @@ function createCreature(
         grip: null,
         perch: null,
         eaten: 0,
+        eatenMeat: 0,
         lastHurtBy: null,
     }
 }
@@ -556,7 +557,7 @@ function feed(creatures: CreatureState[], foods: FoodState[], commands: Readonly
         const gained = bite * foodEfficiency(creature.body, food.kind)
 
         foods[foodIndex] = { ...food, energy: food.energy - bite }
-        creatures[index] = { ...creature, isEating: true, energy: Math.min(creature.body.maxEnergy, creature.energy + gained), eaten: creature.eaten + gained, dna: withDna(creature.dna, dnaOfFood(food), gained) }
+        creatures[index] = { ...creature, isEating: true, energy: Math.min(creature.body.maxEnergy, creature.energy + gained), eaten: creature.eaten + gained, eatenMeat: creature.eatenMeat + (food.kind === 'CARCASS' ? gained : 0), dna: withDna(creature.dna, dnaOfFood(food), gained) }
     }
 }
 

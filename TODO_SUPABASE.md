@@ -1,5 +1,12 @@
 # TODO Supabase
 
+## 2026-12-31 — La dieta è della creatura: DA FARE
+
+Una colonna sui cuccioli, una tabella con il cibo riportato, due funzioni nuove. Tutte le forme esistenti diventano onnivore. Nessun secret.
+
+- [ ] Applicare la migration `202612310002_creature_diet.sql`.
+- [ ] Pubblicare `lay-creature-litter`, dopo la migration.
+
 ## 2026-12-31 — Saltare: FATTO
 
 Una capacità in più, letta sul disegno insieme alle altre due. Nessuna migration, nessun secret, nessuna domanda in più.

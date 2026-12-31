@@ -244,6 +244,8 @@ export type CreatureState = Readonly<{
     perch: Perch | null
     /** Energy eaten since the start, full stomach or not: the harvest it brings home. */
     eaten: number
+    /** The part of it that was meat. */
+    eatenMeat: number
     /** Who hurt it last, so a slow death still has an author. */
     lastHurtBy: SpeciesId | null
 }>

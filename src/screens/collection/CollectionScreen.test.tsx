@@ -21,7 +21,7 @@ const form = (versionNumber: number, parent: number | null, evolutionTargetId: s
 })
 /** 1 had 2 and 3; 3 had 4. The one being played is 4. */
 const HISTORY = [form(1, null), form(2, 1, 'TAIL'), form(3, 1, 'LIMBS_AND_FEET'), form(4, 3, 'DORSAL_STRUCTURES')]
-const NEST: CreatureNest = { ancestry: ['v4', 'v3', 'v1'], marks: {}, isGrowing: false, grown: [{ versionId: 'v4', massKg: 21 }], litter: null }
+const NEST: CreatureNest = { ancestry: ['v4', 'v3', 'v1'], marks: {}, isGrowing: false, grown: [{ versionId: 'v4', massKg: 21, diet: 'HUNTER' }], food: { plant: 0, meat: 0 }, litter: null }
 const build = (nest: CreatureNest | null = NEST) => buildCollectionViewModel({ creature: CREATURE, visualHistory: HISTORY, currentVisualVersionId: 'v4', nest })
 
 describe('what the collection tells', () => {
@@ -32,17 +32,18 @@ describe('what the collection tells', () => {
 
     it('says whose child each one is, what it weighs and what it takes into the forest', () => {
         const [founder, , , latest] = build().specimens
-        expect(founder).toMatchObject({ originLabel: 'Capostipite della specie', mutation: null, traits: [] })
-        expect(latest).toMatchObject({ originLabel: 'Figlio di Forma 3', sizeLabel: '21 kg' })
+        expect(founder).toMatchObject({ diet: 'FORAGER', sheet: { originLabel: 'Capostipite della specie', traits: [], shift: null } })
+        expect(latest).toMatchObject({ diet: 'HUNTER', sheet: { originLabel: 'Figlio di Forma 3', diet: { name: 'Predatore' } } })
+        expect(latest!.sheet.facts).toContainEqual({ label: 'Peso', value: '21 kg' })
         // Its own part and its parent's: nothing of the tail its uncle grew.
-        expect(latest!.traits).toHaveLength(2)
+        expect(latest!.sheet.traits).toHaveLength(2)
     })
 
     it('names a mutation after what it does, whether its story is known or not', () => {
         const mutationOf = (story: { dna: 'FUNGUS'; feat: null } | null) => buildCollectionViewModel({
             creature: CREATURE, visualHistory: HISTORY, currentVisualVersionId: 'v4',
             becoming: { forms: [{ trackId: 't', versionId: 'v4', adaptation: 'ARMOR', story }] } as never,
-        }).specimens[3]!.mutation
+        }).specimens[3]!.sheet.facts.find(({ label }) => label === 'Nato con')?.value
         expect([mutationOf({ dna: 'FUNGUS', feat: null }), mutationOf(null)]).toEqual(['Resistenza', 'Resistenza'])
     })
 
@@ -81,6 +82,10 @@ describe('what the collection tells', () => {
         expect(specimens.map(({ parentId }) => parentId)).toEqual([null, 'v4', null])
         expect(layOutFamily(specimens)).toMatchObject({ columns: 2, rows: 2 })
         expect(layOutFamily(specimens).places).toHaveLength(3)
+    })
+
+    it('gives no numbers to a creature whose diet is not known', () => {
+        expect(build(null).specimens[3]).toMatchObject({ diet: null, sheet: { diet: null, stats: [], shift: null } })
     })
 
     it('speaks of the nest only when there is one', () => {

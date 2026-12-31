@@ -1,11 +1,9 @@
-import type { EvolutionTargetId } from '../../../shared/creature-transformations/evolution-targets.ts'
+import type { SpeciesId } from '../../../shared/survival/types.ts'
 import type { CreatureVisualVersionSource } from '../../components/creature-visual-progression/visual-versions'
 import type { CreatureBecoming } from '../../lib/creature-becoming-api'
 import type { CreatureNest } from '../../lib/creature-nest-api'
 import type { PlayerCreatureRecord } from '../../lib/profile-api'
-
-/** What one part of the body is worth in the forest. */
-export type SpecimenTrait = Readonly<{ target: EvolutionTargetId; part: string; gain: string; cost: string }>
+import type { CreatureSheetViewModel } from '../creature-sheet/types'
 
 export type Specimen = Readonly<{
     id: string
@@ -13,17 +11,11 @@ export type Specimen = Readonly<{
     image: string
     /** Null for the first of the species. */
     parentId: string | null
-    /** "Capostipite", or whose child it is. */
-    originLabel: string
     /** Births since the first of the species. */
     generation: number
-    /** What it was born with, in one or two words. */
-    mutation: string | null
-    sizeLabel: string
-    /** What it takes into the forest, its ancestors' legacy included. */
-    traits: readonly SpecimenTrait[]
-    /** What its body can do that others cannot. */
-    abilities: string | null
+    /** Null until it is known. */
+    diet: SpeciesId | null
+    sheet: CreatureSheetViewModel
     /** The one being played. */
     isActive: boolean
     /** It is the one being played or one of its ancestors. */
@@ -49,4 +41,6 @@ export type CollectionViewModelInput = Readonly<{
     /** Which adaptation each form came from. Null until it is known. */
     becoming?: CreatureBecoming | null
     nest?: CreatureNest | null
+    /** What to take every form for while there is no nest to ask. */
+    fallbackDiet?: SpeciesId | null
 }>

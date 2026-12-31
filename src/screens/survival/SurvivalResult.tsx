@@ -21,7 +21,7 @@ type SurvivalResultProps = {
     /** Cubs waiting in the nest. Not given while evolution happens to the creature itself. */
     cubsInNest?: number
     onRetry: () => void
-    onChangeRole: () => void
+    onOpenSheet: () => void
     onLeave: () => void
 }
 
@@ -51,7 +51,7 @@ function describeDeposit(saved: number, { credited }: SurvivalDeposit): string |
     return credited < saved ? `Una partita può portarne al massimo ${RUN_ENERGY_LIMIT}` : null
 }
 
-export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, cubsInNest, onRetry, onChangeRole, onLeave }: SurvivalResultProps) {
+export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, cubsInNest, onRetry, onOpenSheet, onLeave }: SurvivalResultProps) {
     const { title, advice } = describe(species, outcome)
     const lost = outcome.harvest - outcome.saved
     const total = deposit ? (deposit.energy.banked ?? 0) + deposit.energy.pending : null
@@ -112,7 +112,7 @@ export function SurvivalResult({ species, outcome, deposit, onEvolveCreature, cu
                 <div className="survival-result__actions">
                     {canEvolve ? <Button tone="evolve" block onClick={onEvolveCreature}>{isNest ? 'Vai al nido' : 'Evolvi la creatura'}</Button> : null}
                     <Button tone="gold" block onClick={onRetry}>Gioca ancora</Button>
-                    <Button tone="cream" block onClick={onChangeRole}>Cambia ruolo</Button>
+                    <Button tone="cream" block onClick={onOpenSheet}>Vedi la creatura</Button>
                     <Button tone="cream" block onClick={onLeave}>Torna alla home</Button>
                 </div>
             </Panel>

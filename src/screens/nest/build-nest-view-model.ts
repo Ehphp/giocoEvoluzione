@@ -1,4 +1,5 @@
 import type { CubSize } from '../../../shared/breeding/cub-size.ts'
+import { dietOfVersion, featsOf } from '../../../shared/breeding/diet.ts'
 import { DAILY_RAISING_LIMIT, LITTER_ENERGY, RAISING_ENERGY, nextPriceOf } from '../../../shared/breeding/nest.ts'
 import { reproductionOf, type Reproduction } from '../../../shared/breeding/reproduction.ts'
 import { innateTraitFor } from '../../../shared/survival/innate-traits.ts'
@@ -6,6 +7,7 @@ import { LIVED_ADAPTATIONS } from '../../../shared/survival/lived-adaptations.ts
 import type { MutationId } from '../../../shared/survival/types.ts'
 import type { CreatureNest } from '../../lib/creature-nest-api'
 import type { SurvivalEnergy } from '../../lib/survival-energy'
+import { DIET_COPY, describeDietShift } from '../../ui/diet-copy'
 import { describeInnateTrait } from '../../ui/innate-trait-copy'
 import { describeStory, nameAdaptation } from '../../ui/mutation-copy'
 import type { CubGrowth } from '../../lib/cub-growth-api'
@@ -71,6 +73,7 @@ export function buildNestViewModel({ creatureName, nest, growth, energy, massKg,
     const reproduction = reproductionOf(massKg, null)
     const marks = (Object.keys(nest.marks) as MutationId[]).sort((one, other) => nest.marks[other]! - nest.marks[one]!)
     const parentVersionId = nest.litter && cubs.length > 0 ? nest.litter.parentVersionId : currentVersionId
+    const parentDiet = dietOfVersion(nest, parentVersionId)
 
     return {
         creatureName,
@@ -82,7 +85,7 @@ export function buildNestViewModel({ creatureName, nest, growth, energy, massKg,
         },
         parentImageUrl: imageOf(parentVersionId),
         growth: nest.isGrowing ? describeGrowth(growth) : null,
-        cubs: cubs.map(({ id, adaptation, size, isLived, story }) => ({
+        cubs: cubs.map(({ id, adaptation, size, isLived, story, diet }) => ({
             id,
             name: nameAdaptation({ mutation: adaptation, feat: story?.feat ?? null }),
             trait: `Nel bosco ${describeInnateTrait(innateTraitFor(LIVED_ADAPTATIONS[adaptation].target, LIVED_ADAPTATIONS[adaptation]))}`,
@@ -90,6 +93,9 @@ export function buildNestViewModel({ creatureName, nest, growth, energy, massKg,
             sizeLabel: SIZE_COPY[size],
             originLabel: story ? describeStory(story) : isLived ? 'Dalla tua vita nel bosco' : 'Nato per caso',
             isLived,
+            diet,
+            dietLabel: diet === parentDiet ? DIET_COPY[diet].name : `Nasce ${DIET_COPY[diet].name.toLowerCase()}`,
+            isNewDiet: diet !== parentDiet,
         })),
         canRaise: !nest.isGrowing && banked >= RAISING_ENERGY && energy.evolutionsLeft !== 0,
         raiseLabel: `Alleva \u00b7 ${RAISING_ENERGY}`,
@@ -100,6 +106,7 @@ export function buildNestViewModel({ creatureName, nest, growth, energy, massKg,
             title: describeYoung(reproduction),
             description: describeOdds(reproduction, marks.length > 0),
             marks: marks.map((adaptation) => nameAdaptation({ mutation: adaptation, feat: nest.stories?.[adaptation]?.feat ?? null })),
+            shift: describeDietShift({ diet: dietOfVersion(nest, currentVersionId), food: nest.food, marks: nest.marks, feats: featsOf(nest) }),
             actionLabel: `${reproduction.birth === 'EGGS' ? 'Deponi le uova' : 'Fai nascere i cuccioli'} \u00b7 ${LITTER_ENERGY}`,
             canLay: !nest.isGrowing && banked >= LITTER_ENERGY,
             warning: cubs.length === 0

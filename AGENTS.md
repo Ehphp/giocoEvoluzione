@@ -303,6 +303,11 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   tree stay those of `creature-visual-progression`. The home goes through one bloodline, parent to parent; brothers are only in the
   tree of the collection. A tree needs every form: a parent that is missing stays missing, nobody is put in its place. Generations are births, never version numbers: ask
   `shared/breeding/family-tree.ts`, or brothers count as parent and child. See the nest with `?ui-preview=nest` and `nest-empty`.
+- **What a creature eats belongs to it** (`shared/breeding/diet.ts`): everybody starts as an omnivore, and only a cub can differ, one step at a
+  time, after how its parent lived. Never offer a diet from a menu, and never let a run start before it is known. The server decides
+  it with the same function; what was eaten is counted per form. The share of meat is low because bots that eat everything eat next to none.
+- **One sheet tells a creature** (`src/screens/creature-sheet`), before a run and in the collection. Its numbers come from the body the forest
+  plays with (`body-stats.ts`): never write one by hand. A new field of `BodyProfile` a player should know of gets its row there.
 - **Part, need, answer** are three things (`flux-evolution`): the target says *where*, the adaptation says *why*
   (`lived-adaptation-directions.ts`), and `living-answers.ts` says *how*, with the form of a living animal, one in turn. One fixed feature
   gave everyone the same muzzle; the need alone gave shells and corals. This holds for cubs born by chance too: the forest gives them the
@@ -559,7 +564,7 @@ npm run audit:mobile -- home
 npm run audit:mobile -- home safe-area
 npm run audit:mobile -- home landscape
 npm run audit:mobile -- home "sheet:.home-identity"
-npm run audit:mobile -- survival         # choosing a side
+npm run audit:mobile -- survival         # the creature before a run
 npm run audit:mobile -- survival-run     # the prey's interface; the canvas itself is not audited
 npm run audit:mobile -- survival-hunt    # the hunter's
 npm run audit:mobile -- survival-result
@@ -579,6 +584,7 @@ modes, plus any overlay it can open.**
 Inspect screens without a backend session with
 `?ui-preview=home|collection|evolution|survival|survival-run|survival-hunt|survival-result|survival-style|survival-evolve|survival-sprites|survival-sprites-run|survival-scenery|nest|nest-empty|nest-growing|cub-reveal|creature-ready|transitions` (development only,
 fixtures in `src/dev/ui-preview-fixtures.ts`).
+Add `&diet=HUNTER` or `GRAZER` to the `survival` routes that open on the creature.
 `transitions` is the motion layer of §5, and the only way to watch a screen change
 without logging in.
 The `evolution` route still calls the transformation API — stub `**/functions/v1/**` to reach its

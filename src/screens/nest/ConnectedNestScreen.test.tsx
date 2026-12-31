@@ -16,8 +16,8 @@ vi.mock('../../lib/creature-nest-api', () => ({ layLitter: api.lay, raiseCub: ap
 
 const VERSIONS = ['v1', 'v2'].map((id, index) => ({ id, versionNumber: index + 1, visualTraitId: null, conceptName: null, signedUrl: id }))
 const nestOf = (parentVersionId: string): CreatureNest => ({
-    ancestry: ['v2', 'v1'], marks: {}, isGrowing: false, grown: [],
-    litter: { id: 'litter', birth: 'EGGS', parentVersionId, cubs: [{ id: 'cub', adaptation: 'ARMOR', size: 'SAME', isLived: true, massKg: 8 }] },
+    ancestry: ['v2', 'v1'], marks: {}, food: { plant: 0, meat: 0 }, isGrowing: false, grown: [],
+    litter: { id: 'litter', birth: 'EGGS', parentVersionId, cubs: [{ id: 'cub', adaptation: 'ARMOR', size: 'SAME', isLived: true, massKg: 8, diet: 'FORAGER' }] },
 })
 
 describe('ConnectedNestScreen', () => {

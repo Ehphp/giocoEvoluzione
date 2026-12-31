@@ -107,6 +107,8 @@
 /* A row of its own: a whole story does not fit beside the button. */
 .nest-cub__origin {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--ev-s-1);
     grid-column: 1 / -1;
     min-width: 0;
 }

@@ -52,7 +52,7 @@ export function FamilyTree({ specimens, selectedId, onSelect }: FamilyTreeProps)
                         data-active={specimen.isActive}
                         data-bloodline={specimen.isInBloodline}
                         aria-pressed={specimen.id === selectedId}
-                        aria-label={`${specimen.name}, generazione ${specimen.generation}, ${specimen.originLabel}${specimen.isActive ? ', in uso' : ''}`}
+                        aria-label={`${specimen.name}, generazione ${specimen.generation}, ${specimen.sheet.originLabel}${specimen.isActive ? ', in uso' : ''}`}
                         onClick={() => onSelect(specimen.id)}
                     >
                         <span className="family-tree__portrait">

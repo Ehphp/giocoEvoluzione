@@ -6,7 +6,8 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
 ## Decisioni
 
 - **Vista dall'alto**, con il corpo che ruota. Da confermare nella prova di stile (fase 2).
-- **Dieta** come due valori, efficienza su piante e su carne. Nell'MVP si sceglie un profilo.
+- **Dieta** come due valori, efficienza su piante e su carne. Dal 31 dicembre 2026 è della creatura, non si sceglie più: vedi
+  [`breeding-plan.md`](breeding-plan.md).
 - **Chi muore** perde solo la partita, mai la stirpe.
 - **La stirpe** redistribuisce un budget fisso di punti: non aggiunge potenza.
 - **Corpi non quadrupedi**: all'inizio giocano come quadrupedi.

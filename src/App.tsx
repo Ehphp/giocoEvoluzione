@@ -6,6 +6,8 @@ import { useAuth } from './auth/AuthProvider'
 import { AuthScreen } from './screens/auth/AuthScreen'
 import { HomeScreen } from './screens/home/HomeScreen'
 import { buildHomeViewModel, forebearsOf, massOfVersion } from './screens/home/build-home-view-model'
+import { STARTING_DIET } from '../shared/breeding/diet.ts'
+import { buildCollectionViewModel } from './screens/collection/build-collection-view-model'
 import { BootScreen, MissingConfigScreen } from './screens/system/SystemScreens'
 import { SurvivalScreen } from './screens/survival/SurvivalScreen'
 import { ConnectedCollectionScreen } from './screens/collection/ConnectedCollectionScreen'
@@ -87,7 +89,7 @@ function App() {
     revision: visualProgress?.currentVersion.id,
   })
   // Read again on every return home too: a portrait turned down leaves the version as it was.
-  const { nest, refresh: refreshNest } = useCreatureNest(activeCreature?.id, `${visualProgress?.currentVersion.id}:${currentScreen === 'home'}`)
+  const { nest, isUnknown: isNestUnknown, refresh: refreshNest } = useCreatureNest(activeCreature?.id, `${visualProgress?.currentVersion.id}:${currentScreen === 'home'}`)
   const bloodline = useMemo(
     () => {
       if (!visualProgress) return null
@@ -106,6 +108,22 @@ function App() {
       ? massOfVersion({ history: visualProgress.history, becoming, nest, version: visualProgress.currentVersion, heightMeters: activeCreature?.heightMeters })
       : null,
     [activeCreature?.heightMeters, becoming, nest, visualProgress],
+  )
+  /** The page before a run tells of this creature exactly what the collection does. */
+  const played = useMemo(
+    () => activeCreature && visualProgress
+      ? buildCollectionViewModel({
+        creature: activeCreature,
+        visualUrl: officialVisual?.signedUrl,
+        visualVersionNumber: visualProgress.currentVersion.versionNumber,
+        visualHistory: visualProgress.history,
+        currentVisualVersionId: visualProgress.currentVersion.id,
+        becoming,
+        nest,
+        fallbackDiet: isNestEnabled ? null : STARTING_DIET,
+      }).specimens.find(({ isActive }) => isActive) ?? null
+      : null,
+    [activeCreature, becoming, nest, officialVisual?.signedUrl, visualProgress],
   )
   const creatureRig = useCreatureRig(officialVisual?.versionId ?? null)
   const homeViewModel = useMemo(
@@ -162,8 +180,8 @@ function App() {
     }
     : undefined
 
-  const handleHarvest = async ({ saved, keptGenes, adaptations }: MatchOutcome) => {
-    const deposit = await bankHarvest({ saved, creatureId: activeCreature?.id ?? null, adaptations: adaptations.filter(({ mutation }) => keptGenes.includes(mutation)) })
+  const handleHarvest = async ({ saved, savedMeat, keptGenes, adaptations }: MatchOutcome) => {
+    const deposit = await bankHarvest({ saved, savedMeat, creatureId: activeCreature?.id ?? null, versionId: visualProgress?.currentVersion.id ?? null, adaptations: adaptations.filter(({ mutation }) => keptGenes.includes(mutation)) })
     void refreshBecoming()
     void refreshNest()
 
@@ -292,6 +310,9 @@ function App() {
         id: 'survival',
         node: (
           <SurvivalScreen
+            diet={played?.diet ?? null}
+            sheet={played?.sheet}
+            onReadAgain={isNestEnabled && isNestUnknown ? () => void refreshNest() : undefined}
             traits={innateTraits}
             abilities={abilities}
             massKg={creatureMass ?? undefined}

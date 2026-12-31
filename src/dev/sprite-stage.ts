@@ -101,7 +101,7 @@ export async function startSpriteStage(host: HTMLElement, first: SpriteView, onF
             },
             heading, speed, isInGrass: false, isWading: false, isSwimming: false, water: 100, isDrinking: view.act === 'DRINK', health: body.health, energy: 100, stamina: 100, isWinded: false,
             isEating: view.act === 'EAT', action: view.act === 'STRIKE' ? strikeAt(actSeconds, heading) : null,
-            strikeCooldown: 0, dodgeCooldown: 0, loudTicks: 0, stunTicks: view.act === 'HURT' && actSeconds < 0.3 ? 1 : 0, eaten: 0, lastHurtBy: null, gripTicks: 0, grip: null, perch: null, shove: { x: 0, y: 0 },
+            strikeCooldown: 0, dodgeCooldown: 0, loudTicks: 0, stunTicks: view.act === 'HURT' && actSeconds < 0.3 ? 1 : 0, eaten: 0, eatenMeat: 0, lastHurtBy: null, gripTicks: 0, grip: null, perch: null, shove: { x: 0, y: 0 },
         }
 
         world.scale.set(zoom)

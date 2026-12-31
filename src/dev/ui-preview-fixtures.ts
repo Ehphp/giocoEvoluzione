@@ -1,3 +1,5 @@
+import type { SpeciesId } from '../../shared/survival/types.ts'
+import { buildCollectionViewModel } from '../screens/collection/build-collection-view-model'
 import type { CollectionScreenProps } from '../screens/collection/CollectionScreen'
 import { buildNestViewModel } from '../screens/nest/build-nest-view-model'
 import type { NestViewModel } from '../screens/nest/types'
@@ -58,14 +60,15 @@ export const PREVIEW_FAMILY = {
         ancestry: ['preview-visual-9', 'preview-visual-7', 'preview-visual-5', 'preview-visual-3', 'preview-visual-1'],
         marks: {},
         isGrowing: false,
-        grown: [{ versionId: 'preview-visual-9', massKg: 34 }],
+        food: { plant: 96, meat: 22 },
+        grown: [{ versionId: 'preview-visual-9', massKg: 34, diet: 'FORAGER' }],
         litter: {
             id: 'preview-litter',
             birth: 'EGGS',
             parentVersionId: 'preview-visual-7',
             cubs: [
-                { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, story: { dna: 'FUNGUS', feat: 'CLOSE_CALL' }, massKg: 40 },
-                { id: 'cub-2', adaptation: 'HORNS', size: 'SAME', isLived: false, massKg: 28 },
+                { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, story: { dna: 'FUNGUS', feat: 'CLOSE_CALL' }, massKg: 40, diet: 'FORAGER' },
+                { id: 'cub-2', adaptation: 'HORNS', size: 'SAME', isLived: false, massKg: 28, diet: 'GRAZER' },
             ],
         },
     },
@@ -78,6 +81,7 @@ export function buildPreviewNestViewModel(hasCubs: boolean, isGrowing = false): 
         nest: {
             ancestry: ['preview-visual-3'],
             marks: { ARMOR: 3, LONG_LEGS: 1 },
+            food: { plant: 84, meat: 52 },
             isGrowing,
             grown: [],
             litter: hasCubs ? {
@@ -85,11 +89,11 @@ export function buildPreviewNestViewModel(hasCubs: boolean, isGrowing = false): 
                 birth: 'EGGS',
                 parentVersionId: 'preview-visual-2',
                 cubs: [
-                    { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, story: { dna: 'FUNGUS', feat: 'CLOSE_CALL' }, massKg: 12 },
-                    { id: 'cub-2', adaptation: 'MIXED_STOMACH', size: 'SMALLER', isLived: false, massKg: 6 },
-                    { id: 'cub-3', adaptation: 'LONG_LEGS', size: 'SAME', isLived: true, story: { dna: 'MEADOW', feat: 'DODGE' }, massKg: 8 },
-                    { id: 'cub-4', adaptation: 'CAMOUFLAGE', size: 'SMALLER', isLived: false, massKg: 6 },
-                    { id: 'cub-5', adaptation: 'BIG_LUNGS', size: 'LARGER', isLived: false, massKg: 12 },
+                    { id: 'cub-1', adaptation: 'ARMOR', size: 'LARGER', isLived: true, story: { dna: 'FUNGUS', feat: 'CLOSE_CALL' }, massKg: 12, diet: 'FORAGER' },
+                    { id: 'cub-2', adaptation: 'MIXED_STOMACH', size: 'SMALLER', isLived: false, massKg: 6, diet: 'FORAGER' },
+                    { id: 'cub-3', adaptation: 'LONG_LEGS', size: 'SAME', isLived: true, story: { dna: 'MEADOW', feat: 'DODGE' }, massKg: 8, diet: 'FORAGER' },
+                    { id: 'cub-4', adaptation: 'CAMOUFLAGE', size: 'SMALLER', isLived: false, massKg: 6, diet: 'FORAGER' },
+                    { id: 'cub-5', adaptation: 'BIG_LUNGS', size: 'LARGER', isLived: false, massKg: 12, diet: 'HUNTER' },
                 ],
             } : null,
         },
@@ -112,4 +116,18 @@ export function buildPreviewHomeViewModel(): HomeViewModel {
         visualHistory: PREVIEW_VISUAL_HISTORY,
         currentVisualVersionId: 'preview-visual-3',
     })
+}
+
+/** The creature about to play, as the app hands it to the page before a run. */
+export function buildPreviewPlayed(diet: SpeciesId) {
+    const { becoming, nest } = PREVIEW_FAMILY
+    const played = buildCollectionViewModel({
+        creature: PREVIEW_CREATURE,
+        visualHistory: PREVIEW_VISUAL_HISTORY,
+        currentVisualVersionId: 'preview-visual-9',
+        becoming,
+        nest: { ...nest, grown: nest.grown.map((form) => ({ ...form, diet })) },
+    }).specimens.find(({ isActive }) => isActive)!
+
+    return { diet: played.diet, sheet: played.sheet }
 }

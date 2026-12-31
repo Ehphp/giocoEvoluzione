@@ -7,10 +7,10 @@ import type { CreatureLineageRecord, PlayerCreatureRecord } from '../../lib/prof
 import { ASSETS } from '../../ui/assets'
 import { AppShell, Button, ConfirmDialog, Notice, Panel, ScreenHeader, SectionLabel } from '../../ui/components'
 import { AddIcon } from '../../ui/icons'
+import { CreatureSheet } from '../creature-sheet/CreatureSheet'
 import { buildCollectionViewModel } from './build-collection-view-model'
 import { FamilyTree } from './parts/FamilyTree'
 import { SpeciesTabs } from './parts/SpeciesTabs'
-import { SpecimenCard } from './parts/SpecimenCard'
 
 import './CollectionScreen.css'
 
@@ -152,9 +152,9 @@ export function CollectionScreen({
                 {errorMessage ? <Notice tone="error">{errorMessage}</Notice> : null}
 
                 <section aria-labelledby="specimen-title">
-                    <SpecimenCard specimen={selected}>
+                    <CreatureSheet sheet={selected.sheet} titleId="specimen-title" badge={selected.isActive ? 'In uso' : undefined}>
                         {canUse ? (
-                            <div className="specimen__action">
+                            <div className="collection-specimen__action">
                                 <Button tone="use" block disabled={isBusy || viewModel.isGrowing} onClick={() => void handleUse()}>
                                     {pendingAction === 'use' ? 'Un momento...' : 'Usa questo esemplare'}
                                 </Button>
@@ -162,11 +162,11 @@ export function CollectionScreen({
                             </div>
                         ) : null}
                         {!isPlayed && onSetActiveLineage ? (
-                            <div className="specimen__action">
+                            <div className="collection-specimen__action">
                                 <Button tone="gold" block disabled={isBusy} onClick={() => onSetActiveLineage(viewed.id)}>Gioca con questa specie</Button>
                             </div>
                         ) : null}
-                    </SpecimenCard>
+                    </CreatureSheet>
                 </section>
 
                 {onOpenEvolution ? (

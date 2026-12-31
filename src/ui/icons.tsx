@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 
 import type { EvolutionTargetId } from '../../shared/creature-transformations/evolution-targets.ts'
+import type { SpeciesId } from '../../shared/survival/types.ts'
 
 /**
  * The one place icons come from.
@@ -202,3 +203,12 @@ export const AddIcon = Plus
 /** Sound *and* vibration: one preference covers both — see `src/ui/feedback/feedback.ts`. */
 export const FeedbackOnIcon = Volume2
 export const FeedbackOffIcon = VolumeX
+
+const DIET_ICONS = { GRAZER: NatureIcon, FORAGER: BerryIcon, HUNTER: BiteIcon } as const satisfies Record<SpeciesId, unknown>
+
+/** What a creature eats, in one glyph. */
+export function DietIcon({ diet, ...props }: IconProps & { diet: SpeciesId }) {
+    const Component = DIET_ICONS[diet]
+
+    return <Component {...props} />
+}

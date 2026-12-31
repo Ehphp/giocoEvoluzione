@@ -1,4 +1,6 @@
 import type { CubSize } from '../../../shared/breeding/cub-size.ts'
+import type { SpeciesId } from '../../../shared/survival/types.ts'
+import type { DietShiftCopy } from '../../ui/diet-copy'
 
 export type NestCubViewModel = Readonly<{
     id: string
@@ -8,6 +10,10 @@ export type NestCubViewModel = Readonly<{
     size: CubSize
     sizeLabel: string
     originLabel: string
+    diet: SpeciesId
+    dietLabel: string
+    /** It does not eat what its parent does. */
+    isNewDiet: boolean
     isLived: boolean
 }>
 
@@ -36,6 +42,8 @@ export type NestViewModel = Readonly<{
         description: string
         /** The adaptations that may come back in it, strongest first. */
         marks: readonly string[]
+        /** What they may eat. */
+        shift: DietShiftCopy
         actionLabel: string
         canLay: boolean
         /** Cubs still in the nest would leave. Null when there are none. */

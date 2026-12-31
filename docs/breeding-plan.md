@@ -32,6 +32,23 @@ schermata del nido ci sono, e sono accesi per tutti: `VITE_NEST_ENABLED=false` l
 | 20-100 kg | parto se ha la pelliccia, altrimenti uova | 3 | 60% ciascuno |
 | da 100 kg | parto | 1-2 | il primo prende sempre il segno più forte |
 
+## Dieta
+
+Deciso il 31 dicembre 2026. La dieta è dell'esemplare e non cambia mai: cambia nei figli, un passo alla volta. Tutti partono onnivori, anche
+chi esisteva già. Le regole sono in `shared/breeding/diet.ts`.
+
+| Da | A | Come |
+|---|---|---|
+| onnivoro | predatore | almeno il 30% dell'energia riportata dall'ultima cucciolata è carne |
+| onnivoro | preda | altrimenti, con almeno 60 di energia riportata |
+| preda | onnivoro | "Dieta mista" riportata alla tana |
+| predatore | onnivoro | un adattamento del digiuno riportato alla tana |
+
+- La dieta nuova va a un cucciolo solo, mai all'unico: se serve ne nasce uno in più. Chi alleva decide.
+- La soglia era pensata al 70%. In 36 partite un bot onnivoro ha mangiato carne in una sola: 30% è circa una carcassa ogni due partite.
+- Gli adattamenti dei cuccioli non sono filtrati per dieta, per scelta: un predatore può nascere con le corna.
+- Ogni antenato resta giocabile con la sua dieta: è il modo per cambiare modalità senza ricominciare.
+
 ## Cosa ha detto la simulazione
 
 `npm run audit:breeding -- GRAZER` fa vivere centinaia di specie per 100 partite, con raccolti di partite vere

@@ -1,13 +1,13 @@
+import { dietOfVersion, featsOf } from '../../../shared/breeding/diet.ts'
 import { abilitiesOf } from '../../../shared/survival/abilities.ts'
 import { withLivedTraits } from '../../../shared/survival/lived-adaptations.ts'
 import { innateTraitsOf } from '../../../shared/survival/innate-traits.ts'
 import { EVOLUTION_TARGET_BY_ID, isEvolutionTargetId } from '../../../shared/creature-transformations/evolution-targets.ts'
 import { buildCreatureVisualVersions } from '../../components/creature-visual-progression/visual-versions'
 import type { CreatureNest } from '../../lib/creature-nest-api'
-import { describeAbilities } from '../../ui/ability-copy'
-import { describeMass } from '../../ui/creature-size-copy'
-import { describeInnateSides } from '../../ui/innate-trait-copy'
+import { describeDietShift } from '../../ui/diet-copy'
 import { nameAdaptation } from '../../ui/mutation-copy'
+import { buildCreatureSheet } from '../creature-sheet/build-creature-sheet'
 import { massOfVersion } from '../home/build-home-view-model'
 import type { CollectionViewModel, CollectionViewModelInput, Specimen } from './types'
 
@@ -30,6 +30,7 @@ export function buildCollectionViewModel({
     currentVisualVersionId,
     becoming = null,
     nest = null,
+    fallbackDiet = null,
 }: CollectionViewModelInput): CollectionViewModel {
     const versions = buildCreatureVisualVersions({
         history: visualHistory,
@@ -51,28 +52,33 @@ export function buildCollectionViewModel({
         const lived = becoming?.forms.find(({ versionId }) => versionId === version.id)
         const target = version.evolutionTargetId
         const story = lived?.story ?? null
+        const diet = nest ? dietOfVersion(nest, version.id) : fallbackDiet
 
         return {
             id: version.id,
             name: version.name,
             image: version.signedUrl,
             parentId: version.parentId,
-            originLabel: parent ? `Figlio di ${parent.name}` : 'Capostipite della specie',
             generation: version.generation,
-            mutation: lived ? nameAdaptation({ mutation: lived.adaptation, feat: story?.feat ?? null }) : isEvolutionTargetId(target) ? EVOLUTION_TARGET_BY_ID[target].label : null,
-            sizeLabel: describeMass(massOfVersion({
-                history: versions,
-                becoming,
-                nest,
-                version,
-                heightMeters: version.isCurrent ? creature.heightMeters : undefined,
-            })),
-            traits: innateTraitsOf(family, version.versionNumber).map((trait) => ({
-                target: trait.target,
-                part: EVOLUTION_TARGET_BY_ID[trait.target].label,
-                ...describeInnateSides(trait),
-            })),
-            abilities: describeAbilities(abilitiesOf(family, version.versionNumber)),
+            diet,
+            sheet: buildCreatureSheet({
+                name: version.name,
+                originLabel: parent ? `Figlio di ${parent.name}` : 'Capostipite della specie',
+                image: version.signedUrl,
+                generation: version.generation,
+                massKg: massOfVersion({
+                    history: versions,
+                    becoming,
+                    nest,
+                    version,
+                    heightMeters: version.isCurrent ? creature.heightMeters : undefined,
+                }),
+                mutation: lived ? nameAdaptation({ mutation: lived.adaptation, feat: story?.feat ?? null }) : isEvolutionTargetId(target) ? EVOLUTION_TARGET_BY_ID[target].label : null,
+                diet,
+                traits: innateTraitsOf(family, version.versionNumber),
+                abilities: abilitiesOf(family, version.versionNumber),
+                shift: version.isCurrent && nest && diet ? describeDietShift({ diet, food: nest.food, marks: nest.marks, feats: featsOf(nest) }) : null,
+            }),
             isActive: version.isCurrent,
             isInBloodline: active?.bloodline.includes(version.id) ?? false,
         }

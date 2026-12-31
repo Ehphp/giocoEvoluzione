@@ -9,9 +9,9 @@ import { massOfVersion } from '../home/build-home-view-model'
 import { buildNestViewModel } from './build-nest-view-model'
 import { NestScreen } from './NestScreen'
 
-const CUB = { id: 'cub', adaptation: 'ARMOR', size: 'LARGER', isLived: true, massKg: 12 } as const
+const CUB = { id: 'cub', adaptation: 'ARMOR', size: 'LARGER', isLived: true, massKg: 12, diet: 'FORAGER' } as const
 const NEST: CreatureNest = {
-    ancestry: ['v2', 'v1'], marks: { LONG_LEGS: 1, ARMOR: 3 }, isGrowing: false, grown: [],
+    ancestry: ['v2', 'v1'], marks: { LONG_LEGS: 1, ARMOR: 3 }, food: { plant: 0, meat: 0 }, isGrowing: false, grown: [],
     litter: { id: 'litter', birth: 'EGGS', parentVersionId: 'v2', cubs: [CUB, { ...CUB, id: 'other', adaptation: 'HORNS', isLived: false }] },
 }
 const build = (nest: CreatureNest, banked: number, massKg = 8, evolutionsLeft = 10) => buildNestViewModel({
@@ -63,6 +63,13 @@ describe('the nest', () => {
         expect(build({ ...NEST, litter: { ...NEST.litter!, parentVersionId: 'v1' } }, 0)).toMatchObject({ parentImageUrl: 'v1', cubsNote: expect.stringContaining('fratelli') })
     })
 
+    it('points out the cub that eats something else, and how the next one may', () => {
+        const litter = { ...NEST.litter!, cubs: [CUB, { ...CUB, id: 'other', adaptation: 'HORNS' as const, diet: 'HUNTER' as const }] }
+        expect(build({ ...NEST, litter }, 0).cubs.map(({ dietLabel, isNewDiet }) => [dietLabel, isNewDiet])).toEqual([['Onnivoro', false], ['Nasce predatore', true]])
+        expect(build({ ...NEST, food: { plant: 90, meat: 20 } }, 0).next.shift).toMatchObject({ title: 'Un cucciolo nascerà preda', meat: { percent: 18, wanted: 30 } })
+        expect(build(NEST, 0).next.shift.title).toBe('I cuccioli mangeranno come te')
+    })
+
     it('raises the cub that was pressed', () => {
         const { onRaise } = show(NEST, 200)
         press('Alleva il cucciolo con Carica potente')
@@ -101,7 +108,7 @@ describe('the nest', () => {
     })
 
     it('ignores what it does not understand', () => {
-        expect(readNest(null)).toEqual({ ancestry: [], marks: {}, stories: {}, isGrowing: false, litter: null, grown: [] })
+        expect(readNest(null)).toEqual({ ancestry: [], marks: {}, food: { plant: 0, meat: 0 }, stories: {}, isGrowing: false, litter: null, grown: [] })
         expect(readNest({ marks: { WINGS: 2, ARMOR: 1 }, litter: { ...NEST.litter, cubs: [CUB, { ...CUB, adaptation: 'WINGS' }] } }))
             .toMatchObject({ marks: { ARMOR: 1 }, litter: { cubs: [CUB] } })
     })
@@ -110,7 +117,7 @@ describe('the nest', () => {
         const history = [1, 2, 3].map((versionNumber) => ({ id: `v${versionNumber}`, versionNumber, visualTraitId: null, evolutionTargetId: 'BODY_SHAPE', conceptName: null, signedUrl: '' }) as CreatureVisualVersionSource)
         const mass = (nest: CreatureNest | null) => massOfVersion({ history, becoming: null, nest, version: { id: 'v3', versionNumber: 3 }, heightMeters: undefined })
 
-        expect(mass({ ...NEST, grown: [{ versionId: 'v3', massKg: 31 }] })).toBe(31)
+        expect(mass({ ...NEST, grown: [{ versionId: 'v3', massKg: 31, diet: 'FORAGER' }] })).toBe(31)
         expect(mass({ ...NEST, ancestry: ['v3', 'v1'] })).toBeLessThan(mass(null))
         history[2] = { ...history[2]!, previousVersionId: 'v1' }
         expect(mass(null)).toBe(mass({ ...NEST, ancestry: ['v3', 'v1'] }))

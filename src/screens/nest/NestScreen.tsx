@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { ASSETS } from '../../ui/assets'
 import { CreatureImage } from '../../ui/CreatureImage'
 import { AppShell, Button, Chip, ConfirmDialog, Notice, Panel, ProgressBar, ScreenHeader, SectionLabel } from '../../ui/components'
-import { DnaIcon, SparkIcon } from '../../ui/icons'
+import { DietIcon, DnaIcon, SparkIcon } from '../../ui/icons'
+import { DietShift } from '../creature-sheet/CreatureSheet'
 import type { NestCubViewModel, NestGrowthViewModel, NestViewModel } from './types'
 
 import './NestScreen.css'
@@ -37,6 +38,7 @@ function CubCard({ cub, imageUrl, action }: { cub: NestCubViewModel; imageUrl: s
                 {action}
                 <span className="nest-cub__origin">
                     <Chip tone={cub.isLived ? 'good' : 'neutral'} icon={cub.isLived ? <SparkIcon /> : undefined}>{cub.originLabel}</Chip>
+                    <Chip tone={cub.isNewDiet ? 'warn' : 'neutral'} icon={<DietIcon diet={cub.diet} />}>{cub.dietLabel}</Chip>
                 </span>
             </Panel>
         </li>
@@ -134,6 +136,7 @@ export function NestScreen({ viewModel, isUnknown, isBusy, errorMessage, onRaise
                                             {viewModel.next.marks.map((name) => <li key={name}><Chip>{name}</Chip></li>)}
                                         </ul>
                                     ) : null}
+                                    <DietShift shift={viewModel.next.shift} />
                                     {viewModel.next.canLay ? (
                                         <Button tone={viewModel.next.warning ? 'cream' : 'evolve'} block disabled={isBusy} onClick={handleLay}>
                                             {viewModel.next.actionLabel}

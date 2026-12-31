@@ -24,6 +24,8 @@ export type MatchOutcome = Readonly<{
     /** Energy gathered, and the part of it that made it home. */
     harvest: number
     saved: number
+    /** The part of what was saved that came from meat: it decides what the young will eat. */
+    savedMeat: number
     kills: number
     genes: readonly MutationId[]
     /** The same, with the DNA and the feat behind each. */
@@ -98,6 +100,7 @@ export function stepMatch(match: SurvivalMatch, playerCommand: CreatureCommand, 
     const isReturning = !death && harvestOf(player) > 0 && player.speed <= STANDING_SPEED && isInDen(player, map)
     const returnTicks = isReturning ? match.returnTicks + 1 : 0
     const harvest = harvestOf(player)
+    const saved = death ? Math.floor(harvest * SAVED_SHARE) : harvest
 
     return {
         map,
@@ -111,7 +114,8 @@ export function stepMatch(match: SurvivalMatch, playerCommand: CreatureCommand, 
             killedBy: death?.type === 'DIED' ? death.killedBy : null,
             seconds: Math.round(state.tick / TICKS_PER_SECOND),
             harvest,
-            saved: death ? Math.floor(harvest * SAVED_SHARE) : harvest,
+            saved,
+            savedMeat: player.eaten > 0 ? Math.round(saved * player.eatenMeat / player.eaten) : 0,
             kills,
             genes: player.genes,
             adaptations: player.adaptations,

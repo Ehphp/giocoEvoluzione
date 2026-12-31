@@ -1,0 +1,46 @@
+/** The page before a run: who goes, into which season, and the one button that starts it. */
+
+.run-briefing {
+    display: grid;
+    align-content: start;
+    gap: var(--ev-s-3);
+}
+
+.run-briefing__bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ev-s-3);
+    color: var(--ev-on-dark);
+    text-shadow: var(--ev-shadow-text-on-scene);
+}
+
+.run-briefing__bar h1 {
+    font-size: var(--ev-fs-2xl);
+}
+
+.run-briefing__style {
+    justify-self: center;
+    min-height: var(--ev-touch-min);
+}
+
+/* Always at hand, however far down the page is read. */
+.run-briefing__start {
+    position: sticky;
+    bottom: var(--ev-safe-bottom);
+    z-index: 1;
+}
+
+.run-briefing__rules ul {
+    display: grid;
+    gap: var(--ev-s-2);
+    padding-left: var(--ev-s-4);
+    font-size: var(--ev-fs-md);
+}
+
+.run-briefing__waiting {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ev-s-2);
+}

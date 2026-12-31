@@ -28,6 +28,16 @@ describe('a litter born on the server', () => {
     })
 })
 
+describe('what a litter born on the server eats', () => {
+    const dietsOf = (parent: Partial<LitterParent>) => bearLitter({ ...HATCHLING, ...parent }, 1).cubs.map(({ diet }) => diet)
+
+    it('follows its parent, but for the one its life leaned towards', () => {
+        expect(new Set(dietsOf({}))).toEqual(new Set(['FORAGER']))
+        expect(dietsOf({ food: { plant: 60, meat: 60 } }).filter((diet) => diet === 'HUNTER')).toHaveLength(1)
+        expect(dietsOf({ massKg: 300, diet: 'HUNTER', feats: ['FASTING'] })).toEqual(['HUNTER', 'FORAGER'])
+    })
+})
+
 describe('creature nest migration', () => {
     const migration = readFileSync(resolve('supabase/migrations/202612300002_creature_nest.sql'), 'utf8')
 

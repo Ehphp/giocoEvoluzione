@@ -1,8 +1,9 @@
+import { NO_FOOD, readDiet, type Food } from '../../shared/breeding/diet.ts'
 import { CUB_SIZES, type CubSize } from '../../shared/breeding/cub-size.ts'
 import type { Marks } from '../../shared/breeding/litter.ts'
 import type { Birth } from '../../shared/breeding/reproduction.ts'
 import { isAdaptation, readStory, type LivedStory } from '../../shared/survival/lived-adaptations.ts'
-import type { MutationId } from '../../shared/survival/types.ts'
+import type { MutationId, SpeciesId } from '../../shared/survival/types.ts'
 import { requireSupabase } from './supabase'
 
 export type NestCub = Readonly<{
@@ -14,6 +15,7 @@ export type NestCub = Readonly<{
     /** How its parent earned it. Null for chance, and for what was lived before stories were kept. */
     story?: LivedStory | null
     massKg: number
+    diet: SpeciesId
 }>
 
 export type CreatureNest = Readonly<{
@@ -23,12 +25,14 @@ export type CreatureNest = Readonly<{
     marks: Marks
     /** How each of them was earned, for those that have a story. */
     stories?: Readonly<Partial<Record<MutationId, LivedStory>>>
+    /** What the active form brought home since its last litter. */
+    food: Food
     /** A cub was chosen and is not grown yet. */
     isGrowing: boolean
     /** The cubs nobody raised yet. */
     litter: Readonly<{ id: string; birth: Birth; parentVersionId: string; cubs: readonly NestCub[] }> | null
-    /** The forms that were born here, and what they weigh. */
-    grown: ReadonlyArray<Readonly<{ versionId: string; massKg: number }>>
+    /** The forms that were born here, what they weigh and what they eat. */
+    grown: ReadonlyArray<Readonly<{ versionId: string; massKg: number; diet: SpeciesId }>>
 }>
 
 const REFUSAL_COPY: Readonly<Record<string, string>> = {
@@ -43,15 +47,21 @@ function readRecord(value: unknown): Record<string, unknown> {
 }
 
 function readCub(value: unknown): NestCub[] {
-    const { id, adaptation, size, isLived, massKg, dna, feat } = readRecord(value)
+    const { id, adaptation, size, isLived, massKg, dna, feat, diet } = readRecord(value)
     const known = CUB_SIZES.find((candidate) => candidate === size)
     if (typeof id !== 'string' || !isAdaptation(adaptation) || !known) return []
 
-    return [{ id, adaptation, size: known, isLived: isLived === true, story: readStory({ dna, feat }), massKg: Number(massKg) }]
+    return [{ id, adaptation, size: known, isLived: isLived === true, story: readStory({ dna, feat }), massKg: Number(massKg), diet: readDiet(diet) }]
+}
+
+function readFood(value: unknown): Food {
+    const { plant, meat } = readRecord(value)
+
+    return { plant: Number(plant) || NO_FOOD.plant, meat: Number(meat) || NO_FOOD.meat }
 }
 
 export function readNest(value: unknown): CreatureNest {
-    const { ancestry, marks, stories, isGrowing, litter, grown } = readRecord(value)
+    const { ancestry, marks, stories, food, isGrowing, litter, grown } = readRecord(value)
     const { id, birth, parentVersionId, cubs } = readRecord(litter)
 
     return {
@@ -62,12 +72,13 @@ export function readNest(value: unknown): CreatureNest {
 
             return isAdaptation(adaptation) && story ? [[adaptation, story]] : []
         })),
+        food: readFood(food),
         isGrowing: isGrowing === true,
         litter: typeof id === 'string' && typeof parentVersionId === 'string'
             ? { id, parentVersionId, birth: birth === 'LIVE' ? 'LIVE' : 'EGGS', cubs: Array.isArray(cubs) ? cubs.flatMap(readCub) : [] }
             : null,
         grown: Array.isArray(grown)
-            ? grown.map(readRecord).flatMap(({ versionId, massKg }) => typeof versionId === 'string' ? [{ versionId, massKg: Number(massKg) }] : [])
+            ? grown.map(readRecord).flatMap(({ versionId, massKg, diet }) => typeof versionId === 'string' ? [{ versionId, massKg: Number(massKg), diet: readDiet(diet) }] : [])
             : [],
     }
 }

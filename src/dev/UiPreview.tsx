@@ -10,6 +10,7 @@ import { CubReveal } from '../screens/nest/CubReveal'
 import { NestScreen } from '../screens/nest/NestScreen'
 import { CollectionScreen } from '../screens/collection/CollectionScreen'
 import { CreatureVisualProgressionScreen } from '../components/creature-visual-progression/CreatureVisualProgressionScreen'
+import { readDiet } from '../../shared/breeding/diet.ts'
 import { innateTraitFor } from '../../shared/survival/innate-traits.ts'
 import { SEASON_IDS, timeInSeason } from '../../shared/survival/seasons.ts'
 import type { MatchOutcome } from '../../shared/survival/match.ts'
@@ -28,10 +29,14 @@ import {
     PREVIEW_VISUAL_HISTORY,
     buildPreviewHomeViewModel,
     buildPreviewNestViewModel,
+    buildPreviewPlayed,
 } from './ui-preview-fixtures'
 
 /** One fixed forest, so two captures of it can be compared. */
 const PREVIEW_SURVIVAL_SEED = 7
+
+/** `&diet=HUNTER` plays as one. */
+const readPreviewDiet = () => readDiet(new URLSearchParams(window.location.search).get('diet'))
 
 const noop = () => undefined
 const asyncNoop = async () => undefined
@@ -267,7 +272,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     }
 
     if (route === 'survival') {
-        return <SurvivalScreen traits={PREVIEW_TRAITS} abilities={{ SWIM: 2 }} readTime={readPreviewTime} seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onHarvest={previewHarvest} onLeave={noop} />
+        return <SurvivalScreen {...buildPreviewPlayed(readPreviewDiet())} traits={PREVIEW_TRAITS} abilities={{ SWIM: 2 }} readTime={readPreviewTime} seed={PREVIEW_SURVIVAL_SEED} showsFrameRate onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-sprites') {
@@ -277,7 +282,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     if (route === 'survival-sprites-run' || route === 'survival-scenery') {
         const query = new URLSearchParams(window.location.search)
 
-        return <SurvivalScreen traits={PREVIEW_TRAITS} readTime={readPreviewTime} seed={Number(query.get('seed')) || PREVIEW_SURVIVAL_SEED} massKg={Number(query.get('kg')) || undefined} abilities={{ CLIMB: query.has('climb') ? 2 : 0, JUMP: query.has('jump') ? 2 : 0 }} showsFrameRate loadLook={loadSprites} loadScenery={route === 'survival-scenery' ? loadPreviewScenery : undefined} onHarvest={previewHarvest} onLeave={noop} />
+        return <SurvivalScreen {...buildPreviewPlayed(readPreviewDiet())} traits={PREVIEW_TRAITS} readTime={readPreviewTime} seed={Number(query.get('seed')) || PREVIEW_SURVIVAL_SEED} massKg={Number(query.get('kg')) || undefined} abilities={{ CLIMB: query.has('climb') ? 2 : 0, JUMP: query.has('jump') ? 2 : 0 }} showsFrameRate loadLook={loadSprites} loadScenery={route === 'survival-scenery' ? loadPreviewScenery : undefined} onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-run' || route === 'survival-hunt') {
@@ -286,7 +291,8 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
                 traits={PREVIEW_TRAITS}
                 readTime={readPreviewTime}
                 seed={PREVIEW_SURVIVAL_SEED}
-                initialSpecies={route === 'survival-run' ? 'GRAZER' : 'HUNTER'}
+                diet={route === 'survival-run' ? 'GRAZER' : 'HUNTER'}
+                startsAtOnce
                 showsFrameRate
                 onHarvest={previewHarvest}
                 onLeave={noop}
@@ -316,11 +322,11 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
         return (
             <SurvivalResult
                 species="GRAZER"
-                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, harvest: 132, saved: 44, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'], adaptations: [{ mutation: 'LONG_LEGS', dna: 'MEADOW', feat: 'CLOSE_CALL' }, { mutation: 'KEEN_EARS', dna: 'FUNGUS', feat: null }], keptGenes: [] }}
+                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, harvest: 132, saved: 44, savedMeat: 0, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'], adaptations: [{ mutation: 'LONG_LEGS', dna: 'MEADOW', feat: 'CLOSE_CALL' }, { mutation: 'KEEN_EARS', dna: 'FUNGUS', feat: null }], keptGenes: [] }}
                 deposit={{ energy: { banked: 312, evolutionsLeft: 10, pending: 0 }, credited: 44 }}
                 onEvolveCreature={noop}
                 onRetry={noop}
-                onChangeRole={noop}
+                onOpenSheet={noop}
                 onLeave={noop}
             />
         )

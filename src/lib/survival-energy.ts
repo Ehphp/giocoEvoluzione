@@ -27,15 +27,25 @@ export type SurvivalDeposit = Readonly<{
     credited: number | null
 }>
 
-/** What a run leaves behind: its energy, and the adaptations that mark the creature that played it. */
-export type SurvivalHarvest = Readonly<{ saved: number; creatureId: string | null; adaptations: readonly Adaptation[] }>
+/** What a run leaves behind: its energy, and what the life of the creature that played it adds to its young. */
+export type SurvivalHarvest = Readonly<{
+    saved: number
+    /** The part of it that came from meat. */
+    savedMeat: number
+    creatureId: string | null
+    /** The very form that played: what it ate counts for its own young. */
+    versionId: string | null
+    adaptations: readonly Adaptation[]
+}>
 
 /** Harvests written by an older app have no creature, and no adaptations or only their names. */
 type PendingHarvest = Readonly<{
     runId: string
     profileId: string
     amount: number
+    meat?: number
     creatureId?: string | null
+    versionId?: string | null
     adaptations?: readonly unknown[]
 }>
 
@@ -88,13 +98,13 @@ function readAdaptation(value: unknown) {
     return isAdaptation(mutation) ? [{ mutation, ...readStory({ dna, feat }) }] : []
 }
 
-async function sendHarvest({ runId, amount, creatureId, adaptations }: PendingHarvest): Promise<{ energy: number; credited: number }> {
+async function sendHarvest({ runId, amount, meat, creatureId, versionId, adaptations }: PendingHarvest): Promise<{ energy: number; credited: number }> {
     const brought = Array.isArray(adaptations) ? adaptations.flatMap(readAdaptation) : []
     const run = { p_run_id: runId, p_amount: amount, p_creature_id: creatureId ?? null }
-    let { data, error } = await requireSupabase().rpc('bank_lived_run', { ...run, p_adaptations: brought })
+    let { data, error } = await requireSupabase().rpc('bank_fed_run', { ...run, p_adaptations: brought, p_version_id: versionId ?? null, p_meat: meat ?? 0 })
     if (error?.code === MISSING_FUNCTION) {
-        // The app can go out before the migration: the run still counts, only without its story.
-        ({ data, error } = await requireSupabase().rpc('bank_survival_run', { ...run, p_adaptations: brought.map(({ mutation }) => mutation) }))
+        // The app can go out before the migration: the run still counts, only without what was eaten.
+        ({ data, error } = await requireSupabase().rpc('bank_lived_run', { ...run, p_adaptations: brought }))
     }
     if (error) throw new Error(error.message)
     const { energy, credited } = data as { energy: number; credited: number }
@@ -133,11 +143,11 @@ export async function syncSurvivalEnergy(profileId: string): Promise<SurvivalEne
 }
 
 /** Banks one harvest. Never fails: what cannot be sent now waits on the phone. */
-export async function bankSurvivalHarvest(profileId: string, { saved, creatureId, adaptations }: SurvivalHarvest): Promise<SurvivalDeposit> {
+export async function bankSurvivalHarvest(profileId: string, { saved, savedMeat, creatureId, versionId, adaptations }: SurvivalHarvest): Promise<SurvivalDeposit> {
     const amount = Math.floor(saved)
     if (amount <= 0) return { energy: await syncSurvivalEnergy(profileId), credited: 0 }
 
-    const harvest = { runId: createUuid(), profileId, amount, creatureId, adaptations }
+    const harvest = { runId: createUuid(), profileId, amount, meat: savedMeat, creatureId, versionId, adaptations }
     writePending([...readPending(), harvest])
 
     try {

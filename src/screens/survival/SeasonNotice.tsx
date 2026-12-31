@@ -15,7 +15,7 @@ const ICONS: Readonly<Record<SeasonId, ComponentType<SVGProps<SVGSVGElement>>>> 
     SPRING: SpringIcon, SUMMER: SummerIcon, AUTUMN: AutumnIcon, WINTER: WinterIcon,
 }
 
-/** The season in the forest and how long it lasts: worth knowing before choosing who to be. */
+/** The season in the forest and how long it lasts: worth knowing before going in. */
 export function SeasonNotice({ readTime }: SeasonNoticeProps) {
     const [time, setTime] = useState(readTime)
     const { season, secondsLeft } = seasonAt(time)

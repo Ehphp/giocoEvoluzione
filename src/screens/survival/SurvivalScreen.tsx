@@ -16,10 +16,11 @@ import type { Abilities, InnateTrait, MutationId, SpeciesId } from '../../../sha
 import { Button, ConfirmDialog, IconButton, Notice, Pill } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
 import { BackIcon, DnaIcon } from '../../ui/icons'
+import type { CreatureSheetViewModel } from '../creature-sheet/types'
 import { LoadingScreen } from '../system/SystemScreens'
 import { MovementJoystick } from './MovementJoystick'
 import { MutationDraft } from './MutationDraft'
-import { RoleChoice } from './RoleChoice'
+import { RunBriefing } from './RunBriefing'
 import { SurvivalMeters, SurvivalStatus } from './SurvivalMeters'
 import { StyleTest } from './StyleTest'
 import { SurvivalResult } from './SurvivalResult'
@@ -30,8 +31,14 @@ import './SurvivalScreen.css'
 type SurvivalScreenProps = {
     /** Which forest to grow. A new one is drawn for every run when it is not given. */
     seed?: number
-    /** Skips the choice of a side. */
-    initialSpecies?: SpeciesId
+    /** What the creature eats. Null while it is not known, and until then no run starts. */
+    diet: SpeciesId | null
+    /** Everything the page before the run says of it. Null while it is not known. */
+    sheet?: CreatureSheetViewModel | null
+    /** Given when the creature could not be read: tries again. */
+    onReadAgain?: () => void
+    /** Skips the page before the run. */
+    startsAtOnce?: boolean
     /** Shows the frame rate, for judging performance on a real phone. */
     showsFrameRate?: boolean
     /** The time that decides the season. Only the previews pass one of their own. */
@@ -72,7 +79,7 @@ type SurvivalRunProps = {
     onEvolveCreature?: () => void
     cubsInNest?: number
     onRetry: () => void
-    onChangeRole: () => void
+    onOpenSheet: () => void
     onLeave: () => void
 }
 
@@ -103,7 +110,7 @@ function reportOf({ species, season, seconds, harvest, genes, outcome }: Surviva
 }
 
 /** One run from its first tick to its result. Playing again mounts a new one. */
-function SurvivalRun({ seed, species, traits, abilities, massKg, showsFrameRate, readTime, loadLook, loadScenery, onHarvest, runLog, onEvolveCreature, cubsInNest, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
+function SurvivalRun({ seed, species, traits, abilities, massKg, showsFrameRate, readTime, loadLook, loadScenery, onHarvest, runLog, onEvolveCreature, cubsInNest, onRetry, onOpenSheet, onLeave }: SurvivalRunProps) {
     // --- state -----------------------------------------------------------------
     const [input] = useState(createRunInput)
     /** Fixed when the run starts: the profile reloading in the background must not restart it. */
@@ -330,7 +337,7 @@ function SurvivalRun({ seed, species, traits, abilities, massKg, showsFrameRate,
             ) : null}
 
             {outcome && !isLeaveConfirmOpen ? (
-                <SurvivalResult species={species} outcome={outcome} deposit={deposit} onEvolveCreature={onEvolveCreature} cubsInNest={cubsInNest} onRetry={onRetry} onChangeRole={onChangeRole} onLeave={onLeave} />
+                <SurvivalResult species={species} outcome={outcome} deposit={deposit} onEvolveCreature={onEvolveCreature} cubsInNest={cubsInNest} onRetry={onRetry} onOpenSheet={onOpenSheet} onLeave={onLeave} />
             ) : null}
 
             {isLeaveConfirmOpen ? (
@@ -348,13 +355,14 @@ function SurvivalRun({ seed, species, traits, abilities, massKg, showsFrameRate,
     )
 }
 
-export function SurvivalScreen({ seed, initialSpecies, traits, abilities = NO_ABILITIES, massKg = HATCHLING_KG, showsFrameRate = false, readTime = Date.now, loadLook, loadScenery, onHarvest, runLog, onEvolveCreature, cubsInNest, onLeave }: SurvivalScreenProps) {
-    const [species, setSpecies] = useState<SpeciesId | null>(initialSpecies ?? null)
+export function SurvivalScreen({ seed, diet, sheet = null, onReadAgain, startsAtOnce = false, traits, abilities = NO_ABILITIES, massKg = HATCHLING_KG, showsFrameRate = false, readTime = Date.now, loadLook, loadScenery, onHarvest, runLog, onEvolveCreature, cubsInNest, onLeave }: SurvivalScreenProps) {
+    /** Fixed when the run starts, like everything else about the creature. */
+    const [species, setSpecies] = useState(startsAtOnce ? diet : null)
     const [isStyleTestOpen, setIsStyleTestOpen] = useState(false)
     const [runSeed, setRunSeed] = useState(() => seed ?? drawSeed())
 
     if (isStyleTestOpen) return <StyleTest onLeave={() => setIsStyleTestOpen(false)} />
-    if (!species) return <RoleChoice traits={traits} abilities={abilities} readTime={readTime} onChoose={setSpecies} onOpenStyleTest={() => setIsStyleTestOpen(true)} onLeave={onLeave} />
+    if (!species) return <RunBriefing sheet={sheet} onReadAgain={onReadAgain} readTime={readTime} onStart={() => setSpecies(diet)} onOpenStyleTest={() => setIsStyleTestOpen(true)} onLeave={onLeave} />
 
     return (
         <SurvivalRun
@@ -373,7 +381,7 @@ export function SurvivalScreen({ seed, initialSpecies, traits, abilities = NO_AB
             onEvolveCreature={onEvolveCreature}
             cubsInNest={cubsInNest}
             onRetry={() => setRunSeed(drawSeed())}
-            onChangeRole={() => {
+            onOpenSheet={() => {
                 setRunSeed(drawSeed())
                 setSpecies(null)
             }}
