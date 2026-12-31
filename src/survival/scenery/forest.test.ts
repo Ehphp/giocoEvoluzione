@@ -6,6 +6,7 @@ import type { FoodKind } from '../../../shared/survival/types.ts'
 import { createWorldMap } from '../../../shared/survival/world-map.ts'
 import manifest from '../../../assets-source/scenery/forest/manifest.json'
 import { FOREST_FRAMES } from './atlas/forest-layout'
+import { drawContactShadow } from './contact-shadow'
 import { createForestFood } from './forest-food'
 import { cutAtlas } from './forest-frames'
 import { createForestTerrain } from './forest-terrain'
@@ -15,6 +16,17 @@ const atlas = cutAtlas(blank())
 
 describe('the illustrated forest', () => {
     const map = createWorldMap(7)
+    it('projects the crown right and down while keeping the foot fixed', () => {
+        const caster = atlas.variantsOf('tree')[0]!
+        const shade = drawContactShadow(atlas, { caster, halfWidth: 24, spread: 72 }).children[0]!
+        shade.updateLocalTransform()
+        const top = shade.localTransform.apply({ x: 0, y: -caster.height })
+        expect(top.x).toBeGreaterThan(0)
+        expect(top.y).toBeGreaterThan(0)
+        expect(shade.position.x).toBe(0)
+        expect(shade.position.y).toBe(0)
+    })
+
 
     it('stands a tree or a rock on every obstacle, exactly where the rules have it', () => {
         const before = JSON.stringify(map)

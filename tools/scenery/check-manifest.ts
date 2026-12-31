@@ -11,6 +11,7 @@ export type SpriteEntry = Readonly<{
     anchor: readonly [number, number]
     solidRadius?: number
     crownLine?: number
+    rootLine?: number
     canMirror?: boolean
 }>
 export type GroundEntry = Readonly<{ id: string; file: string; size: readonly [number, number]; worldSize: number }>
@@ -52,6 +53,7 @@ function spriteProblems(entry: Fields): string[] {
     if (!isPair(anchor, isShare)) problems.push('`anchor` deve contenere due numeri tra 0 e 1')
     if (family.solidRadius && !(typeof solidRadius === 'number' && solidRadius > 0)) problems.push(`manca \`solidRadius\` (di norma ${family.solidRadius})`)
     if (kind === 'tree' && !isShare(crownLine)) problems.push('manca `crownLine`, tra 0 e 1')
+    if (entry.rootLine !== undefined && (!isShare(entry.rootLine) || kind !== 'tree' || !isShare(crownLine) || entry.rootLine <= crownLine || !isPair(anchor, isShare) || entry.rootLine >= anchor[1])) problems.push('rootLine deve stare tra chioma e base di un albero')
     if (canMirror !== undefined && typeof canMirror !== 'boolean') problems.push('`canMirror` deve essere true o false')
 
     return problems

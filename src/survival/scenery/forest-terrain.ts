@@ -62,13 +62,13 @@ function plantTree(atlas: ForestAtlas, { position, radius }: Obstacle, random: R
             hides: (standing) => coversStanding(crown, standing),
             parts: [{ view: leaves, hiddenAlpha: HIDDEN_LEAVES_ALPHA }, { view: trunk, hiddenAlpha: HIDDEN_STEM_ALPHA }],
         },
-        shadow: place(drawContactShadow(atlas, { halfWidth: radius * 1.15, spread: radius * 3.2 }), position, 120 * scale),
+        shadow: place(drawContactShadow(atlas, { halfWidth: radius * 1.15, spread: radius * 3.2, caster: frame, scale }), position, 190 * scale),
         // The same crown in small: leaves of the right kind, with a whole outline.
         growFoliage() {
             const foliage = new Container()
 
             for (const [along, down, share] of FOLIAGE) {
-                const clump = atlas.draw(frame, { scale: scale * share, isMirrored: along > 0 !== isMirrored }, [0, frame.crownLine! * FOLIAGE_CUT])
+                const clump = atlas.draw(frame, { scale: scale * share, isMirrored: frame.canMirror && (along > 0) !== isMirrored }, [0, frame.crownLine! * FOLIAGE_CUT])
                 clump.position.set(crown.radius * along, crown.radius * down + crown.lift * share)
                 clump.tint = leaves.tint
                 foliage.addChild(clump)
@@ -89,7 +89,7 @@ function layRock(atlas: ForestAtlas, { position, radius }: Obstacle, random: Ran
 
     return {
         rock: place(view, position, radius * 2),
-        shadow: place(drawContactShadow(atlas, { halfWidth: radius * 1.12, spread: radius * 1.5, drop: radius * 0.32, flatness: 0.72 }), position, radius * 2),
+        shadow: place(drawContactShadow(atlas, { halfWidth: radius * 1.12, spread: radius * 1.5, drop: radius * 0.32, flatness: 0.72, caster: frame, scale: radius / frame.solidRadius! }), position, radius * 2.5),
     }
 }
 
@@ -139,7 +139,7 @@ function growFerns(atlas: ForestAtlas, map: WorldMap, random: RandomSource): rea
 
         return {
             fern: { ...place(view, at, 60), hides: (standing: Standing) => coversBox(box, standing), parts: [{ view, hiddenAlpha: FERN.hiddenAlpha }] },
-            shadow: place(drawContactShadow(atlas, { halfWidth: 24 * scale, spread: 32 * scale }), at, 60),
+            shadow: place(drawContactShadow(atlas, { halfWidth: 24 * scale, spread: 32 * scale, caster: frame, scale }), at, 60),
         }
     }).filter((fern) => fern !== null)
 }
@@ -163,8 +163,10 @@ function layGround(atlas: ForestAtlas, tile: Texture, map: WorldMap, random: Ran
 }
 
 function raiseDen(atlas: ForestAtlas, spawn: Vector): Readonly<{ back: Cover; shadow: Prop }> {
-    const position = { x: spawn.x, y: spawn.y - DEN_BACK_SHIFT }
-    const view = atlas.draw(atlas.variantsOf('den-back')[0]!)
+    // The tunnel mouth is left of the centre of the mound.
+    const position = { x: spawn.x + 27, y: spawn.y - DEN_BACK_SHIFT }
+    const frame = atlas.variantsOf('den-back')[0]!
+    const view = atlas.draw(frame)
 
     return {
         back: {
@@ -172,7 +174,7 @@ function raiseDen(atlas: ForestAtlas, spawn: Vector): Readonly<{ back: Cover; sh
             hides: (standing) => coversBox({ position, ...DEN_BACK }, standing),
             parts: [{ view, hiddenAlpha: DEN_BACK.hiddenAlpha }],
         },
-        shadow: place(drawContactShadow(atlas, { halfWidth: 112, spread: 132, flatness: 0.3 }), position, 160),
+        shadow: place(drawContactShadow(atlas, { halfWidth: 112, spread: 132, flatness: 0.3, caster: frame }), position, 195),
     }
 }
 

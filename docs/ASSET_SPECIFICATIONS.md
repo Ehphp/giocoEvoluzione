@@ -70,8 +70,8 @@ Le tre regole che contano più di tutte:
 
 | Tipo di oggetto | Vista |
 |---|---|
-| In piedi (alberi, cespugli, erba alta, felci) | quasi frontale, camera leggermente alta, circa 20-25° sopra l'orizzonte |
-| Massicci (rocce, ceppi, retro della tana) | camera più alta, circa 45-50°: si vede bene la faccia superiore |
+| In piedi (alberi, cespugli, erba alta, felci) | circa 40° sopra l’orizzonte, con chiome e radici visibili dall’alto |
+| Massicci (rocce, ceppi, retro della tana) | circa 40°: si vede bene la faccia superiore |
 | A terra (terreno, macchie, foglie, fondo della tana) | dall'alto, 90° |
 
 Non è una prospettiva rigorosa: è la convenzione dei giochi in tre quarti, e serve a far combaciare le rocce
@@ -82,9 +82,8 @@ con le collisioni rotonde e gli alberi con le creature, che sono dipinte quasi d
 
 ### Luce
 
-- Luce di mezzogiorno filtrata: **dall'alto, appena davanti**.
-- Parte superiore chiara, base più scura. Differenza tra lato sinistro e destro **sotto il 10%**, così lo sprite
-  si può specchiare e ogni variante ne vale due.
+- Per la foresta illustrata la luce viene da sinistra in alto. Usare `canMirror: false` se la luce è direzionale.
+- Il motore proietta la sagoma degli oggetti a destra e in basso, separata dall’ombra di contatto. Solo per gli elementi specchiabili tenere la differenza laterale sotto il 10%.
 - Consentita una leggera ombra **dentro** l'oggetto, dove tocca terra, larga al massimo 6 u.
 - Vietati: ombra proiettata, controluce colorato, raggi, bagliori, nebbia, macchie di sole dipinte.
 
@@ -184,13 +183,11 @@ In tre quarti la chioma copre ciò che sta dietro il tronco. Effetto di diverse 
 | `thicket` | 3 | 300 × 190 | 1200 × 760 | 0,50 · 0,90 | muro di vegetazione fitta e scura. I lati si sovrappongono al vicino |
 | `ground` | 1 | 512 × 512 | 2048 × 2048 | nessuna | ripetibile (sezione 7) |
 
-Totale: **56 sprite e 1 terreno**. Con lo specchio orizzontale le varianti percepite sono circa il doppio.
+Totale: **56 sprite e 1 terreno**.
 
 ### Requisiti per i casi delicati
 
-- **`tree`**: tronco visibile e libero per almeno 80 u sopra l'àncora, chioma tutta al di sopra. Nessun ramo sotto
-  quella linea: il gioco sfuma la chioma più del tronco, tagliando lì la stessa immagine. La base del tronco,
-  radici comprese, è larga 45-60 u. Tre latifoglie e due conifere, con sagome diverse.
+- **`tree`**. Tenere il tronco libero tra `crownLine` e `rootLine`. Le radici possono estendersi oltre la zona solida alla base.
 - **`rock-*` e `stump`**: la base è larga quanto il cerchio solido: circa 500 px sul master di `rock-large`,
   320 px su `rock-small` e `stump`. Il resto della larghezza è sporgenza o muschio.
 - **`tallgrass`** e **`clover`** si devono distinguere **a colpo d'occhio**: il primo è un nascondiglio, scuro e
@@ -300,6 +297,7 @@ Descrive quello che l'immagine non può dire. Il gioco non indovina nulla dai pi
 | `sprites[].anchor` | sì | da 0 a 1, dall'alto a sinistra |
 | `sprites[].solidRadius` | solo solidi | raggio in u a cui lo sprite è disegnato, per scalarlo sul cerchio reale |
 | `sprites[].crownLine` | solo `tree` | altezza del taglio tra chioma e tronco, da 0 a 1 dall'alto |
+| `sprites[].rootLine` | facoltativo per `tree` | inizio delle radici, da 0 a 1 dall’alto, sotto la chioma |
 | `sprites[].canMirror` | no | `false` se l'immagine non si può specchiare. Se manca vale `true` |
 
 ```json
