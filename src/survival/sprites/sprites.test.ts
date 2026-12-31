@@ -6,6 +6,7 @@ import type { WorldMap } from '../../../shared/survival/types.ts'
 import { Texture } from 'pixi.js'
 import { advanceFacing, faceOf, turnWidth, type Facing } from './facing.ts'
 import { STANDING, advanceGait, footAlong } from './gait.ts'
+import type { SpriteMotion } from './sprite-motion.ts'
 import { createHatchlingBody } from './hatchling-body.ts'
 import { HATCHLING_RIG } from './hatchling-rig.ts'
 import { createSpriteFigure } from './sprite-figure.ts'
@@ -48,6 +49,25 @@ describe('illustrated creatures', () => {
         const start = faceOf(RIGHT)
         expect(follow(start, UP, 40).shown).toEqual({ side: 1, isBack: true })
         expect(follow(start, Math.PI, 40).shown).toEqual({ side: -1, isBack: false })
+    })
+
+    it('puts its head down to drink as it does to eat, and sips slower than it bites', () => {
+        const watch = (doing: Partial<typeof BODY>) => {
+            const motions: SpriteMotion[] = []
+            const { view, height, strideScale } = createHatchlingBody(Texture.EMPTY)
+            const figure = createSpriteFigure({ body: { view, height, strideScale, animate: (motion) => motions.push(motion) }, scale: 1, isPlayer: true })
+            for (let frame = 0; frame < 240; frame += 1) figure.update({ ...BODY!, ...doing }, 0, true, FRAME)
+            const turns = motions.filter(({ chew }, index) => index > 0 && Math.sign(chew) !== Math.sign(motions[index - 1]!.chew)).length
+
+            return { headY: motions.at(-1)!.mood.headY, turns }
+        }
+        const [rest, eating, drinking] = [watch({}), watch({ isEating: true }), watch({ isDrinking: true })]
+
+        expect(rest).toEqual({ headY: 0, turns: 0 })
+        expect(drinking.headY).toBeGreaterThanOrEqual(eating.headY)
+        expect(drinking.turns).toBeGreaterThan(3)
+        expect(drinking.turns).toBeLessThan(eating.turns)
+        expect(watch({ isDrinking: true, isSwimming: true }).turns).toBe(0)
     })
 
     it('does not flicker on the edge between two faces', () => {

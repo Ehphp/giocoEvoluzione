@@ -243,6 +243,7 @@ export function createCreatureFigure(design: CreatureDesign, isPlayer: boolean):
 
         const isCovered = creature.isInGrass && creature.speed < 105
         const hipsBend = -bend * 0.3
+        const chew = creature.isEating ? Math.sin(breath * 5) : creature.isDrinking && !creature.isSwimming ? Math.sin(breath * 3) : 0
 
         view.position.set(creature.position.x, creature.position.y)
         view.alpha += ((isShown ? (isCovered ? HIDDEN_ALPHA : 1) : 0) - view.alpha) * ease(12)
@@ -258,8 +259,8 @@ export function createCreatureFigure(design: CreatureDesign, isPlayer: boolean):
         hips.rotation = hipsBend
         chest.scale.set(stretch, (2 - stretch) * (1 + Math.sin(breath) * 0.012))
         hips.scale.set(stretch, (2 - stretch) * (1 - Math.sin(breath) * 0.012))
-        head.rotation = bend * 0.42 + (creature.isEating ? Math.sin(breath * 5) * 0.12 : 0)
-        head.position.x = 27 * design.length + (creature.isEating ? Math.sin(breath * 5) * 1.5 : 0)
+        head.rotation = bend * 0.42 + chew * 0.12
+        head.position.x = 27 * design.length + chew * 1.5
         moveLegs(creature, frameSeconds)
         moveTail(creature, creature.heading + hipsBend, frameSeconds)
         isSettled = true

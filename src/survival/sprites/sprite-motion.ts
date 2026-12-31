@@ -12,7 +12,8 @@ export type SpriteMotion = Readonly<{
     /** -1 going away, 1 coming closer. */
     depth: number
     isBack: boolean
-    isEating: boolean
+    /** The mouth at work on food or water: -1 head up, 1 head down, 0 when it does nothing. */
+    chew: number
     isStriking: boolean
     /** 0 or more: a blow just taken. */
     shake: number

@@ -33,7 +33,7 @@ const MAX_TORN = 0.012
 
 export const STILL: SpriteMotion = {
     gait: STANDING, way: { x: 1, y: 0 }, mood: { x: 0, y: 0, turn: 0, stretch: 1, headX: 0, headY: 0, headTurn: 0 },
-    breath: 0, lean: 0, depth: 0, isBack: false, isEating: false, isStriking: false, shake: 0, tail: [0, 0, 0, 0, 0],
+    breath: 0, lean: 0, depth: 0, isBack: false, chew: 0, isStriking: false, shake: 0, tail: [0, 0, 0, 0, 0],
 }
 
 const TRIALS: readonly SpriteMotion[] = [0, 0.25, 0.5, 0.75].flatMap((phase) => [0, 1].map((run): SpriteMotion => ({

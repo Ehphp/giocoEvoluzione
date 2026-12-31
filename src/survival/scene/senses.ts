@@ -43,7 +43,7 @@ export function createSenses(obstacles: readonly Obstacle[]): Senses {
     const pointers = new Container()
     const arrows: Graphics[] = []
     const unseen = createSightShade(obstacles, SCENE_PALETTE.shadow, SHADE_ALPHA)
-    // Head down: the far ring of sight closes in.
+    // Head down, on food or water: the far ring of sight closes in.
     const headDown = new Graphics()
         .circle(0, 0, SHADE_RADIUS).fill({ color: SCENE_PALETTE.shadow, alpha: SHADE_ALPHA })
         .circle(0, 0, EATING_RADIUS).cut()
@@ -59,7 +59,7 @@ export function createSenses(obstacles: readonly Obstacle[]): Senses {
         updateShade(player, frameSeconds) {
             unseen.update({ position: player.position, heading: player.heading, fieldOfView: player.body.fieldOfView })
             shade.position.set(player.position.x, player.position.y)
-            headDown.alpha += ((player.isEating ? 1 : 0) - headDown.alpha) * Math.min(1, frameSeconds * 7)
+            headDown.alpha += ((player.isEating || player.isDrinking ? 1 : 0) - headDown.alpha) * Math.min(1, frameSeconds * 7)
         },
         updateNoises(heard, { width, height, focus, toScreen }, seconds) {
             while (markers.length < heard.length) {

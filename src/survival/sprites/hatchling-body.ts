@@ -16,13 +16,12 @@ function createFace(layers: readonly RigLayer[], texture: Texture) {
     return { rigMesh, mesh: new Mesh({ geometry, texture }) }
 }
 
-function poseOf({ gait, way, mood, breath, lean, depth, isBack, isEating, shake, tail }: SpriteMotion): SpritePose {
+function poseOf({ gait, way, mood, breath, lean, depth, isBack, chew, shake, tail }: SpriteMotion): SpritePose {
     const beat = gait.phase * Math.PI * 2
     const { run, amount } = gait
     // Twice a stride at a walk, one long leap at a sprint.
     const bounce = amount * ((1 - run) * (Math.cos(beat * 2) * 4) + run * (Math.sin(beat) * 15 - 6))
     const pitch = amount * run * Math.cos(beat) * 0.1
-    const chewing = isEating ? Math.sin(breath * 6) : 0
     const nod = amount * Math.cos(beat * 2 + 0.7) * 3 * (1 - run)
     const feet: Record<string, FootPose> = {}
 
@@ -33,8 +32,8 @@ function poseOf({ gait, way, mood, breath, lean, depth, isBack, isEating, shake,
         head: {
             // Coming closer the head drops in front of the body; going away it rises behind it.
             x: mood.headX - Math.abs(depth) * 16 + shake,
-            y: mood.headY + nod + (isBack ? depth * 20 - 4 : depth * 13) + chewing * 5,
-            turn: mood.headTurn - pitch * 0.7 + lean + Math.sin(breath * 0.55) * 0.022 + chewing * 0.04,
+            y: mood.headY + nod + (isBack ? depth * 20 - 4 : depth * 13) + chew * 5,
+            turn: mood.headTurn - pitch * 0.7 + lean + Math.sin(breath * 0.55) * 0.022 + chew * 0.04,
             swayX: -amount * (3 + run * 7) + Math.sin(breath * 0.9) * 1.6,
             swayY: -bounce * 0.4 + Math.sin(breath * 1.1) * 1.4,
         },

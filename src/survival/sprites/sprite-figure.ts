@@ -25,19 +25,30 @@ const TAIL_DAMPING = 11
 const TAIL_JOINTS = 5
 /** How much lower a swimmer sits. The waterline hides what is under. */
 const SWIMMING_SINK = 14
+const CHEW_PACE = 6
+const SIP_PACE = 3.6
 const REST = { x: 0, y: 0, turn: 0, stretch: 1, headX: 0, headY: 0, headTurn: 0 }
 
 type Mood = typeof REST
 
 /** What the whole body is doing, on top of its stride. */
-function moodOf({ action, isEating, isSwimming, stunTicks }: CreatureState): Mood {
+function moodOf({ action, isEating, isDrinking, isSwimming, stunTicks }: CreatureState): Mood {
     if (isSwimming) return { ...REST, y: SWIMMING_SINK, headY: -8 }
     if (action?.kind === 'DODGE') return { ...REST, y: -26, turn: -0.12, stretch: 1.1, headX: -8, headTurn: -0.1 }
     if (action?.phase === 'WINDUP') return { x: -22, y: 16, turn: 0.1, stretch: 0.9, headX: -20, headY: 14, headTurn: -0.2 }
     if (action?.phase === 'STRIKE') return { x: 30, y: -8, turn: -0.05, stretch: 1.14, headX: 34, headY: 6, headTurn: 0.22 }
     if (stunTicks > 0) return { ...REST, x: -12, y: 8, headX: -14, headY: 8, headTurn: -0.24 }
     if (isEating) return { ...REST, y: 6, turn: 0.05, headX: 16, headY: 46, headTurn: 0.24 }
+    // Lower and further out than for food: the water is past the feet.
+    if (isDrinking) return { ...REST, x: 4, y: 10, turn: 0.08, headX: 22, headY: 54, headTurn: 0.3 }
     return REST
+}
+
+/** Quick bites for food, slow sips for water. A swimmer keeps its head up. */
+function chewOf({ isEating, isDrinking, isSwimming }: CreatureState, breath: number): number {
+    if (isSwimming) return 0
+    if (isEating) return Math.sin(breath * CHEW_PACE)
+    return isDrinking ? Math.sin(breath * SIP_PACE) : 0
 }
 
 /** The way it is going, on the ground: the drawing only has four faces, this has them all. */
@@ -140,7 +151,7 @@ export function createSpriteFigure({ body: drawing, scale, isPlayer }: SpriteFig
         if (!view.visible) return
 
         drawing.animate({
-            gait, way, mood, breath, lean, depth, isBack: facing.shown.isBack, isEating: creature.isEating, isStriking: isLeaping,
+            gait, way, mood, breath, lean, depth, isBack: facing.shown.isBack, chew: chewOf(creature, breath), isStriking: isLeaping,
             shake: flashLeft > 0 ? Math.sin(flashLeft * 90) * 7 * (flashLeft / FLASH_SECONDS) : 0,
             tail: tail.map(({ bend }) => bend),
         })

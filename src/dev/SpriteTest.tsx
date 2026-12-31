@@ -13,7 +13,7 @@ type ChoicesProps<Value> = { label: string; value: Value; choices: ReadonlyArray
 const CREATURES: ReadonlyArray<Choice<ArchetypeId | null>> = [{ value: 'VERDANT', label: 'Verde' }, { value: 'AMETHYST', label: 'Ametista' }]
 const PACES: ReadonlyArray<Choice<SpriteView['pace']>> = [{ value: 'STILL', label: 'Ferma' }, { value: 'WALK', label: 'Cammina' }, { value: 'RUN', label: 'Corre' }]
 const ACTS: ReadonlyArray<Choice<SpriteView['act']>> = [
-    { value: 'NONE', label: 'Niente' }, { value: 'STRIKE', label: 'Attacca' }, { value: 'HURT', label: 'Colpita' }, { value: 'EAT', label: 'Mangia' },
+    { value: 'NONE', label: 'Niente' }, { value: 'STRIKE', label: 'Attacca' }, { value: 'HURT', label: 'Colpita' }, { value: 'EAT', label: 'Mangia' }, { value: 'DRINK', label: 'Beve' },
 ]
 const CROWDS: ReadonlyArray<Choice<number>> = [{ value: 0, label: 'Confronto' }, { value: 14, label: '14 insieme' }, { value: 30, label: '30 insieme' }]
 const GRADES: Readonly<Record<SampleReport['grade'], string>> = { FULL: 'completa', PARTIAL: 'parziale', SIMPLE: 'semplice' }

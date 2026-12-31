@@ -134,7 +134,7 @@ export function poseAutoRig(
     positions: Float32Array,
 ): void {
     const { chains, vertices, ground } = rig
-    const { gait, mood, breath, lean, depth, shake, isEating, way } = motion
+    const { gait, mood, breath, lean, depth, shake, chew, way } = motion
     const [spine, ...limbs] = chains as readonly [Chain, ...Chain[]]
     const size = rig.height / TUNED_HEIGHT
     const beat = gait.phase * Math.PI * 2
@@ -145,7 +145,6 @@ export function poseAutoRig(
     const bounce = hop * size * gait.amount * ((1 - gait.run) * (Math.cos(beat * 2) * 5 + 3) + gait.run * (Math.sin(beat * (isUpright ? 2 : 1)) * 12 - 3))
     const pitch = gait.amount * gait.run * (isUpright ? 0.13 : Math.cos(beat) * 0.09)
     const wave = (hasLegs ? 0.012 : 0.07) * gait.amount
-    const chew = isEating ? Math.sin(breath * 6) : 0
     const bones = spine.points.length - 1
     const stretch = mood.stretch * (1 + Math.sin(breath) * 0.006)
     const [pelvisX, pelvisY] = spine.points[0]!
