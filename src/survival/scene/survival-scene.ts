@@ -1,5 +1,6 @@
 import 'pixi.js/app'
 import 'pixi.js/graphics'
+import 'pixi.js/mesh'
 import { Application, Container } from 'pixi.js'
 
 import { HATCHLING_DRAWN_SCALE } from '../../../shared/creature-size.ts'
@@ -95,7 +96,7 @@ export async function createSurvivalScene(
         resolution: Math.min(window.devicePixelRatio || 1, MAX_RESOLUTION),
         preference: 'webgl',
         autoStart: false,
-        // Only the two modules imported above. Left to itself Pixi also loads its accessibility layer,
+        // Only the modules imported above. Left to itself Pixi also loads its accessibility layer,
         // which plants a hidden, unnamed button on every phone; the interface here is React's.
         skipExtensionImports: true,
     })
@@ -109,7 +110,7 @@ export async function createSurvivalScene(
     const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const weather = createWeather(isStill)
     const rain = createRain(map, isStill)
-    const water = createWater(map, isStill)
+    let water = createWater(map, isStill)
     const figures = new Map<string, CreatureFigure>()
     const figureGenes = new Map<string, readonly MutationId[]>()
     const foodFigures = new Map<string, FoodFigure>()
@@ -141,7 +142,9 @@ export async function createSurvivalScene(
             for (const { view } of [...terrain.props, ...foodFigures.values(), den]) view.destroy({ children: true })
             for (const layer of [terrain.ground, terrain.low, terrain.high]) layer.destroy({ children: true })
             foodFigures.clear()
+            water.view.destroy({ children: true })
             scenery = wanted
+            water = (scenery.createWater ?? createWater)(map, isStill)
             terrain = scenery.createTerrain(map)
             den = scenery.createDen(map.spawn)
             worn = null

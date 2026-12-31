@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 
 import sharp from 'sharp'
 
+import { buildWater } from './build-water.ts'
 import { checkKit } from './check-kit.ts'
 import { checkManifest, type SpriteEntry } from './check-manifest.ts'
 import { FAMILIES, PIXELS_PER_UNIT } from './kit-specs.ts'
@@ -138,3 +139,4 @@ ${placed.map(describe).join('\n')}
 const used = placed.reduce((sum, piece) => sum + piece.width * piece.height, 0)
 console.log(`forest.webp ${ATLAS_WIDTH}x${height}, ${Math.round(used / ATLAS_WIDTH / height * 100)}% full, ${Math.round(atlas.length / 1024)}KB`)
 console.log(`forest-ground.webp ${GROUND_SIDE}x${GROUND_SIDE}, ${Math.round(tile.length / 1024)}KB`)
+await buildWater(OUTPUT)

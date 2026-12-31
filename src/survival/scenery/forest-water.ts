@@ -1,0 +1,63 @@
+import { Container, Graphics, MeshSimple, Sprite, type Texture } from 'pixi.js'
+
+import type { Pool, River } from '../../../shared/survival/types.ts'
+import { pointAlong } from '../../../shared/survival/water.ts'
+import { SCENE_PALETTE } from '../scene/scene-palette.ts'
+import type { ForestAtlas } from './forest-frames.ts'
+import { riverStrip } from './river-strip.ts'
+
+export function paintPool({ kind, radius, position }: Pool, texture: Texture) {
+    const view = new Container()
+    const water = new Container()
+    const sprite = new Sprite(texture)
+    sprite.anchor.set(0.5)
+    // Size the actual waterline, leaving only the feathered fringe outside it.
+    sprite.width = sprite.height = radius * (kind === 'POND' ? 2.55 : 2.72)
+    const ring = new Graphics().ellipse(0, 0, radius * 0.36, radius * 0.18)
+        .stroke({ color: SCENE_PALETTE.snow, width: 1.5 })
+    ring.position.set(-radius * 0.18, radius * 0.09)
+    ring.alpha = 0
+    water.addChild(sprite, ring)
+    view.addChild(water)
+    view.position.copyFrom(position)
+    return {
+        kind, view, water,
+        ripple(seconds: number) {
+            const progress = (seconds * 0.32 + position.x * 0.03) % 1
+            ring.scale.set(0.25 + progress)
+            ring.alpha = Math.sin(progress * Math.PI) * 0.45
+        },
+    }
+}
+
+export function paintRiver(river: River, length: number, texture: Texture, atlas: ForestAtlas) {
+    const view = new Container()
+    const { vertices, uvs, indices, resize } = riverStrip(river, length)
+    const surface = new MeshSimple({ texture, vertices, uvs, indices })
+    surface.autoUpdate = false
+    const geometry = surface.geometry
+    surface.once('destroyed', () => geometry.destroy())
+    view.addChild(surface)
+
+    // A broken line across each shallow reach. The stones are landmarks, never obstacles.
+    const frame = atlas.variantsOf('rock-small')[0]!
+    const stones = river.fords.flatMap(({ at, halfLength }) =>
+        [0.06, -0.07, -0.13, 0.02, 0.11, 0.05, -0.09].map((shift, i) => {
+            const stone = atlas.draw(frame, { scale: i % 2 ? 0.16 : 0.21 })
+            stone.scale.y *= 0.66
+            stone.alpha = 0.91
+            view.addChild(stone)
+            return { stone, along: at + halfLength * shift, across: (i - 3) * 0.255 }
+        }))
+    let previous = 0
+    return {
+        view,
+        setWidth(halfWidth: number) {
+            if (previous === halfWidth) return
+            previous = halfWidth
+            resize(halfWidth)
+            surface.geometry.getBuffer('aPosition').update()
+            for (const { stone, along, across } of stones) stone.position.copyFrom(pointAlong(river, along, across * halfWidth))
+        },
+    }
+}

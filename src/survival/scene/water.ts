@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js'
 
 import { createRandom, randomBetween } from '../../../shared/survival/random.ts'
-import type { Climate, River, WorldMap } from '../../../shared/survival/types.ts'
+import type { Climate, Pool, River, WorldMap } from '../../../shared/survival/types.ts'
 import { pointAlong } from '../../../shared/survival/water.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 
@@ -12,6 +12,13 @@ export type WaterView = Readonly<{
     dress: (climate: Climate) => void
     flow: (seconds: number) => void
 }>
+
+type PoolView = { kind: Pool['kind']; view: Container; water: Container; ripple?: (seconds: number) => void }
+
+type WaterArt = {
+    pool: (pool: Pool) => PoolView
+    river: (river: River, length: number) => { view: Container; setWidth: (halfWidth: number) => void }
+}
 
 type Streak = Readonly<{ view: Graphics; start: number; aside: number; pace: number }>
 
@@ -96,17 +103,18 @@ function drawCracks(river: River, length: number, seed: number): Graphics {
         }
     }
 
-    return cracks.stroke({ color: SCENE_PALETTE.iceCrack, width: 2.5 })
+    return cracks.stroke({ color: SCENE_PALETTE.iceCrack, width: 1.6 })
 }
 
 /** The river and the pools. `isStill` is for whoever asked their device for less motion. */
-export function createWater(map: WorldMap, isStill: boolean): WaterView {
+export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): WaterView {
     const { river, seed } = map
     const length = river?.axis === 'x' ? map.width : map.height
     const random = createRandom(seed ^ 0x0bb67ae8)
     const view = new Container()
-    const banks = new Graphics()
-    const pools = drawPools(map)
+    const painted = river && art?.river(river, length)
+    const banks = painted ? null : new Graphics()
+    const pools: PoolView[] = art ? map.pools.map(art.pool) : drawPools(map)
     const streaks = Array.from({ length: river ? STREAKS : 0 }, (): Streak => ({
         view: new Graphics().poly([-16, 0, 0, -1.5, 16, 0, 0, 1.5]).fill({ color: SCENE_PALETTE.rain, alpha: 0.45 }),
         start: random() * length,
@@ -115,11 +123,18 @@ export function createWater(map: WorldMap, isStill: boolean): WaterView {
     }))
     let halfWidth = river?.halfWidth ?? 0
 
-    view.addChild(...pools.map((pool) => pool.view), banks, ...streaks.map((streak) => streak.view))
+    view.addChild(...pools.map((pool) => pool.view), painted?.view ?? banks!, ...streaks.map((streak) => streak.view))
     const lid = new Container()
     if (river) {
-        lid.addChild(new Graphics().poly(bandOf(river, river.halfWidth, 0, length)).fill(SCENE_PALETTE.ice), drawCracks(river, length, seed))
-        view.addChild(drawFordStones(river, seed), lid)
+        const frost = new Graphics()
+        if (painted) {
+            for (const share of [1, 0.96, 0.91, 0.85]) {
+                frost.poly(bandOf(river, river.halfWidth * share, 0, length)).fill({ color: SCENE_PALETTE.ice, alpha: 0.39 })
+            }
+        } else frost.poly(bandOf(river, river.halfWidth, 0, length)).fill(SCENE_PALETTE.ice)
+        lid.addChild(frost, drawCracks(river, length, seed))
+        if (!painted) view.addChild(drawFordStones(river, seed))
+        view.addChild(lid)
     }
 
     return {
@@ -134,17 +149,21 @@ export function createWater(map: WorldMap, isStill: boolean): WaterView {
             lid.alpha = climate.ice * 0.92
             lid.visible = climate.ice > 0
             halfWidth = river.halfWidth * climate.river
+            if (painted) painted.setWidth(halfWidth)
+            if (!banks) return
             banks.clear()
                 .poly(bandOf(river, river.halfWidth * 1.08, 0, length)).fill(SCENE_PALETTE.riverBed)
                 .poly(bandOf(river, halfWidth, 0, length)).fill(SCENE_PALETTE.shallow)
             for (const [from, to] of deepsOf(river, length)) banks.poly(bandOf(river, halfWidth * DEEP_SHARE, from, to)).fill(SCENE_PALETTE.water)
         },
         flow(seconds) {
+            if (!isStill) for (const pool of pools) if (pool.view.visible) pool.ripple?.(seconds)
             if (!river) return
             for (const { view: streak, start, aside, pace } of streaks) {
                 const along = (start + (isStill ? 0 : seconds * STREAK_SPEED * pace)) % length
                 const here = pointAlong(river, along, aside * halfWidth)
                 const next = pointAlong(river, along + 10, aside * halfWidth)
+                streak.alpha = (1 - lid.alpha) * (isStill ? 0.6 : 0.55 + 0.4 * Math.sin(start + seconds * pace * 2))
                 streak.position.set(here.x, here.y)
                 streak.rotation = Math.atan2(next.y - here.y, next.x - here.x)
             }

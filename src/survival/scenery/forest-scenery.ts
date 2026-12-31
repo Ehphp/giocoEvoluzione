@@ -1,6 +1,11 @@
 import 'pixi.js/sprite-tiling'
 import { Container, ImageSource, Texture } from 'pixi.js'
 
+import { createWater } from '../scene/water.ts'
+import pondUrl from './atlas/pond.webp?url'
+import puddleUrl from './atlas/puddle.webp?url'
+import riverUrl from './atlas/river.webp?url'
+import { paintPool, paintRiver } from './forest-water.ts'
 import { createDen } from '../scene/den.ts'
 import type { Scenery } from '../scene/scenery.ts'
 import atlasUrl from './atlas/forest.webp?url'
@@ -33,16 +38,26 @@ function drawDenFloor(atlas: ForestAtlas): Container {
 
 /** The illustrated forest. Its drawings are built by `npm run scenery:build` and only load with a run. */
 export async function loadForestScenery({ showsCollisions = false }: ForestSceneryOptions = {}): Promise<Scenery> {
-    const [texture, ground] = await Promise.all([loadTexture(atlasUrl, false), loadTexture(groundUrl, true)])
+    const [texture, ground, pond, puddle, river] = await Promise.all([
+        loadTexture(atlasUrl, false), loadTexture(groundUrl, true),
+        loadTexture(pondUrl, false), loadTexture(puddleUrl, false), loadTexture(riverUrl, false),
+    ])
     const atlas = cutAtlas(texture)
 
     return {
+        createWater: (map, isStill) => createWater(map, isStill, {
+            pool: (pool) => paintPool(pool, pool.kind === 'POND' ? pond : puddle),
+            river: (course, length) => paintRiver(course, length, river, atlas),
+        }),
         createTerrain: (map) => createForestTerrain(atlas, ground, map, showsCollisions),
         createDen: (position) => createDen(position, drawDenFloor(atlas)),
         createFood: (food) => createForestFood(atlas, food),
         destroy() {
             atlas.destroy()
             ground.destroy(true)
+            pond.destroy(true)
+            puddle.destroy(true)
+            river.destroy(true)
         },
     }
 }
