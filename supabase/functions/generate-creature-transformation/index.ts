@@ -6,6 +6,7 @@ import {
     readChromaticDirectionId,
     readDrawnAdaptation,
     readEvolvedTarget,
+    readVisualDetails,
 } from '../../../shared/creature-transformations/flux-evolution/micro-concept.ts'
 import type { VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
 import type { EvolutionFunctionId } from '../../../shared/creature-transformations/evolution-targets.ts'
@@ -160,6 +161,7 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                 const bodyPlanMutationId = readBodyPlanMutationId(snapshot)
                 const chromaticDirectionId = readChromaticDirectionId(snapshot)
                 const adaptation = readDrawnAdaptation(snapshot)
+                const visualDetails = readVisualDetails(snapshot)
                 const drawnBodyPlanId = drawnBodyPlans.get(Number(entry.version_number))
                 return [
                     {
@@ -178,6 +180,7 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                         ...(drawnBodyPlanId ? { drawnBodyPlanId } : {}),
                         ...(chromaticDirectionId ? { chromaticDirectionId } : {}),
                         ...(adaptation ? { adaptation } : {}),
+                        ...(visualDetails ? { visualDetails } : {}),
                     },
                 ]
             })

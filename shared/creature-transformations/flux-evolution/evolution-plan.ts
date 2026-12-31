@@ -22,7 +22,8 @@ import type { MutationId } from '../../survival/types.ts'
 import { LIVED_ADAPTATION_DIRECTIONS } from './lived-adaptation-directions.ts'
 import { resolveLivingAnswer } from './living-answers.ts'
 import { resolveHeadFocus, type HeadFocusId } from './head-focus.ts'
-import { CHROMATIC_DIRECTIONS, resolveChromaticDirection, type ChromaticDirection } from './chromatic-directions.ts'
+import { resolveSkinHeritage, type SkinHeritage } from './skin-heritage.ts'
+import { resolveChromaticDirection, type ChromaticDirection } from './chromatic-directions.ts'
 
 /**
  * Everything a FLUX generation needs, derived server-side from the canonical body plan, the
@@ -35,6 +36,8 @@ export type FluxEvolutionPlan = Readonly<{
     evolutionFunction: EvolutionFunctionId
     /** Skin-only palette guidance, derived deterministically from the request seed. */
     chromaticDirection?: ChromaticDirection
+    /** What the skin hands on: to the next skin, or to the part that evolves. Absent when it has nothing to say. */
+    skinHeritage?: SkinHeritage
     /** Where in the living world the new part may take its look. Only the concept reads it. */
     inspiration?: string
     /** Which part of the head changes. Only for the head, and only the concept reads it. */
@@ -190,13 +193,12 @@ export function buildFluxEvolutionPlan(input: {
     const previousDirectionId = input.previousTransformations
         .filter((entry) => entry.evolutionTargetId === input.evolutionTargetId)
         .at(-1)?.chromaticDirectionId
-    // A skin that matures keeps its colours; any other new skin leaves them behind.
-    const keptDirection = lineage.isMaturing ? CHROMATIC_DIRECTIONS.find(({ id }) => id === previousDirectionId) : undefined
-    const chromaticDirection = keptDirection ?? resolveChromaticDirection({
+    const chromaticDirection = resolveChromaticDirection({
         evolutionTargetId: input.evolutionTargetId,
         ...(input.seed ? { seed: input.seed } : {}),
         ...(previousDirectionId ? { previousDirectionId } : {}),
     })
+    const skinHeritage = resolveSkinHeritage(input)
     const hasFreeForm = !lineage.isMaturing && capability.capability === 'ANATOMICAL_MUTATION'
 
     return Object.freeze({
@@ -204,6 +206,7 @@ export function buildFluxEvolutionPlan(input: {
         visualTraitId: direction.visualTraitId,
         evolutionFunction: direction.evolutionFunction,
         ...(chromaticDirection ? { chromaticDirection } : {}),
+        ...(skinHeritage ? { skinHeritage } : {}),
         ...(input.livedAdaptations?.length ? { livedAdaptations: input.livedAdaptations } : {}),
         ...(lead && hasFreeForm ? { livingAnswer: resolveLivingAnswer(input.seed ?? '', lead) } : {}),
         ...(input.livedStory ? { livedStory: input.livedStory } : {}),
@@ -215,8 +218,9 @@ export function buildFluxEvolutionPlan(input: {
         resultBodyPlanId: resultBodyPlan.id,
         anatomyContract,
         lineage,
-        // A part that matures has to resemble itself: held to novelty, the evolution would be refused for doing its job.
-        noveltyReferences: lineage.isMaturing
+        // A part that matures has to resemble itself, and a skin keeps something of the last one: held to novelty, the
+        // evolution would be refused for doing its job.
+        noveltyReferences: lineage.isMaturing || input.evolutionTargetId === 'SKIN_AND_COVERING'
             ? []
             : recentTargetMutationReferences({
                   evolutionTargetId: input.evolutionTargetId,

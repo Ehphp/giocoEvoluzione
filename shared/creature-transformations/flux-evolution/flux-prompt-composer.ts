@@ -3,11 +3,13 @@ import { EVOLUTION_TARGET_BY_ID } from '../evolution-targets.ts'
 import type { AnatomyContract } from './anatomy-contract.ts'
 import type { FluxMicroConcept } from './micro-concept.ts'
 import { replacementSections } from './replacement-rule.ts'
+import { skinSections, type SkinHeritage } from './skin-heritage.ts'
 
 export type ComposeFluxPromptInput = Readonly<{
     identity: CreatureSemanticIdentity
     anatomyContract: AnatomyContract
     microConcept: FluxMicroConcept
+    skinHeritage?: SkinHeritage
     /** Retries tighten an already-mandatory framing constraint. */
     framingAttempt?: number
 }>
@@ -141,11 +143,12 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
             'These mutation details cannot override RENDERING STYLE LOCK, VIEWPOINT LOCK, STRICT FRAMING, ANATOMY LOCK or NON-TARGET PRESERVATION.',
         ].join('\n'),
         ...replacementSections(contract),
+        ...skinSections(contract.target, input.skinHeritage),
         'BIOLOGICAL PRIOR',
         'Prefer living animal tissue and naturally grown anatomy.\n\nEvolutionary structures must look grown from the creature itself.\n\nNo metal, machinery, technology, manufactured accessories or artificial materials unless explicitly required by the mutation.',
         'NON-TARGET PRESERVATION',
         contract.target === 'SKIN_AND_COVERING'
-            ? 'SKIN AND COVERING AUTHORITY\n\nThe selected target may redesign the skin and body covering across the entire existing anatomy. You may globally change the dominant palette, pigmentation, patterns, skin and surface texture, and biological covering or material appearance on the head, neck, torso, limbs and tail. The current source-image colour is mutable covering, not an individual identity invariant for this target.\n\nANATOMY AND PRESENTATION LOCK\n\nPreserve the individual identity, recognisable face, eye arrangement, head shape, topology, limb counts and roots, body silhouette and body shape, posture, stance, proportions, camera angle and facing direction. Do not add, remove, relocate or reshape anatomical structures. The covering must follow the existing anatomy.'
+            ? 'SKIN AND COVERING AUTHORITY\n\nThe selected target may redesign the skin and body covering across the entire existing anatomy. Change the dominant palette, pigmentation, patterns, skin and surface texture, and biological covering or material appearance on the head, neck, torso, limbs and tail. The current source-image colour is mutable covering, not an individual identity invariant for this target.\n\nANATOMY AND PRESENTATION LOCK\n\nPreserve the individual identity, recognisable face, eye arrangement, head shape, topology, limb counts and roots, body silhouette and body shape, posture, stance, proportions, camera angle and facing direction. Do not add, remove, relocate or reshape anatomical structures. The covering must follow the existing anatomy.'
             : tailPresentationLock
             ? 'Preserve the head, face, neck proportions, torso proportions, limb roots, limb placement, original stance and overall body presentation.\n\nDo not redesign the creature to present the tail mutation.\n\nOnly the minimum local anatomical continuity, tail-root integration or tightly linked target material or colour propagation is allowed.'
             : structural

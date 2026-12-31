@@ -31,7 +31,7 @@ export type EvolutionLineageContext = Readonly<{
     family: EvolutionTargetFamily
     /** Latest adopted semantic state of this exact target, if a continuation needs it. */
     currentTargetState: EvolutionLineageEntry | null
-    /** The same adaptation again on the same part: that state grows into its next stage instead of making room for another. */
+    /** The same adaptation again on the same part: that state grows into its next stage instead of making room for another. Never the skin, which has one adaptation only and would stay the same for ever: see `skin-heritage.ts`. */
     isMaturing: boolean
 }>
 
@@ -65,7 +65,7 @@ export function buildEvolutionLineageContext(input: {
         evolutionTargetId: input.evolutionTargetId,
         family,
         currentTargetState: sameNeed ?? latest,
-        isMaturing: sameNeed !== undefined,
+        isMaturing: sameNeed !== undefined && input.evolutionTargetId !== 'SKIN_AND_COVERING',
     })
 }
 

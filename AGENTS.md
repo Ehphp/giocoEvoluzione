@@ -309,6 +309,10 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **The same adaptation on the same part matures it** (`evolution-lineage.ts`): next stage of the same structure, same colours, no search
   for novelty, no new body plan. Another adaptation changes it. The concept snapshot records which one was drawn (`adaptation`); the
   column `evolution_target_id` of a version is always empty, so read the part with `readEvolvedTarget`, never from the row.
+- **The skin is the thread of a creature** (`skin-heritage.ts`): a new one covers it from head to tail and keeps one thing of the last, its
+  colour, its pattern or its covering; any other part that evolves takes one of the three for about a third of itself. Never the whole of it, or
+  nothing new is left. A torso changes shape under the skin it has: repainted alone, it
+  looked like a skin that stopped at the chest. The skin never matures: it has one adaptation only. Ask for what stays at the end of the instructions, or it is forgotten.
 - **The story of an adaptation reaches the cub**: a mark remembers its DNA and feat, a cub that takes after its parent inherits
   them, and `describeLivedStory` leaves them on the new part as one accent, never as its form. At least one cub of a litter is
   always lived. A new DNA or feat needs its row in `DNA_MOTIFS` or `FEAT_SIGNS`; shapes first, never a separate object.

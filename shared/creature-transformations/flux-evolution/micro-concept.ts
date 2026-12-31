@@ -154,6 +154,12 @@ export function readChromaticDirectionId(conceptSnapshot: unknown): ChromaticDir
     return isChromaticDirectionId(conceptSnapshot.chromaticDirectionId) ? conceptSnapshot.chromaticDirectionId : null
 }
 
+/** Reads how an adopted version was meant to look. */
+export function readVisualDetails(conceptSnapshot: unknown): readonly string[] | null {
+    if (!record(conceptSnapshot)) return null
+    return textList(conceptSnapshot.visualDetails, 5, 300)
+}
+
 /** Reads the adaptation an adopted version was drawn for, if any. */
 export function readDrawnAdaptation(conceptSnapshot: unknown): MutationId | null {
     if (!record(conceptSnapshot)) return null

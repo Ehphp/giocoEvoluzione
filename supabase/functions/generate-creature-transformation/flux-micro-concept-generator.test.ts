@@ -78,9 +78,10 @@ describe('FluxMicroConceptGenerator', () => {
         expect(prompt).toMatch(/avoid contains only mutation-specific failure modes/i)
         expect(prompt).toMatch(/do not include global camera, orientation, framing, background or anatomy rules/i)
         expect(prompt).toMatch(/primary evolutionary target/i)
-        expect(prompt).toMatch(/default to a local mutation/i)
-        expect(prompt).toMatch(/If the mutation works on its own, describe only that target/i)
-        expect(prompt).toMatch(/Preserve all unrelated anatomy by default/i)
+        const tailPrompt = composeFluxMicroConceptInstructions({ identity: TEST_CREATURE_IDENTITY, plan: planFor('TAIL') })
+        expect(tailPrompt).toMatch(/default to a local mutation/i)
+        expect(tailPrompt).toMatch(/If the mutation works on its own, describe only that target/i)
+        expect(tailPrompt).toMatch(/Preserve all unrelated anatomy by default/i)
         expect(prompt).toMatch(/never add one by default/i)
         expect(prompt).not.toMatch(/lives exclusively there/i)
         expect(prompt).toContain('TARGET FREEDOM')
@@ -91,7 +92,9 @@ describe('FluxMicroConceptGenerator', () => {
         )
         expect(prompt).toContain('ANATOMY CONTRACT')
         expect(prompt).toContain('CURRENT SOURCE IMAGE')
-        expect(prompt).toContain('MUTABLE APPEARANCE: corpo verde')
+        // The skin has evolved: it is no longer the one of the hatchling.
+        expect(prompt).toContain('MUTABLE APPEARANCE: Pelle abissale')
+        expect(composeFluxMicroConceptInstructions({ identity: TEST_CREATURE_IDENTITY, plan: normalPlanFor('TAIL') })).toContain('MUTABLE APPEARANCE: corpo verde')
         expect(prompt).toMatch(/not identity invariants/i)
         expect(prompt).toContain('CHROMATIC DIRECTION')
         expect(prompt).toContain(input.plan.chromaticDirection!.id)
@@ -101,8 +104,11 @@ describe('FluxMicroConceptGenerator', () => {
         expect(prompt).not.toMatch(/visible colour treatment is optional/i)
         expect(prompt).toContain('CURRENT TARGET STATE')
         expect(prompt).toContain('Pelle abissale')
-        expect(prompt).toMatch(/new, substantial, independently readable morphological mutation/i)
-        expect(prompt).toMatch(/do not merely enlarge, decorate, refine or recolour it/i)
+        expect(prompt).toMatch(/WHOLE BODY: the new skin covers the creature from head to tail/)
+        expect(prompt).toMatch(/WHAT STAYS OF THE OLD SKIN/)
+        expect(tailPrompt).toMatch(/new, substantial, independently readable morphological mutation/i)
+        expect(tailPrompt).toMatch(/do not merely enlarge, decorate, refine or recolour it/i)
+        expect(tailPrompt).toMatch(/SKIN ECHO: .*Pelle abissale/)
         expect(prompt).not.toContain('OTHER ESTABLISHED EVOLUTIONS')
         expect(prompt).not.toContain('Timone foglia')
         expect(prompt).not.toContain('LEGACY EVOLUTIONS WITH UNKNOWN TARGET')
@@ -507,15 +513,15 @@ describe('FluxMicroConceptGenerator', () => {
 
     it('rejects a repeated local concept and retries with a different morphological direction', async () => {
         const repeated = {
-            conceptName: 'Pelle abissale',
-            mutationIdea: 'pelle scura con venature luminose',
-            visualDetails: ['venature luminose'],
+            conceptName: 'Timone foglia',
+            mutationIdea: 'coda larga',
+            visualDetails: ['coda larga'],
             avoid: [],
         }
         const distinct = {
-            conceptName: 'Corteccia vitrea',
-            mutationIdea: 'La pelle sviluppa placche traslucide sovrapposte.',
-            visualDetails: ['placche traslucide'],
+            conceptName: 'Coda a clava',
+            mutationIdea: 'La coda sviluppa vertebre compattate e una massa terminale di cheratina.',
+            visualDetails: ['massa terminale ancorata alla coda'],
             avoid: [],
         }
         const fetchImplementation = vi
@@ -528,7 +534,7 @@ describe('FluxMicroConceptGenerator', () => {
             fetchImplementation,
         })
 
-        await expect(generator.generate(input)).resolves.toMatchObject({ conceptName: 'Corteccia vitrea' })
+        await expect(generator.generate({ identity: TEST_CREATURE_IDENTITY, plan: planFor('TAIL') })).resolves.toMatchObject({ conceptName: 'Coda a clava' })
         expect(fetchImplementation).toHaveBeenCalledTimes(2)
         const retryRequest = JSON.parse(String(fetchImplementation.mock.calls[1]![1].body))
         expect(JSON.stringify(retryRequest)).toContain('NOVELTY RETRY')

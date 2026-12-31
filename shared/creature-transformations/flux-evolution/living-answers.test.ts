@@ -75,11 +75,14 @@ describe('the same part evolved again', () => {
         expect(planFor('FAT', [drawn(2, 'FAT'), drawn(3, 'SMALL')]).lineage.isMaturing).toBe(false)
     })
 
-    it('keeps the colours of a skin that matures', () => {
-        const kept = planFor('CAMOUFLAGE', [drawn(2, 'CAMOUFLAGE')]).chromaticDirection!.id
-        const history = [drawn(2, 'CAMOUFLAGE', { chromaticDirectionId: kept })]
-        expect(planFor('CAMOUFLAGE', history).chromaticDirection?.id).toBe(kept)
-        expect(planFor('CAMOUFLAGE', [{ ...history[0]!, adaptation: undefined }]).chromaticDirection?.id).not.toBe(kept)
+    it('never settles on a skin: one adaptation is all it has, and it would stay the same for ever', () => {
+        const last = planFor('CAMOUFLAGE', [drawn(2, 'CAMOUFLAGE')]).chromaticDirection!.id
+        const history = [drawn(2, 'CAMOUFLAGE', { chromaticDirectionId: last })]
+        const plan = planFor('CAMOUFLAGE', history)
+        expect(plan.chromaticDirection?.id).not.toBe(last)
+        expect(plan.lineage.isMaturing).toBe(false)
+        expect(plan.skinHeritage?.worn).toContain('CAMOUFLAGE v2')
+        expect(plan.noveltyReferences).toEqual([])
     })
 })
 

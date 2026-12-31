@@ -1,5 +1,11 @@
 # TODO Supabase
 
+## 2026-12-31 — La pelle copre tutto e passa alle altre parti: DA FARE
+
+Una pelle nuova conserva qualcosa di quella di prima, le altre parti ne riprendono un terzo. Nessuna migration, nessun secret.
+
+- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook`.
+
 ## 2026-12-31 — Il disegno mostra l'adattamento, lo stesso tratto matura: FATTO
 
 Il bisogno arriva a tutti i cuccioli, con la forma di un animale vero a rotazione. La storia della parte non arrivava mai al

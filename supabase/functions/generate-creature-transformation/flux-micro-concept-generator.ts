@@ -18,6 +18,7 @@ import {
     isDrawableConcept,
     withoutLightEffects,
 } from '../../../shared/creature-transformations/flux-evolution/drawable-concept.ts'
+import { describeSkinEcho, describeSkinToEvolve, describeTorsoSkin, describeWhatStays } from '../../../shared/creature-transformations/flux-evolution/skin-heritage.ts'
 import { withoutNegatedClauses } from '../../../shared/creature-transformations/flux-evolution/negated-text.ts'
 import type { FluxEvolutionPlan } from '../../../shared/creature-transformations/flux-evolution/evolution-plan.ts'
 import type { CreatureSemanticIdentity } from '../../../shared/creature-transformations/contracts.ts'
@@ -246,9 +247,11 @@ export function composeFluxMicroConceptInstructions(
         : tailPresentationLock
           ? 'Introduce a secondary adaptation only when it is necessary for local anatomical continuity, tail-root integration or tightly linked target material or colour propagation. A secondary adaptation must be subordinate, less visually prominent and clearly derived from the primary mutation; never add one by default, rebalance posture, change stance, redistribute weight, redesign the torso or neck, reposition limbs or change overall body presentation.'
         : 'Introduce a secondary adaptation only when it is necessary for local anatomical continuity, target-root integration, minimal local proportion adjustment within the existing pose, local structural integration or tightly linked visual propagation. A secondary adaptation must be subordinate, less visually prominent and clearly derived from the primary mutation; never add one by default, rebalance posture, change stance, redistribute weight, reposition the head, torso or limbs, or change pose, facing, orientation, viewpoint, composition or overall body presentation.'
-    const mutableAppearance = input.identity.mutableVisualFeatures.length
-        ? input.identity.mutableVisualFeatures.join('; ')
-        : 'current surface appearance and coloration'
+    const isSkin = plan.evolutionTargetId === 'SKIN_AND_COVERING'
+    // Written for the hatchling: once the skin has evolved, those are colours it no longer has.
+    const bornWith = input.identity.mutableVisualFeatures.join('; ') || 'current surface appearance and coloration'
+    const { worn, isOnlyTorso } = plan.skinHeritage ?? {}
+    const mutableAppearance = worn ? (isOnlyTorso ? `${bornWith}; on the torso, ${worn}` : worn) : bornWith
     const functionalDescription = EVOLUTION_FUNCTION_MICRO_CONCEPT_DESCRIPTIONS[plan.evolutionFunction]
     const functionalDirection = functionalDescription
         ? `${plan.evolutionFunction} — ${functionalDescription}`
@@ -259,7 +262,7 @@ export function composeFluxMicroConceptInstructions(
         'Invent one creature mutation that is visually distinctive, surprising, clearly readable at gameplay scale and anatomically integrated.',
         'FIELD ROLES: conceptName is a short visible morphology label, not the biological function. mutationIdea describes concrete anatomy: what grows or reshapes, where it originates or attaches, its main silhouette and the visually dominant transformation. visualDetails contains 1-5 non-overlapping concrete visual details covering, when relevant, proportions or arrangement, growth pattern, large surface pattern, target-linked solid colour and local anatomical integration. avoid contains only mutation-specific failure modes and never forbids changing the very part that mutates; do not include global camera, orientation, framing, background or anatomy rules.',
         DRAWABLE_CONCEPT_INSTRUCTION,
-        `SELECTED TARGET: ${plan.evolutionTargetId} — ${target.promptRegion}. Treat it as the primary evolutionary target and default to a local mutation. If the mutation works on its own, describe only that target. Preserve all unrelated anatomy by default. ${secondaryAdaptationRule}`,
+        `SELECTED TARGET: ${plan.evolutionTargetId} — ${target.promptRegion}. ${isSkin ? 'It is the primary evolutionary target and it is everywhere: the mutation is of the whole surface of the creature, never of one region. Preserve all anatomy under it. ' : `Treat it as the primary evolutionary target and default to a local mutation. If the mutation works on its own, describe only that target. Preserve all unrelated anatomy by default. `}${secondaryAdaptationRule}`,
         ...describeLivedAdaptations(plan.livedAdaptations ?? [], plan.livingAnswer),
         ...(input.visualContinuity
             ? [
@@ -296,7 +299,7 @@ export function composeFluxMicroConceptInstructions(
             : []),
         `ANATOMY CONTRACT: ${(tailStructural ? contract.topologyInvariants.filter((invariant) => !/\btails?\b/i.test(invariant)) : contract.topologyInvariants).join(' ')}`,
         `PRESERVE: ${contract.preservationRules.join(' ')}`,
-        ...(plan.evolutionTargetId === 'SKIN_AND_COVERING'
+        ...(isSkin
             ? [
                   'SKIN SURFACE-FIRST BOUNDARY: Treat this as a conformal, anatomy-following covering mutation. The primary evolutionary change acts on the creature\'s existing biological surface and may strongly modify dominant palette and pigmentation, biological patterns, scale morphology and grain, dermal texture, skin thickness, and other biological covering that remains attached and conformal to the existing body surface.',
                   ...(plan.chromaticDirection
@@ -318,8 +321,9 @@ export function composeFluxMicroConceptInstructions(
               ]
             : []),
         `CURRENT SOURCE IMAGE: the creature currently looks like the supplied source image. Creature identity: ${input.identity.description} Preserve: ${input.identity.identityFeatures.join('; ')}.`,
-        `MUTABLE APPEARANCE: ${mutableAppearance}. These are not identity invariants. ${plan.chromaticDirection ? 'For this Skin evolution, clearly express the selected chromatic direction through dominant pigmentation and/or biological patterning. State its location and biological role as part of mutationIdea or visualDetails.' : 'A visible colour treatment is optional: use it only as a biologically motivated, target-linked secondary adaptation. When warranted, state its location and biological role as part of mutationIdea or visualDetails; otherwise preserve the current coloration.'}`,
-        `CURRENT TARGET STATE: ${describeCurrentTargetState(plan.lineage)}`,
+        `MUTABLE APPEARANCE: ${mutableAppearance}. These are not identity invariants. ${plan.chromaticDirection ? 'For this Skin evolution, clearly express the selected chromatic direction through dominant pigmentation and/or biological patterning. State its location and biological role as part of mutationIdea or visualDetails.' : `A visible colour treatment is optional: use it only as a biologically motivated, target-linked secondary adaptation${plan.skinHeritage ? ' or for the SKIN ECHO' : ''}. When warranted, state its location and biological role as part of mutationIdea or visualDetails; otherwise preserve the current coloration.`}`,
+        `CURRENT TARGET STATE: ${isSkin && plan.skinHeritage ? describeSkinToEvolve(plan.skinHeritage) : describeCurrentTargetState(plan.lineage)}`,
+        ...describeTorsoSkin(plan.evolutionTargetId, plan.skinHeritage),
         ...(retryForNovelty && plan.noveltyReferences.length
             ? [
                   `NOVELTY RETRY: a recent local mutation of this same target was too similar: ${describeNoveltyReferences(plan.noveltyReferences)}. Choose a genuinely different morphological direction for this target (different form, material, arrangement or growth pattern), while keeping the mutation local and respecting the same anatomy contract.`,
@@ -334,8 +338,10 @@ export function composeFluxMicroConceptInstructions(
         ...(retryForDrawing ? [DRAWABLE_CONCEPT_RETRY] : []),
         ...(retryForTail ? [DRAWABLE_TAIL_RETRY] : []),
         ...describeLivedStory(plan.livedStory),
-        ...describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing),
+        // With its form already given, all the inspiration would bring to a torso is a coat that ends there.
+        ...(bodyShapePresentationLock && (plan.livingAnswer || plan.lineage.isMaturing) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
         ...describeHeadFocus(plan.headFocus),
+        ...(isSkin && plan.skinHeritage ? [describeWhatStays(plan.skinHeritage)] : describeSkinEcho(plan.evolutionTargetId, plan.skinHeritage)),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
     ].join('\n')
 }

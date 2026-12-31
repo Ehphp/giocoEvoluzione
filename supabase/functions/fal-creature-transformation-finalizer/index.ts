@@ -49,6 +49,7 @@ import {
     readChromaticDirectionId,
     readDrawnAdaptation,
     readEvolvedTarget,
+    readVisualDetails,
     readFluxSnapshotCapability,
 } from '../../../shared/creature-transformations/flux-evolution/micro-concept.ts'
 import type { VisualTraitId } from '../../../shared/creature-transformations/visual-traits.ts'
@@ -212,6 +213,7 @@ function createPlayerRepository(supabaseAdmin: SupabaseAdminClient): PlayerCreat
                 const bodyPlanMutationId = readBodyPlanMutationId(snapshot)
                 const chromaticDirectionId = readChromaticDirectionId(snapshot)
                 const adaptation = readDrawnAdaptation(snapshot)
+                const visualDetails = readVisualDetails(snapshot)
                 const drawnBodyPlanId = drawnBodyPlans.get(Number(entry.version_number))
                 return [
                     {
@@ -230,6 +232,7 @@ function createPlayerRepository(supabaseAdmin: SupabaseAdminClient): PlayerCreat
                         ...(drawnBodyPlanId ? { drawnBodyPlanId } : {}),
                         ...(chromaticDirectionId ? { chromaticDirectionId } : {}),
                         ...(adaptation ? { adaptation } : {}),
+                        ...(visualDetails ? { visualDetails } : {}),
                     },
                 ]
             })

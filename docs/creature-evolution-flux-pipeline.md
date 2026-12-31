@@ -54,6 +54,17 @@ STATE`), al prompt dell'immagine niente. La lineage è derivata dal server; il c
 
 L'adattamento disegnato è salvato in `concept_snapshot.adaptation`.
 
+### La pelle fa da filo conduttore
+
+La pelle è l'unica eccezione alle due regole sopra (`skin-heritage.ts`). L'ultima pelle evoluta si legge dallo storico, con il nome, i
+colori e i dettagli del suo concept.
+
+- **Pelle nuova**: copre tutto il corpo, dalla testa alla coda. Circa un quarto conserva una cosa di quella di prima: colore, motivo o tipo di
+  rivestimento, uno a rotazione. Alla prima evoluzione restano i colori di nascita. Non matura mai, perché ha un solo adattamento.
+- **Ogni altra parte**: circa un terzo riprende una cosa della pelle, il resto è suo. Se la pelle non si è mai evoluta vale quella disegnata sui torsi,
+  se nominano un colore (per esempio le piastre rosse e blu di un corpo più grosso); altrimenti non riceve niente.
+- **Il corpo** cambia forma e tiene la pelle che ha, senza ispirazione per il rivestimento: ridipinto da solo sembrava una pelle ferma al petto.
+
 ## Parte, bisogno, risposta
 
 - **Dove**: il target anatomico, con il suo contratto.

@@ -17,6 +17,8 @@ export type PreviousCreatureTransformationSummary = Readonly<{
     evolutionFunction?: EvolutionFunctionId | null
     /** The idea the evolution actually realised, used to continue it instead of replacing it. */
     mutationIdea?: string
+    /** How it was meant to look; only the skin is read back, since the other parts take after it. */
+    visualDetails?: readonly string[]
     /** Palette family of a Skin evolution; absent on versions adopted before it was recorded. */
     chromaticDirectionId?: ChromaticDirectionId
     /** The adaptation the drawing was asked to answer; absent on versions drawn before it was recorded. */
