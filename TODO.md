@@ -52,6 +52,16 @@ Restano: creature, evoluzioni, nido, collezione, energia, account.
 - [x] Migration `202612300007_webbed_feet.sql` e funzioni, vedi `TODO_SUPABASE.md`.
 - [ ] Prova su un telefono vero: nuoto e ghiaccio si capiscono da soli?
 
+## 6. Alimentazione della creatura
+
+Deciso il 31 dicembre 2026. La dieta è della creatura, non più una scelta a ogni partita, e tutti partono onnivori.
+
+- [x] Registro delle partite vere (`src/lib/survival-runs.ts`), per bilanciare su chi gioca e non solo sui bot. Serve la migration.
+- [ ] Raccogliere partite con le tre diete finché c'è ancora il menu. Fino ad allora i numeri dell'onnivoro non si toccano.
+- [ ] Dieta salvata sulla creatura, menu tolto, cuccioli per caso coerenti con la dieta. Insieme al cambio di dieta con la
+      cucciolata, un passo alla volta: da soli lascerebbero tutti onnivori.
+- [ ] Dieta riconoscibile: icona, poi le evoluzioni della testa.
+
 ## Più avanti
 
 - [x] Lo stesso adattamento due volte di fila sulla stessa parte la fa maturare invece di cambiarla.

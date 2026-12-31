@@ -22,6 +22,7 @@ import { innateTraitsOf } from '../shared/survival/innate-traits.ts'
 import { withLivedTraits } from '../shared/survival/lived-adaptations.ts'
 import type { MatchOutcome } from '../shared/survival/match.ts'
 import { useCreatureBecoming } from './app/use-creature-becoming'
+import { useRunLog } from './app/use-run-log'
 import { useSurvivalEnergy } from './app/use-survival-energy'
 import { useUnfinishedDrawings } from './app/use-unfinished-drawings'
 import { useIsOnline } from './app/use-is-online'
@@ -58,6 +59,7 @@ function App() {
     profileId,
     isOnline,
   })
+  const runLog = useRunLog({ profileId, creatureId: activeCreature?.id ?? null, isOnline })
   const { officialVisual, visualProgress, portraitState, lineageVisuals, onVisualChanged, selectVisualVersion } = useCreatureVisuals({
     profile: auth.profile,
     activeCreature,
@@ -292,6 +294,7 @@ function App() {
             loadLook={loadOwnLook}
             loadScenery={loadScenery}
             onHarvest={handleHarvest}
+            runLog={runLog}
             onEvolveCreature={handleEvolveActiveCreature}
             cubsInNest={nest ? nest.litter?.cubs.length ?? 0 : undefined}
             onLeave={() => setCurrentScreen('home')}

@@ -220,6 +220,33 @@ describe('SurvivalScreen', () => {
         expect(onEvolveCreature).toHaveBeenCalled()
     })
 
+    it('logs a run as left while it is played, and as it ended once it is over', async () => {
+        const runLog = { write: vi.fn(), close: vi.fn() }
+        await act(async () => root.render(<SurvivalScreen traits={TRAITS} initialSpecies="GRAZER" massKg={9} runLog={runLog} onHarvest={onHarvest} onLeave={onLeave} />))
+        await vi.waitFor(() => expect(run.start).toHaveBeenCalled())
+        await act(async () => lastRun().onHud({ ...HUD, seconds: 0 }))
+        expect(runLog.write).not.toHaveBeenCalled()
+        await act(async () => lastRun().onHud(HUD))
+        await act(async () => lastRun().onHud({ ...HUD, seconds: 41 }))
+        expect(runLog.write.mock.calls).toEqual([[expect.objectContaining({ result: 'LEFT', seconds: 40, harvest: 60, saved: 0, massKg: 9, traits: TRAITS })]])
+        expect(runLog.close).not.toHaveBeenCalled()
+
+        const outcome = { result: 'DIED' as const, killedBy: 'HUNTER' as const, seconds: 42, harvest: 61, saved: 20, kills: 0, genes: [], adaptations: [], keptGenes: [] }
+        await act(async () => lastRun().onHud({ ...HUD, seconds: 42, outcome }))
+        const { runId } = runLog.write.mock.calls[0]![0]
+        expect(runLog.write).toHaveBeenLastCalledWith(expect.objectContaining({ runId, result: 'DIED', killedBy: 'HUNTER', saved: 20 }))
+        expect(runLog.close).toHaveBeenCalledWith(runId)
+    })
+
+    it('closes the log of a run somebody walks out of', async () => {
+        const runLog = { write: vi.fn(), close: vi.fn() }
+        await act(async () => root.render(<SurvivalScreen traits={TRAITS} initialSpecies="GRAZER" runLog={runLog} onHarvest={onHarvest} onLeave={onLeave} />))
+        await vi.waitFor(() => expect(run.start).toHaveBeenCalled())
+        await act(async () => lastRun().onHud(HUD))
+        await act(async () => root.render(null))
+        expect(runLog.close).toHaveBeenCalledWith(runLog.write.mock.calls[0]![0].runId)
+    })
+
     it('explains the end and starts a fresh run in another forest', async () => {
         await choose('Preda')
         const { seed } = lastRun()

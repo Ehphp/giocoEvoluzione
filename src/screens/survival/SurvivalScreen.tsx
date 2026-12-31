@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react'
 
+import type { RunLog } from '../../app/use-run-log'
+import { createUuid } from '../../lib/create-uuid'
 import type { SurvivalDeposit } from '../../lib/survival-energy'
+import type { RunReport } from '../../lib/survival-runs'
 import type { SurvivalHud } from '../../survival/hud'
 import { createRunInput, listenToKeyboard, resetInput } from '../../survival/run-input'
 import type { CreatureLook } from '../../survival/scene/creature-look'
@@ -43,6 +46,8 @@ type SurvivalScreenProps = {
     massKg?: number
     /** Puts away what a run brought home. */
     onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
+    /** Keeps how every run went. The previews have none. */
+    runLog?: RunLog
     /** Opens the evolution of the player's creature. Not given while it is switched off. */
     onEvolveCreature?: () => void
     /** Cubs waiting in the nest. Not given while evolution happens to the creature itself. */
@@ -60,6 +65,7 @@ type SurvivalRunProps = {
     loadLook?: () => Promise<CreatureLook>
     loadScenery?: () => Promise<Scenery>
     onHarvest: (outcome: MatchOutcome) => Promise<SurvivalDeposit>
+    runLog?: RunLog
     onEvolveCreature?: () => void
     cubsInNest?: number
     onRetry: () => void
@@ -71,6 +77,8 @@ type LoadState = 'loading' | 'ready' | 'failed'
 
 /** How long into a run the way to sprint is still suggested. */
 const SPRINT_HINT_SECONDS = 15
+/** How often a run still being played is written down, in case nobody finishes it. */
+const LOG_EVERY_SECONDS = 5
 
 function drawSeed(): number {
     return Math.floor(Math.random() * 0xffffffff)
@@ -80,13 +88,24 @@ function announce(moment: RunMoment) {
     playCue(moment === 'HIT' ? 'impact' : 'alert')
 }
 
+/** How the run went, or how far it got: until it ends it counts as one that was left. */
+function reportOf({ species, season, seconds, harvest, genes, outcome }: SurvivalHud, run: Pick<RunReport, 'runId' | 'traits' | 'massKg'>): RunReport {
+    const end = outcome ?? { result: 'LEFT' as const, killedBy: null, seconds, harvest, saved: 0, kills: null, genes }
+
+    return {
+        ...run, species, season, result: end.result, killedBy: end.killedBy, seconds: end.seconds,
+        harvest: end.harvest, saved: end.saved, kills: end.kills, genes: end.genes,
+    }
+}
+
 /** One run from its first tick to its result. Playing again mounts a new one. */
-function SurvivalRun({ seed, species, traits, massKg, showsFrameRate, readTime, loadLook, loadScenery, onHarvest, onEvolveCreature, cubsInNest, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
+function SurvivalRun({ seed, species, traits, massKg, showsFrameRate, readTime, loadLook, loadScenery, onHarvest, runLog, onEvolveCreature, cubsInNest, onRetry, onChangeRole, onLeave }: SurvivalRunProps) {
     // --- state -----------------------------------------------------------------
     const [input] = useState(createRunInput)
     /** Fixed when the run starts: the profile reloading in the background must not restart it. */
     const [startingTraits] = useState(traits)
     const [startingMass] = useState(massKg)
+    const [runId] = useState(createUuid)
     const [loadState, setLoadState] = useState<LoadState>('loading')
     const [attempt, setAttempt] = useState(0)
     const [hud, setHud] = useState<SurvivalHud | null>(null)
@@ -108,6 +127,8 @@ function SurvivalRun({ seed, species, traits, massKg, showsFrameRate, readTime, 
     const isSavedRef = useRef(false)
     /** Read at the end of a run: a new callback must not restart the one being played. */
     const onHarvestRef = useRef(onHarvest)
+    const runLogRef = useRef(runLog)
+    const loggedSecondsRef = useRef(0)
     const handleMove = useCallback(() => setHasMoved(true), [])
     const handleSprint = useCallback(() => setHasSprinted(true), [])
     const outcome = hud?.outcome ?? null
@@ -116,6 +137,8 @@ function SurvivalRun({ seed, species, traits, massKg, showsFrameRate, readTime, 
 
     // --- effects ---------------------------------------------------------------
     useEffect(() => { onHarvestRef.current = onHarvest }, [onHarvest])
+
+    useEffect(() => { runLogRef.current = runLog }, [runLog])
 
     useEffect(() => {
         const host = hostRef.current
@@ -138,8 +161,14 @@ function SurvivalRun({ seed, species, traits, massKg, showsFrameRate, readTime, 
                     onHud: (next) => {
                         if (!isCurrent) return
                         setHud(next)
-                        if (!next.outcome || isSavedRef.current) return
+                        if (isSavedRef.current) return
+                        if (next.outcome || next.seconds >= loggedSecondsRef.current + LOG_EVERY_SECONDS) {
+                            loggedSecondsRef.current = next.seconds
+                            runLogRef.current?.write(reportOf(next, { runId, traits: startingTraits, massKg: startingMass }))
+                        }
+                        if (!next.outcome) return
                         isSavedRef.current = true
+                        runLogRef.current?.close(runId)
                         void onHarvestRef.current(next.outcome).then((settled) => { if (isCurrent) setDeposit(settled) })
                     },
                     onMoment: announce,
@@ -167,8 +196,9 @@ function SurvivalRun({ seed, species, traits, massKg, showsFrameRate, readTime, 
             isCurrent = false
             runRef.current?.destroy()
             runRef.current = null
+            runLogRef.current?.close(runId)
         }
-    }, [attempt, input, readTime, seed, showsFrameRate, species, startingMass, startingTraits])
+    }, [attempt, input, readTime, runId, seed, showsFrameRate, species, startingMass, startingTraits])
 
     useEffect(() => {
         isPausedRef.current = isPaused
@@ -312,7 +342,7 @@ function SurvivalRun({ seed, species, traits, massKg, showsFrameRate, readTime, 
     )
 }
 
-export function SurvivalScreen({ seed, initialSpecies, traits, massKg = HATCHLING_KG, showsFrameRate = false, readTime = Date.now, loadLook, loadScenery, onHarvest, onEvolveCreature, cubsInNest, onLeave }: SurvivalScreenProps) {
+export function SurvivalScreen({ seed, initialSpecies, traits, massKg = HATCHLING_KG, showsFrameRate = false, readTime = Date.now, loadLook, loadScenery, onHarvest, runLog, onEvolveCreature, cubsInNest, onLeave }: SurvivalScreenProps) {
     const [species, setSpecies] = useState<SpeciesId | null>(initialSpecies ?? null)
     const [isStyleTestOpen, setIsStyleTestOpen] = useState(false)
     const [runSeed, setRunSeed] = useState(() => seed ?? drawSeed())
@@ -332,6 +362,7 @@ export function SurvivalScreen({ seed, initialSpecies, traits, massKg = HATCHLIN
             loadLook={loadLook}
             loadScenery={loadScenery}
             onHarvest={onHarvest}
+            runLog={runLog}
             onEvolveCreature={onEvolveCreature}
             cubsInNest={cubsInNest}
             onRetry={() => setRunSeed(drawSeed())}

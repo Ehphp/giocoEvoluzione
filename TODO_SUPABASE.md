@@ -1,5 +1,14 @@
 # TODO Supabase
 
+## 2026-12-31 — Registro delle partite: DA FARE
+
+Ogni partita lascia una riga: dieta, esito, raccolto, durata, chi ha ucciso, versione del gioco. Solo aggiunte, nessun secret,
+nessuna funzione da pubblicare. Finché manca, le partite aspettano sul telefono (le ultime 50).
+
+- [ ] Applicare la migration `202612310001_survival_run_log.sql`.
+- [ ] Leggere i dati dal pannello, SQL Editor: `select * from survival_run_report;`. `brought_120_pct` si confronta con
+      `npm run audit:survival`.
+
 ## 2026-12-31 — La coda ha la forma di un animale: FATTO
 
 Anche quando sono due. I colori vengono dal corpo per ogni parte, se la pelle non si è mai evoluta. Nessuna migration, nessun secret.

@@ -294,6 +294,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   sent with the id of its run and crossed out when the server confirms (`src/lib/survival-energy.ts`), so
   no failure loses it and no retry doubles it. The run itself can still be forged: the ceilings in
   `shared/survival/energy.ts` are the defence, and the migration repeats them. Change both.
+- **Every run people play is logged** (`src/lib/survival-runs.ts`), as left until it ends, with the build it was played on. Judge the
+  balance on `survival_run_report` beside the bots of `audit:survival`. The phone writes it, so nothing may ever be paid from it.
 - **Evolution is moving to the young** (`shared/breeding`, plan in [`docs/breeding-plan.md`](docs/breeding-plan.md)): on
   unless `VITE_NEST_ENABLED` is exactly `false`. Run `npm run audit:breeding` before and after changing a number there; the
   prices are repeated in the migration `creature_nest`, and a test holds them together. What is born is decided by the Edge
