@@ -12,6 +12,9 @@ import atlasUrl from './atlas/forest.webp?url'
 import groundUrl from './atlas/forest-ground.webp?url'
 import { createForestFood } from './forest-food.ts'
 import { cutAtlas, type ForestAtlas } from './forest-frames.ts'
+import lightUrl from './atlas/canopy-light.webp?url'
+import scatterUrl from './atlas/scatter.webp?url'
+import { cutUnderstory } from './understory.ts'
 import { createForestTerrain } from './forest-terrain.ts'
 
 export type ForestSceneryOptions = Readonly<{
@@ -38,21 +41,24 @@ function drawDenFloor(atlas: ForestAtlas): Container {
 
 /** The illustrated forest. Its drawings are built by `npm run scenery:build` and only load with a run. */
 export async function loadForestScenery({ showsCollisions = false }: ForestSceneryOptions = {}): Promise<Scenery> {
-    const [texture, ground, pond, puddle, river] = await Promise.all([
+    const [texture, ground, pond, puddle, river, scatter, light] = await Promise.all([
         loadTexture(atlasUrl, false), loadTexture(groundUrl, true),
         loadTexture(pondUrl, false), loadTexture(puddleUrl, false), loadTexture(riverUrl, false),
+        loadTexture(scatterUrl, false), loadTexture(lightUrl, true),
     ])
     const atlas = cutAtlas(texture)
+    const art = cutUnderstory(scatter, light)
 
     return {
         createWater: (map, isStill) => createWater(map, isStill, {
             pool: (pool) => paintPool(pool, pool.kind === 'POND' ? pond : puddle),
             river: (course, length) => paintRiver(course, length, river, atlas),
         }),
-        createTerrain: (map) => createForestTerrain(atlas, ground, map, showsCollisions),
+        createTerrain: (map) => createForestTerrain(atlas, ground, map, showsCollisions, art),
         createDen: (position) => createDen(position, drawDenFloor(atlas)),
         createFood: (food) => createForestFood(atlas, food),
         destroy() {
+            art.destroy()
             atlas.destroy()
             ground.destroy(true)
             pond.destroy(true)

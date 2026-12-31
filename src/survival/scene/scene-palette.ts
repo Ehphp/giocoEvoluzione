@@ -10,6 +10,11 @@ export const SCENE_PALETTE = {
     /** The stage where creatures are looked at. The forest takes its colours from the season. */
     ground: 0x6f7d5c,
     groundPatch: 0x66744f,
+    canopyShade: 0x233d35,
+    dampEarth: 0x787758,
+    mossBed: 0x84a45d,
+    sandyBank: 0xffdc9e,
+    needleBed: 0xb28b63,
     grass: 0x4f6442,
     shadow: 0x1d2620,
     rock: 0x8b8a80,
