@@ -14,7 +14,7 @@ const TAIL = buildAnatomyContract({ bodyPlan: BODY_PLANS.QUADRUPED, evolutionTar
 const idea = (mutationIdea: string) => ({ conceptName: 'Body', mutationIdea, visualDetails: ['round'] })
 
 describe('a body that evolves', () => {
-    it('gets a measure of its own for every adaptation that changes it', () => {
+    it('gets an outline of its own for every adaptation that changes it', () => {
         const torsos = (Object.keys(LIVED_ADAPTATIONS) as MutationId[])
             .filter((id) => LIVED_ADAPTATIONS[id].target === 'BODY_SHAPE' && !RETIRED_ADAPTATIONS.includes(id))
         const measures = torsos.map((id) => bodyFormSections(TORSO, id).join(' '))
@@ -24,7 +24,7 @@ describe('a body that evolves', () => {
     it('is the only one with these rules, and only on its legs', () => {
         for (const contract of [STANDING_UP, TAIL]) {
             expect(bodyFormSections(contract, 'FAT')).toEqual([])
-            expect(describeBodyForm(contract, 'FAT', false)).toEqual([])
+            expect(describeBodyForm(contract, 'FAT')).toEqual([])
             expect(bodyFormRetry(contract, idea('The torso changes slightly.'))).toBeNull()
         }
     })
@@ -34,6 +34,15 @@ describe('a body that evolves', () => {
         expect(rules).not.toMatch(/weight distribution|minimal proportional|same base pose/i)
         expect(rules).toMatch(/Keep exactly 4 limbs/)
         expect(rules).toMatch(/same way/)
+    })
+
+    it('has a belly only where the adaptation is about one, and never grows out of the present body', () => {
+        for (const id of ['LARGE', 'SMALL', 'BIG_LUNGS'] as const) expect(bodyFormSections(TORSO, id).join(' ')).toContain('belly of the present body is gone')
+        for (const id of ['FAT', 'MIXED_STOMACH'] as const) expect(bodyFormSections(TORSO, id).join(' ')).not.toContain('is gone')
+        for (const id of ['LARGE', 'SMALL', 'BIG_LUNGS', 'FAT', 'MIXED_STOMACH'] as const) expect(bodyFormSections(TORSO, id).join(' ')).not.toMatch(/as now|times as/)
+        const ball = idea('The trunk becomes a round barrel, half as long as it is wide.')
+        expect(bodyFormRetry(TORSO, ball, 'LARGE')).toContain('puffed-up')
+        expect(bodyFormRetry(TORSO, ball, 'FAT')).toBeNull()
     })
 
     it('has to say how much, and not a little', () => {

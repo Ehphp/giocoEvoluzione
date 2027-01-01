@@ -37,6 +37,7 @@ import {
 } from '../generate-creature-transformation/flux-image-generation-service.ts'
 import {
     composeSeedreamQueuePrompt,
+    signLineReference,
     fluxMicroConceptFromSnapshot,
 } from '../generate-creature-transformation/fal-queue-submission-service.ts'
 import { parseFalQueueWorkflow } from '../generate-creature-transformation/fal-queue-workflow.ts'
@@ -392,6 +393,7 @@ async function retryCroppedSeedream(input: {
     const snapshot = isFluxEvolutionSnapshot(input.record.conceptSnapshot) ? input.record.conceptSnapshot : null
     const capability = snapshot ? readFluxSnapshotCapability(snapshot) : null
     const bodyPlanMutationId = snapshot ? readBodyPlanMutationId(snapshot) : null
+    const adaptation = snapshot ? readDrawnAdaptation(snapshot) : null
     if (
         !workflow ||
         workflow.kind !== 'SEEDREAM_PRODUCTION' ||
@@ -430,6 +432,8 @@ async function retryCroppedSeedream(input: {
         bodyPlanMutationEnabled: capability === 'BODY_PLAN_MUTATION',
         ...(bodyPlanMutationId ? { requestedBodyPlanMutationId: bodyPlanMutationId } : {}),
         adoptedBodyPlanMutationIds: source.adoptedBodyPlanMutationIds,
+        // Without it a torso drawn again would lose the outline its adaptation asks for.
+        ...(adaptation ? { livedAdaptations: [adaptation] } : {}),
     })
     const sourceUrl = (
         await input.storage.createVisualVersionSignedUrl({
@@ -438,16 +442,19 @@ async function retryCroppedSeedream(input: {
             expiresInSeconds: input.sourceUrlTtlSeconds,
         })
     ).signedUrl
+    const lineReferenceUrl = await signLineReference(input.storage, workflow.lineReferencePath, input.sourceUrlTtlSeconds)
     const prompt = await composeSeedreamQueuePrompt({
         identity: source.identity,
         plan,
         concept,
         framingAttempt: input.record.attemptCount,
+        hasLineReference: lineReferenceUrl !== null,
         repairBrief: visualRepairBrief(source.visualInspection),
     })
     const submission = await input.provider.submitEvolution({
         prompt: prompt.prompt,
         sourceUrl,
+        ...(lineReferenceUrl ? { lineReferenceUrl } : {}),
         imageSize: workflow.parameters.imageSize,
         webhookUrl: input.webhookUrl,
     })

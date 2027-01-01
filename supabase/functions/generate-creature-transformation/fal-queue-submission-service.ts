@@ -12,7 +12,8 @@ import type { SupabaseCreatureTransformationStorageAdapter } from './supabase-cr
 import { FalFluxImageProvider, FalFluxImageProviderError } from './fal-flux-image-provider.ts'
 import { FluxMicroConceptGenerator, FluxMicroConceptGeneratorError } from './flux-micro-concept-generator.ts'
 import { FluxImageGenerationServiceError } from './flux-image-generation-service.ts'
-import type { FalQueueSource, SeedreamProductionParameters } from './fal-queue-workflow.ts'
+import type { DrawingOriginals } from './drawing-originals.ts'
+import type { FalQueueSource, FalQueueWorkflow, SeedreamProductionParameters } from './fal-queue-workflow.ts'
 import {
     visualContinuityBrief,
     visualRepairBrief,
@@ -35,6 +36,7 @@ export async function composeSeedreamQueuePrompt(input: {
     plan: FluxEvolutionPlan
     concept: FluxMicroConcept
     framingAttempt: number
+    hasLineReference?: boolean
     repairBrief?: string | null
 }) {
     const lockedPrompt = composeLockedDynamicFluxEvolutionPrompt({
@@ -44,6 +46,7 @@ export async function composeSeedreamQueuePrompt(input: {
         ...(input.plan.skinHeritage ? { skinHeritage: input.plan.skinHeritage } : {}),
         ...(input.plan.livedAdaptations?.[0] ? { adaptation: input.plan.livedAdaptations[0] } : {}),
         framingAttempt: input.framingAttempt,
+        hasLineReference: input.hasLineReference === true,
     })
     const prompt = input.repairBrief ? `${lockedPrompt}\n\n${input.repairBrief}` : lockedPrompt
     return Object.freeze({ prompt, promptSha256: await sha256Hex(new TextEncoder().encode(prompt)) })
@@ -89,6 +92,46 @@ function signedSource(input: {
     })
 }
 
+/** A missing ancestor costs clean lines, never the evolution. */
+export async function signLineReference(
+    storage: SupabaseCreatureTransformationStorageAdapter,
+    path: string | null | undefined,
+    expiresInSeconds: number,
+): Promise<string | null> {
+    if (!path) return null
+    try {
+        return (await storage.createVisualVersionSignedUrl({ assetPath: path, isBaseVersion: false, expiresInSeconds })).signedUrl
+    } catch {
+        console.warn('creature_transformation.line_reference_unavailable')
+        return null
+    }
+}
+
+/** The original drawing when it can still be read and is sound, the cut-out otherwise. */
+async function prepareSource(input: {
+    storage: SupabaseCreatureTransformationStorageAdapter
+    source: FalQueueSource
+    originalPath: string | null | undefined
+    validator: ImageValidator
+    expiresInSeconds: number
+}): Promise<Readonly<{ source: FalQueueSource; sha256: string; url: string }>> {
+    const prepare = async (source: FalQueueSource) => {
+        const sha256 = await validateFluxSource({ storage: input.storage, source, validator: input.validator })
+        const { signedUrl } = await signedSource({ storage: input.storage, source, expiresInSeconds: input.expiresInSeconds })
+
+        return Object.freeze({ source, sha256, url: signedUrl })
+    }
+    if (input.originalPath) {
+        try {
+            return await prepare(Object.freeze({ kind: 'VISUAL', path: input.originalPath, isBaseVersion: false }))
+        } catch {
+            console.warn('creature_transformation.original_drawing_unavailable')
+        }
+    }
+
+    return prepare(input.source)
+}
+
 /**
  * Same source validation, evolution plan and micro-concept as FLUX; only the provider payload
  * and the locked presentation composer differ. The queue workflow persists those choices.
@@ -97,6 +140,7 @@ export async function submitSeedreamEvolutionForAuthenticatedProfile(input: {
     identity: CreatureSemanticIdentity
     plan: FluxEvolutionPlan
     source: FalQueueSource
+    drawingOriginals?: DrawingOriginals
     storage: SupabaseCreatureTransformationStorageAdapter
     microConceptGenerator: FluxMicroConceptGenerator
     provider: FalFluxImageProvider
@@ -119,26 +163,29 @@ export async function submitSeedreamEvolutionForAuthenticatedProfile(input: {
             throw new FluxImageGenerationServiceError(error.code, error.message, undefined, { cause: error })
         throw error
     }
-    const sourceSha256 = await validateFluxSource({ storage: input.storage, source: input.source, validator })
-    const sourceUrl = (
-        await signedSource({
-            storage: input.storage,
-            source: input.source,
-            expiresInSeconds: input.sourceUrlTtlSeconds,
-        })
-    ).signedUrl
+    const prepared = await prepareSource({
+        storage: input.storage,
+        source: input.source,
+        originalPath: input.drawingOriginals?.originalPath,
+        validator,
+        expiresInSeconds: input.sourceUrlTtlSeconds,
+    })
+    const lineReferencePath = input.drawingOriginals?.lineReferencePath
+    const lineReferenceUrl = await signLineReference(input.storage, lineReferencePath, input.sourceUrlTtlSeconds)
     const composed = await composeSeedreamQueuePrompt({
         identity: input.identity,
         plan: input.plan,
         concept: microConcept,
         framingAttempt: 0,
+        hasLineReference: lineReferenceUrl !== null,
         repairBrief: visualRepairBrief(input.visualInspection),
     })
     let submission
     try {
         submission = await input.provider.submitEvolution({
             prompt: composed.prompt,
-            sourceUrl,
+            sourceUrl: prepared.url,
+            ...(lineReferenceUrl ? { lineReferenceUrl } : {}),
             imageSize: input.parameters.imageSize,
             webhookUrl: input.webhookUrl,
         })
@@ -148,7 +195,14 @@ export async function submitSeedreamEvolutionForAuthenticatedProfile(input: {
         throw error
     }
     return Object.freeze({
-        sourceSha256,
+        workflow: Object.freeze({
+            version: 1,
+            kind: 'SEEDREAM_PRODUCTION',
+            source: prepared.source,
+            ...(lineReferenceUrl && lineReferencePath ? { lineReferencePath } : {}),
+            parameters: input.parameters,
+        }) satisfies FalQueueWorkflow,
+        sourceSha256: prepared.sha256,
         prompt: composed.prompt,
         promptSha256: composed.promptSha256,
         promptTemplateVersion: 'seedream-locked-dynamic-v1',

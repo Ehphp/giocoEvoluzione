@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4'
 import type { CreatureTransformationErrorResponse } from '../../../shared/creature-transformations/api-contracts.ts'
+import { readDrawingOriginals, type DrawingOriginalsClient } from './drawing-originals.ts'
 import { readDrawnBodyPlans, type DrawnBodyPlanClient } from './drawn-body-plans.ts'
 import {
     readBodyPlanMutationId,
@@ -136,6 +137,9 @@ function createRepository(supabaseAdmin: SupabaseAdminClient, requestId: string)
                 isBaseVersion: data.visual_trait_id === null,
                 visualInspection: parseVisualInspection(data.visual_inspection),
             }
+        },
+        async findDrawingOriginals({ creatureId, versionId }) {
+            return readDrawingOriginals(supabaseAdmin as unknown as DrawingOriginalsClient, creatureId, versionId)
         },
         async listPreviousTransformations(creatureId) {
             // Il cammino da cui discende la versione attiva, non tutte le versioni della creatura:

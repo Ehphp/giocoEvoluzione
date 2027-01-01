@@ -16,7 +16,6 @@ function subject(tailCount: number): string {
 export function describeTailForm(contract: AnatomyContract, lineage: EvolutionLineageContext, answer: string | undefined): readonly string[] {
     if (contract.target !== 'TAIL') return []
     const { tailCount } = contract.resultTopology
-    const mainPart = tailCount === 1 ? 'tail' : 'tails'
 
     return [
         ...(answer
@@ -24,13 +23,9 @@ export function describeTailForm(contract: AnatomyContract, lineage: EvolutionLi
                   `TAIL FORM: ${subject(tailCount)} is ${answer}. This form wins over every other instruction about shape and covering. The first sentence of mutationIdea describes exactly this form, its thickness, its covering and its tip, without naming the animal, and conceptName is a plain name for it. No fan, fin, membrane, segments, spiral, plates or spikes unless this form has them.`,
               ]
             : []),
-        ...(lineage.isMaturing
-            ? [
-                  `TAIL GROWTH: this is not a new idea but the same ${mainPart}, grown. The first sentence of mutationIdea describes the ${mainPart} it already carries, "${lineage.currentTargetState?.conceptName}", with the same shape, covering and tip. The second says how much thicker, fuller or longer: that is the whole mutation and the only new trait. conceptName is the old name with one word such as Great, Heavy or Full before it. A furred tail gets bushier, a heavy one more massive, a flat one broader. No spiral, coil, blade, fin, membrane, segments, plates or spikes that it does not have already: this wins over any request to surprise or to add a trait.`,
-              ]
-            : lineage.currentTargetState
-              ? [`OLD TAIL: this is a new kind of tail in place of the one it carries. One visualDetails entry says what is kept of the old one: its main colour or its markings.`]
-              : []),
+        ...(lineage.currentTargetState
+            ? ['OLD TAIL: this is a new kind of tail in place of the one it carries, with another silhouette and another name: never the old one made greater, heavier or longer. One visualDetails entry says what is kept of the old one: its main colour or its markings.']
+            : []),
         `TAIL TIP: one visualDetails entry says how ${tailCount === 1 ? 'the tail ends' : 'each tail ends'}. The leaf tuft of the hatchling is gone.${tailCount === 1 ? '' : ` There are exactly ${tailCount} tails: write "tails", never one tail.`}`,
     ]
 }

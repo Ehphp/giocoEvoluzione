@@ -6,7 +6,7 @@ import type { DnaId } from '../../survival/types.ts'
  *
  * It used to be one sentence for each kind of food, and it named the food: whoever ate berries wore the same red and blue
  * balls, stuck on. So there are several signs for each, one in turn, and none names a thing that could be drawn as an object:
- * they are what a skin can do by itself.
+ * they are what a skin can do by itself. None fades or glows either: a "blush" was drawn as a pink stain that every child inherited.
  */
 export const DNA_MOTIFS: Readonly<Record<DnaId, readonly string[]>> = Object.freeze({
     MEADOW: [
@@ -17,9 +17,9 @@ export const DNA_MOTIFS: Readonly<Record<DnaId, readonly string[]>> = Object.fre
     ],
     BERRY: [
         'a patch of skin gathered into soft, low, tightly packed lobes, in its own colour',
-        'a deep wine-coloured blush that fades into its own colour',
+        'a few flat, clean-edged blotches, one shade darker than the skin around them',
         'flat round spots in groups of three, a shade darker than the skin around them',
-        'a pale, dusty bloom over its upper side',
+        'a scatter of small, pale, clean-edged dots over its upper side',
     ],
     FUNGUS: [
         'fine parallel folds along its underside',

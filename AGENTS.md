@@ -325,18 +325,22 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   A new ability needs a row in `ABILITY_IDS`, `EFFECTS`, `QUESTIONS` and `ability-copy.ts`, and forms that give it. Try the question on
   real creatures first. `WEBBED_FEET` is retired (`RETIRED_ADAPTATIONS`): it only names creatures that already have it.
 - **The same adaptation on the same part matures it** (`evolution-lineage.ts`): next stage of the same structure, same colours, no search
-  for novelty, no new body plan. Another adaptation changes it. The concept snapshot records which one was drawn (`adaptation`); the
+  for novelty, no new body plan. Another adaptation changes it. Body, tail and skin never mature, and a part never gets one of its last two
+  forms back: grown twice, bodies ended as balls and tails as the parent's, 3% larger. The concept snapshot records which one was drawn (`adaptation`); the
   column `evolution_target_id` of a version is always empty, so read the part with `readEvolvedTarget`, never from the row.
 - **A back that evolves is covered, not decorated** (`dorsal-cover.ts`): from the nape to the tail and down to the top of shoulder and thigh,
   with the mane cut short where it begins. An idea that is still "a row" or "a ridge" is sent back once. Called "local" and
   "subordinate", it was always the same thin row behind the mane, 6% of the drawing. It matures twice, in width
   and never in spikes, then takes a new form: only one adaptation reaches it.
-- **A body that evolves has another outline** (`body-form.ts`): each adaptation has its own measure one can see, and neck, shoulders, hips and
-  legs follow the trunk. Asked to change and to keep pose, weight and legs in the same prompt, eight torsos out of nine stayed almost as they were: never
+- **A body that evolves has another outline** (`body-form.ts`): each adaptation has its own finished proportions, and neck, shoulders, hips and
+  legs follow the trunk. Never ask for "bigger than now": sixteen bodies out of twenty became the same ball. Only `FAT` and `MIXED_STOMACH` have a belly, the others
+  are told that the old one goes. Asked to change and to keep pose, weight and legs in the same prompt, eight torsos out of nine stayed almost as they were: never
   give a target a lock that forbids what it asks for. It keeps the side it is seen from and stays on its feet.
 - **A tail is one animal's tail, root to tip** (`tail-form.ts`): fins, fans and segments named in the rules ended up on every tail. Two tails
-  get a form too, or the old one is drawn twice; a creature that has two is always asked for two. It matures like the back. The body never
+  get a form too, or the old one is drawn twice; a creature that has two is always asked for two. It takes another form every time. The body never
   shrinks to make room for it.
+- **A drawing is a copy of a copy** (`drawing-originals.ts`, `clean-copy.ts`): a child is drawn from the original of its parent, never from the cut-out, and from the
+  third copy on an early ancestor in the same skin goes along, for its clean lines only. What is missing is left out, and the evolution goes on.
 - **The skin is the thread of a creature** (`skin-heritage.ts`): a new one covers it from head to tail and keeps one thing of the last, its
   colour, its pattern or its covering; any other part that evolves takes one of the three for about a third of itself. Never the whole of it, or
   nothing new is left. Where the skin never evolved the concept, which sees no picture, must not name colours: the body gives them. A torso changes shape under the skin it has: repainted alone, it
@@ -344,7 +348,7 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
 - **The story of an adaptation reaches the cub**: a mark remembers its DNA and feat, a cub that takes after its parent inherits
   them, and `describeLivedStory` leaves them on the new part as one accent, never as its form. At least one cub of a litter is
   always lived. A new DNA or feat needs its row in `DNA_MOTIFS` (`lived-sign.ts`) or `FEAT_SIGNS`; shapes first, never a separate object.
-  Each DNA has several signs, one in turn, and none names its food: "berries" put the same red and blue balls on everyone. The entry starts
+  No sign fades or glows: a "blush" was drawn as a pink stain, for ever. Each DNA has several signs, one in turn, and none names its food: "berries" put the same red and blue balls on everyone. The entry starts
   with `Lived sign:`, and `isLivedSign` keeps it out of the skin handed to other parts, or one belly of berries comes back on ears, back and coat.
 - **Food says what an adaptation is about, a feat leaves its sign on it** (`dna.ts`, `feats.ts`). Two cards come from the
   DNA there is most of, one from the next; the latest feat marks all three, once. Every DNA must leave each species three

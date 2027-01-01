@@ -212,7 +212,10 @@ export function buildFluxEvolutionPlan(input: {
     // A split says how many tails there are, not what they look like: without a form the old one is drawn twice.
     const hasFreeForm = !lineage.isMaturing && (capability.capability === 'ANATOMICAL_MUTATION' || capability.bodyPlanMutationId === 'TAIL_SPLIT')
     const favoured = input.livedStory?.feat ? FAVOURED_BY_FEAT[input.livedStory.feat] : undefined
-    const answer = lead && hasFreeForm ? resolveLivingAnswer(input.seed ?? '', lead, favoured) : null
+    const formsSoFar = input.previousTransformations
+        .filter(({ evolutionTargetId, adaptation }) => evolutionTargetId === input.evolutionTargetId && adaptation === lead)
+        .map(({ conceptName, mutationIdea }) => `${conceptName}. ${mutationIdea ?? ''}`)
+    const answer = lead && hasFreeForm ? resolveLivingAnswer(input.seed ?? '', lead, favoured, formsSoFar) : null
     const abilities = (lineage.isMaturing ? lineage.currentTargetState?.abilities : capability.bodyPlanMutationId === 'FORELIMBS_TO_WINGS' ? WINGED : answer?.abilities) ?? {}
 
     return Object.freeze({

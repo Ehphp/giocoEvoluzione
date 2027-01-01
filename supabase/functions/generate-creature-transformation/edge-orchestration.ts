@@ -44,7 +44,6 @@ import {
     parseSubmitBackgroundRemovalCandidateRequest,
 } from './request-validation.ts'
 import { submitSeedreamEvolutionForAuthenticatedProfile } from './fal-queue-submission-service.ts'
-import type { FalQueueWorkflow } from './fal-queue-workflow.ts'
 import {
     CreatureTransformationRequestRepositoryError,
     type CreatureTransformationRequestRecord,
@@ -793,16 +792,11 @@ export async function orchestrateGenerateUnlockedTransformation(
                 path: source.sourceImagePath,
                 isBaseVersion: source.sourceIsBaseVersion,
             })
-            const workflow: FalQueueWorkflow = Object.freeze({
-                version: 1,
-                kind: 'SEEDREAM_PRODUCTION',
-                source: queueSource,
-                parameters: input.policy.seedream.parameters,
-            })
             const submitted = await submitSeedreamEvolutionForAuthenticatedProfile({
                 identity: source.identity,
                 plan,
                 source: queueSource,
+                ...(source.drawingOriginals ? { drawingOriginals: source.drawingOriginals } : {}),
                 storage: input.storage,
                 microConceptGenerator: input.createFluxMicroConceptGenerator(),
                 provider: input.createSeedreamEvolutionProvider(),
@@ -824,7 +818,7 @@ export async function orchestrateGenerateUnlockedTransformation(
                     promptSha256: submitted.promptSha256,
                     promptText: submitted.prompt,
                     conceptSnapshot: submitted.conceptSnapshot,
-                    falWorkflow: workflow,
+                    falWorkflow: submitted.workflow,
                 },
             })
             return acceptedGeneration(input.requestId, persisted, 'CREATED')

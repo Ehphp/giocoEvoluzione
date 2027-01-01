@@ -34,6 +34,14 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]
         { form: 'a stiff, strong tail that ends in a heavy round club of bone, as in ankylosaurs' },
         { form: 'a long, bare, strong tail that ends curled in a thick gripping hook, as in opossums', abilities: { CLIMB: 2 } },
         { form: 'a short-rooted, very broad tail, flat as a paddle and covered in large scales, as in beavers', abilities: { SWIM: 2 } },
+        { form: 'a long bare whip of a tail, thick at the root and as fine as a cord at the end, as in iguanas' },
+        { form: 'a very bushy tail of long loose hair, thin at the root, widest past its middle and pointed at the end, as in foxes' },
+        { form: 'a short, plump tail swollen with fat in the middle, with a narrow root and a small pointed end, as in fat-tailed geckos' },
+        { form: 'a stout tail wrapped in even rings of short hard spines, as in spiny-tailed lizards' },
+        { form: 'a tail of long stiff feathers spread in a wide half-circle, as in grouse' },
+        { form: 'a strong narrow tail that ends in a tall crescent-shaped fin, as in sharks', abilities: { SWIM: 2 } },
+        { form: 'a tail made of a chain of thick hard segments that arches upwards and ends in one hooked point, as in scorpions' },
+        { form: 'a very long, slender tail of even thickness with a bare gripping pad under its end, as in spider monkeys', abilities: { CLIMB: 2 } },
     ],
     HORNS: [
         { form: 'two heavy ridged horns curling back beside the head, as in rams' },
@@ -60,13 +68,15 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]
     ],
     BIG_LUNGS: [
         { form: 'a very deep keel-shaped chest and a tightly tucked waist, as in greyhounds' },
-        { form: 'a broad round barrel of a chest, much wider than the hips, as in horses' },
-        { form: 'a full, forward-swelling chest with a strong breastbone, as in pigeons' },
+        { form: 'a long body with a deep chest in its front third only, then a thin, arched waist, as in cheetahs' },
+        { form: 'a long, slim ribcage that reaches almost to the hips under a level back, as in pronghorns' },
+        { form: 'a chest carried high on long forelegs and a back sloping down to low, narrow hips, as in giraffes' },
     ],
     LARGE: [
-        { form: 'massive raised shoulders over a heavy front, as in bison' },
-        { form: 'a broad, tall, column-like body, heavy all along, as in elephants' },
-        { form: 'a wide, low, thickset body with no waist, as in hippos', abilities: { SWIM: 1 } },
+        { form: 'a tall, flat-sided, deep trunk on straight legs as thick as pillars, as in elephants' },
+        { form: 'a long trunk with a level back and strong square hindquarters, as in oxen' },
+        { form: 'a tall body, highest at the withers, with a back sloping down in one straight line to the hips, as in elks' },
+        { form: 'a very long, log-shaped trunk with a flat underline, carried low between wide-set legs, as in crocodiles', abilities: { SWIM: 1 } },
     ],
     SMALL: [
         { form: 'a very slim, narrow, flexible body, as in weasels', abilities: { CLIMB: 1 } },
@@ -75,14 +85,15 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]
         { form: 'a long, sleek, tube-shaped body, as in otters', abilities: { SWIM: 2 } },
     ],
     FAT: [
-        { form: 'one big soft hump of fat over the shoulders, as in camels' },
-        { form: 'thick rounded rolls of padding all around the body, as in seals', abilities: { SWIM: 1 } },
-        { form: 'a heavy, round, low-hanging belly, as in bears before winter' },
+        { form: 'narrow shoulders and one tall soft hump of fat over the middle of the back, as in camels' },
+        { form: 'a smooth spindle of a body, thickest at its middle and tapering to a narrow neck and narrow hips, as in seals', abilities: { SWIM: 1 } },
+        { form: 'thick padded haunches and rump, wider than the shoulders, as in fat-rumped sheep' },
     ],
     MIXED_STOMACH: [
         { form: 'a big rounded belly, wider than the chest, as in pigs' },
         { form: 'a deep, sagging gut under a sloping back, as in bears' },
-        { form: 'a long, barrel-shaped belly swelling on both flanks, as in badgers' },
+        { form: 'a long belly swelling on both flanks behind a narrow chest, as in badgers' },
+        { form: 'a slim front and one big low belly carried far back between the hind legs, as in cows' },
     ],
     ARMOR: [
         { form: 'one domed shell of a few broad fused bony plates, closed over the back and the upper flanks, as in tortoises' },
@@ -102,9 +113,33 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]
 /** How many times more likely a form is, when it gives what the life of the parent called for. */
 const FAVOURED_WEIGHT = 3
 
-/** Its own hash, so that the answer does not follow the inspiration drawn from the same seed. */
-export function resolveLivingAnswer(seed: string, adaptation: MutationId, favoured?: AbilityId): LivingAnswer {
-    const answers = LIVING_ANSWERS[adaptation].flatMap((answer) => (
+/** How many of the last forms of a part are not offered again. */
+const REMEMBERED_FORMS = 2
+/** Below this share of its words, an idea was not written after the form. */
+const SAME_FORM = 0.6
+
+function wordsOf(text: string): ReadonlySet<string> {
+    return new Set(text.toLowerCase().match(/[a-z]{4,}/g) ?? [])
+}
+
+/** The form an earlier idea was written after: the first sentence repeats it, and nothing else recorded which one it was. */
+function formBehind(idea: string, answers: readonly LivingAnswer[]): LivingAnswer | undefined {
+    const written = wordsOf(idea)
+    const [best] = answers
+        .map((answer) => {
+            const words = [...wordsOf(withoutAnimal(answer.form))]
+
+            return { answer, share: words.filter((word) => written.has(word)).length / words.length }
+        })
+        .sort((left, right) => right.share - left.share)
+
+    return best && best.share >= SAME_FORM ? best.answer : undefined
+}
+
+/** Its own hash, so that the answer does not follow the inspiration drawn from the same seed. `ideas`: what the part already was, oldest first. */
+export function resolveLivingAnswer(seed: string, adaptation: MutationId, favoured?: AbilityId, ideas: readonly string[] = []): LivingAnswer {
+    const worn = ideas.slice(-REMEMBERED_FORMS).map((idea) => formBehind(idea, LIVING_ANSWERS[adaptation]))
+    const answers = LIVING_ANSWERS[adaptation].filter((answer) => !worn.includes(answer)).flatMap((answer) => (
         favoured && answer.abilities?.[favoured] ? Array.from({ length: FAVOURED_WEIGHT }, () => answer) : [answer]
     ))
     let hash = 2166136261

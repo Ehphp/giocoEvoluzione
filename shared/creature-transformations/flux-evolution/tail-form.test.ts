@@ -4,6 +4,7 @@ import type { PreviousCreatureTransformationSummary } from '../creature-visual-v
 import { buildAnatomyContract } from './anatomy-contract.ts'
 import { BODY_PLANS } from './body-plan-registry.ts'
 import { buildFluxEvolutionPlan } from './evolution-plan.ts'
+import { LIVING_ANSWERS, withoutAnimal } from './living-answers.ts'
 import type { FluxMicroConcept } from './micro-concept.ts'
 import { isDrawableTail } from './tail-concept.ts'
 import { describeTailForm, tailFormSections } from './tail-form.ts'
@@ -40,10 +41,16 @@ describe('a tail that evolves', () => {
         expect(tailFormSections(planFor(0, true).anatomyContract).join(' ')).toMatch(/never the tail of the source image drawn 2 times/)
     })
 
-    it('matures twice as the same kind of tail, then takes a new form', () => {
-        expect([1, 2, 3, 4].map((count) => planFor(count).lineage.isMaturing)).toEqual([true, true, false, true])
-        expect(instructionsFor(1)).toContain('TAIL GROWTH')
-        expect(instructionsFor(3)).toContain('OLD TAIL')
+    it('takes a new form every time, and never the one it has', () => {
+        expect([1, 2, 3, 4].some((count) => planFor(count).lineage.isMaturing)).toBe(false)
+        expect(instructionsFor(1)).toContain('OLD TAIL')
+        for (const { form } of LIVING_ANSWERS.LONG_TAIL) {
+            const worn = { ...tail(2), mutationIdea: `The tail becomes ${withoutAnimal(form)}.` }
+            const next = Array.from({ length: 60 }, (_, index) => buildFluxEvolutionPlan({
+                bodyPlan: BODY_PLANS.QUADRUPED, evolutionTargetId: 'TAIL', previousTransformations: [worn], seed: `tail-${index}`, livedAdaptations: ['LONG_TAIL'],
+            }).livingAnswer)
+            expect(next).not.toContain(form)
+        }
     })
 
     it('keeps the body as large as it was, unless the last picture was cropped', () => {

@@ -3,6 +3,7 @@ import type {
     ResolvedCreatureSource,
 } from '../../../shared/creature-transformations/contracts.ts'
 import { CREATURE_IDENTITY_REGISTRY, type CreatureIdentityDefinition } from './identity-registry.ts'
+import type { DrawingOriginals } from './drawing-originals.ts'
 import { getSafeDatabaseLookupCode } from './database-lookup-diagnostics.ts'
 import type { PreviousCreatureTransformationSummary } from '../../../shared/creature-transformations/creature-visual-versions.ts'
 import { resolveBodyPlanHistory } from '../../../shared/creature-transformations/flux-evolution/drawn-body-plan.ts'
@@ -34,6 +35,7 @@ export interface PlayerCreatureRepository {
         versionId: string
     }): Promise<StoredCurrentVisualVersion | null>
     listPreviousTransformations?(creatureId: string): Promise<PreviousCreatureTransformationSummary[]>
+    findDrawingOriginals?(input: { creatureId: string; versionId: string }): Promise<DrawingOriginals>
 }
 
 export type CreatureIdentityResolutionErrorCode =
@@ -152,6 +154,11 @@ export class SupabaseCreatureIdentityResolver implements CreatureIdentityResolve
                 ? this.repository.listPreviousTransformations(creature.id)
                 : Promise.resolve([]),
         )
+        const drawingOriginals = await this.lookup('DRAWING_ORIGINALS', () =>
+            creature.currentVisualVersionId && this.repository.findDrawingOriginals
+                ? this.repository.findDrawingOriginals({ creatureId: creature.id, versionId: creature.currentVisualVersionId })
+                : Promise.resolve(undefined),
+        )
         // What was asked of each adopted evolution, corrected by what its picture shows.
         const { bodyPlan, adoptedBodyPlanMutationIds } = resolveBodyPlanHistory({
             baseCreatureKey: definition.baseCreatureKey,
@@ -173,6 +180,7 @@ export class SupabaseCreatureIdentityResolver implements CreatureIdentityResolve
             sourceSha256:
                 currentVisualVersion?.assetSha256 ?? 'e0b9875bc155ffa2ba00e7d83e86c8e791ccc48d539c11d3fcfd5d7fced65605',
             sourceIsBaseVersion: currentVisualVersion?.isBaseVersion ?? true,
+            ...(drawingOriginals ? { drawingOriginals } : {}),
             currentVisualVersionId:
                 currentVisualVersion?.id ?? creature.currentVisualVersionId ?? `base:${creature.id}`,
             currentVersionNumber: currentVisualVersion?.versionNumber ?? 1,

@@ -7,7 +7,7 @@ import { BODY_PLANS } from './body-plan-registry.ts'
 import { describeCurrentTargetState } from './evolution-lineage.ts'
 import { buildFluxEvolutionPlan } from './evolution-plan.ts'
 import { describeInspiration } from './inspiration-directions.ts'
-import { LIVING_ANSWERS, resolveLivingAnswer } from './living-answers.ts'
+import { LIVING_ANSWERS, resolveLivingAnswer, withoutAnimal } from './living-answers.ts'
 import { readDrawnAdaptation, readEvolvedTarget } from './micro-concept.ts'
 
 const IDS = Object.keys(LIVED_ADAPTATIONS) as MutationId[]
@@ -52,8 +52,8 @@ describe('how a need is answered', () => {
     })
 
     it('keeps what a part could do while it matures', () => {
-        expect(planFor('LONG_TAIL', [drawn(2, 'LONG_TAIL', { abilities: { SWIM: 2 } })]).abilities).toEqual({ SWIM: 2 })
-        expect(planFor('LONG_TAIL', [drawn(2, 'LONG_TAIL')]).abilities).toEqual({})
+        expect(planFor('LONG_LEGS', [drawn(2, 'LONG_LEGS', { abilities: { SWIM: 2 } })]).abilities).toEqual({ SWIM: 2 })
+        expect(planFor('LONG_LEGS', [drawn(2, 'LONG_LEGS')]).abilities).toEqual({})
     })
 
     it('leaves only the surface to the inspiration once the form is given', () => {
@@ -76,12 +76,19 @@ describe('the same part evolved again', () => {
     })
 
     it('changes when the need is another one, or was not recorded', () => {
-        for (const history of [[drawn(2, 'FAT')], [drawn(2, 'LARGE', { adaptation: undefined })]]) {
+        for (const history of [[drawn(2, 'FAT')], [drawn(2, 'LARGE')], [drawn(2, 'LARGE', { adaptation: undefined })]]) {
             const plan = planFor('LARGE', history)
             expect(plan.lineage.isMaturing).toBe(false)
             expect(plan.livingAnswer).toBeDefined()
             expect(describeCurrentTargetState(plan.lineage)).toContain('do not merely enlarge')
         }
+    })
+
+    it('never gives a body one of its last two forms again', () => {
+        const [first, second, ...others] = LIVING_ANSWERS.LARGE
+        const history = [first!, second!].map(({ form }, index) => drawn(index + 2, 'LARGE', { mutationIdea: `It has ${withoutAnimal(form)}.` }))
+        const next = new Set(Array.from({ length: 80 }, (_, index) => planFor('LARGE', history, `body-${index}`)).flatMap(({ livingAnswer }) => livingAnswer ?? []))
+        expect([...next].sort()).toEqual(others.map(({ form }) => form).sort())
     })
 
     it('finds the ears under the horns, but not a torso that has since become another', () => {

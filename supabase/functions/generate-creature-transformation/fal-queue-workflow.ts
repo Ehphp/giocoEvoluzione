@@ -12,6 +12,8 @@ export type FalQueueWorkflow = Readonly<{
     version: 1
     kind: 'SEEDREAM_PRODUCTION'
     source: FalQueueSource
+    /** An early drawing of the same line, sent beside the source for its clean lines. */
+    lineReferencePath?: string
     parameters: SeedreamProductionParameters
 }>
 
@@ -61,6 +63,14 @@ export function parseFalQueueWorkflow(value: unknown): FalQueueWorkflow | null {
     const parsedSource = source(item.source)
     const parsedParameters = productionParameters(item.parameters)
     return parsedSource && parsedParameters
-        ? Object.freeze({ version: 1, kind: 'SEEDREAM_PRODUCTION', source: parsedSource, parameters: parsedParameters })
+        ? Object.freeze({
+              version: 1,
+              kind: 'SEEDREAM_PRODUCTION',
+              source: parsedSource,
+              ...(typeof item.lineReferencePath === 'string' && item.lineReferencePath.length <= 512
+                  ? { lineReferencePath: item.lineReferencePath }
+                  : {}),
+              parameters: parsedParameters,
+          })
         : null
 }

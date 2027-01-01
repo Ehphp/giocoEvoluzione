@@ -24,6 +24,8 @@ export type ResolvedCreatureSource = {
     sourceImagePath: string
     sourceSha256: string
     sourceIsBaseVersion: boolean
+    /** Better pictures to draw from than the source, when they are still there. */
+    drawingOriginals?: Readonly<{ originalPath: string | null; lineReferencePath: string | null }>
     currentVisualVersionId: string
     currentVersionNumber: number
     /** Canonical biological height captured before generating the next visual version. */

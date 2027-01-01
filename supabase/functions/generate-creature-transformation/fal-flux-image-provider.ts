@@ -241,6 +241,7 @@ export class FalFluxImageProvider {
     async submitEvolution(input: {
         prompt: string
         sourceUrl: string
+        lineReferenceUrl?: string
         imageSize: Readonly<{ width: number; height: number }>
         webhookUrl: string
     }): Promise<FalQueueSubmission> {
@@ -253,6 +254,7 @@ export class FalFluxImageProvider {
         if (
             !input.prompt.trim() ||
             !isFalImageUrl(input.sourceUrl) ||
+            (input.lineReferenceUrl !== undefined && !isFalImageUrl(input.lineReferenceUrl)) ||
             !isWebhookUrl(input.webhookUrl) ||
             !Number.isInteger(input.imageSize.width) ||
             !Number.isInteger(input.imageSize.height) ||
@@ -268,7 +270,8 @@ export class FalFluxImageProvider {
             webhookUrl: input.webhookUrl,
             payload: {
                 prompt: input.prompt,
-                image_urls: [input.sourceUrl],
+                // The order is what the prompt calls first and second.
+                image_urls: [input.sourceUrl, ...(input.lineReferenceUrl ? [input.lineReferenceUrl] : [])],
                 image_size: input.imageSize,
                 num_images: 1,
                 enable_safety_checker: true,

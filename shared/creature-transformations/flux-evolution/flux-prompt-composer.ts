@@ -3,6 +3,7 @@ import { EVOLUTION_TARGET_BY_ID } from '../evolution-targets.ts'
 import type { MutationId } from '../../survival/types.ts'
 import type { AnatomyContract } from './anatomy-contract.ts'
 import { bodyFormSections } from './body-form.ts'
+import { cleanCopySections } from './clean-copy.ts'
 import { dorsalSections } from './dorsal-cover.ts'
 import type { FluxMicroConcept } from './micro-concept.ts'
 import { replacementSections } from './replacement-rule.ts'
@@ -16,6 +17,8 @@ export type ComposeFluxPromptInput = Readonly<{
     skinHeritage?: SkinHeritage
     /** The need this evolution answers, when it was lived. */
     adaptation?: MutationId
+    /** A second image comes with the source: an early drawing of the same line, before it was copied over and over. */
+    hasLineReference?: boolean
     /** Retries tighten an already-mandatory framing constraint. */
     framingAttempt?: number
 }>
@@ -106,6 +109,7 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
     return [
         'CURRENT SOURCE IMAGE',
         'Edit the supplied source image as the visual truth.\nThis is the same creature and the same individual.',
+        ...cleanCopySections(input.hasLineReference === true),
         'RENDERING STYLE LOCK',
         'Draw the result in exactly the same rendering style as the source image: the same outline and line weight, the same number of tones per colour, the same shading technique, the same level of detail and surface finish.\n\nNew anatomy must look drawn by the same hand as the rest of the creature.\n\nThe outline around and inside every new structure matches the outline of the untouched parts.',
         'VIEWPOINT LOCK',

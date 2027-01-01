@@ -71,6 +71,19 @@ describe('FalFluxImageProvider', () => {
         expect(fetchImplementation).toHaveBeenCalledTimes(1)
     })
 
+    it('sends the line reference second, after the creature to edit', async () => {
+        const fetchImplementation = vi.fn(async () => new Response(JSON.stringify({ request_id: 'two-images' })))
+        const provider = new FalFluxImageProvider({ apiKey: 'test-fal-key', model: FAL_SEEDREAM_MODEL, fetchImplementation })
+        await provider.submitEvolution({
+            prompt: 'PROMPT',
+            sourceUrl: 'https://storage.example/source.png',
+            lineReferenceUrl: 'https://storage.example/ancestor.png',
+            imageSize: { width: 1024, height: 1536 },
+            webhookUrl: 'https://project.supabase.co/functions/v1/fal-creature-transformation-webhook',
+        })
+        expect(JSON.parse(String(fetchImplementation.mock.calls[0]![1].body)).image_urls).toEqual(['https://storage.example/source.png', 'https://storage.example/ancestor.png'])
+    })
+
     it('asks Flare for one opaque medium-quality PNG', async () => {
         const fetchImplementation = vi.fn(async () => new Response(JSON.stringify({ request_id: 'flare-request' })))
         await new FalFluxImageProvider({

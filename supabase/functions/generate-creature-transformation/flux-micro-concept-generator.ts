@@ -354,7 +354,7 @@ export function composeFluxMicroConceptInstructions(
         ...(((bodyShapePresentationLock || tailPresentationLock) && (plan.livingAnswer || plan.lineage.isMaturing)) || (dorsalPresentationLocalityLock && plan.lineage.isMaturing) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
         ...describeHeadFocus(plan.headFocus),
         ...(isSkin && plan.skinHeritage ? [describeWhatStays(plan.skinHeritage)] : describeSkinEcho(plan.evolutionTargetId, plan.skinHeritage)),
-        ...describeBodyForm(contract, plan.livedAdaptations?.[0], plan.lineage.isMaturing, plan.livingAnswer),
+        ...describeBodyForm(contract, plan.livedAdaptations?.[0], plan.livingAnswer),
         ...describeDorsalCover(plan.evolutionTargetId, plan.lineage, plan.livingAnswer),
         ...describeTailForm(contract, plan.lineage, plan.livingAnswer),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
@@ -476,7 +476,7 @@ export class FluxMicroConceptGenerator {
                     : { valid: false, violations: [] }
                 const isDrawable = concept ? isDrawableConcept(concept) : false
                 // Like a similar idea: worth one more try, never the evolution.
-                formRetry = concept && (bodyFormRetry(input.plan.anatomyContract, concept) ?? dorsalCoverRetry(input.plan.evolutionTargetId, concept))
+                formRetry = concept && (bodyFormRetry(input.plan.anatomyContract, concept, input.plan.livedAdaptations?.[0]) ?? dorsalCoverRetry(input.plan.evolutionTargetId, concept))
                 const isTailDrawable = concept ? !needsDrawableTail(input.plan) || isDrawableTail(concept, tailCount) : false
                 if (concept && isTopologyCompatible && semanticValidation.valid && isNovel) {
                     const drawable = isDrawable ? concept : withoutLightEffects(concept)
