@@ -317,7 +317,7 @@ function SurvivalRun({ seed, species, traits, abilities, massKg, showsFrameRate,
             ) : null}
 
             {isPlaying && hud?.offer && isDraftOpen ? (
-                <MutationDraft offer={hud.offer} onChoose={handleEvolve} onClose={() => setIsDraftOpen(false)} />
+                <MutationDraft offer={hud.offer} body={hud.draftBody} collected={hud.draftDna} onChoose={handleEvolve} onClose={() => setIsDraftOpen(false)} />
             ) : null}
 
             {isPlaying && !hasMoved ? (
