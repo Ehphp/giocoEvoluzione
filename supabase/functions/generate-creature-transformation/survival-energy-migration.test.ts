@@ -10,7 +10,7 @@ describe('survival energy migration', () => {
 
     const current = readFileSync(resolve('supabase/migrations/202612290002_survival_daily_evolutions.sql'), 'utf8')
 
-    const limit = readFileSync(resolve('supabase/migrations/202612300006_daily_limit_25.sql'), 'utf8')
+    const limit = readFileSync(resolve('supabase/migrations/202701010002_daily_limit_55.sql'), 'utf8')
 
     it('applies the price and the limits the interface shows', () => {
         expect(current).toContain(`c_price constant integer := ${EVOLUTION_ENERGY};`)

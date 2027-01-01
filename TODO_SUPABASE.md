@@ -1,5 +1,14 @@
 # TODO Supabase
 
+## 2027-01-01 — Cinquantacinque cuccioli al giorno: FATTO
+
+Cambia un numero in tre funzioni. Chi oggi è già a 25 può continuare.
+
+- [x] Prima, alzati i tetti per profilo, con un margine per i disegni da rifare:
+      `CREATURE_TRANSFORMATION_DAILY_REQUEST_LIMIT=70`, `CREATURE_TRANSFORMATION_DAILY_REAL_IMAGE_LIMIT=70`,
+      `CREATURE_TRANSFORMATION_DAILY_BUDGET_USD=3.5`. Quello per tutti insieme resta 200.
+- [x] Applicata la migration `202701010002_daily_limit_55.sql` (25 → 55 al giorno per profilo).
+
 ## 2027-01-01 — Il fiato nel registro delle partite: FATTO
 
 Una colonna in più, vuota per le partite già registrate. Nessuna funzione, nessun secret. L'app funziona anche prima.

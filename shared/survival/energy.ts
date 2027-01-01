@@ -3,9 +3,9 @@
  *
  * Energy is never refused, beyond what one run can bring: the ceiling is on the evolutions, because
  * those are what costs money. The database applies the same numbers
- * (`202612300006_daily_limit_25.sql`), and `survival-energy-migration.test.ts` holds the two
+ * (`202701010002_daily_limit_55.sql`), and `survival-energy-migration.test.ts` holds the two
  * equal: change them in both places.
  */
 export const EVOLUTION_ENERGY = 300
 export const RUN_ENERGY_LIMIT = 300
-export const DAILY_EVOLUTION_LIMIT = 25
+export const DAILY_EVOLUTION_LIMIT = 55

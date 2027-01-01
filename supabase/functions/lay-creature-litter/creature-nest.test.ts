@@ -43,7 +43,7 @@ describe('creature nest migration', () => {
 
     it('charges what the rules say', () => {
         expect([...migration.matchAll(/c_price constant integer := (\d+)/g)].map(([, price]) => Number(price))).toEqual([LITTER_ENERGY, RAISING_ENERGY])
-        expect(readFileSync(resolve('supabase/migrations/202612300006_daily_limit_25.sql'), 'utf8')).toContain(`c_daily_evolutions constant integer := ${DAILY_RAISING_LIMIT};`)
+        expect(readFileSync(resolve('supabase/migrations/202701010002_daily_limit_55.sql'), 'utf8')).toContain(`c_daily_evolutions constant integer := ${DAILY_RAISING_LIMIT};`)
     })
 
     it('only adds: nothing that existed before is altered or dropped', () => {
