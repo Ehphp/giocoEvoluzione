@@ -91,9 +91,10 @@ export function CollectionScreen({
         ?? (isPlayed ? { visualUrl, visualVersionNumber, visualHistory, currentVisualVersionId } : {})
     const known = family?.creatureId === viewedCreatureId ? family : null
     const viewModel = buildCollectionViewModel({ creature: viewed.creature, ...visuals, becoming: known?.becoming, nest: known?.nest })
-    const activeId = viewModel.specimens.find(({ isActive }) => isActive)?.id
+    const active = viewModel.specimens.find(({ isActive }) => isActive)
+    const activeId = active?.id
     const selected = viewModel.specimens.find(({ id }) => id === selectedId)
-        ?? viewModel.specimens.find(({ isActive }) => isActive)
+        ?? active
         ?? viewModel.specimens.at(-1)!
     const currentVersionId = visuals.currentVisualVersionId
     const canUse = Boolean(onSelectVisualVersion && currentVersionId && visuals.visualHistory?.length) && !selected.isActive
@@ -163,7 +164,7 @@ export function CollectionScreen({
                             </IconButton>
                         ) : null}
                     </div>
-                    <SpecimenCard specimen={selected} titleId="specimen-title" onStep={handleStep}>
+                    <SpecimenCard specimen={selected} titleId="specimen-title" played={selected.isActive ? undefined : active} onStep={handleStep}>
                         {canUse ? (
                             <Button tone="use" size="sm" disabled={isBusy || viewModel.isGrowing} onClick={() => void handleUse()}>
                                 {pendingAction === 'use' ? 'Un momento...' : viewModel.isGrowing ? 'Prima il cucciolo' : 'Usa questo'}

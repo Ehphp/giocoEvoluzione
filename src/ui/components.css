@@ -535,6 +535,23 @@
 
 /* The box is the portrait plus a band of ring on every side. */
 
+/* Outside the bar, which would cut the dot. */
+.ev-progress-marked {
+    position: relative;
+}
+
+.ev-progress-marked__dot {
+    position: absolute;
+    top: 50%;
+    width: var(--ev-s-3);
+    height: var(--ev-s-3);
+    border: var(--ev-stroke-width) solid var(--ev-stroke-light);
+    border-radius: var(--ev-r-pill);
+    background: var(--ev-player);
+    box-shadow: var(--ev-shadow-sm);
+    transform: translate(-50%, -50%);
+}
+
 .ev-progress {
     position: relative;
     height: 10px;

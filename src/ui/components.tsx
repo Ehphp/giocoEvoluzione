@@ -325,6 +325,8 @@ export function Avatar({ name, src, size, className = '', style }: { name: strin
 /* -------------------------------------------------------------------------- */
 
 type ProgressBarProps = {
+    /** Where somebody else stands on the same scale: a dot, the one that says who is being played. */
+    mark?: number
     current: number
     total: number
     tone?: 'green' | 'gold' | 'red' | 'purple' | 'blue'
@@ -333,10 +335,10 @@ type ProgressBarProps = {
     label?: string
 }
 
-export function ProgressBar({ current, total, tone = 'green', parts = [], label }: ProgressBarProps) {
-    const ratio = total > 0 ? Math.min(1, Math.max(0, current / total)) : 0
+export function ProgressBar({ current, total, tone = 'green', parts = [], label, mark }: ProgressBarProps) {
+    const shareOf = (value: number) => total > 0 ? Math.min(1, Math.max(0, value / total)) : 0
 
-    return (
+    const bar = (
         <div
             className={`ev-progress ${tone === 'green' ? '' : `ev-progress--${tone}`}`}
             role="progressbar"
@@ -345,9 +347,16 @@ export function ProgressBar({ current, total, tone = 'green', parts = [], label 
             aria-valuenow={current}
             aria-label={label}
         >
-            <div className="ev-progress__fill" style={{ width: `${ratio * 100}%` }}>
+            <div className="ev-progress__fill" style={{ width: `${shareOf(current) * 100}%` }}>
                 {parts.map(({ color, share }) => <span key={color} className="ev-progress__part" style={{ flexGrow: share, background: color }} />)}
             </div>
+        </div>
+    )
+
+    return mark === undefined ? bar : (
+        <div className="ev-progress-marked">
+            {bar}
+            <span className="ev-progress-marked__dot" style={{ left: `${shareOf(mark) * 100}%` }} aria-hidden="true" />
         </div>
     )
 }

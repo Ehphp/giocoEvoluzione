@@ -11,6 +11,8 @@ import './SpecimenCard.css'
 type SpecimenCardProps = {
     specimen: Specimen
     titleId: string
+    /** The one being played, when it is somebody else. */
+    played?: Specimen
     /** One place back or ahead, with a swipe. */
     onStep: (step: 1 | -1) => void
     /** What can be done with it: always one row. */
@@ -24,7 +26,7 @@ const SWIPE_DISTANCE = 48
  * One creature at a glance, in a card that never changes its size: going through them, each number stays where the eye left it.
  * All the rest is in the whole sheet.
  */
-export function SpecimenCard({ specimen: { isActive, sheet }, titleId, onStep, children }: SpecimenCardProps) {
+export function SpecimenCard({ specimen: { isActive, sheet }, titleId, played, onStep, children }: SpecimenCardProps) {
     const touchRef = useRef<Readonly<{ x: number; y: number }> | null>(null)
     const { name, image, facts, diet, stats, traits, abilities } = sheet
     const lines = [...facts, { label: 'Capacità', value: abilities ?? 'nessuna' }]
@@ -71,7 +73,7 @@ export function SpecimenCard({ specimen: { isActive, sheet }, titleId, onStep, c
                     </li>
                 ))}
             </ul>
-            <div className="specimen-card__stats"><StatGrid stats={stats} isCompact /></div>
+            <div className="specimen-card__stats"><StatGrid stats={stats} isCompact played={played?.sheet.stats} /></div>
             <div className="specimen-card__actions">
                 {isActive ? <span className="specimen-card__in-use">In uso</span> : null}
                 {children}

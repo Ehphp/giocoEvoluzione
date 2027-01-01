@@ -154,6 +154,17 @@ describe('CollectionScreen', () => {
         expect(title()).toBe('Forma 2')
     })
 
+    it('marks on every bar where the one being played stands, unless it is the one on screen', async () => {
+        show()
+        const dots = () => container.querySelectorAll('.specimen-card .ev-progress-marked__dot')
+        expect(dots()).toHaveLength(0)
+        await press('Mostra Forma 2')
+        expect(dots()).toHaveLength(10)
+        const health = build().specimens[3]!.sheet.stats[0]!
+        expect((dots()[0] as HTMLElement).style.left).toBe(`${health.score}%`)
+        expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-label')).toBe(`Vita, quello in uso ha ${health.score}`)
+    })
+
     it('tells the rest in the whole sheet', async () => {
         show()
         expect(document.body.textContent).not.toContain('Come si gioca')

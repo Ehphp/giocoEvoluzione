@@ -38,8 +38,18 @@ function Diet({ diet }: { diet: SheetDiet }) {
     )
 }
 
-/** Its ten numbers. `isCompact` where everything has to fit on one screen. */
-export function StatGrid({ stats, isCompact = false }: { stats: readonly SheetStat[]; isCompact?: boolean }) {
+type StatGridProps = {
+    stats: readonly SheetStat[]
+    /** Where everything has to fit on one screen. */
+    isCompact?: boolean
+    /** The same numbers of the one being played, to compare them with. */
+    played?: readonly SheetStat[]
+}
+
+/** Its ten numbers. */
+export function StatGrid({ stats, isCompact = false, played = [] }: StatGridProps) {
+    const playedScoreOf = (id: SheetStat['id']) => played.find((stat) => stat.id === id)?.score
+
     return (
         <ul className={`creature-sheet__stats ${isCompact ? 'creature-sheet__stats--compact' : ''}`}>
             {stats.map(({ id, label, score, change, isBetter }) => (
@@ -49,7 +59,12 @@ export function StatGrid({ stats, isCompact = false }: { stats: readonly SheetSt
                         {change ? <small data-side={isBetter ? 'gain' : 'cost'}>{change}</small> : null}
                         <strong>{score}</strong>
                     </span>
-                    <ProgressBar current={score} total={100} label={label} />
+                    <ProgressBar
+                        current={score}
+                        total={100}
+                        label={playedScoreOf(id) === undefined ? label : `${label}, quello in uso ha ${playedScoreOf(id)}`}
+                        mark={playedScoreOf(id)}
+                    />
                 </li>
             ))}
         </ul>
