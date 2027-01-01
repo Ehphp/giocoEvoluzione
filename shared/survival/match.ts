@@ -27,6 +27,8 @@ export type MatchOutcome = Readonly<{
     /** The part of what was saved that came from meat: it decides what the young will eat. */
     savedMeat: number
     kills: number
+    /** Breath left at the end, out of 100: it tells who was caught and who was caught out of breath. */
+    breath: number
     genes: readonly MutationId[]
     /** The same, with the DNA and the feat behind each. */
     adaptations: readonly Adaptation[]
@@ -117,6 +119,7 @@ export function stepMatch(match: SurvivalMatch, playerCommand: CreatureCommand, 
             saved,
             savedMeat: player.eaten > 0 ? Math.round(saved * player.eatenMeat / player.eaten) : 0,
             kills,
+            breath: Math.round(player.stamina),
             genes: player.genes,
             adaptations: player.adaptations,
             keptGenes: death ? [] : player.genes,

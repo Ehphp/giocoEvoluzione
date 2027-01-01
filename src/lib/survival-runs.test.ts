@@ -7,10 +7,10 @@ const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }))
 vi.mock('./supabase', () => ({ requireSupabase: () => ({ rpc }) }))
 
 const LEFT: RunReport = {
-    runId: 'run', species: 'FORAGER', result: 'LEFT', killedBy: null, seconds: 5, harvest: 12, saved: 0, kills: null,
+    runId: 'run', species: 'FORAGER', result: 'LEFT', killedBy: null, seconds: 5, harvest: 12, saved: 0, kills: null, breath: null,
     genes: [], traits: [], massKg: 8, season: 'WINTER',
 }
-const DIED: RunReport = { ...LEFT, result: 'DIED', killedBy: 'HUNTER', seconds: 90, harvest: 60, saved: 20, kills: 1 }
+const DIED: RunReport = { ...LEFT, result: 'DIED', killedBy: 'HUNTER', seconds: 90, harvest: 60, saved: 20, kills: 1, breath: 4 }
 
 describe('log of the runs', () => {
     let values: Map<string, string>
@@ -38,7 +38,7 @@ describe('log of the runs', () => {
         writeRun('me', 'creature', DIED)
         await closeRun('me', 'run')
         await syncRuns('me')
-        expect(rpc.mock.calls).toEqual([['log_survival_run', { p_run_id: 'run', p_run: expect.objectContaining({ result: 'DIED', seconds: 90, creatureId: 'creature' }) }]])
+        expect(rpc.mock.calls).toEqual([['log_survival_run', { p_run_id: 'run', p_run: expect.objectContaining({ result: 'DIED', seconds: 90, breath: 4, creatureId: 'creature' }) }]])
         expect(stored()).toEqual([])
     })
 

@@ -187,6 +187,15 @@ function findArrivalSpot(random: RandomSource, archetype: ArchetypeId, map: Worl
     return position
 }
 
+/**
+ * The hunters that are there from the start have just eaten, and look for a prey only once hungry again, half a minute
+ * later. All of them used to set off at once, and whoever had run to its first meal had no breath left to get away.
+ * The ones that come in later are hungry, and so is the player.
+ */
+function startSated(creature: CreatureState): CreatureState {
+    return creature.id !== PLAYER_ID && creature.species === 'HUNTER' ? { ...creature, energy: creature.body.maxEnergy } : creature
+}
+
 /** `playerGenes` starts the player already evolved, `playerAdaptations` tells the feats behind them: how the audit weighs one. */
 export function createSurvivalState(
     map: WorldMap,
@@ -215,7 +224,7 @@ export function createSurvivalState(
 
     return {
         tick: 0,
-        creatures,
+        creatures: creatures.map(startSated),
         foods: map.foodSites.map((site, index) => ({
             id: `site-${index}`,
             kind: site.kind,

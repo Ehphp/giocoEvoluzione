@@ -1,5 +1,11 @@
 # TODO Supabase
 
+## 2027-01-01 — Il fiato nel registro delle partite: DA FARE
+
+Una colonna in più, vuota per le partite già registrate. Nessuna funzione, nessun secret. L'app funziona anche prima.
+
+- [ ] Applicare la migration `202701010001_survival_run_breath.sql`.
+
 ## 2026-12-31 — Segni del cibo diversi, non più ereditati come pelle: FATTO
 
 Basta bacche rosse e blu su tutte. Nessuna migration, nessun secret.

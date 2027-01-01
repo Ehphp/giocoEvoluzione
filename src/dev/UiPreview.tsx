@@ -328,7 +328,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
         return (
             <SurvivalResult
                 species="GRAZER"
-                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, harvest: 132, saved: 44, savedMeat: 0, kills: 0, genes: ['LONG_LEGS', 'KEEN_EARS'], adaptations: [{ mutation: 'LONG_LEGS', dna: 'MEADOW', feat: 'CLOSE_CALL' }, { mutation: 'KEEN_EARS', dna: 'FUNGUS', feat: null }], keptGenes: [] }}
+                outcome={{ result: 'DIED', killedBy: 'HUNTER', seconds: 214, harvest: 132, saved: 44, savedMeat: 0, kills: 0, breath: 8, genes: ['LONG_LEGS', 'KEEN_EARS'], adaptations: [{ mutation: 'LONG_LEGS', dna: 'MEADOW', feat: 'CLOSE_CALL' }, { mutation: 'KEEN_EARS', dna: 'FUNGUS', feat: null }], keptGenes: [] }}
                 deposit={{ energy: { banked: 312, evolutionsLeft: 10, pending: 0 }, credited: 44 }}
                 onEvolveCreature={noop}
                 onRetry={noop}

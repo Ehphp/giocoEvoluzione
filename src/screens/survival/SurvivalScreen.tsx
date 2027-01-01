@@ -101,11 +101,11 @@ function announce(moment: RunMoment) {
 
 /** How the run went, or how far it got: until it ends it counts as one that was left. */
 function reportOf({ species, season, seconds, harvest, genes, outcome }: SurvivalHud, run: Pick<RunReport, 'runId' | 'traits' | 'massKg'>): RunReport {
-    const end = outcome ?? { result: 'LEFT' as const, killedBy: null, seconds, harvest, saved: 0, kills: null, genes }
+    const end = outcome ?? { result: 'LEFT' as const, killedBy: null, seconds, harvest, saved: 0, kills: null, breath: null, genes }
 
     return {
         ...run, species, season, result: end.result, killedBy: end.killedBy, seconds: end.seconds,
-        harvest: end.harvest, saved: end.saved, kills: end.kills, genes: end.genes,
+        harvest: end.harvest, saved: end.saved, kills: end.kills, breath: end.breath, genes: end.genes,
     }
 }
 

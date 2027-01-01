@@ -299,6 +299,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   `shared/survival/energy.ts` are the defence, and the migration repeats them. Change both.
 - **Every run people play is logged** (`src/lib/survival-runs.ts`), as left until it ends, with the build it was played on. Judge the
   balance on `survival_run_report` beside the bots of `audit:survival`. The phone writes it, so nothing may ever be paid from it.
+- **The hunters of the forest start sated** (`startSated` in `simulation.ts`): hungry from the first tick, they all set off at once and a run
+  could end before the first meal. Those that come in later are hungry.
 - **Evolution is moving to the young** (`shared/breeding`, plan in [`docs/breeding-plan.md`](docs/breeding-plan.md)): on
   unless `VITE_NEST_ENABLED` is exactly `false`. Run `npm run audit:breeding` before and after changing a number there; the
   prices are repeated in the migration `creature_nest`, and a test holds them together. What is born is decided by the Edge

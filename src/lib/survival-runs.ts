@@ -22,6 +22,8 @@ export type RunReport = Readonly<{
     saved: number
     /** Null for a run that was left: only its end counts them. */
     kills: number | null
+    /** Breath left at the end, out of 100. Null for a run that was left, for the same reason. */
+    breath: number | null
     genes: readonly MutationId[]
     traits: readonly InnateTrait[]
     massKg: number

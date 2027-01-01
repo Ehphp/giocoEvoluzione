@@ -390,6 +390,18 @@ describe('the den', () => {
         expect(after.energy).toBeLessThanOrEqual(100)
     })
 
+    it('starts with hunters that have eaten, and everyone else hungry', () => {
+        const { creatures } = createMatch(createWorldMap(5), 'HUNTER').state
+        for (const { id, species, energy, body } of creatures) {
+            if (species === 'HUNTER' && id !== PLAYER_ID) expect(energy).toBe(body.maxEnergy)
+            else expect(energy).toBeLessThan(body.maxEnergy)
+        }
+    })
+
+    it('tells how much breath was left at the end', () => {
+        expect(stepMatch(carrying(61, { health: 0.01, energy: 0, stamina: 12 }), IDLE_COMMAND).outcome).toMatchObject({ result: 'DIED', breath: 12 })
+    })
+
     it('lets one more hunter in as time goes by, up to a point', () => {
         const before = { ...start(EMPTY_MAP), tick: PRESSURE_TICKS - 1 }
         const after = run(EMPTY_MAP, { x: 0, y: 0 }, 1, before)
