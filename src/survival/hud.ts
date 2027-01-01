@@ -7,7 +7,7 @@ import { rankDna } from '../../shared/survival/dna.ts'
 import { EVOLUTION_COSTS } from '../../shared/survival/mutations.ts'
 import { DODGE } from '../../shared/survival/species.ts'
 import { canDrink, isOnIce } from '../../shared/survival/water.ts'
-import type { Adaptation, CreatureState, Dna, DnaId, FeatId, MutationId, SeasonId, SpeciesId } from '../../shared/survival/types.ts'
+import type { Adaptation, BodyProfile, CreatureState, Dna, DnaId, FeatId, MutationId, SeasonId, SpeciesId } from '../../shared/survival/types.ts'
 import { THIRST_SHOWN, isOverFood } from './player-aids.ts'
 
 export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'DRINKING' | 'OVER_WATER' | 'THIRSTY' | 'SWIMMING' | 'ADRIFT' | 'ON_ICE' | 'PERCHED' | 'CANNOT_CLIMB' | 'TOO_HEAVY' | 'NO_BREATH_TO_CLIMB' | 'ON_ROCK' | 'CANNOT_JUMP' | 'TOO_HEAVY_TO_JUMP' | 'ROCK_TOO_HIGH' | 'RAINING' | null
@@ -36,6 +36,8 @@ export type SurvivalHud = Readonly<{
     /** A feat just pulled off, for as long as it is news. */
     feat: FeatId | null
     offer: readonly Adaptation[] | null
+    draftBody?: BodyProfile
+    draftDna?: Dna
     outcome: MatchOutcome | null
 }>
 
@@ -134,6 +136,8 @@ export function buildHud(match: SurvivalMatch): SurvivalHud {
         dna: dnaShares(player.dna),
         feat: player.feat && state.tick - player.feat.tick < NEWS_TICKS ? player.feat.id : null,
         offer: player.offer,
+        draftBody: player.offer ? player.body : undefined,
+        draftDna: player.offer ? player.dna : undefined,
         outcome,
     }
 }

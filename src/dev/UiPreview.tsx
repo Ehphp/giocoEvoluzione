@@ -302,9 +302,14 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     }
 
     if (route === 'survival-evolve') {
+        const shadow = new URLSearchParams(window.location.search).has('shadow')
         return (
             <MutationDraft
-                offer={[
+                offer={shadow ? [
+                    { mutation: 'CAMOUFLAGE', dna: 'AMETHYST', feat: 'SHADOW' },
+                    { mutation: 'WIDE_EYES', dna: 'AMETHYST', feat: 'SHADOW' },
+                    { mutation: 'KEEN_EARS', dna: 'AMETHYST', feat: 'SHADOW' },
+                ] : [
                     { mutation: 'LONG_LEGS', dna: 'MEADOW', feat: 'DODGE' },
                     { mutation: 'BIG_LUNGS', dna: 'MEADOW', feat: 'DODGE' },
                     { mutation: 'MIXED_STOMACH', dna: 'FUNGUS', feat: 'DODGE' },
