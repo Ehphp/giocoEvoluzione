@@ -45,6 +45,7 @@ export async function composeSeedreamQueuePrompt(input: {
         microConcept: input.concept,
         ...(input.plan.skinHeritage ? { skinHeritage: input.plan.skinHeritage } : {}),
         ...(input.plan.livedAdaptations?.[0] ? { adaptation: input.plan.livedAdaptations[0] } : {}),
+        ...(input.plan.maneForm ? { maneForm: input.plan.maneForm } : {}),
         framingAttempt: input.framingAttempt,
         hasLineReference: input.hasLineReference === true,
     })

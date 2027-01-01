@@ -5,6 +5,9 @@ import type { AnatomyContract } from './anatomy-contract.ts'
 import { bodyFormSections } from './body-form.ts'
 import { cleanCopySections } from './clean-copy.ts'
 import { dorsalSections } from './dorsal-cover.ts'
+import { headSections } from './head-focus.ts'
+import { leafSections } from './leaf-rule.ts'
+import { limbFormSections } from './limb-form.ts'
 import type { FluxMicroConcept } from './micro-concept.ts'
 import { replacementSections } from './replacement-rule.ts'
 import { tailFormSections } from './tail-form.ts'
@@ -17,6 +20,8 @@ export type ComposeFluxPromptInput = Readonly<{
     skinHeritage?: SkinHeritage
     /** The need this evolution answers, when it was lived. */
     adaptation?: MutationId
+    /** What becomes of the mane, when the head evolves. */
+    maneForm?: string
     /** A second image comes with the source: an early drawing of the same line, before it was copied over and over. */
     hasLineReference?: boolean
     /** Retries tighten an already-mandatory framing constraint. */
@@ -92,6 +97,7 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
     const structural = contract.capability === 'BODY_PLAN_MUTATION'
     const tailPresentationLock = contract.target === 'TAIL'
     const bodyFollowsTrunk = contract.target === 'BODY_SHAPE' && !structural
+    const limbsGrow = contract.target === 'LIMBS_AND_FEET' && !structural
     const tailStructural = isTailStructuralMutation(contract)
     const anatomyInvariants = tailStructural
         ? withoutTailInvariant(contract.topologyInvariants)
@@ -117,6 +123,8 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
             ? 'Preserve the exact same camera angle, 3/4 view, facing direction, overall pose and body plan as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nDo not change posture, stance, neck length, torso proportions or limb placement.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.'
             : bodyFollowsTrunk
               ? 'Preserve the same camera angle, 3/4 view and facing direction as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nThe creature keeps standing the way it stands. Its proportions change, so its outline does not match the source image.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.'
+            : limbsGrow
+              ? 'Preserve the same camera angle, 3/4 view and facing direction as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nThe creature keeps standing the way it stands, higher or lower on its new legs: its height does not match the source image.\n\nZoom out as much as needed to keep the entire creature inside the canvas.'
             : structural
               ? 'Preserve the same camera angle, 3/4 view, facing direction and overall presentation as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nOnly the posture and silhouette changes required by the authorized structural mutation are allowed.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.'
               : 'Preserve the exact same camera angle, 3/4 view, facing direction and overall pose as the source image.\n\nDo not rotate the creature toward the camera.\nDo not rotate it into profile.\nDo not turn it toward the opposite side.\nDo not mirror the subject.\n\nThe mutation must be achieved without changing how the creature is oriented.\n\nOnly minimal zoom-out or reframing is allowed when required to keep the entire creature inside the canvas.',
@@ -163,6 +171,9 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
         ...tailFormSections(contract, Boolean(retryFraming)),
         ...bodyFormSections(contract, input.adaptation),
         ...dorsalSections(contract.target),
+        ...limbFormSections(contract, input.adaptation),
+        ...headSections(contract.target, input.adaptation, input.maneForm),
+        ...leafSections(contract.target),
         'BIOLOGICAL PRIOR',
         'Prefer living animal tissue and naturally grown anatomy.\n\nEvolutionary structures must look grown from the creature itself.\n\nNo metal, machinery, technology, manufactured accessories or artificial materials unless explicitly required by the mutation.',
         'NON-TARGET PRESERVATION',
@@ -172,6 +183,8 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
             ? 'Preserve the head, face, neck proportions, torso proportions, limb roots, limb placement, original stance and overall body presentation.\n\nDo not redesign the creature to present the tail mutation.\n\nOnly the minimum local anatomical continuity, tail-root integration or tightly linked target material or colour propagation is allowed.'
             : bodyFollowsTrunk
               ? 'Do not redesign head, face, tail or body coloration.\n\nNeck, shoulders, hips and legs keep their kind, their skin and their claws and change only in proportion, to go with the new trunk.'
+            : limbsGrow
+              ? 'Do not redesign head, face, trunk, tail or body coloration.\n\nThey keep their shape and move up or down with the new legs.'
             : structural
               ? 'Preserve unrelated body regions by default.\n\nDo not redesign anatomy outside the authorized structural change.\n\nOnly the supporting integration required by that exact mutation is allowed.'
               : `Preserve unrelated body regions by default.\n\nDo not redesign unrelated limbs, tail, ${contract.target === 'HEAD_AND_CROWN' ? '' : 'face, '}body coloration or pose.\n\nOnly minor local anatomical integration required by the selected mutation is allowed.`,
@@ -181,7 +194,7 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
         [
             tailPresentationLock
                 ? 'The creature changes its original pose, stance, body plan, neck length, torso proportions, limb placement, camera angle, facing direction or overall presentation.'
-                : bodyFollowsTrunk
+                : bodyFollowsTrunk || limbsGrow
                   ? 'The creature becomes front-facing, profile-facing, mirrored or turned toward the opposite direction. New body proportions are required; a camera or facing change is not allowed.'
                 : structural
                   ? 'The creature becomes front-facing, profile-facing, mirrored or turned toward the opposite direction. The authorized posture and silhouette change is allowed; a camera or facing change is not.'

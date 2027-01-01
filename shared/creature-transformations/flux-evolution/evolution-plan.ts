@@ -22,7 +22,7 @@ import type { Abilities, AbilityId, FeatId, MutationId } from '../../survival/ty
 import { LIVED_ADAPTATION_DIRECTIONS } from './lived-adaptation-directions.ts'
 import { resolveMotif } from './lived-sign.ts'
 import { resolveLivingAnswer } from './living-answers.ts'
-import { resolveHeadFocus, type HeadFocusId } from './head-focus.ts'
+import { resolveHeadFocus, type HeadFocusId, resolveManeForm } from './head-focus.ts'
 import { resolveSkinHeritage, type SkinHeritage } from './skin-heritage.ts'
 import { resolveChromaticDirection, type ChromaticDirection } from './chromatic-directions.ts'
 
@@ -43,6 +43,8 @@ export type FluxEvolutionPlan = Readonly<{
     inspiration?: string
     /** Which part of the head changes. Only for the head, and only the concept reads it. */
     headFocus?: HeadFocusId
+    /** What becomes of the mane when the head evolves. */
+    maneForm?: string
     /** The adaptations of the forest this evolution grew out of, strongest first. Only the concept reads them. */
     livedAdaptations?: readonly MutationId[]
     /** How a living animal met the leading need. Absent when the form is already given: a part that matures, a new body plan. */
@@ -229,7 +231,7 @@ export function buildFluxEvolutionPlan(input: {
         abilities,
         ...(input.livedStory ? { livedStory: input.livedStory, livedMotif: resolveMotif(input.seed ?? '', input.livedStory) } : {}),
         ...(input.seed ? { inspiration: resolveInspiration(input.seed) } : {}),
-        ...(input.evolutionTargetId === 'HEAD_AND_CROWN' ? { headFocus: resolveHeadFocus(input.seed ?? '', lead) } : {}),
+        ...(input.evolutionTargetId === 'HEAD_AND_CROWN' ? { headFocus: resolveHeadFocus(input.seed ?? '', lead), maneForm: resolveManeForm(input.seed ?? '') } : {}),
         capability: capability.capability,
         ...(capability.bodyPlanMutationId ? { bodyPlanMutationId: capability.bodyPlanMutationId } : {}),
         bodyPlanId: input.bodyPlan.id,

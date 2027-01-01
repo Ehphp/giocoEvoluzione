@@ -71,6 +71,7 @@ export const BODY_PLAN_MUTATIONS = Object.freeze([
             'Convert the front limb pair into a pair of wings: the limb skeleton stretches into wing spars carrying a continuous membrane or feathered surface.',
         structuralGuardrails: [
             'The wings replace that limb pair at its original attachment points; no extra pair appears.',
+            'The wings are half open and raised beside the back, with their tips higher than the back. They never hang down, lie on the ground or hide the legs that are left.',
             'Remaining limbs, head and tail keep their current structure.',
         ],
     }),

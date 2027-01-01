@@ -1,4 +1,5 @@
-import { describeHeadFocus } from '../../../shared/creature-transformations/flux-evolution/head-focus.ts'
+import { describeHeadFocus, headFormRetry } from '../../../shared/creature-transformations/flux-evolution/head-focus.ts'
+import { describeLimbForm, limbFormRetry } from '../../../shared/creature-transformations/flux-evolution/limb-form.ts'
 import { describeInspiration } from '../../../shared/creature-transformations/flux-evolution/inspiration-directions.ts'
 import {
     describeLivedAdaptations,
@@ -350,11 +351,12 @@ export function composeFluxMicroConceptInstructions(
         ...(retryForTail ? [drawableTailRetry(contract.resultTopology.tailCount)] : []),
         ...describeLivedStory(plan.livedStory, plan.livedMotif),
         // With its form already given, all the inspiration would bring to a torso is a coat that ends there, to a tail a covering that
-        // hides which tail it is, and to a back that matures a row of spines.
-        ...(((bodyShapePresentationLock || tailPresentationLock) && (plan.livingAnswer || plan.lineage.isMaturing)) || (dorsalPresentationLocalityLock && plan.lineage.isMaturing) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
-        ...describeHeadFocus(plan.headFocus),
+        // hides which tail it is, to a back that matures a row of spines, to a muzzle a spiral of coral, to feet the webs of a bat.
+        ...(((bodyShapePresentationLock || tailPresentationLock || plan.evolutionTargetId === 'HEAD_AND_CROWN' || plan.evolutionTargetId === 'LIMBS_AND_FEET') && (plan.livingAnswer || plan.lineage.isMaturing)) || (dorsalPresentationLocalityLock && plan.lineage.isMaturing) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
+        ...describeHeadFocus(plan.headFocus, plan.livedAdaptations?.[0], plan.livingAnswer),
         ...(isSkin && plan.skinHeritage ? [describeWhatStays(plan.skinHeritage)] : describeSkinEcho(plan.evolutionTargetId, plan.skinHeritage)),
         ...describeBodyForm(contract, plan.livedAdaptations?.[0], plan.livingAnswer),
+        ...describeLimbForm(contract, plan.livedAdaptations?.[0], plan.livingAnswer),
         ...describeDorsalCover(plan.evolutionTargetId, plan.lineage, plan.livingAnswer),
         ...describeTailForm(contract, plan.lineage, plan.livingAnswer),
         'Do not write an image-generation prompt, technical instructions, a body-area catalog, an archetype, a biological essay, a separate colour schema or extra fields.',
@@ -476,7 +478,7 @@ export class FluxMicroConceptGenerator {
                     : { valid: false, violations: [] }
                 const isDrawable = concept ? isDrawableConcept(concept) : false
                 // Like a similar idea: worth one more try, never the evolution.
-                formRetry = concept && (bodyFormRetry(input.plan.anatomyContract, concept, input.plan.livedAdaptations?.[0]) ?? dorsalCoverRetry(input.plan.evolutionTargetId, concept))
+                formRetry = concept && (bodyFormRetry(input.plan.anatomyContract, concept, input.plan.livedAdaptations?.[0]) ?? dorsalCoverRetry(input.plan.evolutionTargetId, concept) ?? limbFormRetry(input.plan.anatomyContract, concept, input.plan.livedAdaptations?.[0]) ?? headFormRetry(input.plan.headFocus, concept, input.plan.livedAdaptations?.[0]))
                 const isTailDrawable = concept ? !needsDrawableTail(input.plan) || isDrawableTail(concept, tailCount) : false
                 if (concept && isTopologyCompatible && semanticValidation.valid && isNovel) {
                     const drawable = isDrawable ? concept : withoutLightEffects(concept)

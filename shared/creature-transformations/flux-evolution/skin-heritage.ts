@@ -30,6 +30,9 @@ export type SkinHeritage = Readonly<{
 const MAX_WORN_LENGTH = 700
 const COLOUR_WORDS = /\b(?:red|crimson|scarlet|rust|orange|amber|ochre|gold(?:en)?|yellow|green|teal|cyan|turquoise|blue|azure|violet|purple|magenta|pink|burgundy|brown|tan|beige|cream|ivory|white|gr[ae]y|charcoal|black)\b/i
 
+/** The concept sees no picture: told only to keep "the colours of the hatchling", it kept a burgundy the creature never had. */
+const BORN_COLOURS = 'bright green, with yellow on the mane and a cream belly'
+
 /** What a new skin keeps of the old one. */
 const KEPT: Readonly<Record<SkinBond, string>> = Object.freeze({
     COLOUR: 'its strongest colour, as clear patches, bands or edges among the new ones',
@@ -103,7 +106,7 @@ export function describeSkinToEvolve({ worn }: SkinHeritage): string {
 
 /** The last word of the instructions: said earlier, among the rest, the model forgot it and nothing of the old skin was left. */
 export function describeWhatStays({ bond, worn }: SkinHeritage): string {
-    return `WHAT STAYS OF THE OLD SKIN: about a quarter of the body keeps ${KEPT[bond]}. The first visualDetails entry is about this alone. It starts with "Kept from the old skin:" and names, taken from ${worn ? 'the evolved skin described in CURRENT TARGET STATE' : 'the colours of the hatchling listed in MUTABLE APPEARANCE'}, the exact ${bond === 'COLOUR' ? 'colour' : bond === 'PATTERN' ? 'markings' : 'covering'} that stays and the places of the body where it is still seen. The chromatic direction leads everywhere else. Every visualDetails entry is one short sentence of at most 25 words.`
+    return `WHAT STAYS OF THE OLD SKIN: about a quarter of the body keeps ${KEPT[bond]}. The first visualDetails entry is about this alone. It starts with "Kept from the old skin:" and names, taken from ${worn ? 'the evolved skin described in CURRENT TARGET STATE' : `the colours it was born with (${BORN_COLOURS})`}, the exact ${bond === 'COLOUR' ? 'colour' : bond === 'PATTERN' ? 'markings' : 'covering'} that stays and the places of the body where it is still seen. The chromatic direction leads everywhere else. Every visualDetails entry is one short sentence of at most 25 words.`
 }
 
 /** For the concept of a torso. Said at the end it was obeyed less: it belongs beside the state of the target. */
@@ -118,6 +121,8 @@ export function describeTorsoSkin(target: EvolutionTargetId, heritage: SkinHerit
 /** For the concept of any other part, as the last word like `describeWhatStays`. */
 export function describeSkinEcho(target: EvolutionTargetId, heritage: SkinHeritage | undefined): readonly string[] {
     if (target === 'BODY_SHAPE') return []
+    if (!heritage?.worn && target === 'DORSAL_STRUCTURES')
+        return ['BODY COLOURS: you cannot see the colours of this creature, so do not guess them. The cover has its own tone of bone, horn or slate, and only its lower edge fades into the colours of the body.']
     if (!heritage?.worn)
         return [
             `BODY COLOURS: you cannot see the colours of this creature, so do not guess them: name none for the part as a whole. The first visualDetails entry says that the part is in the main colours of the body, lighter or darker where its form needs it. Horn, bone, teeth and claws keep their natural pale or dark tone. At most one other colour is named, as a small accent.`,
@@ -134,12 +139,17 @@ export function skinSections(target: EvolutionTargetId, heritage: SkinHeritage |
     if (target === 'SKIN_AND_COVERING')
         return [
             'COVER THE WHOLE CREATURE',
-            `The new skin reaches every region: head, crown, neck, back, flanks, chest, every limb down to the feet and the whole tail to its tip, even where the mutation above names only some of them. A new torso on an unchanged head, limbs or tail is wrong. Eyes, mouth interior, teeth and claws stay as they are; face and belly may be a lighter version of the new skin.\n\nHorns, plates, wings, crests and tails keep their shape and material and take on the new colours or pattern. Small beads and bumps left by an older evolution melt into the new skin and lose their own colours.\n\nDo not wipe the past away: about a quarter of the body still shows ${heritage ? KEPT[heritage.bond] : KEPT.COLOUR}, taken from the skin in the source image.`,
+            `The new skin reaches every region: head, crown, neck, back, flanks, chest, every limb down to the feet and the whole tail to its tip, even where the mutation above names only some of them. A new torso on an unchanged head, limbs or tail is wrong. Eyes, mouth interior, teeth and claws stay as they are; face and belly may be a lighter version of the new skin.\n\nHorns, plates, wings, crests and tails keep their shape and material and take on the new colours or pattern. Small beads and bumps left by an older evolution melt into the new skin and lose their own colours.\n\nDo not wipe the past away: about a quarter of the body still shows ${heritage ? KEPT[heritage.bond] : KEPT.COLOUR}, taken from the skin in the source image.${!heritage || heritage.bond === 'COLOUR' ? ' Two large areas, such as the mane and the end of the tail, still have exactly the colour they have there.' : ''}`,
         ]
     if (target === 'BODY_SHAPE')
         return [
             'THE TORSO KEEPS ITS SKIN',
             'The torso changes its form only. Its colours, pattern and covering stay those of the source image and continue without a break onto neck, limbs and tail. No new plates, coat or colours that begin and end on the torso.',
+        ]
+    if (!heritage?.worn && target === 'DORSAL_STRUCTURES')
+        return [
+            'GROWN BY THIS BODY',
+            'The cover has the tone of bone, horn or slate named in the mutation. Its lower edge takes up the colours of the body in the source image and fades into the skin, so that it looks grown and not worn.',
         ]
     if (!heritage?.worn)
         return [

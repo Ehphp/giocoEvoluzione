@@ -155,7 +155,7 @@ describe('composeLockedDynamicFluxEvolutionPrompt', () => {
         expect(skinPrompt).toContain('New appendages or structural anatomy changes are invalid on this target.')
     })
 
-    it('keeps normal limb morphology strong without authorizing a new stance', () => {
+    it('lets legs carry the creature higher without authorizing a new stance', () => {
         const limbsContract = buildAnatomyContract({
             bodyPlan: BODY_PLANS.QUADRUPED,
             evolutionTargetId: 'LIMBS_AND_FEET',
@@ -167,9 +167,9 @@ describe('composeLockedDynamicFluxEvolutionPrompt', () => {
         })
 
         expect(limbsPrompt).toMatch(/Strong changes of limb proportion, thickness and anatomical reach are wanted/i)
-        expect(limbsPrompt).toMatch(/naturally make the creature appear taller or shorter within its existing pose/i)
-        expect(limbsPrompt).toMatch(/do not change its stance, weight distribution or overall body presentation/i)
-        expect(limbsPrompt).toMatch(/Preserve the exact same camera angle, 3\/4 view, facing direction and overall pose/i)
+        expect(limbsPrompt).toMatch(/keeps standing the way it stands, higher or lower on its new legs/i)
+        expect(limbsPrompt).toContain('NEW LEGS FROM THE ROOT TO THE GROUND')
+        expect(limbsPrompt).not.toMatch(/weight distribution|overall pose as the source/i)
         expect(limbsPrompt).not.toMatch(/may adapt naturally to authorized changes in body proportions or stance/i)
     })
 

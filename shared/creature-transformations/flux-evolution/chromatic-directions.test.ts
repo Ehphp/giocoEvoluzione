@@ -9,7 +9,7 @@ import {
 
 describe('chromatic directions', () => {
     it('defines one complete Skin-only catalogue without anatomical, biome or optical-effect concepts', () => {
-        expect(CHROMATIC_DIRECTION_IDS).toHaveLength(8)
+        expect(CHROMATIC_DIRECTION_IDS).toHaveLength(10)
         expect(CHROMATIC_DIRECTIONS.map((direction) => direction.id)).toEqual([...CHROMATIC_DIRECTION_IDS])
         expect(Object.keys(CHROMATIC_DIRECTION_BY_ID)).toEqual([...CHROMATIC_DIRECTION_IDS])
 
@@ -38,6 +38,13 @@ describe('chromatic directions', () => {
         selected.delete(undefined)
 
         expect(selected).toEqual(new Set(CHROMATIC_DIRECTION_IDS))
+    })
+
+    it('never follows a skin with another of the same family', () => {
+        const after = new Set(Array.from({ length: 300 }, (_, index) =>
+            resolveChromaticDirection({ evolutionTargetId: 'SKIN_AND_COVERING', seed: `next-${index}`, previousDirectionId: 'DARK_SATURATED' })!.id))
+        for (const id of ['DARK_SATURATED', 'WARM_DARK', 'WARM_SATURATED', 'VIVID_ACCENTED'] as const) expect(after).not.toContain(id)
+        expect(after.size).toBe(6)
     })
 
     it('does not assign a chromatic direction to non-Skin targets', () => {

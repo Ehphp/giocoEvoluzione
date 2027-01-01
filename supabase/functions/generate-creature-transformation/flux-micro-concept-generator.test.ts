@@ -240,11 +240,12 @@ describe('FluxMicroConceptGenerator', () => {
 
             // A trunk of another size cannot keep the outline: it keeps the side it is seen from and the way it stands.
             const isBody = evolutionTargetId === 'BODY_SHAPE'
+            const isLegs = evolutionTargetId === 'LIMBS_AND_FEET'
             expect(conceptInstructions, evolutionTargetId).toMatch(
                 isBody ? /Do not turn, sit, lie down or stand up/ : /never add one by default, rebalance posture, change stance/i,
             )
             expect(finalPrompt, evolutionTargetId).toMatch(
-                isBody
+                isBody || isLegs
                     ? /same camera angle, 3\/4 view and facing direction[\s\S]*keeps standing the way it stands/
                     : /exact same camera angle, 3\/4 view, facing direction(?:,| and) overall pose/i,
             )
@@ -252,7 +253,7 @@ describe('FluxMicroConceptGenerator', () => {
         }
     })
 
-    it('keeps strong limb morphology and natural height inside the existing stance', () => {
+    it('keeps strong limb morphology and lets the legs carry the body higher', () => {
         const prompt = composeFluxMicroConceptInstructions({
             identity: TEST_CREATURE_IDENTITY,
             plan: planFor('LIMBS_AND_FEET'),
@@ -260,8 +261,8 @@ describe('FluxMicroConceptGenerator', () => {
 
         expect(prompt).toMatch(/length, mass, visible articulation, feet, toes, claws, pads, spurs, membranes/i)
         expect(prompt).toMatch(/Strong changes of limb proportion, thickness and anatomical reach are wanted/i)
-        expect(prompt).toMatch(/Longer or shorter limbs may naturally make the creature appear taller or shorter within its existing pose/i)
-        expect(prompt).toMatch(/do not change its stance, weight distribution or overall body presentation/i)
+        expect(prompt).toMatch(/Longer or shorter limbs carry the whole body higher or lower/i)
+        expect(prompt).toMatch(/It keeps standing on the same feet, seen from the same side/i)
         expect(prompt).not.toMatch(/posture rebalancing|stance rebalancing|biomechanical support/i)
     })
 

@@ -19,6 +19,9 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]
         { form: 'long, loose legs on big wide-spread paws with strongly hooked claws, as in martens', abilities: { CLIMB: 2 } },
         { form: 'long bare scaly legs with powerful thighs and few thick toes, as in ostriches' },
         { form: 'long sturdy legs on very wide, splayed two-toed hooves, as in moose', abilities: { SWIM: 1 } },
+        { form: 'very long, straight, thin legs with knobbly knees and small round hooves, as in giraffes' },
+        { form: 'long slim legs in short fur on small, round, closed paws, as in maned wolves' },
+        { form: 'long thin folded legs whose toes end in round soft pads, as in tree frogs', abilities: { CLIMB: 2, JUMP: 1 } },
     ],
     // Not grown in the forest any more, but cubs born with it may still be waiting to be drawn.
     WEBBED_FEET: [

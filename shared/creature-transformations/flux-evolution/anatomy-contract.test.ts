@@ -101,18 +101,17 @@ describe('anatomy contract', () => {
         expect(contract.failureConditions.join(' ')).toMatch(/pose, stance, reorientation or body-presentation change/i)
     })
 
-    it('LIMBS_AND_FEET keeps the limb count and presentation in a normal mutation', () => {
+    it('LIMBS_AND_FEET keeps the limb count and the side it is seen from, and lets the legs carry the body higher', () => {
         const contract = contractFor('LIMBS_AND_FEET')
 
         expect(contract.topologyInvariants.join(' ')).toMatch(
             /Keep exactly 4 limbs, in 2 symmetrical pairs, connected to the same anatomical roots and body regions/i,
         )
-        expect(contract.topologyInvariants.join(' ')).toMatch(/Preserve the existing pose, stance, weight distribution/i)
+        expect(text(contract)).not.toMatch(/weight distribution|overall body presentation/i)
+        expect(contract.topologyInvariants.join(' ')).toMatch(/in the same step and looks the same way/i)
         expect(contract.targetAllowances.join(' ')).toMatch(/Strong changes of limb proportion, thickness and anatomical reach/i)
-        expect(contract.targetAllowances.join(' ')).toMatch(/naturally make the creature appear taller or shorter/i)
-        expect(contract.targetAllowances.join(' ')).toMatch(/do not change its stance, weight distribution/i)
-        expect(contract.preservationRules.join(' ')).toMatch(/Evolve local proportions and geometry in place/i)
-        expect(contract.preservationRules.join(' ')).toMatch(/do not change relative presentation, stance or visible placement/i)
+        expect(contract.targetAllowances.join(' ')).toMatch(/the creature becomes taller or shorter/i)
+        expect(contract.preservationRules.join(' ')).toMatch(/trunk keeps its shape/i)
         // The limbs are one system: the contract never distinguishes fore from hind.
         expect(text(contract)).not.toMatch(/forelimb|hind limb/i)
     })

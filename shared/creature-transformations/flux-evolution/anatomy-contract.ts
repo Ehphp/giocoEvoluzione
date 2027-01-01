@@ -54,12 +54,13 @@ function freeze(items: readonly string[]): readonly string[] {
     return Object.freeze(items.filter((item) => item.trim().length > 0))
 }
 
-/** What the legs may do: stay as they are, follow a trunk that changes size, or take a new stance with the body plan. */
-type LimbFreedom = 'LOCKED' | 'FOLLOW_TRUNK' | 'NEW_STANCE'
+/** What the legs may do: stay as they are, follow a trunk that changes size, evolve themselves, or take a new stance with the body plan. */
+type LimbFreedom = 'LOCKED' | 'FOLLOW_TRUNK' | 'GROW' | 'NEW_STANCE'
 
 const LIMB_RULES: Readonly<Record<LimbFreedom, string>> = Object.freeze({
     LOCKED: ' Keep every limb in its existing anatomical root and body region. Preserve the existing pose, stance, weight distribution and overall body presentation.',
     FOLLOW_TRUNK: ' The creature stands on them in the same step and looks the same way; their thickness, length and distance from each other follow the new trunk.',
+    GROW: ' The creature stands on them in the same step and looks the same way; their length and thickness change as the mutation asks, and carry the body higher or lower.',
     NEW_STANCE: ' Their relative visual positions may adapt only as required by the authorized body-plan mutation; no limb may migrate to a different anatomical region.',
 })
 
@@ -107,10 +108,10 @@ const TARGET_CONTRACTS: Readonly<Record<EvolutionTargetId, TargetContract>> = Ob
     LIMBS_AND_FEET: {
         allowances: [
             'Treat all existing limbs as one system and evolve them together: length, mass, visible articulation, feet, toes, claws, pads, spurs, membranes and structures anchored to the limbs.',
-            'Strong changes of limb proportion, thickness and anatomical reach are wanted. Longer or shorter limbs may naturally make the creature appear taller or shorter within its existing pose; do not change its stance, weight distribution or overall body presentation.',
+            'Strong changes of limb proportion, thickness and anatomical reach are wanted. Longer or shorter limbs carry the whole body higher or lower, and the creature becomes taller or shorter. It keeps standing on the same feet, seen from the same side.',
         ],
         preservation: [
-            'Keep every limb connected to its existing anatomical root and body region. Evolve local proportions and geometry in place; do not change relative presentation, stance or visible placement.',
+            'Keep every limb connected to its existing anatomical root and body region. The trunk keeps its shape; only its height above the ground follows the limbs.',
         ],
         failures: [],
     },
@@ -239,7 +240,7 @@ export function buildAnatomyContract(input: {
     }
     const mutation = resolveAuthorizedMutation({ ...input, capability })
     const resultBodyPlan = mutation ? applyBodyPlanMutation(input.bodyPlan, mutation.id)! : input.bodyPlan
-    const freedom = mutation?.id === 'BIPEDAL_TRANSITION' ? 'NEW_STANCE' : !mutation && input.evolutionTargetId === 'BODY_SHAPE' ? 'FOLLOW_TRUNK' : 'LOCKED'
+    const freedom = mutation?.id === 'BIPEDAL_TRANSITION' ? 'NEW_STANCE' : !mutation && input.evolutionTargetId === 'BODY_SHAPE' ? 'FOLLOW_TRUNK' : !mutation && input.evolutionTargetId === 'LIMBS_AND_FEET' ? 'GROW' : 'LOCKED'
     const target = EVOLUTION_TARGET_BY_ID[input.evolutionTargetId]
     const contract = TARGET_CONTRACTS[input.evolutionTargetId]
     return Object.freeze({

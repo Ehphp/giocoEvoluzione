@@ -9,6 +9,8 @@ export const CHROMATIC_DIRECTION_IDS = Object.freeze([
     'HIGH_CONTRAST',
     'DESATURATED',
     'VIVID_ACCENTED',
+    'COOL_DEEP',
+    'COOL_BRIGHT',
 ] as const)
 
 export type ChromaticDirectionId = (typeof CHROMATIC_DIRECTION_IDS)[number]
@@ -59,7 +61,29 @@ export const CHROMATIC_DIRECTIONS: readonly ChromaticDirection[] = Object.freeze
         id: 'VIVID_ACCENTED',
         description: 'vivid magenta, violet and amber accents with a coherent biological base',
     }),
+    defineChromaticDirection({
+        id: 'COOL_DEEP',
+        description: 'deep teal, petrol blue and navy tones in a dark, cohesive dominant treatment',
+    }),
+    defineChromaticDirection({
+        id: 'COOL_BRIGHT',
+        description: 'turquoise, sky blue and white tones in a bright, clear palette',
+    }),
 ])
+
+/** Directions that end up as the same skin to whoever looks at it: three in a row were dark and reddish, each with another name. */
+const FAMILY: Readonly<Record<ChromaticDirectionId, 'RED' | 'NEUTRAL' | 'CONTRAST' | 'COOL'>> = Object.freeze({
+    WARM_DARK: 'RED',
+    WARM_SATURATED: 'RED',
+    DARK_SATURATED: 'RED',
+    VIVID_ACCENTED: 'RED',
+    EARTHY: 'NEUTRAL',
+    PALE: 'NEUTRAL',
+    DESATURATED: 'NEUTRAL',
+    HIGH_CONTRAST: 'CONTRAST',
+    COOL_DEEP: 'COOL',
+    COOL_BRIGHT: 'COOL',
+})
 
 export const CHROMATIC_DIRECTION_BY_ID: Readonly<Record<ChromaticDirectionId, ChromaticDirection>> = Object.freeze(
     Object.fromEntries(CHROMATIC_DIRECTIONS.map((direction) => [direction.id, direction])) as Record<
@@ -76,7 +100,7 @@ function stableIndex(value: string, length: number): number {
 
 /**
  * Resolves a stable high-level palette direction for Skin only. This deliberately has no runtime
- * randomness; it skips the direction of the latest adopted Skin evolution, when one was recorded,
+ * randomness; it skips the whole family of the latest adopted Skin evolution, when one was recorded,
  * but does not inspect the rendered colours.
  */
 export function resolveChromaticDirection(input: {
@@ -85,7 +109,7 @@ export function resolveChromaticDirection(input: {
     previousDirectionId?: ChromaticDirectionId
 }): ChromaticDirection | null {
     if (input.evolutionTargetId !== 'SKIN_AND_COVERING') return null
-    const candidates = CHROMATIC_DIRECTIONS.filter((direction) => direction.id !== input.previousDirectionId)
+    const candidates = CHROMATIC_DIRECTIONS.filter(({ id }) => !input.previousDirectionId || FAMILY[id] !== FAMILY[input.previousDirectionId])
     return candidates[
         stableIndex(`chromatic-direction:${input.evolutionTargetId}:${input.seed ?? ''}`, candidates.length)
     ]!

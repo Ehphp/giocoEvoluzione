@@ -32,15 +32,16 @@ export type EvolutionLineageContext = Readonly<{
     family: EvolutionTargetFamily
     /** Latest adopted semantic state of this exact target, if a continuation needs it. */
     currentTargetState: EvolutionLineageEntry | null
-    /** The same adaptation again on the same part: that state grows into its next stage instead of making room for another. Never skin, body and tail, see below. The back does it twice, then takes a new form. */
+    /** The same adaptation again on the same part: that state grows into its next stage instead of making room for another. Never skin, body, legs and tail, see below. The back does it twice, then takes a new form. */
     isMaturing: boolean
 }>
 
 /**
  * These take another form every time. Skin and tail have one adaptation only and would stay the same for ever: four tails out of
- * six were the tail of the parent, 3 to 6% larger. A body that grows twice the same way ends as a ball.
+ * six were the tail of the parent, 3 to 6% larger. A body that grows twice the same way ends as a ball, and legs got webs or spikes as
+ * their "one new trait".
  */
-const NEVER_MATURING: ReadonlySet<EvolutionTargetId> = new Set<EvolutionTargetId>(['SKIN_AND_COVERING', 'TAIL', 'BODY_SHAPE'])
+const NEVER_MATURING: ReadonlySet<EvolutionTargetId> = new Set<EvolutionTargetId>(['SKIN_AND_COVERING', 'TAIL', 'BODY_SHAPE', 'LIMBS_AND_FEET'])
 
 /** The back answers one need only as well, but it can still widen. After this many stages it takes a new form. */
 const ONE_NEED_TARGETS: ReadonlySet<EvolutionTargetId> = new Set<EvolutionTargetId>(['DORSAL_STRUCTURES'])
@@ -122,7 +123,7 @@ export function describeCurrentTargetState(context: EvolutionLineageContext): st
     if (context.isMaturing)
         return `${carried} This evolution is the next stage of that same structure, in the same line of descent. Keep its kind, its place, its material and its main colours, so that anyone recognises where it comes from, and take it clearly further: larger or longer, better articulated, more specialised for the need, with exactly one new trait that grows out of it. The change is obvious at first glance. Never replace it with another kind of structure.`
 
-    if (context.evolutionTargetId === 'TAIL' || context.evolutionTargetId === 'BODY_SHAPE')
+    if (NEVER_MATURING.has(context.evolutionTargetId) && context.evolutionTargetId !== 'SKIN_AND_COVERING')
         return `${carried} This is minimal semantic continuity only; the supplied source image remains the complete visual state. Introduce a new, substantial, independently readable morphological mutation on this target, with another silhouette, that takes the place of the one it carries. Of the old one only colours or markings remain: do not merely enlarge, decorate, refine or recolour it.`
 
     return [

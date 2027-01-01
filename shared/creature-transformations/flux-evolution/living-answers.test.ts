@@ -52,8 +52,8 @@ describe('how a need is answered', () => {
     })
 
     it('keeps what a part could do while it matures', () => {
-        expect(planFor('LONG_LEGS', [drawn(2, 'LONG_LEGS', { abilities: { SWIM: 2 } })]).abilities).toEqual({ SWIM: 2 })
-        expect(planFor('LONG_LEGS', [drawn(2, 'LONG_LEGS')]).abilities).toEqual({})
+        expect(planFor('KEEN_EARS', [drawn(2, 'KEEN_EARS', { abilities: { SWIM: 2 } })]).abilities).toEqual({ SWIM: 2 })
+        expect(planFor('KEEN_EARS', [drawn(2, 'KEEN_EARS')]).abilities).toEqual({})
     })
 
     it('leaves only the surface to the inspiration once the form is given', () => {
@@ -65,14 +65,20 @@ describe('how a need is answered', () => {
 describe('the same part evolved again', () => {
     it('matures when the need is the same: no other answer, no new body, no search for novelty', () => {
         for (let index = 0; index < 40; index += 1) {
-            const plan = planFor('LONG_LEGS', [drawn(2, 'LONG_LEGS')], `seed-${index}`)
+            const plan = planFor('KEEN_EARS', [drawn(2, 'KEEN_EARS')], `seed-${index}`)
             expect(plan.lineage.isMaturing).toBe(true)
             expect(plan.livingAnswer).toBeUndefined()
             expect(plan.capability).toBe('ANATOMICAL_MUTATION')
             expect(plan.noveltyReferences).toEqual([])
         }
-        const { lineage } = planFor('LONG_LEGS', [drawn(2, 'LONG_LEGS')])
-        expect(describeCurrentTargetState(lineage)).toMatch(/LONG_LEGS v2.*next stage of that same structure/)
+        const { lineage } = planFor('KEEN_EARS', [drawn(2, 'KEEN_EARS')])
+        expect(describeCurrentTargetState(lineage)).toMatch(/KEEN_EARS v2.*next stage of that same structure/)
+    })
+
+    it('never matures legs: their one new trait was a web or a spike', () => {
+        const plan = planFor('LONG_LEGS', [drawn(2, 'LONG_LEGS')])
+        expect(plan.lineage.isMaturing).toBe(false)
+        expect(describeCurrentTargetState(plan.lineage)).toContain('takes the place of the one it carries')
     })
 
     it('changes when the need is another one, or was not recorded', () => {
