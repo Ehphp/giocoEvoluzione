@@ -255,7 +255,9 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   bars arrive through `hud.ts`, a few times a second and only when a visible number changed.
 - **One thumb plays the whole game**, either one, on an upright phone. Drag moves, past the ring is a
   sprint, lifting stops (that is how a creature eats and goes home). There is no other gesture: a tap
-  was tried and nobody could do it on the run.
+  was tried and nobody could do it on the run. Within the inner circle there is one quiet pace (`run-input.ts`), worked out from the body
+  and just under `QUIET_SPEED`: as a ramp nobody could stay in it. If it is still hard to go quietly, widen the circle, never raise the limit,
+  which is a rule and belongs to the bots too.
 - **Striking and dodging are instinct** (`actOnInstinct` in `player-aids.ts`): whoever the creature is
   steered into gets struck, and a blow it sees coming is dodged if it has the breath. The player's skill
   is where to go, what to see and when to spend breath. Never dodge what the player could not perceive.

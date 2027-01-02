@@ -35,7 +35,7 @@ const RULES = [
     'Più resti fuori, più predatori arrivano.',
     'Una preda che diventa Ariete o Coriaceo risponde ai morsi anche da ferma, se li vede arrivare e ha fiato.',
     'Chi pesa di più non si fa spostare, e la sua carica respinge più lontano.',
-    'Muoviti piano per non farti sentire. Nell\u2019erba alta sparisci.',
+    'Resta nel cerchio piccolo per andare piano e non farti sentire. Nell\u2019erba alta sparisci.',
     'Le altre frecce: verde il cibo, rossa un predatore, chiara una preda.',
     'La stagione cambia ogni dieci minuti, uguale per tutti, anche mentre giochi.',
     'Ciò che mangi e chi combatti danno DNA diverso: colora la barra Adattamento e decide cosa ti viene proposto.',

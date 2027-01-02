@@ -194,6 +194,16 @@ describe('SurvivalScreen', () => {
         expect(input.joystick.x).toBeGreaterThan(0)
         touch('pointerup', 260)
         expect(input).toMatchObject({ joystick: { x: 0, y: 0 }, isSprintPushed: false })
+
+        // The zone has no width here, so every landing is off centre, as near the edge of a phone.
+        const push = () => Math.hypot(input.joystick.x, input.joystick.y)
+        touch('pointerdown', 200)
+        expect(push()).toBeCloseTo(input.quietShare)
+        touch('pointermove', 204)
+        expect(push()).toBeCloseTo(input.quietShare)
+        touch('pointermove', 215)
+        expect(push()).toBeCloseTo(1)
+        touch('pointerup', 215)
     })
 
     it('pauses behind the leave question and resumes on staying', async () => {

@@ -1,3 +1,4 @@
+import { QUIET_SPEED } from '../../shared/survival/perception.ts'
 import type { CreatureCommand, MutationId, Vector } from '../../shared/survival/types.ts'
 
 /** What the thumbs and the keyboard are asking for right now, read by the loop once per tick. */
@@ -7,6 +8,8 @@ export type RunInput = {
     /** The thumb is past the ring. Running is part of steering, so the other thumb is free to act. */
     isSprintPushed: boolean
     isSprintKeyHeld: boolean
+    /** The push, 0 to 1, that moves this very creature just under the speed it is heard from. */
+    quietShare: number
     /** Ticks a press is still remembered for, so one that lands a moment early is not lost. */
     strikeTicks: number
     dodgeTicks: number
@@ -41,11 +44,24 @@ const JOYSTICK_DEAD_ZONE = 0.14
 /** Shares of the radius. Two thresholds, so a thumb on the line does not flicker in and out. */
 const SPRINT_STARTS_AT = 1.3
 const SPRINT_ENDS_AT = 1.08
-/** Past this the ring follows the thumb. */
-const JOYSTICK_LEASH = 1.6
+/** Past this the ring follows the thumb. Short, or slowing down after a sprint is a long way back. */
+const JOYSTICK_LEASH = 1.4
+
+/**
+ * Up to here the creature goes quietly, at one pace. As a ramp, silence was four millimetres with no edge one could see or
+ * feel, and nobody could stay in them. Two thresholds, as for the sprint.
+ */
+const QUIET_ENDS_AT = 0.78
+const QUIET_STARTS_AT = 0.7
+/** Just under the limit, so that rounding never makes a noise. */
+const QUIET_MARGIN = 0.95
+/** Before the body of the run is known: right for the fastest of the three species. */
+const USUAL_QUIET_SHARE = 0.5
+/** How far a thumb moves, in shares of the radius, before where it landed stops counting. */
+const SETTLED_AT = 0.2
 
 export function createRunInput(): RunInput {
-    return { joystick: STILL, keyboard: STILL, isSprintPushed: false, isSprintKeyHeld: false, strikeTicks: 0, dodgeTicks: 0, evolve: null }
+    return { joystick: STILL, keyboard: STILL, isSprintPushed: false, isSprintKeyHeld: false, quietShare: USUAL_QUIET_SHARE, strikeTicks: 0, dodgeTicks: 0, evolve: null }
 }
 
 export function pressStrike(input: RunInput) {
@@ -56,13 +72,33 @@ export function pressDodge(input: RunInput) {
     input.dodgeTicks = PRESS_MEMORY_TICKS
 }
 
-/** Turns a drag into a direction of length 0 to 1, growing smoothly from the edge of the dead zone. */
-export function joystickVector(dx: number, dy: number, radius: number): Vector {
-    const travel = Math.min(1, Math.hypot(dx, dy) / radius)
+/** What `quietShare` is for a body: a fast one has to be pushed less. */
+export function quietShareOf(walkSpeed: number): number {
+    return Math.min(1, QUIET_SPEED * QUIET_MARGIN / walkSpeed)
+}
 
+export function isPushedQuietly(travel: number, wasQuiet: boolean): boolean {
+    return travel < (wasQuiet ? QUIET_ENDS_AT : QUIET_STARTS_AT)
+}
+
+/**
+ * Near the edge of the screen the ring cannot be centred on the thumb, which lands already pushed. Until it really moves
+ * the push counts as a quiet one: nobody asked to be heard.
+ */
+export function settledTravel(travel: number, hasSettled: boolean): number {
+    return hasSettled ? travel : Math.min(travel, QUIET_STARTS_AT)
+}
+
+export function hasMovedFrom(landing: Vector, thumb: Vector, radius: number): boolean {
+    return Math.hypot(thumb.x - landing.x, thumb.y - landing.y) >= SETTLED_AT * radius
+}
+
+/** Turns a drag into a direction of length 0 to 1: one quiet pace, then quickly up to a full walk. */
+export function joystickVector(dx: number, dy: number, travel: number, isQuiet: boolean, quietShare: number): Vector {
     if (travel <= JOYSTICK_DEAD_ZONE) return STILL
 
-    const length = (travel - JOYSTICK_DEAD_ZONE) / (1 - JOYSTICK_DEAD_ZONE)
+    const rise = Math.min(1, Math.max(0, (travel - QUIET_STARTS_AT) / (1 - QUIET_STARTS_AT)))
+    const length = isQuiet ? quietShare : quietShare + (1 - quietShare) * rise
     const angle = Math.atan2(dy, dx)
 
     return { x: Math.cos(angle) * length, y: Math.sin(angle) * length }
@@ -117,9 +153,9 @@ export function takeCommand(input: RunInput): CreatureCommand {
     return command
 }
 
-/** Lets go of every control. A mutation already picked is a decision, not a held button: it stays. */
+/** Lets go of every control. A mutation already picked is a decision, not a held button: it stays, and so does the body. */
 export function resetInput(input: RunInput) {
-    Object.assign(input, createRunInput(), { evolve: input.evolve })
+    Object.assign(input, createRunInput(), { evolve: input.evolve, quietShare: input.quietShare })
 }
 
 /** Space on a focused button already presses that button. */

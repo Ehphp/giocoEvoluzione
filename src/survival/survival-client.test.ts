@@ -8,7 +8,8 @@ import { IDLE_COMMAND } from '../../shared/survival/simulation'
 import { createWorldMap } from '../../shared/survival/world-map'
 import { advanceClock } from './fixed-clock'
 import { actOnInstinct, aimStrike, findPointers } from './player-aids'
-import { createRunInput, isPushedToSprint, joystickVector, keyboardVector, listenToKeyboard, pressStrike, readMovement, takeCommand, trailingBase } from './run-input'
+import { QUIET_SPEED } from '../../shared/survival/perception'
+import { createRunInput, isPushedQuietly, isPushedToSprint, joystickVector, keyboardVector, listenToKeyboard, pressStrike, quietShareOf, readMovement, resetInput, takeCommand, trailingBase } from './run-input'
 import { cameraFocus, cameraZoom } from './scene/camera'
 import { placeOnEdge } from './scene/edge'
 
@@ -42,13 +43,35 @@ describe('movement input', () => {
     })
 
     it('ignores a resting thumb and caps a long drag', () => {
-        expect(joystickVector(4, 3, 60)).toEqual({ x: 0, y: 0 })
-        const far = joystickVector(300, 0, 60)
+        expect(joystickVector(4, 3, 0.08, true, 0.5)).toEqual({ x: 0, y: 0 })
+        const far = joystickVector(300, 0, 5, false, 0.5)
         expect(far.x).toBeCloseTo(1)
         expect(far.y).toBeCloseTo(0)
-        const half = joystickVector(0, 30, 60)
-        expect(half.y).toBeGreaterThan(0)
-        expect(half.y).toBeLessThan(0.6)
+    })
+
+    it('goes at one quiet pace, under the speed it is heard from, whatever the body', () => {
+        for (const walkSpeed of [90, 185, 190, 230]) {
+            for (const travel of [0.15, 0.4, 0.77]) {
+                const { y } = joystickVector(0, 1, travel, isPushedQuietly(travel, true), quietShareOf(walkSpeed))
+                expect(y * walkSpeed).toBeLessThanOrEqual(QUIET_SPEED)
+                expect(y * walkSpeed).toBeGreaterThan(QUIET_SPEED * 0.85)
+            }
+        }
+    })
+
+    it('is heard past the inner circle, without flickering on the line', () => {
+        expect([0.75, 0.78].map((travel) => isPushedQuietly(travel, true))).toEqual([true, false])
+        expect([0.75, 0.69].map((travel) => isPushedQuietly(travel, false))).toEqual([false, true])
+        const walks = [0.75, 0.9, 1].map((travel) => joystickVector(0, 1, travel, false, 0.5).y)
+        expect(walks).toEqual([...walks].sort())
+        expect(walks[2]).toBeCloseTo(1)
+    })
+
+    it('keeps the quiet pace of a body through a pause', () => {
+        const input = createRunInput()
+        input.quietShare = 0.42
+        resetInput(input)
+        expect(input.quietShare).toBe(0.42)
     })
 
     it('normalises diagonals, cancels opposites and does not double up on arrows', () => {
@@ -98,7 +121,7 @@ describe('commands', () => {
     it('drags the ring along with a thumb that wanders off', () => {
         expect(trailingBase({ x: 100, y: 100 }, { x: 160, y: 100 }, 50)).toEqual({ x: 100, y: 100 })
         const base = trailingBase({ x: 100, y: 100 }, { x: 300, y: 100 }, 50)
-        expect(300 - base.x).toBeCloseTo(80)
+        expect(300 - base.x).toBeCloseTo(70)
     })
 })
 

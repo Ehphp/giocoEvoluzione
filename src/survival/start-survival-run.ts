@@ -7,7 +7,7 @@ import { createWorldMap } from '../../shared/survival/world-map.ts'
 import { advanceClock } from './fixed-clock.ts'
 import { buildHud, isSameHud, type SurvivalHud } from './hud.ts'
 import { actOnInstinct, aimStrike, findPointers } from './player-aids.ts'
-import { readMovement, takeCommand, type RunInput } from './run-input.ts'
+import { quietShareOf, readMovement, takeCommand, type RunInput } from './run-input.ts'
 import type { CreatureLook } from './scene/creature-look.ts'
 import type { Scenery } from './scene/scenery.ts'
 import { createSurvivalScene } from './scene/survival-scene.ts'
@@ -81,6 +81,7 @@ export async function startSurvivalRun({ host, seed, species, traits, abilities,
     let hasStarted = false
     let countedFrames = 0
     let countedSeconds = 0
+    input.quietShare = quietShareOf(match.player.body.locomotion.walkSpeed)
 
     function reportHud() {
         const hud = buildHud(match)
@@ -94,6 +95,7 @@ export async function startSurvivalRun({ host, seed, species, traits, abilities,
         previous = match.state
         const command = actOnInstinct(takeCommand(input), match.player, percept)
         match = stepMatch(match, aimStrike(command, match.player, percept), readClimate())
+        input.quietShare = quietShareOf(match.player.body.locomotion.walkSpeed)
         percept = perceive(match.player, match.state.creatures, match.map)
         scene.react(match.state.events)
         for (const moment of momentsOf(match.state.events, match.state, match.map)) onMoment(moment)

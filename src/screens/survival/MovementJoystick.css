@@ -43,6 +43,19 @@
     border-style: solid;
 }
 
+/* Inside this circle nobody hears the creature. As wide as `QUIET_ENDS_AT` in run-input.ts. */
+.survival-joystick__base::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--ev-joystick-size) * .11 - var(--ev-stroke-width));
+    border: var(--ev-stroke-width) solid var(--ev-stroke-light-soft);
+    border-radius: 50%;
+}
+
+.survival-joystick__base[data-quiet]::after {
+    border-color: var(--ev-player-light);
+}
+
 .survival-joystick__knob {
     width: var(--ev-joystick-knob-size);
     height: var(--ev-joystick-knob-size);
@@ -50,6 +63,12 @@
     background: var(--ev-grad-cream);
     box-shadow: var(--ev-shadow-sm), var(--ev-lip-cream);
     transform: translate(var(--joystick-knob-x, 0), var(--joystick-knob-y, 0));
+    transition: opacity var(--ev-dur-fast) var(--ev-ease);
+}
+
+/* A light touch, for a light step. */
+.survival-joystick__base[data-quiet] .survival-joystick__knob {
+    opacity: .55;
 }
 
 /* Sideways the bottom centre is where the creature's own messages go. */
