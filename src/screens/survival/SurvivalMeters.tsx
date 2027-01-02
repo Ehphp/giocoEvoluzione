@@ -35,7 +35,6 @@ const STATUS_LABELS: Readonly<Record<Exclude<HudStatus, 'NEW_SEASON' | null>, st
     HOT: 'Fa caldo: riprendi fiato all\u2019ombra',
     RAINING: 'Piove: i passi si sentono meno',
     SWAMP_EDGE: 'Palude: nella nebbia si vede meno lontano',
-    IN_MARSH: 'L’acqua ti rallenta e fa rumore',
 }
 
 /** What changes slowly, and what is at stake. Breath changes fast, so it is drawn around the creature, where the eyes are. */

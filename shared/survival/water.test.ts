@@ -9,7 +9,8 @@ import { noiseRange } from './perception.ts'
 import { MILD_CLIMATE, climateAt, timeInSeason } from './seasons.ts'
 import { IDLE_COMMAND, PLAYER_ID, availableActions, createSurvivalState, stepSurvival } from './simulation.ts'
 import type { CreatureState, River, SurvivalState, WorldMap } from './types.ts'
-import { asideOf, canDrink, isFrozen, isWading, nearestDrink, pointAlong, poolsNow, walkingDistance } from './water.ts'
+import { asideOf, pointAlong } from './river-line.ts'
+import { canDrink, isFrozen, isWading, nearestDrink, poolsNow, walkingDistance } from './water.ts'
 import { createWorldMap } from './world-map.ts'
 
 const BODY = 26

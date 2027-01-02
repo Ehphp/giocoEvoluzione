@@ -1,12 +1,10 @@
 import { clamp, distanceBetween, shortestTurn } from './geometry.ts'
 import { near } from './near.ts'
-import { headingAshore, isInDeep, isInMarsh, isOnIce, isWading, keepOnBank } from './water.ts'
+import { headingAshore, isInDeep, isOnIce, isWading, keepOnBank } from './water.ts'
 import type { LocomotionProfile, Vector, WorldMap } from './types.ts'
 
 const GRASS_SPEED = 0.72
 const WADING_SPEED = 0.68
-/** The same in a marsh, for whoever can swim. */
-const PADDLING_SPEED = 0.95
 /** On the ice: starting, stopping and turning, as a share of what they are on the ground. */
 const ICE_GRIP = 0.35
 /** How fast the current takes whoever cannot swim, or no longer can, back to the bank. */
@@ -25,10 +23,6 @@ function approach(current: number, target: number, step: number): number {
 
 function isInGrass(position: Vector, map: WorldMap): boolean {
     return near(map.grass, position, 0).some((patch) => distanceBetween(position, patch.position) < patch.radius * map.climate.grassCover)
-}
-
-function wadingSpeed(position: Vector, { swimSpeed }: LocomotionProfile, map: WorldMap): number {
-    return swimSpeed > 0 && isInMarsh(position, map) ? PADDLING_SPEED : WADING_SPEED
 }
 
 /** Slides a body out of whatever it overlaps, so a graze follows the trunk instead of sticking. The deep stops whoever is not `isAfloat`. */
@@ -104,7 +98,7 @@ export function moveBody(
     isSpent = false,
 ): Motion {
     if (map.river && motion.isSwimming && (isSpent || profile.swimSpeed === 0)) {
-        return glide(motion, headingAshore(motion.position, map.river), DRIFT_SPEED, profile, map, seconds)
+        return glide(motion, headingAshore(motion.position, map), DRIFT_SPEED, profile, map, seconds)
     }
 
     const grip = isOnIce(motion.position, map) ? ICE_GRIP : 1
@@ -118,7 +112,7 @@ export function moveBody(
     // Facing away from the wanted direction is a reason to slow down and turn, not to run off.
     const alignment = Math.max(0, Math.cos(wantedTurn - turn))
     const topSpeed = motion.isSwimming ? profile.swimSpeed * input : isSprinting ? profile.sprintSpeed : profile.walkSpeed * input
-    const targetSpeed = isMoving ? topSpeed * alignment * (motion.isInGrass ? GRASS_SPEED : 1) * (motion.isWading ? wadingSpeed(motion.position, profile, map) : 1) : 0
+    const targetSpeed = isMoving ? topSpeed * alignment * (motion.isInGrass ? GRASS_SPEED : 1) * (motion.isWading ? WADING_SPEED : 1) : 0
     const rate = (targetSpeed > motion.speed ? profile.acceleration : profile.braking) * grip
     const speed = approach(motion.speed, targetSpeed, rate * seconds)
 

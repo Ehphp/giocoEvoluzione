@@ -76,10 +76,11 @@ Geografia fissa, natura diversa a ogni partita. Una regione alla volta, e la suc
 - [x] Bosco largo il doppio, con solo la zona del giocatore attiva.
 - [x] Prova su un telefono vero: una partita, fluida. Da riguardare con la pioggia e a telefono caldo.
 - [ ] Il predatore riporta 120 un po' meno di prima (41% contro 49% con i bot): guardare le partite vere.
-- [ ] In palude il predatore soffre l'autunno (33% con i bot, 64 partite): riguardarlo con più partite.
+- [ ] In palude il predatore che non nuota fa fatica (35% con i bot, 33% d'estate), l'onnivoro che nuota sta largo (62%): riguardarli con partite vere.
 - [x] Geografia fissa: bosco e palude al loro posto, un fiume che li attraversa, guadi e confine che si spostano.
 - [x] Palude: costruita e provata, una partita, fluida.
-- [ ] Più fiumi insieme, quando una regione ne avrà bisogno: oggi le regole ne conoscono uno.
+- [x] La palude è diventata un delta. Resta da provarlo su un telefono.
+- [x] Più fiumi insieme: i rami del delta.
 - [ ] Illustrazioni proprie della palude: oggi sono quelle del bosco, tinte, più le tife disegnate dal codice.
 - [ ] Planisfero, nuove tane, regione che influenza i cuccioli.
 - [ ] Savana, montagna, giungla, tundra.

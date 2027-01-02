@@ -8,7 +8,9 @@ import { createRandom } from './random.ts'
 import { MILD_CLIMATE } from './seasons.ts'
 import { IDLE_COMMAND, PLAYER_ID, TICKS_PER_SECOND, createSurvivalState, stepSurvival } from './simulation.ts'
 import type { SurvivalState, Vector, WorldMap } from './types.ts'
-import { asideOf, bearingTo, pointAlong } from './water.ts'
+import { asideOf, pointAlong } from './river-line.ts'
+import { bearingTo, isClearOfRiver, isInDeep, walkingDistance } from './water.ts'
+import { islandAt, routeBetween } from './waterways.ts'
 import { createWorldMap } from './world-map.ts'
 
 /** Takes the player somewhere else, as a long walk would. */
@@ -72,12 +74,39 @@ describe('the lay of the land', () => {
         expect(sightAt({ x: 2000, y: 2000 }, map)).toBeLessThan(sightAt(map.spawn, map))
     })
 
-    it('leaves a dry way between the marshes, and nothing to eat under water', () => {
+    it('opens the river into arms that make islands, none of them closed to whoever walks', () => {
+        for (let seed = 1; seed <= 16; seed += 1) {
+            const map = createWorldMap(seed)
+            const dry = Array.from({ length: 34 * 34 }, (_, index) => ({ x: (index % 34 + 0.5) * 200, y: (Math.floor(index / 34) + 0.5) * 200 }))
+                .filter((place) => isClearOfRiver(place, 40, map))
+            const home = islandAt(map.spawn, map)
+
+            expect(new Set(dry.map((place) => islandAt(place, map))).size).toBeGreaterThan(15)
+            expect(dry.filter((place) => islandAt(place, map) !== home && !routeBetween(map.spawn, place, map))).toEqual([])
+        }
+    })
+
+    it('makes the way longer on foot than by swimming, and leaves everything to eat on dry ground', () => {
         for (const map of maps) {
-            const marshes = map.pools.filter(({ kind }) => kind === 'MARSH')
-            expect(marshes.length).toBeGreaterThan(80)
-            expect(marshes.every((one) => marshes.every((other) => one === other || distanceBetween(one.position, other.position) >= one.radius + other.radius + 69))).toBe(true)
-            expect(map.foodSites.some(({ position }) => marshes.some((marsh) => distanceBetween(marsh.position, position) < marsh.radius))).toBe(false)
+            const [here, there] = [{ x: 3250, y: 3350 }, { x: 2500, y: 6200 }]
+            expect(walkingDistance(here, there, map)).toBeGreaterThan(walkingDistance(here, there, map, true))
+            expect(map.foodSites.every(({ position }) => isClearOfRiver(position, 30, map))).toBe(true)
+            expect(map.obstacles.every(({ position, radius }) => isClearOfRiver(position, radius + 60, map))).toBe(true)
+        }
+    })
+
+    it('carries ashore whoever cannot swim, from any arm', () => {
+        const map = { ...maps[0]!, obstacles: [] }
+        const start = createMatch(map, 'GRAZER').state
+
+        for (const arm of map.channels!) {
+            const deep = [0.3, 0.45, 0.6, 0.75].map((share) => pointAlong(arm, arm.span[0] + (arm.span[1] - arm.span[0]) * share, 0))
+                .filter((place) => isInDeep(place, map) && place.x > 100 && place.y > 100 && place.y < map.height - 100)
+            for (const position of deep) {
+                let state: SurvivalState = { ...start, creatures: [{ ...start.creatures[0]!, position, heading: 0 }] }
+                for (let tick = 0; tick < 80; tick += 1) state = stepSurvival({ ...state, creatures: state.creatures.filter(({ id }) => id === PLAYER_ID) }, new Map([[PLAYER_ID, IDLE_COMMAND]]), map)
+                expect(isInDeep(state.creatures[0]!.position, map)).toBe(false)
+            }
         }
     })
 

@@ -32,8 +32,8 @@ export type River = Readonly<{
     fords: readonly Ford[]
 }>
 
-/** Shallow water. A pond shrinks in the heat, a puddle is only there when it has rained, a marsh is wide and always there. */
-export type PoolKind = 'POND' | 'PUDDLE' | 'MARSH'
+/** Shallow water. A pond shrinks in the heat, a puddle is only there when it has rained. */
+export type PoolKind = 'POND' | 'PUDDLE'
 export type Pool = Readonly<{ kind: PoolKind; position: Vector; radius: number }>
 
 export type RegionId = 'FOREST' | 'SWAMP'
@@ -84,6 +84,8 @@ export type WorldMap = Readonly<{
     grass: readonly GrassPatch[]
     foodSites: readonly FoodSite[]
     river: River | null
+    /** The arms it opens into, where there is a delta: each begins, and may end, in the water of another. */
+    channels?: readonly River[]
     pools: readonly Pool[]
     /** Left out, it is all forest. */
     regions?: Regions

@@ -1,10 +1,10 @@
 import { Container, Graphics, MeshSimple, Sprite, type Texture } from 'pixi.js'
 
 import type { Pool, River } from '../../../shared/survival/types.ts'
-import { pointAlong } from '../../../shared/survival/water.ts'
+import { pointAlong } from '../../../shared/survival/river-line.ts'
 import { SCENE_PALETTE } from '../scene/scene-palette.ts'
 import type { ForestAtlas } from './forest-frames.ts'
-import { riverStrip } from './river-strip.ts'
+import { riverStrip, type RiverPart } from './river-strip.ts'
 
 export function paintPool({ kind, radius, position }: Pool, texture: Texture) {
     const view = new Container()
@@ -13,7 +13,6 @@ export function paintPool({ kind, radius, position }: Pool, texture: Texture) {
     sprite.anchor.set(0.5)
     // Size the actual waterline, leaving only the feathered fringe outside it.
     sprite.width = sprite.height = radius * (kind === 'POND' ? 2.55 : 2.72)
-    if (kind === 'MARSH') sprite.tint = SCENE_PALETTE.marshTint
     const ring = new Graphics().ellipse(0, 0, radius * 0.36, radius * 0.18)
         .stroke({ color: SCENE_PALETTE.snow, width: 1.5 })
     ring.position.set(-radius * 0.18, radius * 0.09)
@@ -31,14 +30,28 @@ export function paintPool({ kind, radius, position }: Pool, texture: Texture) {
     }
 }
 
+type Strip = Readonly<{ view: Container; resize: (halfWidth: number) => void }>
+
+function layStrip(river: River, texture: Texture, part: RiverPart): Strip {
+    const { vertices, uvs, indices, resize } = riverStrip(river, part)
+    const view = new MeshSimple({ texture, vertices, uvs, indices })
+    view.autoUpdate = false
+    const geometry = view.geometry
+    view.once('destroyed', () => geometry.destroy())
+
+    return {
+        view,
+        resize(halfWidth) {
+            resize(halfWidth)
+            geometry.getBuffer('aPosition').update()
+        },
+    }
+}
+
 export function paintRiver(river: River, texture: Texture, atlas: ForestAtlas) {
-    const view = new Container()
-    const { vertices, uvs, indices, resize } = riverStrip(river)
-    const surface = new MeshSimple({ texture, vertices, uvs, indices })
-    surface.autoUpdate = false
-    const geometry = surface.geometry
-    surface.once('destroyed', () => geometry.destroy())
-    view.addChild(surface)
+    const water = new Container()
+    const [banks, surface] = (['WHOLE', 'WATER'] as const).map((part) => layStrip(river, texture, part)) as [Strip, Strip]
+    water.addChild(surface.view)
 
     // A broken line across each shallow reach. The stones are landmarks, never obstacles.
     const frame = atlas.variantsOf('rock-small')[0]!
@@ -47,17 +60,18 @@ export function paintRiver(river: River, texture: Texture, atlas: ForestAtlas) {
             const stone = atlas.draw(frame, { scale: i % 2 ? 0.16 : 0.21 })
             stone.scale.y *= 0.66
             stone.alpha = 0.91
-            view.addChild(stone)
+            water.addChild(stone)
             return { stone, along: at + halfLength * shift, across: (i - 3) * 0.255 }
         }))
     let previous = 0
     return {
-        view,
+        banks: banks.view,
+        water,
         setWidth(halfWidth: number) {
             if (previous === halfWidth) return
             previous = halfWidth
-            resize(halfWidth)
-            surface.geometry.getBuffer('aPosition').update()
+            banks.resize(halfWidth)
+            surface.resize(halfWidth)
             for (const { stone, along, across } of stones) stone.position.copyFrom(pointAlong(river, along, across * halfWidth))
         },
     }

@@ -95,20 +95,21 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
 - Il mondo diventerà di tre regioni per due: tundra, montagna e savana a nord; palude, bosco e giungla a sud. Oggi ci sono palude e bosco,
   13600 × 6800 unità, con la tana al centro del bosco. Il confine è a circa 18 secondi di cammino verso ovest.
 - Sempre uguali: le regioni, il fiume, la tana. Diversi a ogni partita: guadi, alberi, cibo, acquitrini, e di poco la linea del confine.
-- Il fiume entra da nord-est, passa sopra la tana e attraversa la palude. Non si allarga: a dare l'acqua alla palude sono gli acquitrini.
-- In palude: acqua bassa ovunque con terra asciutta in mezzo, canne, nebbia che accorcia la vista di tutti del 28%, niente corridori ma
-  animali corazzati, predatori che nuotano. Chi sa nuotare negli acquitrini quasi non rallenta; gli altri passano piano o girano intorno.
-- Quante partite dei bot riportano 120. Nel mondo intero, dalla tana (96 partite): preda 56%, predatore 40%, onnivoro 55%. Con la tana in
-  mezzo alla palude (96 senza stagione, 64 per stagione):
+- Il fiume entra da nord-est, passa sopra la tana e in palude si apre in un delta: 18 rami che si dividono e si ritrovano, e fanno della terra
+  una ventina di isole. I rami sono profondi, con almeno un guado per tratto, in un punto diverso a ogni partita. Chi nuota taglia dritto.
+  La prima versione, tante pozze tonde, non sembrava una palude.
+- In palude anche: canne, nebbia che accorcia la vista di tutti del 28%, niente corridori ma animali corazzati, predatori che nuotano.
+  D'inverno i rami gelano e si passa ovunque.
+- Quante partite dei bot riportano 120. Nel mondo intero, dalla tana (96 partite): preda 60%, predatore 38%, onnivoro 57%. Con la tana in
+  mezzo al delta (96 senza stagione, 64 per stagione):
 
 | | Senza stagioni | Primavera | Estate | Autunno | Inverno |
 | --- | --- | --- | --- | --- | --- |
-| Preda | 45% | 55% | 41% | 47% | 61% |
-| Predatore | 45% | 48% | 47% | 33% | 55% |
-| Onnivoro | 42% | 41% | 44% | 45% | 50% |
+| Preda | 42% | 42% | 53% | 42% | 58% |
+| Predatore | 35% | 52% | 33% | 38% | 52% |
+| Onnivoro (nuota) | 62% | 64% | 67% | 73% | 56% |
 
-- Si guarda con `?ui-preview=survival-scenery&den=6900,1500` (sul confine) o `den=3000,2500` (in palude).
-- Provata in una partita: gira bene.
+- Si guarda con `?ui-preview=survival-scenery&den=6900,1500` (sul confine) o `den=3250,3350` (nel delta), e `&diet=GRAZER` per chi non nuota.
 
 ## Stagioni (in prova)
 

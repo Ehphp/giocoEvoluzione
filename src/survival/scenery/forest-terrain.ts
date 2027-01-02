@@ -158,7 +158,7 @@ function growFerns(atlas: ForestAtlas, map: WorldMap, area: Area, random: Random
         const scale = randomBetween(random, 0.7, 1)
         const isTaken = at.x < 40 || at.x > map.width - 40 || at.y < 60 || at.y > map.height - 30
             || isWithin(at, map.spawn, CLEARANCE.den)
-            || !isClearOfRiver(at, CLEARANCE.obstacle, map.river)
+            || !isClearOfRiver(at, CLEARANCE.obstacle, map)
             || near(map.pools, at, CLEARANCE.obstacle).some(({ position, radius }) => isWithin(at, position, radius + CLEARANCE.obstacle))
             || near(map.foodSites, at, CLEARANCE.food).some(({ position }) => isWithin(at, position, CLEARANCE.food))
             || near(map.grass, at, 20).some(({ position, radius }) => isWithin(at, position, radius + 20))

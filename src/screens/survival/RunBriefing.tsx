@@ -28,7 +28,7 @@ const RULES = [
     'Se il cibo finisce perdi vita. Se finisce la vita la partita è persa.',
     'Torna alla tana, freccia dorata, e fermati: l\u2019energia è al sicuro e serve a far nascere e crescere i cuccioli. Se muori ne salvi un terzo.',
     'Quando hai sete, freccia azzurra, fermati accanto all\u2019acqua: a secco il fiato torna piano. Il fiume si passa dai guadi, dove l\u2019acqua è chiara.',
-    'A ovest del bosco comincia la palude: nella nebbia si vede meno lontano, e l\u2019acqua bassa rallenta chi non sa nuotare. Cerca la terra asciutta, e le canne per nasconderti.',
+    'A ovest del bosco comincia la palude: il fiume si divide in tanti rami e fa della terra un labirinto di isole. Chi nuota taglia dritto, gli altri cercano i guadi. Nella nebbia si vede meno lontano.',
     'Nell\u2019acqua fonda passa solo chi sa nuotare: l\u2019onnivoro, o chi è nato con un corpo adatto. Nuotare consuma fiato.',
     'Chi sa arrampicarsi sale spingendo dritto contro un tronco: lassù nessuno ti vede e c\u2019è la frutta, ma tieniti d\u2019occhio il fiato. Alza il dito e spingi per scendere.',
     'Qualche predatore sa arrampicarsi: se ti vede salire viene a buttarti giù, e la caduta ti ferisce un po\u2019. Chi pesa troppo non sale.',

@@ -1,6 +1,8 @@
+import { openDelta } from './delta.ts'
 import { clamp } from './geometry.ts'
+import type { Line } from './river-line.ts'
 import { TERRITORY } from './surroundings.ts'
-import type { RegionId, Regions, River, Vector, WorldMap } from './types.ts'
+import type { RegionId, Regions, Vector, WorldMap } from './types.ts'
 
 /**
  * What of the world never changes: where each region is, where the river runs, where the den is. Everything that grows on it is
@@ -17,7 +19,9 @@ export type Ground = Readonly<{
     side: number
     den: Vector
     /** Null for a piece of forest on its own, which gets a river from chance. */
-    river: Omit<River, 'fords'> | null
+    river: Line | null
+    /** The arms it opens into. */
+    channels?: readonly Line[]
 }>
 
 const REGION_SIDE = TERRITORY * 2
@@ -35,25 +39,32 @@ const PASS_AT = RIVER_PASS.x * RIVER_DOWN.x + RIVER_PASS.y * RIVER_DOWN.y
 /** One long arch that bends it round the den, and what makes it look like water. */
 const ARCH = { height: 1142, length: 26000 }
 
+const GREAT_RIVER: Line = {
+    axis: { down: RIVER_DOWN, across: { x: 0.475, y: 0.88 } },
+    offset: RIVER_PASS.x * 0.475 + RIVER_PASS.y * 0.88 - ARCH.height,
+    bends: [
+        { ...ARCH, phase: Math.PI / 2 - PASS_AT / ARCH.length * Math.PI * 2 },
+        { height: 130, length: 2300, phase: 1.1 },
+        { height: 32, length: 820, phase: 0.4 },
+    ],
+    halfWidth: 78,
+    span: [PASS_AT - 4700, PASS_AT + 10800],
+}
+
 export const WORLD: Ground = {
     rows: [['SWAMP', 'FOREST']],
     side: REGION_SIDE,
     den: { x: REGION_SIDE * 1.5, y: REGION_SIDE / 2 },
-    river: {
-        axis: { down: RIVER_DOWN, across: { x: 0.475, y: 0.88 } },
-        offset: RIVER_PASS.x * 0.475 + RIVER_PASS.y * 0.88 - ARCH.height,
-        bends: [
-            { ...ARCH, phase: Math.PI / 2 - PASS_AT / ARCH.length * Math.PI * 2 },
-            { height: 130, length: 2300, phase: 1.1 },
-            { height: 32, length: 820, phase: 0.4 },
-        ],
-        halfWidth: 78,
-        span: [PASS_AT - 4700, PASS_AT + 10800],
-    },
+    river: GREAT_RIVER,
+    channels: openDelta(GREAT_RIVER),
 }
 
-/** One region and nothing else, as the numbers of the balance are weighed. */
+/** In the swamp on its own the den is on an island of the delta. */
+const SWAMP_DEN = { x: 3250, y: 3350 }
+
+/** One region and nothing else, as the numbers of the balance are weighed. A swamp is always whole, with its delta. */
 export function loneRegion(region: RegionId, territories = 1): Ground {
+    if (region === 'SWAMP') return { ...WORLD, rows: [['SWAMP']], den: SWAMP_DEN }
     const side = TERRITORY * territories
 
     return { rows: [[region]], side, den: { x: side / 2, y: side / 2 }, river: null }

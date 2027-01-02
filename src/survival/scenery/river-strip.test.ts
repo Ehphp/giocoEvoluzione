@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { createRandom } from '../../../shared/survival/random.ts'
-import { asideOf, createRiver } from '../../../shared/survival/water.ts'
+import { asideOf } from '../../../shared/survival/river-line.ts'
+import { createRiver } from '../../../shared/survival/water.ts'
 import { riverStrip } from './river-strip.ts'
 
 describe('painted river', () => {

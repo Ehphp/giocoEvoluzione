@@ -4,15 +4,17 @@ import { near } from '../../../shared/survival/near.ts'
 import { createRandom, randomBetween } from '../../../shared/survival/random.ts'
 import { isInside, type Area } from '../../../shared/survival/surroundings.ts'
 import type { Climate, Obstacle, SeasonId, Vector, WorldMap } from '../../../shared/survival/types.ts'
-import { alongOf, courseOf, isClearOfRiver, levelOf, pointAlong } from '../../../shared/survival/water.ts'
+import { alongOf, courseOf, pointAlong } from '../../../shared/survival/river-line.ts'
+import { isClearOfRiver, levelOf } from '../../../shared/survival/water.ts'
+import { isDelta, riversOf } from '../../../shared/survival/waterways.ts'
 import type { Prop } from '../scene/cover.ts'
 import { inArea, shareOf } from '../scene/plots.ts'
 import { placeIn } from '../scene/terrain.ts'
 import { SCENE_PALETTE as colors } from '../scene/scene-palette.ts'
 import type { ForestAtlas } from './forest-frames.ts'
 
-/** Half of the bed under the largest marsh. */
-const WIDEST_STAIN = 340
+/** Half of the bed under the largest patch of grass. */
+const WIDEST_STAIN = 250
 /** Tufts and pebbles of a territory. */
 const TUFTS = 290
 const DETAILS = ['grass', 'flower', 'gravel', 'twig', 'leaf', 'cone', 'moss', 'straw', 'frost'] as const
@@ -113,8 +115,7 @@ export function growUnderstory(map: WorldMap, area: Area, woods: readonly Wood[]
         detail('gravel', { x: at.x + (i % 2 ? -37 : 37), y: at.y }, 23)
     }
 
-    const river = map.river
-    if (river) {
+    for (const river of riversOf(map)) {
         const { across } = courseOf(river)
         const corners = [0, 1].flatMap((right) => [0, 1].map((down) => alongOf(river, { x: area.x + right * area.width, y: area.y + down * area.height })))
         const start = Math.max(river.span[0] + 46, Math.min(...corners))
@@ -123,7 +124,7 @@ export function growUnderstory(map: WorldMap, area: Area, woods: readonly Wood[]
             for (let along = start + range(0, 42); along < end; along += range(42, 69)) {
                 const offset = side * range(14, 23)
                 const at = pointAlong(river, along, side * river.halfWidth + offset)
-                if (!isInside(at, area)) continue
+                if (!isInside(at, area) || (isDelta(map) && !isClearOfRiver(at, 0, map))) continue
                 const sand = stain(at, 125, 108, colors.sandyBank, 0.53)
                 const wet = stain(at, 84, 76, colors.dampEarth, 0.53)
                 const pebble = detail(random() < 0.5 ? 'gravel' : 'grass', at, range(21, 35))
@@ -149,7 +150,7 @@ export function growUnderstory(map: WorldMap, area: Area, woods: readonly Wood[]
 
     for (let i = shareOf(TUFTS, area, random); i > 0; i--) {
         const at = placeIn(area, random)
-        if (!clear(at) || !isClearOfRiver(at, 42, river) || near(map.pools, at, 40).some((p) => distance(p.position, at) < p.radius + 40)) continue
+        if (!clear(at) || !isClearOfRiver(at, 42, map) || near(map.pools, at, 40).some((p) => distance(p.position, at) < p.radius + 40)) continue
         if (near(map.grass, at, 0).some((patch) => distance(patch.position, at) < patch.radius)) continue
         detail(random() < 0.78 ? 'grass' : 'gravel', at, range(19, 34))
         detail('grass', around(at, range(0, 6), 23), range(15, 25))

@@ -185,6 +185,9 @@ function bestFood(creature: CreatureState, foods: readonly FoodState[], range: n
     let bestValue = 0
 
     for (const food of foods) {
+        // The way there is never shorter than this, and working it out costs more than all the rest.
+        const atLeast = distanceBetween(creature.position, food.position)
+        if (atLeast > range || food.energy * foodEfficiency(creature.body, food.kind) / (160 + atLeast) <= bestValue) continue
         const distance = wayTo(creature, food.position, map)
 
         if (distance > range || foodEfficiency(creature.body, food.kind) === 0 || food.energy < 5 || !isWithinReach(creature, food, isGrounded)) continue

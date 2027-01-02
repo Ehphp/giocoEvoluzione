@@ -311,7 +311,11 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   a coordinate, or a seam shows. A new region is a `RegionId`, its slot in `WORLD`, a row in `GROWTH` (`world-map.ts`), its colours in
   `scene-palette.ts` and who lives there (`nativeOf`). No region is closed to anybody: whoever lacks the ability passes slower. In the swamp the
   mist shortens the sight of everybody alike (`sightAt`), and `mist.ts` draws it exactly where that sight ends. Start a preview there with
-  `?ui-preview=survival-scenery&den=3000,2500`, or on the edge with `den=6900,1500`; weigh it with `SWAMP` as the last word of `audit:survival`.
+  `?ui-preview=survival-scenery&den=3250,3350`, or on the edge with `den=6900,1500`; weigh it with `SWAMP` as the last word of `audit:survival`.
+- **The swamp is a delta** (`delta.ts`): a list of arms, each starting, and maybe ending, in the water of one before it. Ask `riversNear` or `riversOf`
+  (`waterways.ts`), never `map.river` alone. The arms cut the land into islands: whoever cannot swim goes by the fords, `routeBetween` says which, and
+  `stepTowards` goes round a bank. Every stretch between two meetings has a ford, or an island is closed: a test walks to all of them. Where rivers meet,
+  all the banks are drawn first and the water after, arms before the river they join.
 - **The hunters of the forest start sated** (`startSated` in `simulation.ts`): hungry from the first tick, they all set off at once and a run
   could end before the first meal. Those that come in later are hungry.
 - **Evolution is moving to the young** (`shared/breeding`, plan in [`docs/breeding-plan.md`](docs/breeding-plan.md)): on
@@ -378,7 +382,7 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   `map.climate`, handed in at every tick: nothing in `shared/survival` reads a clock. Whatever a season changes is a field of
   `Climate`, bots included, and the scene draws it from the same numbers: tall grass is as wide as it still hides. What falls
   from the sky (`weather.ts`, `rain.ts`) is only drawn; the wet ground and the splashes lie under the creatures, which must stay easy to see. Add `&season=WINTER&at=300` to a survival preview, and `WINTER` to the audit.
-- **Water is a place, not a wall** (`water.ts`): one river with three fords, ponds and puddles. Whatever walks somewhere asks
+- **Water is a place, not a wall** (`water.ts`): a river with its fords, ponds and puddles. Whatever walks somewhere asks
   `bearingTo` and `walkingDistance`, never a straight line, or it ends up pushing against the bank. The scene draws the water
   from the same functions, as wide as the season makes it. Thirst only slows breath: nobody dies of it. Whoever
   drinks turns to the water by itself (`turnToWater`), and sees that way too. Swimming is `locomotion.swimSpeed`,

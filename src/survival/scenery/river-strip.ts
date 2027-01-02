@@ -1,9 +1,17 @@
 import type { River } from '../../../shared/survival/types.ts'
-import { courseOf, pointAlong } from '../../../shared/survival/water.ts'
+import { courseOf, pointAlong } from '../../../shared/survival/river-line.ts'
+
+/** Water occupies 360 of the 648 rows. The rest holds stones and reeds. */
+const WATER_ROWS = 360 / 648
+/** How much of the painting is used, from the middle out. The water alone leaves out the foam that touches the banks. */
+const SHARES = { WHOLE: 1, WATER: WATER_ROWS * 0.9 } as const
+
+export type RiverPart = keyof typeof SHARES
 
 /** One continuous strip. The middle fifth of the painting is shallow. At the
  * midpoint between fords reverse the UVs so the two ends share the same pixels. */
-export function riverStrip(river: River) {
+export function riverStrip(river: River, part: RiverPart = 'WHOLE') {
+    const share = SHARES[part]
     const stations: { along: number; u: number }[] = []
     function reach(start: number, end: number, u: number, v: number) {
         const steps = Math.ceil((end - start) / 12)
@@ -31,15 +39,14 @@ export function riverStrip(river: River) {
     const uvs = new Float32Array(vertices.length)
     const indices = new Uint32Array((stations.length - 1) * 6)
     const centres = stations.map(({ along, u }, i) => {
-        uvs.set([u, 0, u, 1], i * 4)
+        uvs.set([u, (1 - share) / 2, u, (1 + share) / 2], i * 4)
         const j = i * 2
         if (i) indices.set([j - 2, j - 1, j, j, j - 1, j + 1], (i - 1) * 6)
         return pointAlong(river, along, 0)
     })
 
     function resize(halfWidth: number) {
-        // Water occupies 360 of the 648 rows. The rest holds stones and reeds.
-        const extent = halfWidth * 648 / 360
+        const extent = halfWidth / WATER_ROWS * share
         const { across } = courseOf(river)
         const dx = across.x * extent
         const dy = across.y * extent

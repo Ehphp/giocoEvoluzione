@@ -3,7 +3,9 @@ import { Container, Graphics } from 'pixi.js'
 import { createRandom, randomBetween } from '../../../shared/survival/random.ts'
 import { TERRITORY, isInside, widen, type Area } from '../../../shared/survival/surroundings.ts'
 import type { Climate, Pool, River, WorldMap } from '../../../shared/survival/types.ts'
-import { levelOf, pointAlong } from '../../../shared/survival/water.ts'
+import { pointAlong } from '../../../shared/survival/river-line.ts'
+import { levelOf } from '../../../shared/survival/water.ts'
+import { riversOf } from '../../../shared/survival/waterways.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 
 export type WaterView = Readonly<{
@@ -19,10 +21,13 @@ type PoolView = { kind: Pool['kind']; view: Container; water: Container; ripple?
 
 type WaterArt = {
     pool: (pool: Pool) => PoolView
-    river: (river: River) => { view: Container; setWidth: (halfWidth: number) => void }
+    /** The water apart from its banks: where two rivers meet, the water of one goes over the bank of the other. */
+    river: (river: River) => PaintedRiver
 }
 
-type Streak = Readonly<{ view: Graphics; start: number; aside: number; pace: number }>
+type PaintedRiver = { banks: Container; water: Container; setWidth: (halfWidth: number) => void }
+
+type Streak = Readonly<{ river: River; view: Graphics; start: number; aside: number; pace: number }>
 
 const STEP = 40
 /** The rim one could stand in, drawn lighter. The rules do not tell it apart. */
@@ -33,8 +38,6 @@ const STREAKS = 48
 const POOL_REACH = 320
 const STREAK_SPEED = 46
 const POOL_CORNERS = 14
-const CLEAR = { bed: SCENE_PALETTE.riverBed, shallow: SCENE_PALETTE.shallow, deep: SCENE_PALETTE.water }
-const POOL_COLORS = { POND: CLEAR, PUDDLE: CLEAR, MARSH: { bed: SCENE_PALETTE.marshBed, shallow: SCENE_PALETTE.marshShallow, deep: SCENE_PALETTE.marsh } } as const
 
 /** The outline of a stretch of the river, down one bank and back up the other. */
 function bandOf(river: River, halfWidth: number, from: number, to: number): number[] {
@@ -64,11 +67,10 @@ function drawPools({ pools, seed }: WorldMap) {
             const reach = radius * share * randomBetween(random, 0.94, 1.04)
             return [Math.cos(angle) * reach, Math.sin(angle) * reach]
         }).flat()
-        const colors = POOL_COLORS[kind]
-        const bed = new Graphics().poly(outline(1.08)).fill({ color: colors.bed, alpha: 0.7 })
+        const bed = new Graphics().poly(outline(1.08)).fill({ color: SCENE_PALETTE.riverBed, alpha: 0.7 })
         const water = new Graphics()
-            .poly(outline(1)).fill(colors.shallow)
-            .poly(outline(0.6)).fill({ color: colors.deep, alpha: 0.5 })
+            .poly(outline(1)).fill(SCENE_PALETTE.shallow)
+            .poly(outline(0.6)).fill({ color: SCENE_PALETTE.water, alpha: 0.5 })
         const view = new Container()
 
         view.addChild(bed, water)
@@ -114,56 +116,80 @@ function drawCracks(river: River, seed: number): Graphics {
     return cracks.stroke({ color: SCENE_PALETTE.iceCrack, width: 1.6 })
 }
 
-/** The river and the pools. `isStill` is for whoever asked their device for less motion. */
-export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): WaterView {
-    const { river, seed } = map
-    const [source, mouth] = river?.span ?? [0, 0]
-    const length = mouth - source
-    const random = createRandom(seed ^ 0x0bb67ae8)
-    const view = new Container()
-    const painted = river && art?.river(river)
-    const banks = painted ? null : new Graphics()
-    const pools: PoolView[] = art ? map.pools.map(art.pool) : drawPools(map)
-    const streaks = Array.from({ length: river ? Math.round(STREAKS * length / TERRITORY) : 0 }, (): Streak => ({
+/** The piece of the world a river goes through, banks and all. */
+function groundOf(river: River): Area {
+    const [from, to] = river.span
+    const steps = Math.ceil((to - from) / STEP)
+    const middles = Array.from({ length: steps + 1 }, (_, step) => pointAlong(river, from + (to - from) * step / steps, 0))
+    const [xs, ys] = [middles.map(({ x }) => x), middles.map(({ y }) => y)]
+    const [x, y] = [Math.min(...xs), Math.min(...ys)]
+
+    return widen({ x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }, river.halfWidth * 2)
+}
+
+function overlaps(one: Area, other: Area): boolean {
+    return one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height
+}
+
+function createStreaks(river: River, random: () => number): Streak[] {
+    const length = river.span[1] - river.span[0]
+
+    return Array.from({ length: Math.round(STREAKS * length / TERRITORY) }, () => ({
+        river,
         view: new Graphics().poly([-16, 0, 0, -1.5, 16, 0, 0, 1.5]).fill({ color: SCENE_PALETTE.rain, alpha: 0.45 }),
         start: random() * length,
         aside: randomBetween(random, -0.62, 0.62),
         pace: randomBetween(random, 0.7, 1.3),
     }))
-    let halfWidth = river?.halfWidth ?? 0
+}
 
-    view.addChild(...pools.map((pool) => pool.view), painted?.view ?? banks!, ...streaks.map((streak) => streak.view))
+/** The rivers and the pools. `isStill` is for whoever asked their device for less motion. */
+export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): WaterView {
+    const { seed } = map
+    const rivers = riversOf(map)
+    const random = createRandom(seed ^ 0x0bb67ae8)
+    const view = new Container()
+    const painted = art ? rivers.map((river) => ({ river, ...art.river(river) })) : []
+    const drawn = art ? null : new Graphics()
+    const pools: PoolView[] = art ? map.pools.map(art.pool) : drawPools(map)
+    const flows = rivers.map((river) => ({ ground: groundOf(river), streaks: createStreaks(river, random) }))
     const lid = new Container()
-    if (river) {
+    let level = 1
+
+    view.addChild(...pools.map((pool) => pool.view))
+    if (drawn) view.addChild(drawn)
+    // Each arm ends under the water of the river it meets, which comes before it in the list.
+    if (painted.length) view.addChild(...painted.map(({ banks }) => banks), ...painted.toReversed().map(({ water }) => water))
+    for (const { streaks } of flows) view.addChild(...streaks.map((streak) => streak.view))
+    for (const river of rivers) {
         const frost = new Graphics()
-        if (painted) {
-            for (const share of [1, 0.96, 0.91, 0.85]) {
-                frost.poly(bandOf(river, river.halfWidth * share, source, mouth)).fill({ color: SCENE_PALETTE.ice, alpha: 0.39 })
-            }
-        } else frost.poly(bandOf(river, river.halfWidth, source, mouth)).fill(SCENE_PALETTE.ice)
+        for (const share of art ? [1, 0.96, 0.91, 0.85] : [1]) {
+            frost.poly(bandOf(river, river.halfWidth * share, ...river.span)).fill({ color: SCENE_PALETTE.ice, alpha: art ? 0.39 : 1 })
+        }
         lid.addChild(frost, drawCracks(river, seed))
-        if (!painted) view.addChild(drawFordStones(river, seed))
-        view.addChild(lid)
+        if (drawn) view.addChild(drawFordStones(river, seed))
     }
+    view.addChild(lid)
 
     return {
         view,
         dress(climate) {
             for (const { kind, view: pool, water } of pools) {
-                const level = levelOf(kind, climate)
-                water.scale.set(level)
-                pool.renderable = level > 0
+                const fullness = levelOf(kind, climate)
+                water.scale.set(fullness)
+                pool.renderable = fullness > 0
             }
-            if (!river) return
+            level = climate.river
             lid.alpha = climate.ice * 0.92
             lid.visible = climate.ice > 0
-            halfWidth = river.halfWidth * climate.river
-            if (painted) painted.setWidth(halfWidth)
-            if (!banks) return
-            banks.clear()
-                .poly(bandOf(river, river.halfWidth * 1.08, source, mouth)).fill(SCENE_PALETTE.riverBed)
-                .poly(bandOf(river, halfWidth, source, mouth)).fill(SCENE_PALETTE.shallow)
-            for (const [from, to] of deepsOf(river)) banks.poly(bandOf(river, halfWidth * DEEP_SHARE, from, to)).fill(SCENE_PALETTE.water)
+            for (const { river, setWidth } of painted) setWidth(river.halfWidth * level)
+            if (!drawn) return
+            drawn.clear()
+            for (const river of rivers) drawn.poly(bandOf(river, river.halfWidth * 1.08, ...river.span)).fill(SCENE_PALETTE.riverBed)
+            for (const river of rivers) drawn.poly(bandOf(river, river.halfWidth * level, ...river.span)).fill(SCENE_PALETTE.shallow)
+            for (const river of rivers) {
+                for (const [from, to] of deepsOf(river)) drawn.poly(bandOf(river, river.halfWidth * level * DEEP_SHARE, from, to)).fill(SCENE_PALETTE.water)
+            }
         },
         flow(seconds, area) {
             const around = widen(area, POOL_REACH)
@@ -171,16 +197,24 @@ export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): Wa
                 pool.visible = isInside(pool.position, around)
                 if (!isStill && pool.visible && pool.renderable) ripple?.(seconds)
             }
-            if (!river) return
-            for (const { view: streak, start, aside, pace } of streaks) {
-                const along = source + (start + (isStill ? 0 : seconds * STREAK_SPEED * pace)) % length
-                const here = pointAlong(river, along, aside * halfWidth)
-                streak.visible = isInside(here, around)
-                if (!streak.visible) continue
-                const next = pointAlong(river, along + 10, aside * halfWidth)
-                streak.alpha = (1 - lid.alpha) * (isStill ? 0.6 : 0.55 + 0.4 * Math.sin(start + seconds * pace * 2))
-                streak.position.set(here.x, here.y)
-                streak.rotation = Math.atan2(next.y - here.y, next.x - here.x)
+            for (const [index, { ground, streaks }] of flows.entries()) {
+                const isInView = overlaps(ground, around)
+                const paint = painted[index]
+                if (paint) paint.banks.visible = paint.water.visible = isInView
+                for (const { river, view: streak, start, aside, pace } of streaks) {
+                    streak.visible = false
+                    if (!isInView) continue
+                    const [source, mouth] = river.span
+                    const halfWidth = river.halfWidth * level
+                    const along = source + (start + (isStill ? 0 : seconds * STREAK_SPEED * pace)) % (mouth - source)
+                    const here = pointAlong(river, along, aside * halfWidth)
+                    if (!isInside(here, around)) continue
+                    const next = pointAlong(river, along + 10, aside * halfWidth)
+                    streak.visible = true
+                    streak.alpha = (1 - lid.alpha) * (isStill ? 0.6 : 0.55 + 0.4 * Math.sin(start + seconds * pace * 2))
+                    streak.position.set(here.x, here.y)
+                    streak.rotation = Math.atan2(next.y - here.y, next.x - here.x)
+                }
             }
         },
     }

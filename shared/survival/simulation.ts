@@ -189,7 +189,7 @@ function findArrivalSpot(random: RandomSource, archetype: ArchetypeId, map: Worl
             other.species === species && other.id !== PLAYER_ID || distanceBetween(other.position, position) >= ARRIVAL_DISTANCE
         ))
 
-        if (isApart && isClearOfRiver(position, radius, map.river)) break
+        if (isApart && isClearOfRiver(position, radius, map)) break
     }
 
     return position
