@@ -1,5 +1,7 @@
 import { clamp, distanceBetween, headingTo } from './geometry.ts'
+import { near } from './near.ts'
 import { randomBetween, type RandomSource } from './random.ts'
+import { TERRITORY } from './surroundings.ts'
 import type { Ford, Pool, River, Vector, WorldMap } from './types.ts'
 
 /**
@@ -15,7 +17,7 @@ const RIVER_HALF_WIDTH = 78
 /** Far enough from the middle of the forest for the den to stay dry, whatever the bends do. */
 const RIVER_DISTANCE = { minimum: 560, maximum: 900 }
 const FORD_HALF_LENGTH = 105
-/** Shares of the length of the river: one always within reach. */
+/** Shares of each territory the river goes through: one always within reach. */
 const FORDS = [0.17, 0.5, 0.83]
 const FORD_SHIFT = 0.06
 const POOL_ATTEMPTS = 40
@@ -23,6 +25,10 @@ const POOL_ATTEMPTS = 40
 const SOLID_ICE = 0.7
 /** Past the edge of the water, how far a mouth still reaches it. */
 const DRINKING_REACH = 34
+/** Further than this nobody drinks, steps or splashes: only the pools within it are asked about. */
+const POOL_REACH = 200
+/** Any water this close on foot is closer than all that lies further in a straight line. */
+const DRINK_RANGE = 1700
 /** This far inside a ford one is already across, and turns to where it was going. */
 const FORD_ARRIVAL = 60
 
@@ -55,8 +61,8 @@ function radiusOf({ kind, radius }: Pool, { climate }: Pick<WorldMap, 'climate'>
 }
 
 /** The pools that hold water now, as big as they are now. */
-export function poolsNow(map: Watered): readonly Pool[] {
-    return map.pools.flatMap((pool) => {
+export function poolsNow(map: Watered, pools: readonly Pool[] = map.pools): readonly Pool[] {
+    return pools.flatMap((pool) => {
         const radius = radiusOf(pool, map)
 
         return radius >= 12 ? [{ ...pool, radius }] : []
@@ -98,14 +104,14 @@ export function isWading(position: Vector, map: Watered): boolean {
 
     if (river && !isFrozen(map) && isInRiver(position, map) && fordAt(river, alongOf(river, position))) return true
 
-    return map.pools.some((pool) => distanceBetween(position, pool.position) < radiusOf(pool, map))
+    return near(map.pools, position, 0).some((pool) => distanceBetween(position, pool.position) < radiusOf(pool, map))
 }
 
-/** How far the nearest water is from there. Nothing to drink is infinitely far. */
+/** How far the nearest water is from there. Pools out of reach do not count, and nothing to drink is infinitely far. */
 export function distanceToWater(position: Vector, map: Watered): number {
     const river = map.river && !isFrozen(map) ? Math.max(0, Math.abs(asideOf(map.river, position)) - halfWidthOf(map.river, map)) : Infinity
 
-    return Math.min(river, ...poolsNow(map).map((pool) => Math.max(0, distanceBetween(position, pool.position) - pool.radius)))
+    return Math.min(river, ...poolsNow(map, near(map.pools, position, POOL_REACH)).map((pool) => Math.max(0, distanceBetween(position, pool.position) - pool.radius)))
 }
 
 export function canDrink(position: Vector, bodyRadius: number, map: Watered): boolean {
@@ -117,7 +123,7 @@ export function headingToWater(position: Vector, map: Watered): number | null {
     const distance = distanceToWater(position, map)
     if (distance === 0 || distance === Infinity) return null
 
-    const pool = poolsNow(map).find((candidate) => distanceBetween(position, candidate.position) - candidate.radius <= distance)
+    const pool = poolsNow(map, near(map.pools, position, POOL_REACH)).find((candidate) => distanceBetween(position, candidate.position) - candidate.radius <= distance)
     if (pool) return headingTo(position, pool.position)
 
     return headingTo(position, pointAlong(map.river!, alongOf(map.river!, position), 0))
@@ -214,7 +220,13 @@ export function followBank(from: Vector, wanted: Vector, range: number, map: Wat
 
 /** Somewhere to stand and drink, the closest on foot. */
 export function nearestDrink(from: Vector, bodyRadius: number, map: Watered): Vector | null {
-    const spots = poolsNow(map).map(({ position }) => position)
+    const close = nearestDrinkAmong(near(map.pools, from, DRINK_RANGE), from, bodyRadius, map)
+
+    return close && walkingDistance(from, close, map) <= DRINK_RANGE ? close : nearestDrinkAmong(map.pools, from, bodyRadius, map)
+}
+
+function nearestDrinkAmong(pools: readonly Pool[], from: Vector, bodyRadius: number, map: Watered): Vector | null {
+    const spots = poolsNow(map, pools).map(({ position }) => position)
 
     if (map.river && !isFrozen(map)) {
         const bank = asideOf(map.river, from) < 0 ? -1 : 1
@@ -238,7 +250,10 @@ export function createRiver(random: RandomSource, side: number): River {
             { height: randomBetween(random, 15, 35), length: randomBetween(random, 520, 760), phase: random() * Math.PI * 2 },
         ],
         halfWidth: RIVER_HALF_WIDTH,
-        fords: FORDS.map((share) => ({ at: (share + randomBetween(random, -FORD_SHIFT, FORD_SHIFT)) * side, halfLength: FORD_HALF_LENGTH })),
+        fords: Array.from({ length: Math.round(side / TERRITORY) }, (_, territory) => territory).flatMap((territory) => FORDS.map((share) => ({
+            at: (territory + share + randomBetween(random, -FORD_SHIFT, FORD_SHIFT)) * TERRITORY,
+            halfLength: FORD_HALF_LENGTH,
+        }))),
     }
 }
 
@@ -250,13 +265,14 @@ export function isClearOfRiver(position: Vector, clearance: number, river: River
 /** Pools where there is room. `isFree` knows about everything that is already there. */
 export function createPools(random: RandomSource, side: number, isFree: (position: Vector, radius: number) => boolean): Pool[] {
     const pools: Pool[] = []
+    const territories = (side / TERRITORY) ** 2
     const kinds = [
         { kind: 'POND', count: 5, minimum: 62, maximum: 92, spacing: 620 },
         { kind: 'PUDDLE', count: 12, minimum: 34, maximum: 52, spacing: 260 },
     ] as const
 
     for (const { kind, count, minimum, maximum, spacing } of kinds) {
-        for (let index = 0; index < count; index += 1) {
+        for (let index = 0; index < count * territories; index += 1) {
             const radius = randomBetween(random, minimum, maximum)
             for (let attempt = 0; attempt < POOL_ATTEMPTS; attempt += 1) {
                 const position = { x: randomBetween(random, radius * 2, side - radius * 2), y: randomBetween(random, radius * 2, side - radius * 2) }

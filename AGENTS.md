@@ -301,6 +301,11 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   `shared/survival/energy.ts` are the defence, and the migration repeats them. Change both.
 - **Every run people play is logged** (`src/lib/survival-runs.ts`), as left until it ends, with the build it was played on. Judge the
   balance on `survival_run_report` beside the bots of `audit:survival`. The phone writes it, so nothing may ever be paid from it.
+- **The world is larger than what lives in it.** Everything that stands is placed at once from the seed, but only what is around the player
+  costs anything: ask `near(list, place, reach)` (`near.ts`) and never go through `map.obstacles` or the other lists; the drawing grows in
+  squares (`scene/plots.ts`), so a decoration belongs to the plot its foot is in and its counts are for each territory. The same number of animals always
+  live around the player (`surroundings.ts`): whoever is left behind comes back in elsewhere, out of sight, and food waits (`food-rest.ts`).
+  In a world of one territory nothing of this happens, so `audit:survival` with `1` as its last number must not change by a hair.
 - **The hunters of the forest start sated** (`startSated` in `simulation.ts`): hungry from the first tick, they all set off at once and a run
   could end before the first meal. Those that come in later are hungry.
 - **Evolution is moving to the young** (`shared/breeding`, plan in [`docs/breeding-plan.md`](docs/breeding-plan.md)): on

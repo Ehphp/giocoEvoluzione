@@ -1,4 +1,5 @@
 import { distanceBetween, headingTo } from './geometry.ts'
+import { near } from './near.ts'
 import type { Obstacle, Vector } from './types.ts'
 
 /** Where a look meets something solid, and where it would come out on the other side. */
@@ -33,7 +34,7 @@ export function findSightBlock(from: Vector, heading: number, obstacles: readonl
 
 /** Whether something solid stands between two points. */
 export function isBehindCover(from: Vector, to: Vector, obstacles: readonly Obstacle[]): boolean {
-    const block = findSightBlock(from, headingTo(from, to), obstacles)
+    const block = findSightBlock(from, headingTo(from, to), near(obstacles, from, distanceBetween(from, to)))
 
     return block !== null && block.entry < distanceBetween(from, to)
 }

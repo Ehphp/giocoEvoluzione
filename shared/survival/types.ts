@@ -298,6 +298,8 @@ export type SurvivalState = Readonly<{
     foods: readonly FoodState[]
     /** Newcomers on their way, so the forest never empties out. */
     arrivals: readonly Readonly<{ archetype: ArchetypeId; tick: number }>[]
+    /** Too far from the player to matter: as it was at the tick `since`. */
+    restingFoods: readonly Readonly<{ food: FoodState; since: number }>[]
     /** Grows with every body that ever entered, so an id is never used twice. */
     nextId: number
     /** What happened in this tick alone. */

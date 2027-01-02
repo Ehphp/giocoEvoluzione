@@ -1,13 +1,20 @@
 import { Container, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js'
 
+import { near } from '../../../shared/survival/near.ts'
 import { createRandom, randomBetween } from '../../../shared/survival/random.ts'
+import { isInside, type Area } from '../../../shared/survival/surroundings.ts'
 import type { Climate, Obstacle, SeasonId, Vector, WorldMap } from '../../../shared/survival/types.ts'
 import { isClearOfRiver, pointAlong } from '../../../shared/survival/water.ts'
 import type { Prop } from '../scene/cover.ts'
+import { inArea, shareOf } from '../scene/plots.ts'
+import { placeIn } from '../scene/terrain.ts'
 import { SCENE_PALETTE as colors } from '../scene/scene-palette.ts'
 import type { ForestAtlas } from './forest-frames.ts'
 
-const BLOCK = 400
+/** Half of the bed under the largest patch of grass. */
+const WIDEST_STAIN = 250
+/** Tufts and pebbles of a territory. */
+const TUFTS = 290
 const DETAILS = ['grass', 'flower', 'gravel', 'twig', 'leaf', 'cone', 'moss', 'straw', 'frost'] as const
 type Detail = typeof DETAILS[number]
 type Wood = Pick<Obstacle, 'position' | 'radius'> & { pine: boolean }
@@ -36,30 +43,16 @@ const around = ({ x, y }: Vector, angle: number, radius: number) => ({
     x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius,
 })
 
-/** All positions are in world coordinates. Visibility is tested once per block, not per blade. */
-export function growUnderstory(map: WorldMap, woods: readonly Wood[], atlas: ForestAtlas, art: Understory) {
-    const random = createRandom(map.seed ^ 0x7bed142)
+/** All positions are in world coordinates. Visibility is tested once per plot, not per blade. */
+export function growUnderstory(map: WorldMap, area: Area, woods: readonly Wood[], atlas: ForestAtlas, art: Understory) {
+    const random = createRandom(map.seed ^ 0x7bed142 ^ Math.imul(Math.round(area.x), 0x9e3779b1) ^ Math.imul(Math.round(area.y), 0x85ebca6b))
     const range = (low: number, high: number) => randomBetween(random, low, high)
-    const blocks = new Map<number, Prop>()
+    const view = new Container({ sortableChildren: true })
     const seasons = new Map<SeasonId, Container[]>()
     const seasonalPatches: ((climate: Climate) => void)[] = []
     const soil = atlas.variantsOf('soil')[0]!
-    const edible = map.foodSites.filter(({ kind }) => kind !== 'FRUIT')
     const clear = (p: Vector) => p.x > 24 && p.y > 24 && p.x < map.width - 24 && p.y < map.height - 24
-        && distance(p, map.spawn) > 102 && !edible.some(({ position }) => distance(p, position) < 82)
-
-    function block({ x, y }: Vector) {
-        const col = Math.floor(x / BLOCK)
-        const row = Math.floor(y / BLOCK)
-        const key = row * Math.ceil(map.width / BLOCK) + col
-        let group = blocks.get(key)
-        if (!group) {
-            const position = { x: (col + 0.5) * BLOCK, y: (row + 0.5) * BLOCK }
-            group = { view: new Container({ sortableChildren: true }), position, reach: BLOCK / 2 + 160 }
-            blocks.set(key, group)
-        }
-        return group.view
-    }
+        && distance(p, map.spawn) > 102 && !near(map.foodSites, p, 82).some(({ kind, position }) => kind !== 'FRUIT' && distance(p, position) < 82)
 
     function stain(at: Vector, width: number, height: number, tint: number, opacity: number) {
         const patch = atlas.draw(soil)
@@ -69,7 +62,7 @@ export function growUnderstory(map: WorldMap, woods: readonly Wood[], atlas: For
         patch.tint = tint
         patch.alpha = opacity
         patch.zIndex = -1
-        block(at).addChild(patch)
+        view.addChild(patch)
         return patch
     }
 
@@ -86,7 +79,7 @@ export function growUnderstory(map: WorldMap, woods: readonly Wood[], atlas: For
             group.push(piece)
             seasons.set(season, group)
         }
-        block(at).addChild(piece)
+        view.addChild(piece)
         return piece
     }
 
@@ -97,7 +90,7 @@ export function growUnderstory(map: WorldMap, woods: readonly Wood[], atlas: For
             detail(i === 0 ? (pine ? 'cone' : 'twig') : i === 1 ? 'grass' : 'leaf', at, range(21, 34), i >= 2 ? 'AUTUMN' : undefined)
         }
     }
-    for (const { kind, radius, position } of map.obstacles) {
+    for (const { kind, radius, position } of inArea(map.obstacles, area)) {
         if (kind !== 'ROCK') continue
         stain(position, radius * 3.6, radius * 2.7, colors.mossBed, 0.79)
         for (let i = 0; i < 5; i++) {
@@ -105,7 +98,7 @@ export function growUnderstory(map: WorldMap, woods: readonly Wood[], atlas: For
         }
     }
 
-    for (const { position, radius } of map.grass) {
+    for (const { position, radius } of inArea(map.grass, area)) {
         const bed = stain(position, radius * 2.6, radius * 2.5, colors.mossBed, 0.62)
         seasonalPatches.push(({ grassCover }) => {
             bed.width = radius * 2.6 * grassCover
@@ -114,7 +107,7 @@ export function growUnderstory(map: WorldMap, woods: readonly Wood[], atlas: For
     }
 
     // A worn apron that fades before the first possible obstacle.
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 7 && isInside(map.spawn, area); i++) {
         const at = { x: map.spawn.x + Math.sin(i * 0.68) * 27, y: map.spawn.y + 65 + i * 24 }
         stain(at, 128 - i * 8, 92, colors.sandyBank, 0.68 - i * 0.076)
         detail('gravel', { x: at.x + (i % 2 ? -37 : 37), y: at.y }, 23)
@@ -122,11 +115,13 @@ export function growUnderstory(map: WorldMap, woods: readonly Wood[], atlas: For
 
     const river = map.river
     if (river) {
-        const length = river.axis === 'x' ? map.width : map.height
+        const [from, size, length] = river.axis === 'x' ? [area.x, area.width, map.width] : [area.y, area.height, map.height]
+        const end = Math.min(from + size, length - 40)
         for (const side of [-1, 1]) {
-            for (let along = 46; along < length - 40; along += range(42, 69)) {
+            for (let along = Math.max(46, from + range(0, 42)); along < end; along += range(42, 69)) {
                 const offset = side * range(14, 23)
                 const at = pointAlong(river, along, side * river.halfWidth + offset)
+                if (!isInside(at, area)) continue
                 const sand = stain(at, 125, 108, colors.sandyBank, 0.53)
                 const wet = stain(at, 84, 76, colors.dampEarth, 0.53)
                 const pebble = detail(random() < 0.5 ? 'gravel' : 'grass', at, range(21, 35))
@@ -140,7 +135,7 @@ export function growUnderstory(map: WorldMap, woods: readonly Wood[], atlas: For
             }
         }
     }
-    for (const { kind, position, radius } of map.pools) {
+    for (const { kind, position, radius } of inArea(map.pools, area)) {
         const edge = stain(position, radius * 3.1, radius * 3, colors.dampEarth, 0.64)
         seasonalPatches.push((climate) => {
             const level = kind === 'POND' ? climate.ponds : climate.puddles
@@ -150,10 +145,10 @@ export function growUnderstory(map: WorldMap, woods: readonly Wood[], atlas: For
         })
     }
 
-    for (let i = 0; i < 290; i++) {
-        const at = { x: range(40, map.width - 40), y: range(40, map.height - 40) }
-        if (!clear(at) || !isClearOfRiver(at, 42, river) || map.pools.some((p) => distance(p.position, at) < p.radius + 40)) continue
-        if (map.grass.some((patch) => distance(patch.position, at) < patch.radius)) continue
+    for (let i = shareOf(TUFTS, area, random); i > 0; i--) {
+        const at = placeIn(area, random)
+        if (!clear(at) || !isClearOfRiver(at, 42, river) || near(map.pools, at, 40).some((p) => distance(p.position, at) < p.radius + 40)) continue
+        if (near(map.grass, at, 0).some((patch) => distance(patch.position, at) < patch.radius)) continue
         detail(random() < 0.78 ? 'grass' : 'gravel', at, range(19, 34))
         detail('grass', around(at, range(0, 6), 23), range(15, 25))
         const accent = around(at, range(0, 6), range(15, 32))
@@ -163,10 +158,12 @@ export function growUnderstory(map: WorldMap, woods: readonly Wood[], atlas: For
         detail('frost', accent, range(46, 70), 'WINTER')
     }
 
-    const light = new TilingSprite({ texture: art.light, width: map.width, height: map.height })
-    light.tileScale.set(2.4)
     return {
-        blocks: [...blocks.values()], light,
+        prop: {
+            view,
+            position: { x: area.x + area.width / 2, y: area.y + area.height / 2 },
+            reach: Math.max(area.width, area.height) / 2 + WIDEST_STAIN,
+        } satisfies Prop,
         dress(climate: Climate) {
             for (const update of seasonalPatches) update(climate)
             for (const [season, pieces] of seasons) {
@@ -175,10 +172,22 @@ export function growUnderstory(map: WorldMap, woods: readonly Wood[], atlas: For
                     piece.visible = piece.alpha > 0
                 }
             }
-            light.alpha = 0.18 - climate.weights.WINTER * 0.09
+        },
+    }
+}
+
+/** The light between the crowns, over the whole forest: one drawing repeated, whatever its size. */
+export function shineThrough({ width, height }: Pick<WorldMap, 'width' | 'height'>, { light: texture }: Pick<Understory, 'light'>) {
+    const view = new TilingSprite({ texture, width, height })
+    view.tileScale.set(2.4)
+
+    return {
+        view,
+        dress(climate: Climate) {
+            view.alpha = 0.18 - climate.weights.WINTER * 0.09
         },
         sway(seconds: number) {
-            light.tilePosition.set(14 * Math.sin(seconds * 0.28), 9 * Math.sin(seconds * 0.41))
+            view.tilePosition.set(14 * Math.sin(seconds * 0.28), 9 * Math.sin(seconds * 0.41))
         },
     }
 }

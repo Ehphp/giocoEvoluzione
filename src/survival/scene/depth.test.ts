@@ -2,6 +2,7 @@ import { Container } from 'pixi.js'
 import { describe, expect, it } from 'vitest'
 
 import { MILD_CLIMATE, climateAt, timeInSeason } from '../../../shared/survival/seasons.ts'
+import { TERRITORY } from '../../../shared/survival/surroundings.ts'
 import { createWorldMap } from '../../../shared/survival/world-map.ts'
 import { coversFromAbove, coversStanding } from './cover'
 import { createFoodFigure } from './food-figure'
@@ -33,10 +34,16 @@ describe('what the leaves hide', () => {
 })
 
 describe('the order of the forest', () => {
-    const map = createWorldMap(7)
+    const map = createWorldMap(7, TERRITORY)
+    const growAll = () => {
+        const terrain = createTerrain(map)
+        terrain.follow({ x: 0, y: 0, width: map.width, height: map.height })
+
+        return terrain
+    }
 
     it('stands trees and rocks where their base is, and lays them back', () => {
-        const terrain = createTerrain(map)
+        const terrain = growAll()
         const layer = new Container()
         const lying = terrain.low.children.length
 
@@ -53,14 +60,15 @@ describe('the order of the forest', () => {
     })
 
     it('wears the season: the tall grass is as wide as it still hides', () => {
-        const terrain = createTerrain(map)
+        const terrain = growAll()
         const winter = climateAt(timeInSeason('WINTER', 60))
-        const patches = () => terrain.low.children.slice(0, map.grass.length)
+        const patches = () => terrain.low.children.filter(({ x, y }) => map.grass.some(({ position }) => position.x === x && position.y === y))
         const leaves = () => terrain.covers[0]!.parts[0]!.view.tint
 
         terrain.dress(MILD_CLIMATE)
         const before = leaves()
         terrain.dress(winter)
+        expect(patches()).toHaveLength(map.grass.length)
         expect(patches().every(({ scale }) => scale.x === winter.grassCover)).toBe(true)
         expect(leaves()).not.toBe(before)
     })

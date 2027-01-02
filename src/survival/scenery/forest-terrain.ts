@@ -1,13 +1,16 @@
 import { Container, Graphics, TilingSprite, type Texture } from 'pixi.js'
 
-import { createRandom, randomBetween, type RandomSource } from '../../../shared/survival/random.ts'
+import { near } from '../../../shared/survival/near.ts'
+import { randomBetween, type RandomSource } from '../../../shared/survival/random.ts'
+import { isInside, type Area } from '../../../shared/survival/surroundings.ts'
 import type { Climate, GrassPatch, Obstacle, Vector, WorldMap } from '../../../shared/survival/types.ts'
 import { isClearOfRiver } from '../../../shared/survival/water.ts'
 import { coversBox, coversStanding, type Cover, type Prop, type Standing } from '../scene/cover.ts'
+import { createPlots, inArea, shareOf, type Plot } from '../scene/plots.ts'
 import { SCENE_PALETTE } from '../scene/scene-palette.ts'
 import { blendSeasonTints } from '../scene/season-colors.ts'
-import { FOLIAGE, HIDDEN_LEAVES_ALPHA, HIDDEN_STEM_ALPHA, drawFallen, type Terrain } from '../scene/terrain.ts'
-import { growUnderstory, type Understory } from './understory.ts'
+import { FOLIAGE, HIDDEN_LEAVES_ALPHA, HIDDEN_STEM_ALPHA, drawFallen, placeIn, sharedBy, type Terrain } from '../scene/terrain.ts'
+import { growUnderstory, shineThrough, type Understory } from './understory.ts'
 import { GROUND_TILE } from './atlas/forest-layout.ts'
 import { drawContactShadow } from './contact-shadow.ts'
 import type { ForestAtlas } from './forest-frames.ts'
@@ -27,6 +30,7 @@ const FERN = { height: 46, halfWidth: 28, hiddenAlpha: 0.45 }
 const DEN_BACK = { height: 118, halfWidth: 108, hiddenAlpha: 0.45 }
 /** The arch stands at the back of the den: on its middle it would hide half of the floor one comes home to. */
 export const DEN_BACK_SHIFT = 44
+/** These are counted for each territory. */
 const SOILS = 30
 const SOIL_ALPHA = 0.6
 const FERNS = 150
@@ -110,9 +114,9 @@ function growGrass(atlas: ForestAtlas, { position, radius }: GrassPatch, { obsta
             const { frame, isMirrored } = atlas.pick('tallgrass', random)
             const scale = randomBetween(random, 0.85, 1.1)
             if (!isWithin(at, position, radius - 14)) continue
-            if (obstacles.some((obstacle) => isWithin(at, obstacle.position, obstacle.radius + 8))) continue
+            if (near(obstacles, at, 8).some((obstacle) => isWithin(at, obstacle.position, obstacle.radius + 8))) continue
             // A meadow in the tall grass keeps its clearing, or the blades would hide the food.
-            if (foodSites.some((site) => isWithin(at, { x: site.position.x, y: site.position.y + 14 }, CLEARANCE.meadow))) continue
+            if (near(foodSites, at, CLEARANCE.meadow + 14).some((site) => isWithin(at, { x: site.position.x, y: site.position.y + 14 }, CLEARANCE.meadow))) continue
 
             const view = atlas.draw(frame, { scale, isMirrored })
             const box = { position: at, height: TUFT.height * scale, halfWidth: TUFT.halfWidth * scale }
@@ -123,17 +127,18 @@ function growGrass(atlas: ForestAtlas, { position, radius }: GrassPatch, { obsta
     return { floor: place(floor, position, radius * 1.3), tufts }
 }
 
-function growFerns(atlas: ForestAtlas, map: WorldMap, random: RandomSource): readonly Readonly<{ fern: Cover; shadow: Prop }>[] {
-    return Array.from({ length: FERNS }, () => {
-        const at = { x: randomBetween(random, 40, map.width - 40), y: randomBetween(random, 60, map.height - 30) }
+function growFerns(atlas: ForestAtlas, map: WorldMap, area: Area, random: RandomSource): readonly Readonly<{ fern: Cover; shadow: Prop }>[] {
+    return Array.from({ length: shareOf(FERNS, area, random) }, () => {
+        const at = placeIn(area, random)
         const { frame, isMirrored } = atlas.pick('fern', random)
         const scale = randomBetween(random, 0.7, 1)
-        const isTaken = isWithin(at, map.spawn, CLEARANCE.den)
+        const isTaken = at.x < 40 || at.x > map.width - 40 || at.y < 60 || at.y > map.height - 30
+            || isWithin(at, map.spawn, CLEARANCE.den)
             || !isClearOfRiver(at, CLEARANCE.obstacle, map.river)
-            || map.pools.some(({ position, radius }) => isWithin(at, position, radius + CLEARANCE.obstacle))
-            || map.foodSites.some(({ position }) => isWithin(at, position, CLEARANCE.food))
-            || map.grass.some(({ position, radius }) => isWithin(at, position, radius + 20))
-            || map.obstacles.some(({ position, radius }) => isWithin(at, position, radius + CLEARANCE.obstacle))
+            || near(map.pools, at, CLEARANCE.obstacle).some(({ position, radius }) => isWithin(at, position, radius + CLEARANCE.obstacle))
+            || near(map.foodSites, at, CLEARANCE.food).some(({ position }) => isWithin(at, position, CLEARANCE.food))
+            || near(map.grass, at, 20).some(({ position, radius }) => isWithin(at, position, radius + 20))
+            || near(map.obstacles, at, CLEARANCE.obstacle).some(({ position, radius }) => isWithin(at, position, radius + CLEARANCE.obstacle))
 
         if (isTaken) return null
         const view = atlas.draw(frame, { scale, isMirrored })
@@ -146,22 +151,18 @@ function growFerns(atlas: ForestAtlas, map: WorldMap, random: RandomSource): rea
     }).filter((fern) => fern !== null)
 }
 
-function layGround(atlas: ForestAtlas, tile: Texture, map: WorldMap, random: RandomSource): Readonly<{ view: Container; soils: readonly Prop[] }> {
-    const view = new Container()
-    const ground = new TilingSprite({ texture: tile, width: map.width, height: map.height })
-    const soils = Array.from({ length: SOILS }, () => {
+function laySoils(atlas: ForestAtlas, map: WorldMap, area: Area, random: RandomSource): readonly Prop[] {
+    return Array.from({ length: shareOf(SOILS, area, random) }, () => {
+        const at = placeIn(area, random)
         const { frame, isMirrored } = atlas.pick('soil', random)
         const scale = randomBetween(random, 0.7, 1.4)
+        // Kept inside: a soft edge over the dark beyond the map would show.
+        if (at.x < 200 || at.x > map.width - 200 || at.y < 150 || at.y > map.height - 150) return null
         const soil = atlas.draw(frame, { scale, isMirrored })
         soil.alpha = SOIL_ALPHA
-        // Kept inside: a soft edge over the dark beyond the map would show.
-        return place(soil, { x: randomBetween(random, 200, map.width - 200), y: randomBetween(random, 150, map.height - 150) }, 200)
-    })
 
-    ground.tileScale.set(GROUND_TILE.worldSize / GROUND_TILE.side)
-    view.addChild(ground, ...soils.map((soil) => soil.view))
-
-    return { view, soils }
+        return place(soil, at, 200)
+    }).filter((soil) => soil !== null)
 }
 
 function raiseDen(atlas: ForestAtlas, spawn: Vector): Readonly<{ back: Cover; shadow: Prop }> {
@@ -190,43 +191,24 @@ function drawCollisions(map: WorldMap): Graphics {
     return circles.stroke({ color: SCENE_PALETTE.marker, width: 2 })
 }
 
-export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: WorldMap, showsCollisions: boolean, art?: Understory): Terrain {
-    // Its own sequence, like every decoration: redrawing the forest can never move a rock.
-    const random = createRandom(map.seed ^ 0x2c1b3c6d)
-    const low = new Container()
-    const high = new Container()
-    const { view: ground, soils } = layGround(atlas, tile, map, random)
-    const trees = map.obstacles.filter(({ kind }) => kind === 'TREE').map((tree) => plantTree(atlas, tree, random))
-    const rocks = map.obstacles.filter(({ kind }) => kind === 'ROCK').map((rock) => layRock(atlas, rock, random))
-    const patches = map.grass.map((patch) => growGrass(atlas, patch, map, random))
-    const ferns = growFerns(atlas, map, random)
-    const den = raiseDen(atlas, map.spawn)
-    const covers = [...trees.map(({ tree }) => tree), ...patches.flatMap(({ tufts }) => tufts), ...ferns.map(({ fern }) => fern), den.back]
-    const standing: readonly Prop[] = [...covers, ...rocks.map(({ rock }) => rock)]
-    const shadows: readonly Prop[] = [...patches.map(({ floor }) => floor), ...[...trees, ...rocks, ...ferns, den].map(({ shadow }) => shadow)]
-
-    low.addChild(...shadows.map(({ view }) => view))
-    const floor = art && growUnderstory(map, trees.map(({ wood }) => wood), atlas, art)
-    const fallen = floor ? null : drawFallen(map, random)
-    const snow = new Graphics().rect(0, 0, map.width, map.height).fill(SCENE_PALETTE.snow)
+function growPlot(atlas: ForestAtlas, map: WorldMap, area: Area, random: RandomSource, art?: Understory): Plot {
+    const soils = laySoils(atlas, map, area, random)
+    const obstacles = inArea(map.obstacles, area)
+    const trees = obstacles.filter(({ kind }) => kind === 'TREE').map((tree) => plantTree(atlas, tree, random))
+    const rocks = obstacles.filter(({ kind }) => kind === 'ROCK').map((rock) => layRock(atlas, rock, random))
+    const patches = inArea(map.grass, area).map((patch) => ({ patch, ...growGrass(atlas, patch, map, random) }))
+    const ferns = growFerns(atlas, map, area, random)
+    const dens = isInside(map.spawn, area) ? [raiseDen(atlas, map.spawn)] : []
+    const covers = [...trees.map(({ tree }) => tree), ...patches.flatMap(({ tufts }) => tufts), ...ferns.map(({ fern }) => fern), ...dens.map(({ back }) => back)]
+    const details = art ? growUnderstory(map, area, trees.map(({ wood }) => wood), atlas, art) : drawFallen(map, area, random)
     const floorScales = patches.map(({ floor }) => floor.view.scale.x)
-
-    if (floor) {
-        for (const prop of floor.blocks) ground.addChild(prop.view)
-        ground.addChild(snow, floor.light)
-    } else ground.addChild(snow, ...fallen!.views)
 
     function dress(climate: Climate) {
         const tints = blendSeasonTints(climate.weights)
 
-        ground.tint = tints.ground
-        snow.alpha = climate.weights.WINTER * SNOW_ALPHA
-        snow.visible = climate.weights.WINTER > 0
-        fallen?.dress(climate)
-        floor?.dress(climate)
+        details.dress(climate)
         for (const { tree } of trees) tree.parts[0]!.view.tint = tints.leaves
-        for (const [index, { floor, tufts }] of patches.entries()) {
-            const { position, radius } = map.grass[index]!
+        for (const [index, { patch: { position, radius }, floor, tufts }] of patches.entries()) {
             floor.view.scale.set(floorScales[index]! * climate.grassCover)
             for (const { view, position: at } of tufts) {
                 view.tint = tints.grass
@@ -235,18 +217,43 @@ export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: Worl
         }
     }
 
-    if (showsCollisions) high.addChild(drawCollisions(map))
+    return {
+        ground: [...soils, details.prop],
+        floor: [...patches.map(({ floor }) => floor), ...[...trees, ...rocks, ...ferns, ...dens].map(({ shadow }) => shadow)],
+        stones: [],
+        crowns: [...covers, ...rocks.map(({ rock }) => rock)],
+        covers,
+        dress,
+        growFoliage: ({ x, y }) => trees.find(({ tree }) => tree.position.x === x && tree.position.y === y)?.growFoliage() ?? null,
+    }
+}
+
+export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: WorldMap, showsCollisions: boolean, art?: Understory): Terrain {
+    // Its own sequence, like every decoration: redrawing the forest can never move a rock.
+    const plots = createPlots(map, 0x2c1b3c6d, (area, random) => growPlot(atlas, map, area, random, art))
+    const ground = new Container()
+    const meadow = new TilingSprite({ texture: tile, width: map.width, height: map.height })
+    const snow = new Graphics().rect(0, 0, map.width, map.height).fill(SCENE_PALETTE.snow)
+    const light = art && shineThrough(map, art)
+
+    meadow.tileScale.set(GROUND_TILE.worldSize / GROUND_TILE.side)
+    ground.addChild(meadow, plots.ground, snow, ...(light ? [light.view] : []))
+    if (showsCollisions) plots.high.addChild(drawCollisions(map))
 
     return {
+        ...sharedBy(plots),
         ground,
-        low,
-        high,
-        dress,
-        sway: floor?.sway,
+        sway: light?.sway,
         rockTop: ROCK_TOP,
-        growFoliage: ({ x, y }) => trees.find(({ tree }) => tree.position.x === x && tree.position.y === y)?.growFoliage() ?? new Container(),
-        standIn: (layer) => { (layer ?? high).addChild(...standing.map(({ view }) => view)) },
-        props: [...soils, ...(floor?.blocks ?? []), ...shadows, ...standing],
-        covers,
+        get props() { return plots.props },
+        get covers() { return plots.covers },
+        dress(climate) {
+            // The plots on it are tinted with it, as they always were.
+            ground.tint = blendSeasonTints(climate.weights).ground
+            snow.alpha = climate.weights.WINTER * SNOW_ALPHA
+            snow.visible = climate.weights.WINTER > 0
+            light?.dress(climate)
+            plots.dress(climate)
+        },
     }
 }

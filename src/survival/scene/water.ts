@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js'
 
 import { createRandom, randomBetween } from '../../../shared/survival/random.ts'
+import { TERRITORY, isInside, widen, type Area } from '../../../shared/survival/surroundings.ts'
 import type { Climate, Pool, River, WorldMap } from '../../../shared/survival/types.ts'
 import { pointAlong } from '../../../shared/survival/water.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
@@ -10,7 +11,8 @@ export type WaterView = Readonly<{
     view: Container
     /** Fills it as much as the season does. It is drawn as wide as the rules make it. */
     dress: (climate: Climate) => void
-    flow: (seconds: number) => void
+    /** Only what is in this view moves, or is drawn at all. */
+    flow: (seconds: number, view: Area) => void
 }>
 
 type PoolView = { kind: Pool['kind']; view: Container; water: Container; ripple?: (seconds: number) => void }
@@ -25,7 +27,10 @@ type Streak = Readonly<{ view: Graphics; start: number; aside: number; pace: num
 const STEP = 40
 /** The rim one could stand in, drawn lighter. The rules do not tell it apart. */
 const DEEP_SHARE = 0.72
+/** For each territory the river goes through. */
 const STREAKS = 48
+/** Further out than any pool reaches from its middle. */
+const POOL_REACH = 260
 const STREAK_SPEED = 46
 const POOL_CORNERS = 14
 
@@ -115,7 +120,7 @@ export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): Wa
     const painted = river && art?.river(river, length)
     const banks = painted ? null : new Graphics()
     const pools: PoolView[] = art ? map.pools.map(art.pool) : drawPools(map)
-    const streaks = Array.from({ length: river ? STREAKS : 0 }, (): Streak => ({
+    const streaks = Array.from({ length: river ? Math.round(STREAKS * length / TERRITORY) : 0 }, (): Streak => ({
         view: new Graphics().poly([-16, 0, 0, -1.5, 16, 0, 0, 1.5]).fill({ color: SCENE_PALETTE.rain, alpha: 0.45 }),
         start: random() * length,
         aside: randomBetween(random, -0.62, 0.62),
@@ -143,7 +148,7 @@ export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): Wa
             for (const { kind, view: pool, water } of pools) {
                 const level = kind === 'POND' ? climate.ponds : climate.puddles
                 water.scale.set(level)
-                pool.visible = level > 0
+                pool.renderable = level > 0
             }
             if (!river) return
             lid.alpha = climate.ice * 0.92
@@ -156,12 +161,18 @@ export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): Wa
                 .poly(bandOf(river, halfWidth, 0, length)).fill(SCENE_PALETTE.shallow)
             for (const [from, to] of deepsOf(river, length)) banks.poly(bandOf(river, halfWidth * DEEP_SHARE, from, to)).fill(SCENE_PALETTE.water)
         },
-        flow(seconds) {
-            if (!isStill) for (const pool of pools) if (pool.view.visible) pool.ripple?.(seconds)
+        flow(seconds, area) {
+            const around = widen(area, POOL_REACH)
+            for (const { view: pool, ripple } of pools) {
+                pool.visible = isInside(pool.position, around)
+                if (!isStill && pool.visible && pool.renderable) ripple?.(seconds)
+            }
             if (!river) return
             for (const { view: streak, start, aside, pace } of streaks) {
                 const along = (start + (isStill ? 0 : seconds * STREAK_SPEED * pace)) % length
                 const here = pointAlong(river, along, aside * halfWidth)
+                streak.visible = isInside(here, around)
+                if (!streak.visible) continue
                 const next = pointAlong(river, along + 10, aside * halfWidth)
                 streak.alpha = (1 - lid.alpha) * (isStill ? 0.6 : 0.55 + 0.4 * Math.sin(start + seconds * pace * 2))
                 streak.position.set(here.x, here.y)

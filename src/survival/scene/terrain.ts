@@ -1,8 +1,11 @@
 import { Container, Graphics } from 'pixi.js'
 
+import { near } from '../../../shared/survival/near.ts'
 import { createRandom, randomBetween, type RandomSource } from '../../../shared/survival/random.ts'
+import type { Area } from '../../../shared/survival/surroundings.ts'
 import type { Climate, GrassPatch, Obstacle, Vector, WorldMap } from '../../../shared/survival/types.ts'
 import { coversFromAbove, coversStanding, type Cover, type Crown, type Prop } from './cover.ts'
+import { createPlots, inArea, shareOf, type Plot, type Plots } from './plots.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 import { blendSeasonColors } from './season-colors.ts'
 
@@ -15,10 +18,12 @@ export type Terrain = Readonly<{
     low: Container
     /** Tree crowns: over every creature. */
     high: Container
-    props: readonly Prop[]
-    covers: readonly Cover[]
-    /** A few leaves of the tree at this place, around the origin: laid over whoever sits in it. */
-    growFoliage: (tree: Vector) => Container
+    readonly props: readonly Prop[]
+    readonly covers: readonly Cover[]
+    /** Called at every frame with what is on the screen: only the forest around it exists. */
+    follow: (view: Area) => void
+    /** A few leaves of the tree at this place, around the origin: laid over whoever sits in it. Null while it is not drawn. */
+    growFoliage: (tree: Vector) => Container | null
     /** How high the top of a standing rock is drawn, in radii of the rock. */
     rockTop: number
     /**
@@ -32,7 +37,9 @@ export type Terrain = Readonly<{
 }>
 
 const SHADOW = { x: 12, y: 15 }
+/** These are counted for each territory. */
 const GROUND_PATCHES = 90
+const PATCH_RADIUS = { minimum: 70, maximum: 190 }
 /** What lies on the ground in one season alone. */
 const SCATTERED = 420
 /** Painted in greys, coloured by the season: how much darker than its lightest tone each part is. */
@@ -61,46 +68,56 @@ function litFacet(shape: readonly number[], radius: number): number[] {
     return shape.map((value) => value * 0.62 - radius * 0.14)
 }
 
-function drawGround(map: WorldMap, random: RandomSource): Graphics {
-    const ground = new Graphics().rect(0, 0, map.width, map.height).fill(SHADES.full)
+/** Painted as one thing, and left out as one while off the screen. */
+function paintedOn(view: Container, { x, y, width, height }: Area): Prop {
+    return { view, position: { x: x + width / 2, y: y + height / 2 }, reach: Math.max(width, height) / 2 + PATCH_RADIUS.maximum * 1.1 }
+}
 
-    for (let index = 0; index < GROUND_PATCHES; index += 1) {
-        const radius = randomBetween(random, 70, 190)
-        const x = randomBetween(random, radius * 1.1, map.width - radius * 1.1)
-        const y = randomBetween(random, radius * 1.1, map.height - radius * 1.1)
+function drawPatches(map: WorldMap, area: Area, random: RandomSource): Graphics {
+    const patches = new Graphics()
+
+    for (let index = shareOf(GROUND_PATCHES, area, random); index > 0; index -= 1) {
+        const radius = randomBetween(random, PATCH_RADIUS.minimum, PATCH_RADIUS.maximum)
+        const { x, y } = placeIn(area, random)
         const shape = facetedShape(random, radius, 9).map((value, axis) => value + (axis % 2 === 0 ? x : y))
-        ground.poly(shape).fill(SHADES.ground)
+        // Kept inside: over the dark beyond the map it would show.
+        if (Math.min(x, y, map.width - x, map.height - y) >= radius * 1.1) patches.poly(shape).fill(SHADES.ground)
     }
 
-    return ground
+    return patches
+}
+
+export function placeIn({ x, y, width, height }: Area, random: RandomSource): Vector {
+    return { x: x + random() * width, y: y + random() * height }
 }
 
 /** Petals in spring and leaves in autumn: flat, small, and never where something means food. */
-function scatter(map: WorldMap, random: RandomSource, color: number, size: number): Graphics {
+function scatter(map: WorldMap, area: Area, random: RandomSource, color: number, size: number): Graphics {
     const view = new Graphics()
 
-    for (let index = 0; index < SCATTERED; index += 1) {
-        const x = randomBetween(random, 20, map.width - 20)
-        const y = randomBetween(random, 20, map.height - 20)
+    for (let index = shareOf(SCATTERED, area, random); index > 0; index -= 1) {
+        const { x, y } = placeIn(area, random)
         const turn = random() * Math.PI
         const [dx, dy] = [Math.cos(turn) * size, Math.sin(turn) * size]
-        if (map.foodSites.some(({ position }) => Math.hypot(position.x - x, position.y - y) < 80)) continue
+        if (near(map.foodSites, { x, y }, 80).some(({ position }) => Math.hypot(position.x - x, position.y - y) < 80)) continue
         view.poly([x - dx, y - dy, x + dy * 0.5, y - dx * 0.5, x + dx, y + dy, x - dy * 0.5, y + dx * 0.5])
     }
 
     return view.fill({ color, alpha: 0.75 })
 }
 
-export function drawFallen(map: WorldMap, random: RandomSource) {
-    const petals = scatter(map, random, SCENE_PALETTE.blossom, 5)
-    const leaves = scatter(map, random, SCENE_PALETTE.fallenLeaf, 8)
+export function drawFallen(map: WorldMap, area: Area, random: RandomSource): Readonly<{ prop: Prop; dress: (climate: Climate) => void }> {
+    const petals = scatter(map, area, random, SCENE_PALETTE.blossom, 5)
+    const leaves = scatter(map, area, random, SCENE_PALETTE.fallenLeaf, 8)
+    const view = new Container()
+    view.addChild(petals, leaves)
 
     return {
-        views: [petals, leaves],
+        prop: paintedOn(view, area),
         dress({ weights }: Climate) {
-            for (const [view, weight] of [[petals, weights.SPRING], [leaves, weights.AUTUMN]] as const) {
-                view.alpha = weight
-                view.visible = weight > 0
+            for (const [fallen, weight] of [[petals, weights.SPRING], [leaves, weights.AUTUMN]] as const) {
+                fallen.alpha = weight
+                fallen.visible = weight > 0
             }
         },
     }
@@ -169,18 +186,14 @@ function drawTree({ position, radius }: Obstacle, random: RandomSource): Readonl
     }
 }
 
-export function createTerrain(map: WorldMap): Terrain {
-    // Decoration has its own sequence, so restyling the forest can never move a rock.
-    const random = createRandom(map.seed ^ 0x5f3759df)
-    const ground = new Container()
-    const low = new Container()
-    const high = new Container()
-    const grass = map.grass.map((patch) => drawGrass(patch, random))
-    const rocks = map.obstacles.filter(({ kind }) => kind === 'ROCK').map((rock) => drawRock(rock, random))
-    const trees = map.obstacles.filter(({ kind }) => kind === 'TREE').map((tree) => drawTree(tree, random))
-    const trunks = trees.map(({ trunk }) => trunk)
+function growPlot(map: WorldMap, area: Area, random: RandomSource): Plot {
+    const grass = inArea(map.grass, area).map((patch) => drawGrass(patch, random))
+    const obstacles = inArea(map.obstacles, area)
+    const rocks = obstacles.filter(({ kind }) => kind === 'ROCK').map((rock) => drawRock(rock, random))
+    const trees = obstacles.filter(({ kind }) => kind === 'TREE').map((tree) => drawTree(tree, random))
     const canopies = trees.map(({ canopy }) => canopy)
-
+    const patches = drawPatches(map, area, random)
+    const fallen = drawFallen(map, area, random)
     let isStanding = false
     const covers = canopies.map((canopy): Cover => ({
         ...canopy,
@@ -189,30 +202,10 @@ export function createTerrain(map: WorldMap): Terrain {
         parts: [{ view: canopy.leaves, hiddenAlpha: HIDDEN_LEAVES_ALPHA }, { view: canopy.stem, hiddenAlpha: HIDDEN_STEM_ALPHA }],
     }))
 
-    const soil = drawGround(map, random)
-    const fallen = drawFallen(map, random)
-
-    ground.addChild(soil, ...fallen.views)
-    low.addChild(...[...grass, ...trunks, ...rocks].map(({ view }) => view))
-    high.addChild(...canopies.map(({ view }) => view))
-
-    function standIn(layer: Container | null) {
-        const crownsHome = layer ?? high
-        const rocksHome = layer ?? low
-
-        isStanding = layer !== null
-        for (const { view, leaves, stem, lift } of canopies) {
-            stem.visible = layer !== null
-            leaves.y = layer ? -lift : 0
-            crownsHome.addChild(view)
-        }
-        for (const { view } of rocks) rocksHome.addChild(view)
-    }
-
     function dress(climate: Climate) {
         const colors = blendSeasonColors(climate.weights)
 
-        soil.tint = colors.ground
+        patches.tint = colors.ground
         fallen.dress(climate)
         for (const { view } of grass) {
             view.tint = colors.grass
@@ -222,10 +215,10 @@ export function createTerrain(map: WorldMap): Terrain {
         for (const { snow } of rocks) snow.alpha = climate.weights.WINTER
     }
 
-    function growFoliage({ x, y }: Vector): Container {
-        const foliage = new Container()
+    function growFoliage({ x, y }: Vector): Container | null {
         const canopy = canopies.find(({ position }) => position.x === x && position.y === y)
-        if (!canopy) return foliage
+        if (!canopy) return null
+        const foliage = new Container()
 
         for (const [along, down, share] of FOLIAGE) {
             const radius = canopy.radius * share
@@ -239,5 +232,46 @@ export function createTerrain(map: WorldMap): Terrain {
         return foliage
     }
 
-    return { ground, low, high, growFoliage, rockTop: 0.35, standIn, dress, props: [...grass, ...trunks, ...rocks, ...canopies], covers }
+    return {
+        ground: [paintedOn(patches, area), fallen.prop],
+        floor: [...grass, ...trees.map(({ trunk }) => trunk)],
+        stones: rocks,
+        crowns: canopies,
+        covers,
+        stand(standing) {
+            isStanding = standing
+            for (const { leaves, stem, lift } of canopies) {
+                stem.visible = standing
+                leaves.y = standing ? -lift : 0
+            }
+        },
+        dress,
+        growFoliage,
+    }
+}
+
+export function createTerrain(map: WorldMap): Terrain {
+    // Decoration has its own sequence, so restyling the forest can never move a rock.
+    const plots = createPlots(map, 0x5f3759df, (area, random) => growPlot(map, area, random))
+    const ground = new Container()
+    const soil = new Graphics().rect(0, 0, map.width, map.height).fill(SHADES.full)
+
+    ground.addChild(soil, plots.ground)
+
+    return {
+        ...sharedBy(plots),
+        ground,
+        rockTop: 0.35,
+        get props() { return plots.props },
+        get covers() { return plots.covers },
+        dress(climate) {
+            soil.tint = blendSeasonColors(climate.weights).ground
+            plots.dress(climate)
+        },
+    }
+}
+
+/** What a terrain hands over to its plots as it is. */
+export function sharedBy({ low, high, follow, growFoliage, standIn }: Plots): Pick<Terrain, 'low' | 'high' | 'follow' | 'growFoliage' | 'standIn'> {
+    return { low, high, follow, growFoliage, standIn }
 }

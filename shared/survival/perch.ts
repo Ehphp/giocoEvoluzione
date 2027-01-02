@@ -3,6 +3,7 @@ import { BLOOD_DNA, dnaOfAnimal, withDna } from './dna.ts'
 import { distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
 import { CROUCH_TICKS, HOP_SPEED, LANDING_TICKS, canJumpOnto, hasBreathToJump } from './jumping.ts'
 import { resolveCollisions } from './locomotion.ts'
+import { near } from './near.ts'
 import { THROWN_OFF_DAMAGE } from './species.ts'
 import type { CreatureState, Obstacle, Perch, SurvivalEvent, Vector, WorldMap } from './types.ts'
 
@@ -21,7 +22,7 @@ const GRIP_ANGLE = 0.7
 export function pushedObstacle(position: Vector, bodyRadius: number, move: Vector, { obstacles }: Pick<WorldMap, 'obstacles'>): Obstacle | null {
     const pushing = Math.atan2(move.y, move.x)
 
-    return obstacles.find((obstacle) => (
+    return near(obstacles, position, bodyRadius + GRIP_REACH).find((obstacle) => (
         distanceBetween(position, obstacle.position) <= obstacle.radius + bodyRadius + GRIP_REACH
         && Math.abs(shortestTurn(pushing, headingTo(position, obstacle.position))) <= GRIP_ANGLE
     )) ?? null

@@ -2,13 +2,15 @@ import { canClimb, canGoUp } from './climbing.ts'
 import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
 import { canJumpOnto } from './jumping.ts'
 import { canStandGround, impactOf } from './mass.ts'
+import { near } from './near.ts'
 import { canGetOn } from './perch.ts'
 import { perceive, type Percept } from './perception.ts'
 import { createRandom, type RandomSource } from './random.ts'
-import { IDLE_COMMAND, TICKS_PER_SECOND } from './simulation.ts'
+import { IDLE_COMMAND, PLAYER_ID, TICKS_PER_SECOND } from './simulation.ts'
+import { isInside, rangeOf } from './surroundings.ts'
 import { bearingTo, canDrink, followBank, nearestDrink, poolsNow, walkingDistance } from './water.ts'
 import { FOOD_REACH, STRIKES, foodEfficiency } from './species.ts'
-import type { CreatureCommand, CreatureState, FoodState, SurvivalState, Vector, WorldMap } from './types.ts'
+import type { CreatureCommand, CreatureState, FoodState, SpeciesId, SurvivalState, Vector, WorldMap } from './types.ts'
 
 /** What a bot remembers between ticks. Everything else it reads from what it perceives now. */
 export type BotMind = Readonly<{
@@ -113,7 +115,7 @@ function steer(creature: CreatureState, heading: number, map: WorldMap): number 
     const { bodyRadius } = creature.body.locomotion
     let { x, y } = wanted
 
-    for (const obstacle of map.obstacles) {
+    for (const obstacle of near(map.obstacles, creature.position, AVOIDANCE_RANGE + bodyRadius)) {
         const gap = distanceBetween(creature.position, obstacle.position) - obstacle.radius - bodyRadius
 
         if (gap > AVOIDANCE_RANGE) continue
@@ -145,21 +147,30 @@ function head(creature: CreatureState, heading: number, map: WorldMap, pace = 1,
     return { ...IDLE_COMMAND, move: fromHeading(steer(creature, heading, map), pace), isSprinting }
 }
 
-/** Anywhere, or for whoever `lurks` often by a pool: sooner or later somebody comes to drink. */
-function strollTarget(map: WorldMap, random: RandomSource, lurks: boolean): Vector {
-    const pools = lurks && random() < LURKING ? poolsNow(map) : []
+/**
+ * Whoever strolls keeps to the same part of the forest as the player. It says no more of where the player is than the edges of a small
+ * forest would, and without it everybody drifts off and the forest around the player empties.
+ */
+function livelyPlace({ creatures }: SurvivalState, { position }: CreatureState): Vector {
+    return creatures.find(({ id }) => id === PLAYER_ID)?.position ?? position
+}
+
+/** Anywhere around there, or for whoever `lurks` often by a pool: sooner or later somebody comes to drink. */
+function strollTarget(species: SpeciesId, from: Vector, map: WorldMap, random: RandomSource, lurks: boolean): Vector {
+    const around = rangeOf(species, from, map)
+    const pools = lurks && random() < LURKING ? poolsNow(map, map.pools.filter(({ position }) => isInside(position, around))) : []
     const pool = pools[Math.floor(random() * pools.length)]
 
-    if (!pool) return { x: (0.08 + random() * 0.84) * map.width, y: (0.08 + random() * 0.84) * map.height }
+    if (!pool) return { x: around.x + (0.08 + random() * 0.84) * around.width, y: around.y + (0.08 + random() * 0.84) * around.height }
     const angle = random() * Math.PI * 2
 
     return { x: pool.position.x + Math.cos(angle) * LURKING_DISTANCE, y: pool.position.y + Math.sin(angle) * LURKING_DISTANCE }
 }
 
-function wander(creature: CreatureState, mind: BotMind, map: WorldMap, random: RandomSource, pace: number, lurks = false): BotDecision {
+function wander(creature: CreatureState, mind: BotMind, state: SurvivalState, map: WorldMap, random: RandomSource, pace: number, lurks = false): BotDecision {
     const target = mind.wander && distanceBetween(mind.wander, creature.position) > 90
         ? mind.wander
-        : strollTarget(map, random, lurks)
+        : strollTarget(creature.species, livelyPlace(state, creature), map, random, lurks)
 
     return { mind: { ...mind, wander: target }, command: head(creature, bearing(creature, target, map), map, pace) }
 }
@@ -204,7 +215,7 @@ function goUp(creature: CreatureState, tree: Vector, map: WorldMap, isSprinting 
 /** The closest tree or rock it can get on before the hunter gets there. Never a rock this hunter would jump on too: it would be thrown off. */
 function findRefuge(creature: CreatureState, hunter: CreatureState, map: WorldMap): Vector | null {
     if (creature.stamina < REFUGE_BREATH) return null
-    const refuges = map.obstacles.filter((obstacle) => (
+    const refuges = near(map.obstacles, creature.position, REFUGE_RANGE).filter((obstacle) => (
         distanceBetween(obstacle.position, creature.position) < REFUGE_RANGE
         && distanceBetween(obstacle.position, creature.position) < distanceBetween(obstacle.position, hunter.position) * 0.8
         && canGetOn(creature, obstacle)
@@ -346,7 +357,7 @@ function decideGrazer(creature: CreatureState, mind: BotMind, percept: Percept, 
         return { mind, command: head(creature, bearing(creature, companion.position, map), map, 0.5) }
     }
 
-    return wander(creature, mind, map, random, 0.5)
+    return wander(creature, mind, state, map, random, 0.5)
 }
 
 /** A charge has just knocked it about: it backs off from whoever did it, and forgets the hunt. */
@@ -372,7 +383,7 @@ function decideHunter(creature: CreatureState, mind: BotMind, percept: Percept, 
     const drink = goDrink(creature, rested, map)
     if (drink) return drink
     if (meal && creature.energy < maxEnergy * 0.9) return { mind: rested, command: goEat(creature, meal, map) }
-    if (state.tick < rested.restUntil) return wander(creature, rested, map, random, 0.35)
+    if (state.tick < rested.restUntil) return wander(creature, rested, state, map, random, 0.35)
 
     const isHunting = creature.energy < maxEnergy * 0.82 && creature.health >= health * 0.3
     const prey = isHunting ? bestPrey(creature, percept.seen.filter(({ species }) => species !== 'HUNTER'), map) : null
@@ -381,7 +392,7 @@ function decideHunter(creature: CreatureState, mind: BotMind, percept: Percept, 
 
     if (isHunting && rested.quarry && state.tick < rested.quarryUntil) {
         const { quarry } = rested
-        const trunk = canGoUp(creature) && state.tick >= mind.groundedUntil ? nearest(quarry, map.obstacles.filter(({ kind, position }) => kind === 'TREE' && distanceBetween(position, quarry) < VANISHED_RANGE)) : null
+        const trunk = canGoUp(creature) && state.tick >= mind.groundedUntil ? nearest(quarry, near(map.obstacles, quarry, VANISHED_RANGE).filter(({ kind, position }) => kind === 'TREE' && distanceBetween(position, quarry) < VANISHED_RANGE)) : null
         if (trunk) return { mind: { ...rested, wander: null, tree: trunk.position }, command: goUp(creature, trunk.position, map) }
 
         // Out of sight is not out of mind: it goes and looks where it lost it.
@@ -393,7 +404,7 @@ function decideHunter(creature: CreatureState, mind: BotMind, percept: Percept, 
     const heard = percept.heard[0]
     if (heard && isHunting) return { mind: rested, command: head(creature, bearing(creature, heard, map), map, 0.8) }
 
-    return wander(creature, rested, map, random, 0.6, true)
+    return wander(creature, rested, state, map, random, 0.6, true)
 }
 
 /** Eats whatever is there, steals what others killed, and only bites what cannot bite back. */
@@ -419,7 +430,7 @@ function decideForager(creature: CreatureState, mind: BotMind, percept: Percept,
         if (food) return { mind: { ...rested, wander: null, tree: food.kind === 'FRUIT' ? food.position : null }, command: goEat(creature, food, map) }
     }
 
-    return wander(creature, rested, map, random, 0.5)
+    return wander(creature, rested, state, map, random, 0.5)
 }
 
 const DECISIONS = { GRAZER: decideGrazer, HUNTER: decideHunter, FORAGER: decideForager } as const

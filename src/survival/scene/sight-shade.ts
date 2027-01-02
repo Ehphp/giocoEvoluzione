@@ -2,6 +2,7 @@ import { Mesh, MeshGeometry, Texture } from 'pixi.js'
 
 import { distanceBetween, headingTo, shortestTurn } from '../../../shared/survival/geometry.ts'
 import { findSightBlock } from '../../../shared/survival/line-of-sight.ts'
+import { near } from '../../../shared/survival/near.ts'
 import type { Obstacle, Vector } from '../../../shared/survival/types.ts'
 
 /** Reaches past every corner of the screen, whatever its shape. */
@@ -25,14 +26,14 @@ export type SightEdge = readonly Readonly<{ angle: number; distance: number }>[]
 export type SightShade = Readonly<{ view: Mesh; update: (eyes: Eyes) => void }>
 
 export function traceSightEdge({ position, heading, fieldOfView, isAbove }: Eyes, obstacles: readonly Obstacle[]): SightEdge {
-    const near = (isAbove ? [] : obstacles)
+    const around = (isAbove ? [] : near(obstacles, position, NEAR))
         .filter((obstacle) => distanceBetween(obstacle.position, position) < NEAR + obstacle.radius)
         .slice(0, MAX_COVERS)
     const half = fieldOfView / 2
     const angles = Array.from({ length: EVEN_RAYS }, (_, index) => index / EVEN_RAYS * Math.PI * 2 - Math.PI)
 
     for (const side of [-half, half]) angles.push(shortestTurn(0, heading + side - EDGE), shortestTurn(0, heading + side + EDGE))
-    for (const obstacle of near) {
+    for (const obstacle of around) {
         const middle = headingTo(position, obstacle.position)
         const width = Math.asin(Math.min(1, obstacle.radius / distanceBetween(position, obstacle.position)))
 
@@ -44,7 +45,7 @@ export function traceSightEdge({ position, heading, fieldOfView, isAbove }: Eyes
         if (Math.abs(shortestTurn(heading, angle)) > half) return { angle, distance: TOUCH_RADIUS }
 
         // The obstacle itself stays in the light: it is the first thing one sees.
-        return { angle, distance: Math.max(TOUCH_RADIUS, findSightBlock(position, angle, near)?.exit ?? SHADE_RADIUS) }
+        return { angle, distance: Math.max(TOUCH_RADIUS, findSightBlock(position, angle, around)?.exit ?? SHADE_RADIUS) }
     })
 }
 

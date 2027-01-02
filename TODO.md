@@ -69,6 +69,18 @@ Deciso il 31 dicembre 2026. La dieta è della creatura, non più una scelta a og
 - [ ] Onnivoro opportunista: sente le carcasse da lontano. Cambia il bilanciamento, quindi dopo i dati.
 - [ ] Dieta riconoscibile nel disegno, dalle evoluzioni della testa.
 
+## 7. Mondo aperto
+
+Geografia fissa, natura diversa a ogni partita. Una regione alla volta, e la successiva solo se la precedente diverte.
+
+- [x] Bosco largo il doppio, con solo la zona del giocatore attiva.
+- [ ] Prova su un telefono vero: fluidità camminando a lungo, soprattutto con il bosco illustrato, e se il ritorno alla tana è troppo lungo.
+- [ ] Il predatore riporta 120 un po' meno di prima (41% contro 49% con i bot): guardare le partite vere.
+- [ ] Geografia fissa: regioni, più fiumi, guadi che si spostano, clima che dipende dal luogo.
+- [ ] Palude.
+- [ ] Planisfero, nuove tane, regione che influenza i cuccioli.
+- [ ] Savana, montagna, giungla, tundra.
+
 ## Più avanti
 
 - [x] Lo stesso adattamento due volte di fila sulla stessa parte la fa maturare invece di cambiarla.

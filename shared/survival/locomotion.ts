@@ -1,4 +1,5 @@
 import { clamp, distanceBetween, shortestTurn } from './geometry.ts'
+import { near } from './near.ts'
 import { headingAshore, isInDeep, isOnIce, isWading, keepOnBank } from './water.ts'
 import type { LocomotionProfile, Vector, WorldMap } from './types.ts'
 
@@ -11,6 +12,8 @@ const DRIFT_SPEED = 90
 /** Below this the input is a resting thumb, not a direction. */
 const MINIMUM_INPUT = 0.01
 const COLLISION_PASSES = 2
+/** Further than one tick and its collisions ever take a body. */
+const PUSHED_RANGE = 120
 
 export type Motion = Readonly<{ position: Vector; heading: number; speed: number; isInGrass: boolean; isWading: boolean; isSwimming: boolean }>
 
@@ -19,15 +22,16 @@ function approach(current: number, target: number, step: number): number {
 }
 
 function isInGrass(position: Vector, map: WorldMap): boolean {
-    return map.grass.some((patch) => distanceBetween(position, patch.position) < patch.radius * map.climate.grassCover)
+    return near(map.grass, position, 0).some((patch) => distanceBetween(position, patch.position) < patch.radius * map.climate.grassCover)
 }
 
 /** Slides a body out of whatever it overlaps, so a graze follows the trunk instead of sticking. The deep stops whoever is not `isAfloat`. */
 export function resolveCollisions(position: Vector, radius: number, map: WorldMap, isAfloat = false): Vector {
+    const obstacles = near(map.obstacles, position, radius + PUSHED_RANGE)
     let { x, y } = position
 
     for (let pass = 0; pass < COLLISION_PASSES; pass += 1) {
-        for (const obstacle of map.obstacles) {
+        for (const obstacle of obstacles) {
             const dx = x - obstacle.position.x
             const dy = y - obstacle.position.y
             const reach = radius + obstacle.radius

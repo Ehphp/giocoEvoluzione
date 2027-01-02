@@ -79,6 +79,17 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
   evoluzioni".
 - `npm run audit:survival -- 32 1 GRAZER none 120` misura quante volte si rientra con 120.
 
+## Mondo aperto, fase 1 (in prova)
+
+- Il bosco è largo il doppio: 6800 unità per lato, circa 37 secondi di cammino. È ricco ovunque come prima.
+- Intorno al giocatore vivono sempre gli stessi 14 animali, più i predatori che arrivano col tempo. Chi resta indietro rientra altrove,
+  lontano dalla vista. Il cibo lontano aspetta, e recupera la crescita quando ci si torna.
+- I predatori girano su un'area più larga (5000 unità). Il bosco piccolo aveva bordi dove ripararsi: in campo aperto, con i predatori fitti
+  come prima, riportava 120 solo una preda su tre.
+- Con i bot, su 128 partite, 120 di energia tornano a casa il 52% delle volte per la preda, il 41% per il predatore, il 54% per l'onnivoro.
+  Nel bosco piccolo, su 96, erano 51%, 49% e 49%.
+- Si prosegue con la geografia fissa e la palude solo dopo la prova su un telefono.
+
 ## Stagioni (in prova)
 
 - Una stagione ogni dieci minuti reali, uguale per tutti: la decide l'ora (`shared/survival/seasons.ts`). Le regole

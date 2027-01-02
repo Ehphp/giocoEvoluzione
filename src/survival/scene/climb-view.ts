@@ -2,6 +2,7 @@ import type { Container } from 'pixi.js'
 
 import { GRIP_TICKS, canGoUp } from '../../../shared/survival/climbing.ts'
 import { distanceBetween } from '../../../shared/survival/geometry.ts'
+import { near } from '../../../shared/survival/near.ts'
 import type { CreatureState, Obstacle, Vector } from '../../../shared/survival/types.ts'
 
 /** A creature on its way up a tree, sitting in it, or on its way down. */
@@ -29,7 +30,8 @@ export type ClimbView = Readonly<{
 
 type ClimbViewOptions = Readonly<{
     obstacles: readonly Obstacle[]
-    growFoliage: (tree: Obstacle) => Container
+    /** Null while that tree is not drawn. */
+    growFoliage: (tree: Obstacle) => Container | null
     layer: Container
     /** Whoever asked for less motion gets none that is not needed. */
     isStill: boolean
@@ -50,9 +52,9 @@ const RUSTLE = { seconds: 0.9, eating: 0.3, lean: 0.035, pace: 19 }
 
 export function createClimbView({ obstacles, growFoliage, layer, isStill }: ClimbViewOptions): ClimbView {
     const climbs = new Map<string, Climb>()
-    const trees = obstacles.filter(({ kind }) => kind === 'TREE')
 
     function treeUnder({ perch, position, gripTicks, grip, body, ...rest }: CreatureState): Obstacle | null {
+        const trees = near(obstacles, perch?.at ?? position, body.locomotion.bodyRadius + TRUNK_REACH).filter(({ kind }) => kind === 'TREE')
         if (perch) return perch.kind === 'TREE' ? trees.find((tree) => tree.position.x === perch.at.x && tree.position.y === perch.at.y) ?? null : null
         if (gripTicks === 0 || grip?.kind !== 'TREE' || !canGoUp({ body, ...rest })) return null
 
@@ -66,7 +68,11 @@ export function createClimbView({ obstacles, growFoliage, layer, isStill }: Clim
 
     function coverFeet(climb: Climb, alpha: number, sway: number) {
         const { tree } = climb
-        climb.foliage ??= layer.addChild(growFoliage(tree))
+        if (!climb.foliage) {
+            climb.foliage = growFoliage(tree)
+            if (!climb.foliage) return
+            layer.addChild(climb.foliage)
+        }
         climb.foliage.position.set(tree.position.x, tree.position.y - tree.radius * PERCH_LIFT)
         // In front of the tree, of the fruit and of whoever sits there.
         climb.foliage.zIndex = tree.position.y + 0.7

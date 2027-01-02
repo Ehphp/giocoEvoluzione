@@ -5,6 +5,7 @@ import { Application, Container } from 'pixi.js'
 
 import { HATCHLING_DRAWN_SCALE } from '../../../shared/creature-size.ts'
 import { SEASON_IDS } from '../../../shared/survival/seasons.ts'
+import { near } from '../../../shared/survival/near.ts'
 import { shortestTurn } from '../../../shared/survival/geometry.ts'
 import type { Percept } from '../../../shared/survival/perception.ts'
 import type { Climate, CreatureState, MutationId, SurvivalEvent, SurvivalState, Vector, WorldMap } from '../../../shared/survival/types.ts'
@@ -162,7 +163,7 @@ export async function createSurvivalScene(
     }
 
     function trunkAt({ x, y }: Vector): number {
-        return map.obstacles.find(({ position }) => position.x === x && position.y === y)?.radius ?? USUAL_TRUNK
+        return near(map.obstacles, { x, y }, 0).find(({ position }) => position.x === x && position.y === y)?.radius ?? USUAL_TRUNK
     }
 
     /** The figure of a creature, put together again when it has evolved: the parts are the genes. */
@@ -316,7 +317,10 @@ export async function createSurvivalScene(
 
         seconds += frame.frameSeconds
         wearSeason(frame.climate)
-        water.flow(seconds)
+        const halfWidth = width / zoom / 2
+        const inView = { x: x - halfWidth, y: y - farthestY / zoom, width: halfWidth * 2, height: farthestY / zoom * 2 }
+        water.flow(seconds, inView)
+        terrain.follow(inView)
         if (!isStill) terrain.sway?.(seconds)
         weather.update(frame.climate, { width, height }, { x: x * zoom, y: y * zoom }, seconds)
         rain.update(frame.climate, { width, height }, { x, y: y + (height / 2 - focus.y) / zoom }, zoom, seconds, frame.frameSeconds)

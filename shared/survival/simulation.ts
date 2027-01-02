@@ -1,25 +1,27 @@
 import { ARCHETYPES, PLAYER_ARCHETYPES, bornAbilities, buildBody } from './archetypes.ts'
 import { BLOOD_DNA, dnaOfAnimal, dnaOfFood, drawOffer, withDna } from './dna.ts'
 import { NEW_TRIALS, noteFeats } from './feats.ts'
+import { abundanceOf, growFood, isStillThere } from './food-growth.ts'
+import { restFood } from './food-rest.ts'
 import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
 import { holdingDrain } from './climbing.ts'
 import { canFloat, glide, moveBody, resolveCollisions, type Motion } from './locomotion.ts'
 import { BALANCING_EASE, JUMP_COST } from './jumping.ts'
 import { impactOf, yieldShare } from './mass.ts'
 import { hasEarnedEvolution } from './mutations.ts'
+import { near } from './near.ts'
 import { canHear, isInView } from './perception.ts'
 import { canGetOn, canStayOn, comeDown, getOn, moveOnPerch, pushedObstacle, settlePerches, ticksToGetOn } from './perch.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
+import { isInside, rangeOf, widen } from './surroundings.ts'
 import { canDrink, headingToWater, isClearOfRiver } from './water.ts'
-import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_GROWTH, FOOD_REACH, SPECIES, STRIKES, foodEfficiency } from './species.ts'
+import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_REACH, SPECIES, STRIKES, foodEfficiency } from './species.ts'
 import type {
     Abilities, Adaptation,
     ArchetypeId,
-    Climate,
     CreatureAction,
     CreatureCommand,
     CreatureState,
-    FoodKind,
     FoodState,
     InnateTrait,
     MutationId,
@@ -71,8 +73,13 @@ const ARRIVAL_DISTANCE = 850
 export const PRESSURE_TICKS = 75 * TICKS_PER_SECOND
 const MAX_PRESSURE = 8
 const PLACEMENT_ATTEMPTS = 40
+/** How far out of the territory of the player an animal is left behind, and how often that is looked at. */
+const STRAY_MARGIN = 250
+const LOOK_AROUND_TICKS = TICKS_PER_SECOND
 /** How far the leaves of a tree reach, in trunk radii. */
 export const CROWN_RATIO = 3.1
+/** No crown reaches further than this from the edge of its trunk. */
+const SHADE_REACH = 120
 /** Share of the breath that does not come back under the summer sun. */
 const HEAT_TOLL = 0.4
 
@@ -165,16 +172,17 @@ function growUp(creature: CreatureState, map: WorldMap, tick: number): CreatureS
     }
 }
 
-/** A free spot away from everyone it should not land on. Falls back to the last try. */
-function findArrivalSpot(random: RandomSource, archetype: ArchetypeId, map: WorldMap, creatures: readonly CreatureState[]): Vector {
+/** A free spot where its kind lives around there, away from everyone it should not land on. Falls back to the last try. */
+function findArrivalSpot(random: RandomSource, archetype: ArchetypeId, map: WorldMap, around: Vector, creatures: readonly CreatureState[]): Vector {
     const { species } = ARCHETYPES[archetype]
+    const area = rangeOf(species, around, map)
     const radius = buildBody(archetype, []).locomotion.bodyRadius
     let position = map.spawn
 
     for (let attempt = 0; attempt < PLACEMENT_ATTEMPTS; attempt += 1) {
         position = resolveCollisions({
-            x: randomBetween(random, radius, map.width - radius),
-            y: randomBetween(random, radius, map.height - radius),
+            x: randomBetween(random, area.x + radius, area.x + area.width - radius),
+            y: randomBetween(random, area.y + radius, area.y + area.height - radius),
         }, radius, map)
 
         const isApart = creatures.every((other) => (
@@ -185,6 +193,25 @@ function findArrivalSpot(random: RandomSource, archetype: ArchetypeId, map: Worl
     }
 
     return position
+}
+
+/**
+ * The same number of animals always live around the player, however large the world is: whoever is left behind comes back in
+ * somewhere else, out of sight. Under another name, because to everybody else it is another animal.
+ */
+function bringAlong(creatures: readonly CreatureState[], nextId: number, map: WorldMap, centre: Vector): Readonly<{ creatures: readonly CreatureState[]; nextId: number }> {
+    const moved = [...creatures]
+    let id = nextId
+
+    for (const [index, creature] of creatures.entries()) {
+        if (creature.id === PLAYER_ID || isInside(creature.position, widen(rangeOf(creature.species, centre, map), STRAY_MARGIN))) continue
+        const random = createRandom(map.seed ^ Math.imul(id, 0x9e3779b1))
+        const position = findArrivalSpot(random, creature.archetype, map, centre, moved)
+        moved[index] = { ...creature, id: `bot-${id}`, position, speed: 0, action: null, shove: NO_SHOVE, perch: null, gripTicks: 0, grip: null }
+        id += 1
+    }
+
+    return { creatures: moved, nextId: id }
 }
 
 /**
@@ -215,22 +242,24 @@ export function createSurvivalState(
         creatures.push(createCreature(
             `bot-${nextId}`,
             archetype,
-            findArrivalSpot(random, archetype, map, creatures),
+            findArrivalSpot(random, archetype, map, map.spawn, creatures),
             randomBetween(random, -Math.PI, Math.PI),
             [], [], [], undefined, bornAbilities(archetype, nextId),
         ))
         nextId += 1
     }
 
+    const foods = map.foodSites.map((site, index) => ({
+        id: `site-${index}`,
+        kind: site.kind,
+        position: site.position,
+        energy: FOOD_CAPACITY[site.kind] * abundanceOf(site.kind, map.climate) * randomBetween(random, 0.5, 1),
+    }))
+
     return {
         tick: 0,
         creatures: creatures.map(startSated),
-        foods: map.foodSites.map((site, index) => ({
-            id: `site-${index}`,
-            kind: site.kind,
-            position: site.position,
-            energy: FOOD_CAPACITY[site.kind] * abundanceOf(site.kind, map.climate) * randomBetween(random, 0.5, 1),
-        })),
+        ...restFood({ tick: 0, foods, restingFoods: [] }, map.spawn, map, TICK_SECONDS),
         arrivals: [],
         nextId,
         events: [],
@@ -239,7 +268,7 @@ export function createSurvivalState(
 
 /** In the shade of a crown: the same circle the scene draws as its shadow. */
 export function isInShade(position: Vector, { obstacles }: Pick<WorldMap, 'obstacles'>): boolean {
-    return obstacles.some((tree) => tree.kind === 'TREE' && distanceBetween(position, tree.position) <= tree.radius * CROWN_RATIO)
+    return near(obstacles, position, SHADE_REACH).some((tree) => tree.kind === 'TREE' && distanceBetween(position, tree.position) <= tree.radius * CROWN_RATIO)
 }
 
 /** Share of its breath a creature gets back here. */
@@ -583,18 +612,6 @@ export function isPressureTick(tick: number): boolean {
     return tick > 0 && tick % PRESSURE_TICKS === 0 && tick <= PRESSURE_TICKS * MAX_PRESSURE
 }
 
-/** How much of a food the season allows. A carcass is not grown: only how fast it goes changes. */
-function abundanceOf(kind: FoodKind, climate: Climate): number {
-    return { PASTURE: climate.pasture, BERRIES: climate.berries, FUNGI: climate.fungi, FRUIT: climate.berries, CARCASS: 1 }[kind]
-}
-
-function growFood(food: FoodState, climate: Climate): FoodState {
-    const abundance = abundanceOf(food.kind, climate)
-    const growth = FOOD_GROWTH[food.kind] * (food.kind === 'CARCASS' ? climate.carcassDecay : abundance)
-
-    return { ...food, energy: clamp(food.energy + growth * TICK_SECONDS, 0, FOOD_CAPACITY[food.kind] * abundance) }
-}
-
 /**
  * One tick of the world: the previous state and everyone's commands in, the next state out.
  *
@@ -609,7 +626,7 @@ export function stepSurvival(
     const tick = state.tick + 1
     const events: SurvivalEvent[] = []
     const creatures = state.creatures.map((creature) => advanceBody(creature, commands.get(creature.id) ?? IDLE_COMMAND, map))
-    const foods = state.foods.map((food) => growFood(food, map.climate)).filter((food) => food.kind !== 'CARCASS' || food.energy > 0.5)
+    const foods = state.foods.map((food) => growFood(food, map.climate, TICK_SECONDS)).filter(isStillThere)
     const arrivals = [...state.arrivals]
     if (isPressureTick(tick)) arrivals.push({ archetype: 'STALKER', tick })
     let { nextId } = state
@@ -652,24 +669,29 @@ export function stepSurvival(
         if (creature.id !== PLAYER_ID) arrivals.push({ archetype: creature.archetype, tick: tick + ARRIVAL_TICKS })
     }
 
+    // Around the player, where it makes a difference. Where it has just died, if it has.
+    const centre = creatures.find(({ id }) => id === PLAYER_ID)?.position ?? map.spawn
+
     for (const arrival of arrivals.filter((entry) => entry.tick <= tick)) {
         const random = createRandom(map.seed ^ Math.imul(nextId, 0x9e3779b1))
         alive.push(createCreature(
             `bot-${nextId}`,
             arrival.archetype,
-            findArrivalSpot(random, arrival.archetype, map, alive),
+            findArrivalSpot(random, arrival.archetype, map, centre, alive),
             randomBetween(random, -Math.PI, Math.PI),
             [], [], [], undefined, bornAbilities(arrival.archetype, nextId),
         ))
         nextId += 1
     }
 
+    const isLookingAround = tick % LOOK_AROUND_TICKS === 0
+    const around = isLookingAround ? bringAlong(alive, nextId, map, centre) : { creatures: alive, nextId }
+
     return {
         tick,
-        creatures: alive,
-        foods,
+        ...around,
+        ...(isLookingAround ? restFood({ tick, foods, restingFoods: state.restingFoods }, centre, map, TICK_SECONDS) : { foods, restingFoods: state.restingFoods }),
         arrivals: arrivals.filter((entry) => entry.tick > tick),
-        nextId,
         events,
     }
 }
