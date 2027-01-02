@@ -2,7 +2,7 @@ import { Container } from 'pixi.js'
 import { describe, expect, it } from 'vitest'
 
 import { MILD_CLIMATE, climateAt, timeInSeason } from '../../../shared/survival/seasons.ts'
-import { TERRITORY } from '../../../shared/survival/surroundings.ts'
+import { loneRegion } from '../../../shared/survival/geography.ts'
 import { createWorldMap } from '../../../shared/survival/world-map.ts'
 import { coversFromAbove, coversStanding } from './cover'
 import { createFoodFigure } from './food-figure'
@@ -34,7 +34,7 @@ describe('what the leaves hide', () => {
 })
 
 describe('the order of the forest', () => {
-    const map = createWorldMap(7, TERRITORY)
+    const map = createWorldMap(7, loneRegion('FOREST'))
     const growAll = () => {
         const terrain = createTerrain(map)
         terrain.follow({ x: 0, y: 0, width: map.width, height: map.height })

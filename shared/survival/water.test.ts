@@ -14,7 +14,7 @@ import { createWorldMap } from './world-map.ts'
 
 const BODY = 26
 /** Straight down the middle of an empty forest, with one ford a long way down. */
-const RIVER: River = { axis: 'y', offset: 2000, bends: [], halfWidth: 80, fords: [{ at: 3000, halfLength: 100 }] }
+const RIVER: River = { axis: 'y', span: [0, 4000], offset: 2000, bends: [], halfWidth: 80, fords: [{ at: 3000, halfLength: 100 }] }
 const MAP: WorldMap = { seed: 0, width: 4000, height: 4000, spawn: { x: 1000, y: 2000 }, obstacles: [], grass: [], foodSites: [], river: RIVER, pools: [], climate: MILD_CLIMATE }
 const POND = { kind: 'POND', position: { x: 1000, y: 2000 }, radius: 80 } as const
 const PUDDLE = { kind: 'PUDDLE', position: { x: 500, y: 500 }, radius: 40 } as const
@@ -46,7 +46,11 @@ describe('the river', () => {
     it('never leaves a body in the deep, wherever it is pushed', () => {
         for (const seed of [1, 2, 3, 4]) {
             const map = createWorldMap(seed)
-            for (let along = 60; along < map.width; along += 90) {
+            const [from, to] = map.river!.span
+            for (let along = from; along < to; along += 90) {
+                const middle = pointAlong(map.river!, along, 0)
+                if (middle.x < 200 || middle.y < 200 || middle.x > map.width - 200 || middle.y > map.height - 200) continue
+
                 for (const aside of [-70, -20, 0, 35, 77]) {
                     const pushed = resolveCollisions(pointAlong(map.river!, along, aside), BODY, map)
                     const isIn = Math.abs(asideOf(map.river!, pushed)) < map.river!.halfWidth

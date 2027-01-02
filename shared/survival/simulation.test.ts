@@ -43,13 +43,15 @@ describe('world map', () => {
         const body = GRAZER.bodyRadius
 
         expect(obstacles.length).toBeGreaterThan(100)
+        let narrowest = Infinity
         for (const [index, first] of obstacles.entries()) {
             expect(Math.hypot(first.position.x - spawn.x, first.position.y - spawn.y)).toBeGreaterThan(first.radius + body)
             for (const second of obstacles.slice(index + 1)) {
                 const gap = Math.hypot(first.position.x - second.position.x, first.position.y - second.position.y) - first.radius - second.radius
-                expect(gap).toBeGreaterThan(body * 2)
+                narrowest = Math.min(narrowest, gap)
             }
         }
+        expect(narrowest).toBeGreaterThan(body * 2)
     })
 })
 

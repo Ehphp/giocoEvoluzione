@@ -1,4 +1,4 @@
-import { ARCHETYPES, PLAYER_ARCHETYPES, bornAbilities, buildBody } from './archetypes.ts'
+import { ARCHETYPES, PLAYER_ARCHETYPES, bornAbilities, buildBody, isSwampland, nativeOf } from './archetypes.ts'
 import { BLOOD_DNA, dnaOfAnimal, dnaOfFood, drawOffer, withDna } from './dna.ts'
 import { NEW_TRIALS, noteFeats } from './feats.ts'
 import { abundanceOf, growFood, isStillThere } from './food-growth.ts'
@@ -195,6 +195,20 @@ function findArrivalSpot(random: RandomSource, archetype: ArchetypeId, map: Worl
     return position
 }
 
+/** A new animal around a place, of a kind that lives there. */
+function settle(random: RandomSource, archetype: ArchetypeId, order: number, map: WorldMap, around: Vector, others: readonly CreatureState[]): CreatureState {
+    const position = findArrivalSpot(random, archetype, map, around, others)
+    const isSwamp = isSwampland(position, map)
+    const native = nativeOf(archetype, isSwamp, others.map((other) => other.archetype))
+
+    return createCreature(`bot-${order}`, native, position, randomBetween(random, -Math.PI, Math.PI), [], [], [], undefined, bornAbilities(native, order, isSwamp))
+}
+
+/** The same body, able to do what the animals of another region can. */
+function bodyWith({ archetype, genes, traits, adaptations, birthMass }: CreatureState, abilities: Abilities): CreatureState['body'] {
+    return buildBody(archetype, genes, traits, adaptations, birthMass, abilities)
+}
+
 /**
  * The same number of animals always live around the player, however large the world is: whoever is left behind comes back in
  * somewhere else, out of sight. Under another name, because to everybody else it is another animal.
@@ -206,8 +220,11 @@ function bringAlong(creatures: readonly CreatureState[], nextId: number, map: Wo
     for (const [index, creature] of creatures.entries()) {
         if (creature.id === PLAYER_ID || isInside(creature.position, widen(rangeOf(creature.species, centre, map), STRAY_MARGIN))) continue
         const random = createRandom(map.seed ^ Math.imul(id, 0x9e3779b1))
-        const position = findArrivalSpot(random, creature.archetype, map, centre, moved)
-        moved[index] = { ...creature, id: `bot-${id}`, position, speed: 0, action: null, shove: NO_SHOVE, perch: null, gripTicks: 0, grip: null }
+        const settled = settle(random, creature.archetype, id, map, centre, moved.filter((one) => one !== creature))
+        // Its wounds and its hunger come along, if it is still the same kind of animal.
+        moved[index] = settled.archetype === creature.archetype
+            ? { ...creature, id: settled.id, position: settled.position, abilities: settled.abilities, body: bodyWith(creature, settled.abilities), speed: 0, action: null, shove: NO_SHOVE, perch: null, gripTicks: 0, grip: null }
+            : settled
         id += 1
     }
 
@@ -239,13 +256,7 @@ export function createSurvivalState(
     let nextId = 1
 
     for (const archetype of bots) {
-        creatures.push(createCreature(
-            `bot-${nextId}`,
-            archetype,
-            findArrivalSpot(random, archetype, map, map.spawn, creatures),
-            randomBetween(random, -Math.PI, Math.PI),
-            [], [], [], undefined, bornAbilities(archetype, nextId),
-        ))
+        creatures.push(settle(random, archetype, nextId, map, map.spawn, creatures))
         nextId += 1
     }
 
@@ -674,13 +685,7 @@ export function stepSurvival(
 
     for (const arrival of arrivals.filter((entry) => entry.tick <= tick)) {
         const random = createRandom(map.seed ^ Math.imul(nextId, 0x9e3779b1))
-        alive.push(createCreature(
-            `bot-${nextId}`,
-            arrival.archetype,
-            findArrivalSpot(random, arrival.archetype, map, centre, alive),
-            randomBetween(random, -Math.PI, Math.PI),
-            [], [], [], undefined, bornAbilities(arrival.archetype, nextId),
-        ))
+        alive.push(settle(random, arrival.archetype, nextId, map, centre, alive))
         nextId += 1
     }
 

@@ -7,7 +7,7 @@ import { riverStrip } from './river-strip.ts'
 describe('painted river', () => {
     it.each(['x', 'y'] as const)('pins the ford boundaries and banks to the %s course', (axis) => {
         const river = { ...createRiver(createRandom(42), 3400), axis }
-        const { vertices, uvs, indices, resize } = riverStrip(river, 3400)
+        const { vertices, uvs, indices, resize } = riverStrip(river)
         expect(Math.max(...indices)).toBe(vertices.length / 2 - 1)
         for (const level of [1, 0.72]) {
             resize(level * river.halfWidth)

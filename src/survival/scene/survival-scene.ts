@@ -20,9 +20,11 @@ import { createRain } from './rain.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 import { liftOntoRock } from './rock-view.ts'
 import { FACETED_SCENERY, type Scenery } from './scenery.ts'
+import { createMist } from './mist.ts'
 import { createSenses } from './senses.ts'
 import { createWater } from './water.ts'
 import { createWeather } from './weather.ts'
+import { drawWorldEdge } from './world-edge.ts'
 
 /** Past 2 the extra pixels cost heat and nobody sees them on a phone. */
 const MAX_RESOLUTION = 2
@@ -111,6 +113,8 @@ export async function createSurvivalScene(
     const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const weather = createWeather(isStill)
     const rain = createRain(map, isStill)
+    const mist = createMist(isStill)
+    const edge = drawWorldEdge(map)
     let water = createWater(map, isStill)
     const figures = new Map<string, CreatureFigure>()
     const figureGenes = new Map<string, readonly MutationId[]>()
@@ -126,12 +130,12 @@ export async function createSurvivalScene(
     let worn: Climate | null = null
 
     layOut()
-    app.stage.addChild(world, weather.view, rain.sky, senses.noises, senses.pointers)
+    app.stage.addChild(world, mist.view, weather.view, rain.sky, senses.noises, senses.pointers)
 
     /** From the bottom up. What stands is in the layer of the creatures, sorted with them. */
     function layOut() {
         terrain.standIn(look.isSortedByDepth ? creatures : null)
-        world.addChild(terrain.ground, water.view, terrain.low, rain.ground, den.view, foods, creatures, terrain.high, fruits, senses.shade)
+        world.addChild(terrain.ground, water.view, terrain.low, edge, rain.ground, den.view, foods, creatures, terrain.high, fruits, senses.shade)
     }
 
     /** Puts up the scenery that goes with the creatures. The run underneath does not notice. */
@@ -339,6 +343,7 @@ export async function createSurvivalScene(
             focus,
             toScreen: (position: Vector) => ({ x: focus.x + (position.x - x) * zoom, y: focus.y + (position.y - y) * zoom }),
         }
+        mist.update(player, map, view, zoom, seconds)
         senses.updateNoises(frame.percept.heard, view, seconds)
         senses.updatePointers(frame.pointers, view, seconds)
     }

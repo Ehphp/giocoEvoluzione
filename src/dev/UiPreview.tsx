@@ -126,6 +126,13 @@ const readPreviewTime = (() => {
     return season ? () => timeInSeason(season, Number(query.get('at') ?? 60)) + Date.now() - openedAt : Date.now
 })()
 
+/** `&den=7300,3000` starts a run from there: on the edge of the swamp, for one. */
+const PREVIEW_DEN = (() => {
+    const [x, y] = (new URLSearchParams(window.location.search).get('den') ?? '').split(',').map(Number)
+
+    return x && y ? { x, y } : undefined
+})()
+
 const PREVIEW_TRAITS = [innateTraitFor('LIMBS_AND_FEET'), innateTraitFor('TAIL'), innateTraitFor('DORSAL_STRUCTURES')]
 
 /** An empty den: the harvest of the run just played is all there is. */
@@ -283,7 +290,7 @@ export function UiPreview({ route }: { route: UiPreviewRoute }) {
     if (route === 'survival-sprites-run' || route === 'survival-scenery') {
         const query = new URLSearchParams(window.location.search)
 
-        return <SurvivalScreen {...buildPreviewPlayed(readPreviewDiet())} traits={PREVIEW_TRAITS} readTime={readPreviewTime} seed={Number(query.get('seed')) || PREVIEW_SURVIVAL_SEED} massKg={Number(query.get('kg')) || undefined} abilities={{ CLIMB: query.has('climb') ? 2 : 0, JUMP: query.has('jump') ? 2 : 0 }} showsFrameRate loadLook={loadSprites} loadScenery={route === 'survival-scenery' ? loadPreviewScenery : undefined} onHarvest={previewHarvest} onLeave={noop} />
+        return <SurvivalScreen {...buildPreviewPlayed(readPreviewDiet())} traits={PREVIEW_TRAITS} readTime={readPreviewTime} seed={Number(query.get('seed')) || PREVIEW_SURVIVAL_SEED} den={PREVIEW_DEN} massKg={Number(query.get('kg')) || undefined} abilities={{ CLIMB: query.has('climb') ? 2 : 0, JUMP: query.has('jump') ? 2 : 0 }} showsFrameRate loadLook={loadSprites} loadScenery={route === 'survival-scenery' ? loadPreviewScenery : undefined} onHarvest={previewHarvest} onLeave={noop} />
     }
 
     if (route === 'survival-run' || route === 'survival-hunt') {

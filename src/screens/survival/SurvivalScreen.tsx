@@ -12,7 +12,7 @@ import type { RunMoment, SurvivalRun as RunHandle } from '../../survival/start-s
 import { climateAt } from '../../../shared/survival/seasons.ts'
 import { HATCHLING_KG } from '../../../shared/creature-size.ts'
 import type { MatchOutcome } from '../../../shared/survival/match.ts'
-import type { Abilities, InnateTrait, MutationId, SpeciesId } from '../../../shared/survival/types.ts'
+import type { Abilities, InnateTrait, MutationId, SpeciesId, Vector } from '../../../shared/survival/types.ts'
 import { Button, ConfirmDialog, IconButton, Notice, Pill } from '../../ui/components'
 import { playCue } from '../../ui/feedback/feedback'
 import { BackIcon, DnaIcon } from '../../ui/icons'
@@ -31,6 +31,8 @@ import './SurvivalScreen.css'
 type SurvivalScreenProps = {
     /** Which forest to grow. A new one is drawn for every run when it is not given. */
     seed?: number
+    /** Where the den is. Only the previews move it, to start in another region. */
+    den?: Vector
     /** What the creature eats. Null while it is not known, and until then no run starts. */
     diet: SpeciesId | null
     /** Everything the page before the run says of it. Null while it is not known. */
@@ -66,6 +68,7 @@ type SurvivalScreenProps = {
 
 type SurvivalRunProps = {
     seed: number
+    den?: Vector
     species: SpeciesId
     traits: readonly InnateTrait[]
     abilities: Abilities
@@ -110,7 +113,7 @@ function reportOf({ species, season, seconds, harvest, genes, outcome }: Surviva
 }
 
 /** One run from its first tick to its result. Playing again mounts a new one. */
-function SurvivalRun({ seed, species, traits, abilities, massKg, showsFrameRate, readTime, loadLook, loadScenery, onHarvest, runLog, onEvolveCreature, cubsInNest, onRetry, onOpenSheet, onLeave }: SurvivalRunProps) {
+function SurvivalRun({ seed, den, species, traits, abilities, massKg, showsFrameRate, readTime, loadLook, loadScenery, onHarvest, runLog, onEvolveCreature, cubsInNest, onRetry, onOpenSheet, onLeave }: SurvivalRunProps) {
     // --- state -----------------------------------------------------------------
     const [input] = useState(createRunInput)
     /** Fixed when the run starts: the profile reloading in the background must not restart it. */
@@ -165,6 +168,7 @@ function SurvivalRun({ seed, species, traits, abilities, massKg, showsFrameRate,
                 const run = await startSurvivalRun({
                     host: target,
                     seed,
+                    den,
                     species,
                     traits: startingTraits,
                     abilities: startingAbilities,
@@ -211,7 +215,7 @@ function SurvivalRun({ seed, species, traits, abilities, massKg, showsFrameRate,
             runRef.current = null
             runLogRef.current?.close(runId)
         }
-    }, [attempt, input, readTime, runId, seed, showsFrameRate, species, startingAbilities, startingMass, startingTraits])
+    }, [attempt, den, input, readTime, runId, seed, showsFrameRate, species, startingAbilities, startingMass, startingTraits])
 
     useEffect(() => {
         isPausedRef.current = isPaused
@@ -355,7 +359,7 @@ function SurvivalRun({ seed, species, traits, abilities, massKg, showsFrameRate,
     )
 }
 
-export function SurvivalScreen({ seed, diet, sheet = null, onReadAgain, startsAtOnce = false, traits, abilities = NO_ABILITIES, massKg = HATCHLING_KG, showsFrameRate = false, readTime = Date.now, loadLook, loadScenery, onHarvest, runLog, onEvolveCreature, cubsInNest, onLeave }: SurvivalScreenProps) {
+export function SurvivalScreen({ seed, den, diet, sheet = null, onReadAgain, startsAtOnce = false, traits, abilities = NO_ABILITIES, massKg = HATCHLING_KG, showsFrameRate = false, readTime = Date.now, loadLook, loadScenery, onHarvest, runLog, onEvolveCreature, cubsInNest, onLeave }: SurvivalScreenProps) {
     /** Fixed when the run starts, like everything else about the creature. */
     const [species, setSpecies] = useState(startsAtOnce ? diet : null)
     const [isStyleTestOpen, setIsStyleTestOpen] = useState(false)
@@ -368,6 +372,7 @@ export function SurvivalScreen({ seed, diet, sheet = null, onReadAgain, startsAt
         <SurvivalRun
             key={`${species}-${runSeed}`}
             seed={runSeed}
+            den={den}
             species={species}
             traits={traits ?? []}
             abilities={abilities}

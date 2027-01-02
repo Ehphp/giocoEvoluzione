@@ -2,7 +2,7 @@ import { Container } from 'pixi.js'
 import { describe, expect, it } from 'vitest'
 
 import { MILD_CLIMATE } from '../../../shared/survival/seasons.ts'
-import { TERRITORY } from '../../../shared/survival/surroundings.ts'
+import { loneRegion } from '../../../shared/survival/geography.ts'
 import { createWorldMap } from '../../../shared/survival/world-map.ts'
 import { createTerrain } from './terrain'
 
@@ -32,7 +32,7 @@ describe('the forest around the screen', () => {
 
     it('draws as much in a world of any size', () => {
         const drawnIn = (territories: number) => {
-            const world = createWorldMap(7, TERRITORY * territories)
+            const world = createWorldMap(7, loneRegion('FOREST', territories))
             const terrain = createTerrain(world)
             for (let step = 0; step < 40; step += 1) terrain.follow(viewAt(world.width / 2 + step * 20, world.height / 2))
 

@@ -42,7 +42,7 @@ Le tre regole che contano più di tutte:
 
 | Elemento | Valore |
 |---|---|
-| Mappa | 6800 × 6800 u (i numeri qui sotto valgono per ogni quarto, 3400 × 3400 u), generata da un numero (seed): stesso seed, stessa foresta |
+| Mappa | Regioni di 6800 × 6800 u: oggi bosco e palude, una accanto all'altra (i numeri qui sotto valgono per ogni 3400 × 3400 u di bosco), generate da un numero (seed): stesso seed, stesso mondo |
 | Porzione visibile | 540.000 u² su ogni schermo. Su un Pixel 9 circa 534 × 1011 u, in orizzontale circa 1080 × 500 u |
 | Ingrandimento | 0,58-0,77 px CSS per u sui telefoni, 1,2 su un tablet |
 | Pixel reali per u | 1,2-1,5 sui telefoni, 2,45 su un tablet (la risoluzione è limitata a 2×) |

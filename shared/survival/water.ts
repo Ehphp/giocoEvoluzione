@@ -2,7 +2,7 @@ import { clamp, distanceBetween, headingTo } from './geometry.ts'
 import { near } from './near.ts'
 import { randomBetween, type RandomSource } from './random.ts'
 import { TERRITORY } from './surroundings.ts'
-import type { Ford, Pool, River, Vector, WorldMap } from './types.ts'
+import type { Climate, Course, Ford, Pool, PoolKind, River, Vector, WorldMap } from './types.ts'
 
 /**
  * Where the water is, how deep, and how to get round it.
@@ -20,7 +20,6 @@ const FORD_HALF_LENGTH = 105
 /** Shares of each territory the river goes through: one always within reach. */
 const FORDS = [0.17, 0.5, 0.83]
 const FORD_SHIFT = 0.06
-const POOL_ATTEMPTS = 40
 /** From here on the ice bears whoever steps on it. */
 const SOLID_ICE = 0.7
 /** Past the edge of the water, how far a mouth still reaches it. */
@@ -32,14 +31,30 @@ const DRINK_RANGE = 1700
 /** This far inside a ford one is already across, and turns to where it was going. */
 const FORD_ARRIVAL = 60
 
-const alongOf = ({ axis }: River, { x, y }: Vector) => (axis === 'x' ? x : y)
-const acrossOf = ({ axis }: River, { x, y }: Vector) => (axis === 'x' ? y : x)
+const COURSES: Readonly<Record<'x' | 'y', Course>> = {
+    x: { down: { x: 1, y: 0 }, across: { x: 0, y: 1 } },
+    y: { down: { x: 0, y: 1 }, across: { x: 1, y: 0 } },
+}
+
+const dot = (one: Vector, other: Vector) => one.x * other.x + one.y * other.y
+
+export function courseOf({ axis }: Pick<River, 'axis'>): Course {
+    return typeof axis === 'string' ? COURSES[axis] : axis
+}
+
+/** How far down the river a place is. */
+export function alongOf(river: Pick<River, 'axis'>, place: Vector): number {
+    return dot(place, courseOf(river).down)
+}
+
+const acrossOf = (river: River, place: Vector) => dot(place, courseOf(river).across)
 
 /** A place told by how far down the river it is, and how far from its middle line. */
 export function pointAlong(river: River, along: number, aside: number): Vector {
-    const across = courseAt(river, along) + aside
+    const { down, across } = courseOf(river)
+    const off = courseAt(river, along) + aside
 
-    return river.axis === 'x' ? { x: along, y: across } : { x: across, y: along }
+    return { x: down.x * along + across.x * off, y: down.y * along + across.y * off }
 }
 
 /** Where the middle of the river is, that far down. */
@@ -56,8 +71,18 @@ export function halfWidthOf(river: River, { climate }: Pick<WorldMap, 'climate'>
     return river.halfWidth * climate.river
 }
 
+/** How full a pool is, as a share of its size. A marsh goes with the river that feeds it. */
+export function levelOf(kind: PoolKind, { ponds, puddles, river }: Climate): number {
+    return { POND: ponds, PUDDLE: puddles, MARSH: river }[kind]
+}
+
 function radiusOf({ kind, radius }: Pool, { climate }: Pick<WorldMap, 'climate'>): number {
-    return radius * (kind === 'POND' ? climate.ponds : climate.puddles)
+    return radius * levelOf(kind, climate)
+}
+
+/** In the wide shallow water of a swamp, where whoever swims is at home. */
+export function isInMarsh(position: Vector, map: Watered): boolean {
+    return near(map.pools, position, 0).some((pool) => pool.kind === 'MARSH' && distanceBetween(position, pool.position) < radiusOf(pool, map))
 }
 
 /** The pools that hold water now, as big as they are now. */
@@ -150,19 +175,32 @@ export function keepOnBank(position: Vector, radius: number, map: Watered): Vect
     return pointAlong(river, along, (aside < 0 ? -1 : 1) * reach)
 }
 
+type Crossing = Readonly<{ ford: Ford; middle: Vector }>
+
+/** Fords stay put for a whole run, and every animal asks for them about every meal: their places are worked out once. */
+const crossings = new WeakMap<River, readonly Crossing[]>()
+
+function crossingsOf(river: River): readonly Crossing[] {
+    const known = crossings.get(river)
+    if (known) return known
+    const worked = river.fords.map((ford) => ({ ford, middle: pointAlong(river, ford.at, 0) }))
+    crossings.set(river, worked)
+
+    return worked
+}
+
 /** The ford that makes the way shortest, when the two are on opposite banks. */
-function fordBetween(from: Vector, to: Vector, map: Watered, swims: boolean): Vector | null {
+function fordBetween(from: Vector, to: Vector, map: Watered, swims: boolean): Crossing | null {
     const { river } = map
 
     if (!river || swims || isFrozen(map) || asideOf(river, from) * asideOf(river, to) >= 0) return null
-    let best: Vector | null = null
+    let best: Crossing | null = null
     let shortest = Infinity
 
-    for (const { at } of river.fords) {
-        const ford = pointAlong(river, at, 0)
-        const length = distanceBetween(from, ford) + distanceBetween(ford, to)
+    for (const crossing of crossingsOf(river)) {
+        const length = distanceBetween(from, crossing.middle) + distanceBetween(crossing.middle, to)
         if (length < shortest) {
-            best = ford
+            best = crossing
             shortest = length
         }
     }
@@ -172,19 +210,18 @@ function fordBetween(from: Vector, to: Vector, map: Watered, swims: boolean): Ve
 
 /** How long the way is on foot, or straight for whoever `swims`. */
 export function walkingDistance(from: Vector, to: Vector, map: Watered, swims = false): number {
-    const ford = fordBetween(from, to, map, swims)
+    const middle = fordBetween(from, to, map, swims)?.middle
 
-    return ford ? distanceBetween(from, ford) + distanceBetween(ford, to) : distanceBetween(from, to)
+    return middle ? distanceBetween(from, middle) + distanceBetween(middle, to) : distanceBetween(from, to)
 }
 
 /** Which way to set off to get there on foot: straight, or by the ford. Whoever `swims` goes straight. */
 export function bearingTo(from: Vector, to: Vector, map: Watered, swims = false): number {
     const { river } = map
-    const ford = fordBetween(from, to, map, swims)
+    const crossing = fordBetween(from, to, map, swims)?.ford
 
-    if (!river || !ford) return headingTo(from, to)
+    if (!river || !crossing) return headingTo(from, to)
     const along = alongOf(river, from)
-    const crossing = river.fords.find(({ at }) => at === alongOf(river, ford))!
 
     // In front of the ford, or in it: straight across. The far bank is where the way goes on.
     if (Math.abs(along - crossing.at) < crossing.halfLength - FORD_ARRIVAL) {
@@ -205,17 +242,18 @@ export function followBank(from: Vector, wanted: Vector, range: number, map: Wat
     const along = alongOf(river, from)
     const gap = Math.abs(aside) - halfWidthOf(river, map)
     const ford = river.fords.find(({ at, halfLength }) => Math.abs(along - at) < halfLength)
-    const inwards = -Math.sign(aside) * (river.axis === 'x' ? wanted.y : wanted.x)
+    const { down, across } = courseOf(river)
+    const inwards = -Math.sign(aside) * dot(wanted, across)
 
     if (ford || gap >= range || inwards <= 0) return wanted
     const nearest = river.fords.reduce((best, one) => (Math.abs(one.at - along) < Math.abs(best.at - along) ? one : best))
-    const forward = river.axis === 'x' ? wanted.x : wanted.y
+    const forward = dot(wanted, down)
     const way = Math.abs(forward) > 0.35 ? Math.sign(forward) : Math.sign(nearest.at - along) || 1
     const share = 1 - clamp(gap, 0, range) / range
     const alongNow = forward + way * inwards * share * 1.6
-    const acrossNow = (river.axis === 'x' ? wanted.y : wanted.x) * (1 - share)
+    const acrossNow = dot(wanted, across) * (1 - share)
 
-    return river.axis === 'x' ? { x: alongNow, y: acrossNow } : { x: acrossNow, y: alongNow }
+    return { x: down.x * alongNow + across.x * acrossNow, y: down.y * alongNow + across.y * acrossNow }
 }
 
 /** Somewhere to stand and drink, the closest on foot. */
@@ -238,22 +276,28 @@ function nearestDrinkAmong(pools: readonly Pool[], from: Vector, bodyRadius: num
     ), null)
 }
 
+/** One for each stretch of a river, never in the same place twice. */
+export function createFords(random: RandomSource, [from, to]: River['span'], shift = FORD_SHIFT): readonly Ford[] {
+    return Array.from({ length: Math.round((to - from) / TERRITORY) }, (_, territory) => territory).flatMap((territory) => FORDS.map((share) => ({
+        at: from + (territory + share + randomBetween(random, -shift, shift)) * TERRITORY,
+        halfLength: FORD_HALF_LENGTH,
+    })))
+}
+
 /** One river across the forest, on a side of the den or the other. */
 export function createRiver(random: RandomSource, side: number): River {
     const distance = randomBetween(random, RIVER_DISTANCE.minimum, RIVER_DISTANCE.maximum) * (random() < 0.5 ? -1 : 1)
 
     return {
         axis: random() < 0.5 ? 'x' : 'y',
+        span: [0, side],
         offset: side / 2 + distance,
         bends: [
             { height: randomBetween(random, 60, 110), length: randomBetween(random, 1300, 1900), phase: random() * Math.PI * 2 },
             { height: randomBetween(random, 15, 35), length: randomBetween(random, 520, 760), phase: random() * Math.PI * 2 },
         ],
         halfWidth: RIVER_HALF_WIDTH,
-        fords: Array.from({ length: Math.round(side / TERRITORY) }, (_, territory) => territory).flatMap((territory) => FORDS.map((share) => ({
-            at: (territory + share + randomBetween(random, -FORD_SHIFT, FORD_SHIFT)) * TERRITORY,
-            halfLength: FORD_HALF_LENGTH,
-        }))),
+        fords: createFords(random, [0, side]),
     }
 }
 
@@ -262,26 +306,3 @@ export function isClearOfRiver(position: Vector, clearance: number, river: River
     return !river || Math.abs(asideOf(river, position)) >= river.halfWidth + clearance
 }
 
-/** Pools where there is room. `isFree` knows about everything that is already there. */
-export function createPools(random: RandomSource, side: number, isFree: (position: Vector, radius: number) => boolean): Pool[] {
-    const pools: Pool[] = []
-    const territories = (side / TERRITORY) ** 2
-    const kinds = [
-        { kind: 'POND', count: 5, minimum: 62, maximum: 92, spacing: 620 },
-        { kind: 'PUDDLE', count: 12, minimum: 34, maximum: 52, spacing: 260 },
-    ] as const
-
-    for (const { kind, count, minimum, maximum, spacing } of kinds) {
-        for (let index = 0; index < count * territories; index += 1) {
-            const radius = randomBetween(random, minimum, maximum)
-            for (let attempt = 0; attempt < POOL_ATTEMPTS; attempt += 1) {
-                const position = { x: randomBetween(random, radius * 2, side - radius * 2), y: randomBetween(random, radius * 2, side - radius * 2) }
-                if (!isFree(position, radius) || pools.some((pool) => distanceBetween(pool.position, position) < spacing)) continue
-                pools.push({ kind, position, radius })
-                break
-            }
-        }
-    }
-
-    return pools
-}

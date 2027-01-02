@@ -1,5 +1,6 @@
 import { isEvolutionTargetId } from '../shared/creature-transformations/evolution-targets.ts'
 import { NEW_MIND, decideBot, goTo } from '../shared/survival/bot-mind.ts'
+import { loneRegion } from '../shared/survival/geography.ts'
 import { createMatch, stepMatch } from '../shared/survival/match.ts'
 import { INNATE_COST_IDS, INNATE_GAIN_IDS, innateTraitFor } from '../shared/survival/innate-traits.ts'
 import { MUTATIONS } from '../shared/survival/mutations.ts'
@@ -7,14 +8,13 @@ import { ABILITY_IDS } from '../shared/survival/abilities.ts'
 import { FEAT_IDS } from '../shared/survival/feats.ts'
 import { TICKS_PER_SECOND } from '../shared/survival/simulation.ts'
 import { MILD_CLIMATE, SEASON_IDS, SEASON_SECONDS, climateAt, timeInSeason } from '../shared/survival/seasons.ts'
-import type { Abilities, Adaptation, Climate, InnateTrait, MutationId, SpeciesId } from '../shared/survival/types.ts'
-import { TERRITORY } from '../shared/survival/surroundings.ts'
-import { WORLD_SIDE, createWorldMap } from '../shared/survival/world-map.ts'
+import type { Abilities, Adaptation, Climate, InnateTrait, MutationId, RegionId, SpeciesId } from '../shared/survival/types.ts'
+import { createWorldMap } from '../shared/survival/world-map.ts'
 
 /**
  * Plays whole matches without graphics, with a bot in the player's place, and prints how they end.
  *
- *   npm run audit:survival -- [matches] [first seed] [GRAZER|HUNTER|FORAGER] [genes|ID,ID] [harvest] [season] [kg] [territories]
+ *   npm run audit:survival -- [matches] [first seed] [GRAZER|HUNTER|FORAGER] [genes|ID,ID] [harvest] [season] [kg] [ground]
  *
  * The player goes home once it has gathered `harvest`, 120 unless given.
  *
@@ -31,8 +31,8 @@ import { WORLD_SIDE, createWorldMap } from '../shared/survival/world-map.ts'
  * With a season, `WINTER`, the whole run is played in it. Without, there is none: the numbers seasons are weighed against.
  * Leave the genes empty with `-`.
  *
- * The world is as wide as the one people play, or that many territories to a side: `1` is the small forest the numbers
- * were first weighed in.
+ * It is played in the world as it is, from the den. Or in one region alone, with the den in its middle: `SWAMP`, `FOREST`, or `1` for
+ * the small forest the numbers were first weighed in.
  *
  * A bot is not a person: this finds broken numbers, it does not say whether the game is fun.
  */
@@ -45,7 +45,7 @@ const wantedHarvest = Number(process.argv[6] ?? 120)
 /** What the player weighs, a hatchling unless given. */
 const mass = process.argv[8] ? Number(process.argv[8]) : undefined
 const season = SEASON_IDS.find((id) => id === process.argv[7])
-const side = process.argv[9] ? Number(process.argv[9]) * TERRITORY : WORLD_SIDE
+const ground = process.argv[9] === '1' ? loneRegion('FOREST') : process.argv[9] ? loneRegion(process.argv[9] as RegionId, 2) : undefined
 /** The first seconds of a season still look like the one before. */
 const SETTLED_SECONDS = 20
 /** A player that finds nothing more would otherwise wander for ever. */
@@ -59,7 +59,7 @@ function climateOf(tick: number): Climate {
 }
 
 function playMatch(species: SpeciesId, seed: number, genes: readonly MutationId[], traits: readonly InnateTrait[], adaptations: readonly Adaptation[], abilities: Abilities) {
-    let match = createMatch({ ...createWorldMap(seed, side), climate: climateOf(0) }, species, genes, traits, adaptations, mass, abilities)
+    let match = createMatch({ ...createWorldMap(seed, ground), climate: climateOf(0) }, species, genes, traits, adaptations, mass, abilities)
     let mind = NEW_MIND
     const deaths: Record<string, number> = {}
     let hits = 0

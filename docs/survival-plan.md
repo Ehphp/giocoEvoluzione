@@ -79,7 +79,7 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
   evoluzioni".
 - `npm run audit:survival -- 32 1 GRAZER none 120` misura quante volte si rientra con 120.
 
-## Mondo aperto, fase 1 (in prova)
+## Mondo aperto, fase 1
 
 - Il bosco è largo il doppio: 6800 unità per lato, circa 37 secondi di cammino. È ricco ovunque come prima.
 - Intorno al giocatore vivono sempre gli stessi 14 animali, più i predatori che arrivano col tempo. Chi resta indietro rientra altrove,
@@ -88,7 +88,27 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
   come prima, riportava 120 solo una preda su tre.
 - Con i bot, su 128 partite, 120 di energia tornano a casa il 52% delle volte per la preda, il 41% per il predatore, il 54% per l'onnivoro.
   Nel bosco piccolo, su 96, erano 51%, 49% e 49%.
-- Si prosegue con la geografia fissa e la palude solo dopo la prova su un telefono.
+- Provato su un telefono: fluido.
+
+## Mondo aperto, fasi 2 e 3: geografia fissa e palude
+
+- Il mondo diventerà di tre regioni per due: tundra, montagna e savana a nord; palude, bosco e giungla a sud. Oggi ci sono palude e bosco,
+  13600 × 6800 unità, con la tana al centro del bosco. Il confine è a circa 18 secondi di cammino verso ovest.
+- Sempre uguali: le regioni, il fiume, la tana. Diversi a ogni partita: guadi, alberi, cibo, acquitrini, e di poco la linea del confine.
+- Il fiume entra da nord-est, passa sopra la tana e attraversa la palude. Non si allarga: a dare l'acqua alla palude sono gli acquitrini.
+- In palude: acqua bassa ovunque con terra asciutta in mezzo, canne, nebbia che accorcia la vista di tutti del 28%, niente corridori ma
+  animali corazzati, predatori che nuotano. Chi sa nuotare negli acquitrini quasi non rallenta; gli altri passano piano o girano intorno.
+- Quante partite dei bot riportano 120. Nel mondo intero, dalla tana (96 partite): preda 56%, predatore 40%, onnivoro 55%. Con la tana in
+  mezzo alla palude (96 senza stagione, 64 per stagione):
+
+| | Senza stagioni | Primavera | Estate | Autunno | Inverno |
+| --- | --- | --- | --- | --- | --- |
+| Preda | 45% | 55% | 41% | 47% | 61% |
+| Predatore | 45% | 48% | 47% | 33% | 55% |
+| Onnivoro | 42% | 41% | 44% | 45% | 50% |
+
+- Si guarda con `?ui-preview=survival-scenery&den=6900,1500` (sul confine) o `den=3000,2500` (in palude).
+- Provata in una partita: gira bene.
 
 ## Stagioni (in prova)
 

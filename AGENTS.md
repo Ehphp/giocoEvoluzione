@@ -305,7 +305,13 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   costs anything: ask `near(list, place, reach)` (`near.ts`) and never go through `map.obstacles` or the other lists; the drawing grows in
   squares (`scene/plots.ts`), so a decoration belongs to the plot its foot is in and its counts are for each territory. The same number of animals always
   live around the player (`surroundings.ts`): whoever is left behind comes back in elsewhere, out of sight, and food waits (`food-rest.ts`).
-  In a world of one territory nothing of this happens, so `audit:survival` with `1` as its last number must not change by a hair.
+  In a world of one territory nothing of this happens, so `audit:survival` with `1` as its last word must not change by a hair.
+- **The ground is fixed, what grows on it is not** (`geography.ts`): which region is where, the river and the den never move; fords, trees, food
+  and the line between two regions change with the seed. Ask `shareOfRegion`, which goes from 0 to 1 across a border: never a hard `if` on
+  a coordinate, or a seam shows. A new region is a `RegionId`, its slot in `WORLD`, a row in `GROWTH` (`world-map.ts`), its colours in
+  `scene-palette.ts` and who lives there (`nativeOf`). No region is closed to anybody: whoever lacks the ability passes slower. In the swamp the
+  mist shortens the sight of everybody alike (`sightAt`), and `mist.ts` draws it exactly where that sight ends. Start a preview there with
+  `?ui-preview=survival-scenery&den=3000,2500`, or on the edge with `den=6900,1500`; weigh it with `SWAMP` as the last word of `audit:survival`.
 - **The hunters of the forest start sated** (`startSated` in `simulation.ts`): hungry from the first tick, they all set off at once and a run
   could end before the first meal. Those that come in later are hungry.
 - **Evolution is moving to the young** (`shared/breeding`, plan in [`docs/breeding-plan.md`](docs/breeding-plan.md)): on

@@ -3,7 +3,7 @@ import { Container, Graphics } from 'pixi.js'
 import { createRandom, randomBetween } from '../../../shared/survival/random.ts'
 import { TERRITORY, isInside, widen, type Area } from '../../../shared/survival/surroundings.ts'
 import type { Climate, Pool, River, WorldMap } from '../../../shared/survival/types.ts'
-import { pointAlong } from '../../../shared/survival/water.ts'
+import { levelOf, pointAlong } from '../../../shared/survival/water.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
 
 export type WaterView = Readonly<{
@@ -19,7 +19,7 @@ type PoolView = { kind: Pool['kind']; view: Container; water: Container; ripple?
 
 type WaterArt = {
     pool: (pool: Pool) => PoolView
-    river: (river: River, length: number) => { view: Container; setWidth: (halfWidth: number) => void }
+    river: (river: River) => { view: Container; setWidth: (halfWidth: number) => void }
 }
 
 type Streak = Readonly<{ view: Graphics; start: number; aside: number; pace: number }>
@@ -30,9 +30,11 @@ const DEEP_SHARE = 0.72
 /** For each territory the river goes through. */
 const STREAKS = 48
 /** Further out than any pool reaches from its middle. */
-const POOL_REACH = 260
+const POOL_REACH = 320
 const STREAK_SPEED = 46
 const POOL_CORNERS = 14
+const CLEAR = { bed: SCENE_PALETTE.riverBed, shallow: SCENE_PALETTE.shallow, deep: SCENE_PALETTE.water }
+const POOL_COLORS = { POND: CLEAR, PUDDLE: CLEAR, MARSH: { bed: SCENE_PALETTE.marshBed, shallow: SCENE_PALETTE.marshShallow, deep: SCENE_PALETTE.marsh } } as const
 
 /** The outline of a stretch of the river, down one bank and back up the other. */
 function bandOf(river: River, halfWidth: number, from: number, to: number): number[] {
@@ -47,10 +49,10 @@ function bandOf(river: River, halfWidth: number, from: number, to: number): numb
 }
 
 /** The stretches between one ford and the next, where the river is deep. */
-function deepsOf({ fords }: River, length: number): readonly (readonly [number, number])[] {
-    const edges = [0, ...fords.flatMap(({ at, halfLength }) => [at - halfLength, at + halfLength]), length]
+function deepsOf({ fords, span: [from, to] }: River): readonly (readonly [number, number])[] {
+    const edges = [from, ...fords.flatMap(({ at, halfLength }) => [at - halfLength, at + halfLength]), to]
 
-    return edges.flatMap((from, index) => (index % 2 === 0 ? [[from, edges[index + 1]!] as const] : []))
+    return edges.flatMap((start, index) => (index % 2 === 0 ? [[start, edges[index + 1]!] as const] : []))
 }
 
 function drawPools({ pools, seed }: WorldMap) {
@@ -62,16 +64,17 @@ function drawPools({ pools, seed }: WorldMap) {
             const reach = radius * share * randomBetween(random, 0.94, 1.04)
             return [Math.cos(angle) * reach, Math.sin(angle) * reach]
         }).flat()
-        const bed = new Graphics().poly(outline(1.08)).fill({ color: SCENE_PALETTE.riverBed, alpha: 0.7 })
+        const colors = POOL_COLORS[kind]
+        const bed = new Graphics().poly(outline(1.08)).fill({ color: colors.bed, alpha: 0.7 })
         const water = new Graphics()
-            .poly(outline(1)).fill(SCENE_PALETTE.shallow)
-            .poly(outline(0.6)).fill({ color: SCENE_PALETTE.water, alpha: 0.5 })
+            .poly(outline(1)).fill(colors.shallow)
+            .poly(outline(0.6)).fill({ color: colors.deep, alpha: 0.5 })
         const view = new Container()
 
         view.addChild(bed, water)
         view.position.set(position.x, position.y)
         // A puddle leaves nothing behind.
-        bed.visible = kind === 'POND'
+        bed.visible = kind !== 'PUDDLE'
 
         return { kind, view, water }
     })
@@ -93,11 +96,11 @@ function drawFordStones(river: River, seed: number): Graphics {
 }
 
 /** The frozen river, as a lid: whoever dresses the water fades it in. */
-function drawCracks(river: River, length: number, seed: number): Graphics {
+function drawCracks(river: River, seed: number): Graphics {
     const random = createRandom(seed ^ 0x3b1f5e2d)
     const cracks = new Graphics()
 
-    for (let along = 60; along < length; along += randomBetween(random, 70, 130)) {
+    for (let along = river.span[0] + 60; along < river.span[1]; along += randomBetween(random, 70, 130)) {
         let aside = randomBetween(random, -0.7, 0.7)
         const start = pointAlong(river, along, aside * river.halfWidth)
         cracks.moveTo(start.x, start.y)
@@ -114,10 +117,11 @@ function drawCracks(river: River, length: number, seed: number): Graphics {
 /** The river and the pools. `isStill` is for whoever asked their device for less motion. */
 export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): WaterView {
     const { river, seed } = map
-    const length = river?.axis === 'x' ? map.width : map.height
+    const [source, mouth] = river?.span ?? [0, 0]
+    const length = mouth - source
     const random = createRandom(seed ^ 0x0bb67ae8)
     const view = new Container()
-    const painted = river && art?.river(river, length)
+    const painted = river && art?.river(river)
     const banks = painted ? null : new Graphics()
     const pools: PoolView[] = art ? map.pools.map(art.pool) : drawPools(map)
     const streaks = Array.from({ length: river ? Math.round(STREAKS * length / TERRITORY) : 0 }, (): Streak => ({
@@ -134,10 +138,10 @@ export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): Wa
         const frost = new Graphics()
         if (painted) {
             for (const share of [1, 0.96, 0.91, 0.85]) {
-                frost.poly(bandOf(river, river.halfWidth * share, 0, length)).fill({ color: SCENE_PALETTE.ice, alpha: 0.39 })
+                frost.poly(bandOf(river, river.halfWidth * share, source, mouth)).fill({ color: SCENE_PALETTE.ice, alpha: 0.39 })
             }
-        } else frost.poly(bandOf(river, river.halfWidth, 0, length)).fill(SCENE_PALETTE.ice)
-        lid.addChild(frost, drawCracks(river, length, seed))
+        } else frost.poly(bandOf(river, river.halfWidth, source, mouth)).fill(SCENE_PALETTE.ice)
+        lid.addChild(frost, drawCracks(river, seed))
         if (!painted) view.addChild(drawFordStones(river, seed))
         view.addChild(lid)
     }
@@ -146,7 +150,7 @@ export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): Wa
         view,
         dress(climate) {
             for (const { kind, view: pool, water } of pools) {
-                const level = kind === 'POND' ? climate.ponds : climate.puddles
+                const level = levelOf(kind, climate)
                 water.scale.set(level)
                 pool.renderable = level > 0
             }
@@ -157,9 +161,9 @@ export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): Wa
             if (painted) painted.setWidth(halfWidth)
             if (!banks) return
             banks.clear()
-                .poly(bandOf(river, river.halfWidth * 1.08, 0, length)).fill(SCENE_PALETTE.riverBed)
-                .poly(bandOf(river, halfWidth, 0, length)).fill(SCENE_PALETTE.shallow)
-            for (const [from, to] of deepsOf(river, length)) banks.poly(bandOf(river, halfWidth * DEEP_SHARE, from, to)).fill(SCENE_PALETTE.water)
+                .poly(bandOf(river, river.halfWidth * 1.08, source, mouth)).fill(SCENE_PALETTE.riverBed)
+                .poly(bandOf(river, halfWidth, source, mouth)).fill(SCENE_PALETTE.shallow)
+            for (const [from, to] of deepsOf(river)) banks.poly(bandOf(river, halfWidth * DEEP_SHARE, from, to)).fill(SCENE_PALETTE.water)
         },
         flow(seconds, area) {
             const around = widen(area, POOL_REACH)
@@ -169,7 +173,7 @@ export function createWater(map: WorldMap, isStill: boolean, art?: WaterArt): Wa
             }
             if (!river) return
             for (const { view: streak, start, aside, pace } of streaks) {
-                const along = (start + (isStill ? 0 : seconds * STREAK_SPEED * pace)) % length
+                const along = source + (start + (isStill ? 0 : seconds * STREAK_SPEED * pace)) % length
                 const here = pointAlong(river, along, aside * halfWidth)
                 streak.visible = isInside(here, around)
                 if (!streak.visible) continue

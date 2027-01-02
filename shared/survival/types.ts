@@ -17,9 +17,14 @@ export type FoodSite = Readonly<{ kind: 'PASTURE' | 'BERRIES' | 'FUNGI' | 'FRUIT
 /** Where the river is shallow enough to walk through. `at` is how far down the river, in world units. */
 export type Ford = Readonly<{ at: number; halfLength: number }>
 
-/** A river from side to side: a line along an axis, bending as its waves add up. */
+/** Which way a river runs, and which way its banks are. Both one unit long and square to each other. */
+export type Course = Readonly<{ down: Vector; across: Vector }>
+
+/** A river from side to side: a line along an axis, or slanting, and bending as its waves add up. It never turns back. */
 export type River = Readonly<{
-    axis: 'x' | 'y'
+    axis: 'x' | 'y' | Course
+    /** Where it comes into the world and where it leaves it, as measured along it. */
+    span: readonly [from: number, to: number]
     /** Where it runs on the other axis, before the bends. */
     offset: number
     bends: readonly Readonly<{ height: number; length: number; phase: number }>[]
@@ -27,8 +32,14 @@ export type River = Readonly<{
     fords: readonly Ford[]
 }>
 
-/** Shallow water. A pond shrinks in the heat, a puddle is only there when it has rained. */
-export type Pool = Readonly<{ kind: 'POND' | 'PUDDLE'; position: Vector; radius: number }>
+/** Shallow water. A pond shrinks in the heat, a puddle is only there when it has rained, a marsh is wide and always there. */
+export type PoolKind = 'POND' | 'PUDDLE' | 'MARSH'
+export type Pool = Readonly<{ kind: PoolKind; position: Vector; radius: number }>
+
+export type RegionId = 'FOREST' | 'SWAMP'
+
+/** Which region is where: squares of the same side, row by row. */
+export type Regions = Readonly<{ rows: readonly (readonly RegionId[])[]; side: number }>
 
 export type SeasonId = 'SPRING' | 'SUMMER' | 'AUTUMN' | 'WINTER'
 
@@ -74,6 +85,8 @@ export type WorldMap = Readonly<{
     foodSites: readonly FoodSite[]
     river: River | null
     pools: readonly Pool[]
+    /** Left out, it is all forest. */
+    regions?: Regions
     /** The only part of the forest that changes during a run. */
     climate: Climate
 }>

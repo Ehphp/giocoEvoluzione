@@ -53,6 +53,13 @@ export const SCENE_PALETTE = {
     rainShade: 0x2b3a44,
     snow: 0xf4f7f6,
     sunMote: 0xf6e6a8,
+    marsh: 0x4c6350,
+    marshShallow: 0x7b8a63,
+    marshBed: 0x4a4530,
+    marshTint: 0xe0bd6a,
+    mist: 0xc3cfc2,
+    reed: 0x8f8a4c,
+    cattail: 0x6b4327,
 } as const
 
 /** What the seasons repaint: the lightest tone of each, which the scene darkens for the parts below it. */
@@ -71,6 +78,21 @@ export const SEASON_TINTS: Readonly<Record<SeasonId, SeasonColors>> = {
     SUMMER: { ground: 0xfff0c4, grass: 0xfff2b0, leaves: 0xfff6d0 },
     AUTUMN: { ground: 0xf0d2a8, grass: 0xffcf8c, leaves: 0xffa860 },
     WINTER: { ground: 0xe2ecf4, grass: 0xdce4e8, leaves: 0xd4e2ee },
+}
+
+/** The swamp wears the seasons in its own way: mud, yellow reeds and dull leaves. */
+export const SWAMP_COLORS: Readonly<Record<SeasonId, SeasonColors>> = {
+    SPRING: { ground: 0x59633f, grass: 0x9a9a52, leaves: 0x4f6446 },
+    SUMMER: { ground: 0x6f6a40, grass: 0xaaa053, leaves: 0x56633d },
+    AUTUMN: { ground: 0x63563a, grass: 0xa3854a, leaves: 0x8a6238 },
+    WINTER: { ground: 0x99a5a0, grass: 0xa39c80, leaves: 0xa9b3ab },
+}
+
+export const SWAMP_TINTS: Readonly<Record<SeasonId, SeasonColors>> = {
+    SPRING: { ground: 0xffffff, grass: 0xf0dc8c, leaves: 0xb4c6a6 },
+    SUMMER: { ground: 0xfff0c4, grass: 0xf6d884, leaves: 0xc2c69a },
+    AUTUMN: { ground: 0xf0d2a8, grass: 0xe6b670, leaves: 0xd09a68 },
+    WINTER: { ground: 0xe2ecf4, grass: 0xd8d2bc, leaves: 0xb6c4c6 },
 }
 
 /**

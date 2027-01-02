@@ -1,19 +1,93 @@
 import { describe, expect, it } from 'vitest'
 
+import { loneRegion, shareOfRegion, sightAt } from './geography.ts'
 import { distanceBetween } from './geometry.ts'
 import { createMatch, stepMatch } from './match.ts'
 import { near } from './near.ts'
 import { createRandom } from './random.ts'
 import { MILD_CLIMATE } from './seasons.ts'
 import { IDLE_COMMAND, PLAYER_ID, TICKS_PER_SECOND, createSurvivalState, stepSurvival } from './simulation.ts'
-import { TERRITORY } from './surroundings.ts'
 import type { SurvivalState, Vector, WorldMap } from './types.ts'
+import { asideOf, bearingTo, pointAlong } from './water.ts'
 import { createWorldMap } from './world-map.ts'
 
 /** Takes the player somewhere else, as a long walk would. */
 function carry(state: SurvivalState, position: Vector): SurvivalState {
     return { ...state, creatures: state.creatures.map((creature) => (creature.id === PLAYER_ID ? { ...creature, position, health: 100, energy: 100 } : creature)) }
 }
+
+describe('the lay of the land', () => {
+    const maps = [1, 2, 3, 4, 5, 6].map((seed) => createWorldMap(seed))
+
+    it('never moves: the river, the den and the regions are where they were', () => {
+        for (const { river, spawn, width, height } of maps) {
+            expect({ ...river, fords: null, spawn, width, height }).toEqual({ ...maps[0]!.river, fords: null, spawn: maps[0]!.spawn, width: maps[0]!.width, height: maps[0]!.height })
+        }
+        expect(maps.every((map) => shareOfRegion('FOREST', map.spawn, map) === 1 && shareOfRegion('SWAMP', { x: 2000, y: 3000 }, map) === 1)).toBe(true)
+    })
+
+    it('but fords, trees and food are somewhere else each time', () => {
+        expect(new Set(maps.map(({ river }) => river!.fords[3]!.at)).size).toBe(maps.length)
+        expect(new Set(maps.map(({ obstacles }) => obstacles[0]!.position.x)).size).toBe(maps.length)
+    })
+
+    it('keeps the river off the den, and crosses the world from side to side', () => {
+        const { river, spawn, width, height } = maps[0]!
+        const inside = ({ x, y }: Vector) => x > 0 && y > 0 && x < width && y < height
+        expect(Math.abs(asideOf(river!, spawn))).toBeGreaterThan(700)
+        expect(river!.span.map((along) => inside(pointAlong(river!, along, 0)))).toEqual([false, false])
+    })
+
+    it('always has fords one can get to, in both regions', () => {
+        for (const map of maps) {
+            const fords = map.river!.fords.map(({ at }) => pointAlong(map.river!, at, 0)).filter(({ x, y }) => x > 100 && y > 100 && x < map.width - 100 && y < map.height - 100)
+            expect(fords.filter((ford) => shareOfRegion('FOREST', ford, map) > 0.5).length).toBeGreaterThan(2)
+            expect(fords.filter((ford) => shareOfRegion('SWAMP', ford, map) > 0.5).length).toBeGreaterThan(2)
+        }
+    })
+
+    it('takes whoever cannot swim from the den to the far bank in the swamp, and back', () => {
+        for (const map of maps) {
+            const open = { ...map, obstacles: [], grass: [] }
+            const start = createMatch(open, 'GRAZER').state
+            let state: SurvivalState = { ...start, creatures: [start.creatures[0]!] }
+            for (const goal of [{ x: 2500, y: 6200 }, { x: 2500, y: 1500 }]) {
+                for (let tick = 0; tick < 2400 && distanceBetween(state.creatures[0]!.position, goal) > 60; tick += 1) {
+                    const heading = bearingTo(state.creatures[0]!.position, goal, open, false)
+                    const command = { ...IDLE_COMMAND, move: { x: Math.cos(heading), y: Math.sin(heading) } }
+                    state = stepSurvival({ ...state, creatures: [{ ...state.creatures[0]!, health: 100, energy: 60 }] }, new Map([[PLAYER_ID, command]]), open)
+                    state = { ...state, creatures: state.creatures.filter(({ id }) => id === PLAYER_ID) }
+                }
+                expect(distanceBetween(state.creatures[0]!.position, goal)).toBeLessThanOrEqual(60)
+            }
+        }
+    })
+
+    it('turns one region into the other a little at a time', () => {
+        const map = maps[0]!
+        const shares = Array.from({ length: 300 }, (_, step) => shareOfRegion('SWAMP', { x: 8300 - step * 10, y: 1500 }, map))
+        expect(shares[0]).toBe(0)
+        expect(shares.at(-1)).toBe(1)
+        expect(shares.every((share, index) => index === 0 || (share >= shares[index - 1]! && share - shares[index - 1]! < 0.03))).toBe(true)
+        expect(sightAt({ x: 2000, y: 2000 }, map)).toBeLessThan(sightAt(map.spawn, map))
+    })
+
+    it('leaves a dry way between the marshes, and nothing to eat under water', () => {
+        for (const map of maps) {
+            const marshes = map.pools.filter(({ kind }) => kind === 'MARSH')
+            expect(marshes.length).toBeGreaterThan(80)
+            expect(marshes.every((one) => marshes.every((other) => one === other || distanceBetween(one.position, other.position) >= one.radius + other.radius + 69))).toBe(true)
+            expect(map.foodSites.some(({ position }) => marshes.some((marsh) => distanceBetween(marsh.position, position) < marsh.radius))).toBe(false)
+        }
+    })
+
+    it('has animals of its own: none that runs, and hunters that swim', () => {
+        const swamp = createWorldMap(3, loneRegion('SWAMP', 2))
+        const kinds = createMatch(swamp, 'GRAZER').state.creatures
+        expect(kinds.some(({ archetype }) => archetype === 'RUNNER')).toBe(false)
+        expect(kinds.filter(({ species }) => species === 'HUNTER').every(({ body }) => body.locomotion.swimSpeed > 0)).toBe(true)
+    })
+})
 
 describe('looking around', () => {
     it('misses nothing a search of the whole world would find, and keeps its order', () => {
@@ -34,10 +108,10 @@ describe('a world larger than what is around the player', () => {
     const count = (state: SurvivalState) => state.creatures.length + state.arrivals.length
 
     it('is as rich everywhere', () => {
-        const small = createWorldMap(5, TERRITORY)
-        expect(map.width).toBe(TERRITORY * 2)
-        expect(map.foodSites.length / small.foodSites.length).toBeGreaterThan(3.8)
-        expect(map.river!.fords).toHaveLength(6)
+        const small = createWorldMap(5, loneRegion('FOREST'))
+        const large = createWorldMap(5, loneRegion('FOREST', 2))
+        expect(large.foodSites.length / small.foodSites.length).toBeGreaterThan(3.8)
+        expect(large.river!.fords).toHaveLength(6)
     })
 
     it('has the same number of animals wherever the player goes, and none appears in sight', () => {

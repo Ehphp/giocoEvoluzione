@@ -13,6 +13,7 @@ export function paintPool({ kind, radius, position }: Pool, texture: Texture) {
     sprite.anchor.set(0.5)
     // Size the actual waterline, leaving only the feathered fringe outside it.
     sprite.width = sprite.height = radius * (kind === 'POND' ? 2.55 : 2.72)
+    if (kind === 'MARSH') sprite.tint = SCENE_PALETTE.marshTint
     const ring = new Graphics().ellipse(0, 0, radius * 0.36, radius * 0.18)
         .stroke({ color: SCENE_PALETTE.snow, width: 1.5 })
     ring.position.set(-radius * 0.18, radius * 0.09)
@@ -30,9 +31,9 @@ export function paintPool({ kind, radius, position }: Pool, texture: Texture) {
     }
 }
 
-export function paintRiver(river: River, length: number, texture: Texture, atlas: ForestAtlas) {
+export function paintRiver(river: River, texture: Texture, atlas: ForestAtlas) {
     const view = new Container()
-    const { vertices, uvs, indices, resize } = riverStrip(river, length)
+    const { vertices, uvs, indices, resize } = riverStrip(river)
     const surface = new MeshSimple({ texture, vertices, uvs, indices })
     surface.autoUpdate = false
     const geometry = surface.geometry

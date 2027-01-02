@@ -51,8 +51,8 @@ export async function loadForestScenery({ showsCollisions = false }: ForestScene
 
     return {
         createWater: (map, isStill) => createWater(map, isStill, {
-            pool: (pool) => paintPool(pool, pool.kind === 'POND' ? pond : puddle),
-            river: (course, length) => paintRiver(course, length, river, atlas),
+            pool: (pool) => paintPool(pool, pool.kind === 'PUDDLE' ? puddle : pond),
+            river: (course) => paintRiver(course, river, atlas),
         }),
         createTerrain: (map) => createForestTerrain(atlas, ground, map, showsCollisions, art),
         createDen: (position) => createDen(position, drawDenFloor(atlas)),

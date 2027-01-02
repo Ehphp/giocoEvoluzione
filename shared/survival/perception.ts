@@ -1,3 +1,4 @@
+import { sightAt } from './geography.ts'
 import { distanceBetween, headingTo, shortestTurn } from './geometry.ts'
 import { isBehindCover } from './line-of-sight.ts'
 import type { CreatureState, Vector, WorldMap } from './types.ts'
@@ -14,7 +15,7 @@ const SPLASH = 1.6
 const EATING_SIGHT = 0.55
 
 /** The part of the forest the senses depend on. */
-export type Surroundings = Pick<WorldMap, 'obstacles' | 'climate'>
+export type Surroundings = Pick<WorldMap, 'obstacles' | 'climate' | 'regions' | 'seed'>
 
 export type Percept = Readonly<{
     seen: readonly CreatureState[]
@@ -49,16 +50,19 @@ export function isOnTop({ perch }: Pick<CreatureState, 'perch'>): boolean {
 }
 
 /** Whether a creature is in the open, inside the observer's field of view and behind nothing solid. */
-export function isInView(observer: CreatureState, target: CreatureState, { obstacles }: Pick<WorldMap, 'obstacles'>): boolean {
+export function isInView(observer: CreatureState, target: CreatureState, map: Pick<WorldMap, 'obstacles' | 'regions' | 'seed'>): boolean {
     const { sightRange } = observer.body
+    // Nothing makes anybody see further than that, and most of the forest is further.
+    if (distanceBetween(observer.position, target.position) > sightRange) return false
     const range = sightRange
+        * sightAt(observer.position, map)
         * (observer.isEating || observer.isDrinking ? EATING_SIGHT : 1)
         * (isQuiet(target) ? target.body.camouflage : 1)
 
     return !isHidden(target)
         && distanceBetween(observer.position, target.position) <= range
         && Math.abs(shortestTurn(observer.heading, headingTo(observer.position, target.position))) <= fieldOfViewOf(observer) / 2
-        && (isOnTop(observer) || isOnTop(target) || !isBehindCover(observer.position, target.position, obstacles))
+        && (isOnTop(observer) || isOnTop(target) || !isBehindCover(observer.position, target.position, map.obstacles))
 }
 
 export function canHear(observer: CreatureState, target: CreatureState, { climate }: Pick<WorldMap, 'climate'>): boolean {

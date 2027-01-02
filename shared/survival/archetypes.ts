@@ -2,8 +2,9 @@ import { applyAbilities } from './abilities.ts'
 import { FEATS } from './feats.ts'
 import { applyInnateTraits } from './innate-traits.ts'
 import { applyMutation } from './mutations.ts'
+import { shareOfRegion } from './geography.ts'
 import { SPECIES } from './species.ts'
-import type { Abilities, Adaptation, ArchetypeId, BodyProfile, InnateTrait, MutationId, SpeciesId } from './types.ts'
+import type { Abilities, Adaptation, ArchetypeId, BodyProfile, InnateTrait, MutationId, SpeciesId, Vector, WorldMap } from './types.ts'
 
 export type Archetype = Readonly<{
     species: SpeciesId
@@ -32,8 +33,24 @@ export const PLAYER_ARCHETYPES: Readonly<Record<SpeciesId, ArchetypeId>> = Objec
 /** Of this many hunters one climbs and one jumps. The rest have to wait below, so a tree or a rock is worth going up. */
 const ABLE_HUNTERS = 3
 
-/** What the other animals can do: every runner climbs and jumps, and some of the hunters do one of the two. */
-export function bornAbilities(archetype: ArchetypeId, order: number): Abilities {
+/** Whether the animals of the swamp are the ones that live here. */
+export function isSwampland(place: Vector, map: Pick<WorldMap, 'regions' | 'seed'>): boolean {
+    return shareOfRegion('SWAMP', place, map) > 0.5
+}
+
+/**
+ * Who lives there, of the animals that make a living that way: nobody runs in a swamp, where it pays to be armoured. Back in
+ * the forest one armoured animal is enough, as it always was.
+ */
+export function nativeOf(archetype: ArchetypeId, isSwamp: boolean, others: readonly ArchetypeId[]): ArchetypeId {
+    if (isSwamp) return archetype === 'RUNNER' ? 'ARMORED' : archetype
+
+    return archetype === 'ARMORED' && others.includes('ARMORED') ? 'RUNNER' : archetype
+}
+
+/** What the other animals can do: every runner climbs and jumps, and some of the hunters do one of the two. In a swamp they swim. */
+export function bornAbilities(archetype: ArchetypeId, order: number, isSwamp = false): Abilities {
+    if (isSwamp && archetype === 'STALKER') return { SWIM: 1 }
     if (archetype === 'RUNNER') return { CLIMB: 1, JUMP: 1 }
     if (archetype !== 'STALKER') return {}
     const turn = order % ABLE_HUNTERS

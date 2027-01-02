@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { MILD_CLIMATE } from '../../../shared/survival/seasons.ts'
 import { FOOD_CAPACITY } from '../../../shared/survival/species.ts'
 import type { FoodKind } from '../../../shared/survival/types.ts'
+import { loneRegion } from '../../../shared/survival/geography.ts'
 import { TERRITORY } from '../../../shared/survival/surroundings.ts'
 import { createWorldMap } from '../../../shared/survival/world-map.ts'
 import manifest from '../../../assets-source/scenery/forest/manifest.json'
@@ -27,7 +28,7 @@ function growAll(...given: Parameters<typeof createForestTerrain>) {
 }
 
 describe('the illustrated forest', () => {
-    const map = createWorldMap(7, TERRITORY)
+    const map = createWorldMap(7, loneRegion('FOREST'))
     it('projects the crown right and down while keeping the foot fixed', () => {
         const caster = atlas.variantsOf('tree')[0]!
         const shade = drawContactShadow(atlas, { caster, halfWidth: 24, spread: 72 }).children[0]!
@@ -95,7 +96,7 @@ describe('the atlas', () => {
 })
 
 describe('forest ground details', () => {
-    const map = createWorldMap(43, TERRITORY)
+    const map = createWorldMap(43, loneRegion('FOREST'))
     const art = cutUnderstory(blank(), blank())
 
     it('keeps every standing object and the simulation unchanged', () => {

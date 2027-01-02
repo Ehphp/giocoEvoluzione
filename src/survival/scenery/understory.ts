@@ -4,15 +4,15 @@ import { near } from '../../../shared/survival/near.ts'
 import { createRandom, randomBetween } from '../../../shared/survival/random.ts'
 import { isInside, type Area } from '../../../shared/survival/surroundings.ts'
 import type { Climate, Obstacle, SeasonId, Vector, WorldMap } from '../../../shared/survival/types.ts'
-import { isClearOfRiver, pointAlong } from '../../../shared/survival/water.ts'
+import { alongOf, courseOf, isClearOfRiver, levelOf, pointAlong } from '../../../shared/survival/water.ts'
 import type { Prop } from '../scene/cover.ts'
 import { inArea, shareOf } from '../scene/plots.ts'
 import { placeIn } from '../scene/terrain.ts'
 import { SCENE_PALETTE as colors } from '../scene/scene-palette.ts'
 import type { ForestAtlas } from './forest-frames.ts'
 
-/** Half of the bed under the largest patch of grass. */
-const WIDEST_STAIN = 250
+/** Half of the bed under the largest marsh. */
+const WIDEST_STAIN = 340
 /** Tufts and pebbles of a territory. */
 const TUFTS = 290
 const DETAILS = ['grass', 'flower', 'gravel', 'twig', 'leaf', 'cone', 'moss', 'straw', 'frost'] as const
@@ -115,10 +115,12 @@ export function growUnderstory(map: WorldMap, area: Area, woods: readonly Wood[]
 
     const river = map.river
     if (river) {
-        const [from, size, length] = river.axis === 'x' ? [area.x, area.width, map.width] : [area.y, area.height, map.height]
-        const end = Math.min(from + size, length - 40)
+        const { across } = courseOf(river)
+        const corners = [0, 1].flatMap((right) => [0, 1].map((down) => alongOf(river, { x: area.x + right * area.width, y: area.y + down * area.height })))
+        const start = Math.max(river.span[0] + 46, Math.min(...corners))
+        const end = Math.min(river.span[1] - 40, Math.max(...corners))
         for (const side of [-1, 1]) {
-            for (let along = Math.max(46, from + range(0, 42)); along < end; along += range(42, 69)) {
+            for (let along = start + range(0, 42); along < end; along += range(42, 69)) {
                 const offset = side * range(14, 23)
                 const at = pointAlong(river, along, side * river.halfWidth + offset)
                 if (!isInside(at, area)) continue
@@ -128,7 +130,7 @@ export function growUnderstory(map: WorldMap, area: Area, woods: readonly Wood[]
                 const station = along
                 seasonalPatches.push(({ river: level }) => {
                     const shift = side * river.halfWidth * (level - 1)
-                    wet.position[river.axis === 'x' ? 'y' : 'x'] = (river.axis === 'x' ? at.y : at.x) + shift
+                    wet.position.set(at.x + across.x * shift, at.y + across.y * shift)
                     sand.alpha = 0.53 + (1 - level) * 0.6
                     if (pebble) pebble.position.copyFrom(pointAlong(river, station, side * river.halfWidth * level + offset * 1.65))
                 })
@@ -138,7 +140,7 @@ export function growUnderstory(map: WorldMap, area: Area, woods: readonly Wood[]
     for (const { kind, position, radius } of inArea(map.pools, area)) {
         const edge = stain(position, radius * 3.1, radius * 3, colors.dampEarth, 0.64)
         seasonalPatches.push((climate) => {
-            const level = kind === 'POND' ? climate.ponds : climate.puddles
+            const level = levelOf(kind, climate)
             edge.visible = level > 0
             edge.width = radius * 3.1 * level
             edge.height = radius * 3 * level

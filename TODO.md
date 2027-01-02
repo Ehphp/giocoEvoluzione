@@ -74,10 +74,13 @@ Deciso il 31 dicembre 2026. La dieta è della creatura, non più una scelta a og
 Geografia fissa, natura diversa a ogni partita. Una regione alla volta, e la successiva solo se la precedente diverte.
 
 - [x] Bosco largo il doppio, con solo la zona del giocatore attiva.
-- [ ] Prova su un telefono vero: fluidità camminando a lungo, soprattutto con il bosco illustrato, e se il ritorno alla tana è troppo lungo.
+- [x] Prova su un telefono vero: una partita, fluida. Da riguardare con la pioggia e a telefono caldo.
 - [ ] Il predatore riporta 120 un po' meno di prima (41% contro 49% con i bot): guardare le partite vere.
-- [ ] Geografia fissa: regioni, più fiumi, guadi che si spostano, clima che dipende dal luogo.
-- [ ] Palude.
+- [ ] In palude il predatore soffre l'autunno (33% con i bot, 64 partite): riguardarlo con più partite.
+- [x] Geografia fissa: bosco e palude al loro posto, un fiume che li attraversa, guadi e confine che si spostano.
+- [x] Palude: costruita e provata, una partita, fluida.
+- [ ] Più fiumi insieme, quando una regione ne avrà bisogno: oggi le regole ne conoscono uno.
+- [ ] Illustrazioni proprie della palude: oggi sono quelle del bosco, tinte, più le tife disegnate dal codice.
 - [ ] Planisfero, nuove tane, regione che influenza i cuccioli.
 - [ ] Savana, montagna, giungla, tundra.
 

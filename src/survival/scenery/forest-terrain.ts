@@ -1,5 +1,6 @@
-import { Container, Graphics, TilingSprite, type Texture } from 'pixi.js'
+import { Container, Graphics, GraphicsContext, TilingSprite, type Texture } from 'pixi.js'
 
+import { shareOfRegion } from '../../../shared/survival/geography.ts'
 import { near } from '../../../shared/survival/near.ts'
 import { randomBetween, type RandomSource } from '../../../shared/survival/random.ts'
 import { isInside, type Area } from '../../../shared/survival/surroundings.ts'
@@ -8,7 +9,8 @@ import { isClearOfRiver } from '../../../shared/survival/water.ts'
 import { coversBox, coversStanding, type Cover, type Prop, type Standing } from '../scene/cover.ts'
 import { createPlots, inArea, shareOf, type Plot } from '../scene/plots.ts'
 import { SCENE_PALETTE } from '../scene/scene-palette.ts'
-import { blendSeasonTints } from '../scene/season-colors.ts'
+import { createRegionGround } from '../scene/region-ground.ts'
+import { blendSeasonTints, blendSwampTints, mixColors } from '../scene/season-colors.ts'
 import { FOLIAGE, HIDDEN_LEAVES_ALPHA, HIDDEN_STEM_ALPHA, drawFallen, placeIn, sharedBy, type Terrain } from '../scene/terrain.ts'
 import { growUnderstory, shineThrough, type Understory } from './understory.ts'
 import { GROUND_TILE } from './atlas/forest-layout.ts'
@@ -127,6 +129,28 @@ function growGrass(atlas: ForestAtlas, { position, radius }: GrassPatch, { obsta
     return { floor: place(floor, position, radius * 1.3), tufts }
 }
 
+/** A stalk with its brown head, taller than the reeds around it. */
+const CATTAIL = new GraphicsContext()
+    .poly([-1.2, 0, 1.2, 0, 0.7, -66, -0.7, -66]).fill(SCENE_PALETTE.reed)
+    .roundRect(-3.6, -74, 7.2, 25, 3.6).fill(SCENE_PALETTE.cattail)
+
+/** They tell reeds from tall grass at a glance: only where it is more swamp than forest. */
+function growCattails({ position, radius }: GrassPatch, { obstacles, foodSites }: WorldMap, random: RandomSource): readonly Cover[] {
+    return Array.from({ length: Math.round(radius / 13) }, () => {
+        const [angle, distance] = [random() * Math.PI * 2, Math.sqrt(random()) * (radius - 24)]
+        const at = { x: position.x + Math.cos(angle) * distance, y: position.y + Math.sin(angle) * distance }
+        if (near(obstacles, at, 8).some((obstacle) => isWithin(at, obstacle.position, obstacle.radius + 8))) return null
+        if (near(foodSites, at, CLEARANCE.meadow).some((site) => isWithin(at, site.position, CLEARANCE.meadow))) return null
+        const scale = randomBetween(random, 0.85, 1.2)
+        const view = new Graphics(CATTAIL)
+        view.scale.set(scale)
+        view.rotation = randomBetween(random, -0.09, 0.09)
+        const box = { position: at, height: 74 * scale, halfWidth: 4 }
+
+        return { ...place(view, at, 90), hides: (standing: Standing) => coversBox(box, standing), parts: [{ view, hiddenAlpha: TUFT.hiddenAlpha }] }
+    }).filter((cattail) => cattail !== null)
+}
+
 function growFerns(atlas: ForestAtlas, map: WorldMap, area: Area, random: RandomSource): readonly Readonly<{ fern: Cover; shadow: Prop }>[] {
     return Array.from({ length: shareOf(FERNS, area, random) }, () => {
         const at = placeIn(area, random)
@@ -196,22 +220,30 @@ function growPlot(atlas: ForestAtlas, map: WorldMap, area: Area, random: RandomS
     const obstacles = inArea(map.obstacles, area)
     const trees = obstacles.filter(({ kind }) => kind === 'TREE').map((tree) => plantTree(atlas, tree, random))
     const rocks = obstacles.filter(({ kind }) => kind === 'ROCK').map((rock) => layRock(atlas, rock, random))
-    const patches = inArea(map.grass, area).map((patch) => ({ patch, ...growGrass(atlas, patch, map, random) }))
+    const patches = inArea(map.grass, area).map((patch) => {
+        const swamp = shareOfRegion('SWAMP', patch.position, map)
+        const { floor, tufts } = growGrass(atlas, patch, map, random)
+
+        return { patch, swamp, floor, tufts: swamp > 0.5 ? [...tufts, ...growCattails(patch, map, random)] : tufts }
+    })
     const ferns = growFerns(atlas, map, area, random)
     const dens = isInside(map.spawn, area) ? [raiseDen(atlas, map.spawn)] : []
     const covers = [...trees.map(({ tree }) => tree), ...patches.flatMap(({ tufts }) => tufts), ...ferns.map(({ fern }) => fern), ...dens.map(({ back }) => back)]
     const details = art ? growUnderstory(map, area, trees.map(({ wood }) => wood), atlas, art) : drawFallen(map, area, random)
+    const swampAt = trees.map(({ tree }) => shareOfRegion('SWAMP', tree.position, map))
     const floorScales = patches.map(({ floor }) => floor.view.scale.x)
 
     function dress(climate: Climate) {
         const tints = blendSeasonTints(climate.weights)
+        const swampTints = blendSwampTints(climate.weights)
 
         details.dress(climate)
-        for (const { tree } of trees) tree.parts[0]!.view.tint = tints.leaves
-        for (const [index, { patch: { position, radius }, floor, tufts }] of patches.entries()) {
+        for (const [index, { tree }] of trees.entries()) tree.parts[0]!.view.tint = mixColors(tints.leaves, swampTints.leaves, swampAt[index]!)
+        for (const [index, { patch: { position, radius }, swamp, floor, tufts }] of patches.entries()) {
+            const tint = mixColors(tints.grass, swampTints.grass, swamp)
             floor.view.scale.set(floorScales[index]! * climate.grassCover)
             for (const { view, position: at } of tufts) {
-                view.tint = tints.grass
+                view.tint = tint
                 view.renderable = isWithin(at, position, radius * climate.grassCover - 14)
             }
         }
@@ -237,7 +269,8 @@ export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: Worl
     const light = art && shineThrough(map, art)
 
     meadow.tileScale.set(GROUND_TILE.worldSize / GROUND_TILE.side)
-    ground.addChild(meadow, plots.ground, snow, ...(light ? [light.view] : []))
+    const mud = createRegionGround(map)
+    ground.addChild(meadow, plots.ground, ...(mud ? [mud.view] : []), snow, ...(light ? [light.view] : []))
     if (showsCollisions) plots.high.addChild(drawCollisions(map))
 
     return {
@@ -253,6 +286,7 @@ export function createForestTerrain(atlas: ForestAtlas, tile: Texture, map: Worl
             snow.alpha = climate.weights.WINTER * SNOW_ALPHA
             snow.visible = climate.weights.WINTER > 0
             light?.dress(climate)
+            mud?.dress(climate)
             plots.dress(climate)
         },
     }

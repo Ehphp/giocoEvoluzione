@@ -3,14 +3,15 @@ import { isHidden } from '../../shared/survival/perception.ts'
 import { PRESSURE_TICKS, TICKS_PER_SECOND, isInShade, isPressureTick } from '../../shared/survival/simulation.ts'
 import { CLIMBING_BREATH, canClimb } from '../../shared/survival/climbing.ts'
 import { canJumpOnto, canLift, hasBreathToJump } from '../../shared/survival/jumping.ts'
+import { shareOfRegion } from '../../shared/survival/geography.ts'
 import { rankDna } from '../../shared/survival/dna.ts'
 import { EVOLUTION_COSTS } from '../../shared/survival/mutations.ts'
 import { DODGE } from '../../shared/survival/species.ts'
-import { canDrink, isOnIce } from '../../shared/survival/water.ts'
+import { canDrink, isInMarsh, isOnIce } from '../../shared/survival/water.ts'
 import type { Adaptation, BodyProfile, CreatureState, Dna, DnaId, FeatId, MutationId, SeasonId, SpeciesId } from '../../shared/survival/types.ts'
 import { THIRST_SHOWN, isOverFood } from './player-aids.ts'
 
-export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'DRINKING' | 'OVER_WATER' | 'THIRSTY' | 'SWIMMING' | 'ADRIFT' | 'ON_ICE' | 'PERCHED' | 'CANNOT_CLIMB' | 'TOO_HEAVY' | 'NO_BREATH_TO_CLIMB' | 'ON_ROCK' | 'CANNOT_JUMP' | 'TOO_HEAVY_TO_JUMP' | 'ROCK_TOO_HIGH' | 'RAINING' | null
+export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'DRINKING' | 'OVER_WATER' | 'THIRSTY' | 'SWIMMING' | 'ADRIFT' | 'ON_ICE' | 'PERCHED' | 'CANNOT_CLIMB' | 'TOO_HEAVY' | 'NO_BREATH_TO_CLIMB' | 'ON_ROCK' | 'CANNOT_JUMP' | 'TOO_HEAVY_TO_JUMP' | 'ROCK_TOO_HIGH' | 'RAINING' | 'SWAMP_EDGE' | 'IN_MARSH' | null
 
 export type DnaShare = Readonly<{ id: DnaId; share: number }>
 
@@ -47,6 +48,8 @@ const NEW_SEASON_UNTIL = 0.3
 /** Below this much breath, a creature in the sun is told about the shade. */
 const HOT_STAMINA = 45
 const TRUNK_TICKS = 8
+/** The stretch of the border where the swamp is announced. */
+const SWAMP_EDGE = { from: 0.25, to: 0.75 }
 const NEWS_TICKS = 4 * TICKS_PER_SECOND
 
 /** Food eaten since the last evolution, as a share of what the next one asks for. */
@@ -112,6 +115,10 @@ function statusOf({ player, state, map, returnTicks }: SurvivalMatch): HudStatus
 
     if (player.energy <= HUNGRY_AT) return 'HUNGRY'
     if (player.water <= HUNGRY_AT) return 'THIRSTY'
+
+    const swamp = shareOfRegion('SWAMP', player.position, map)
+    if (swamp > SWAMP_EDGE.from && swamp < SWAMP_EDGE.to) return 'SWAMP_EDGE'
+    if (player.isWading && player.body.locomotion.swimSpeed === 0 && isInMarsh(player.position, map)) return 'IN_MARSH'
 
     return map.climate.rain > 0.5 ? 'RAINING' : null
 }
