@@ -1,6 +1,5 @@
 import { Container, Graphics } from 'pixi.js'
 
-import { shareOfRegion } from '../../../shared/survival/geography.ts'
 import { near } from '../../../shared/survival/near.ts'
 import { createRandom, randomBetween, type RandomSource } from '../../../shared/survival/random.ts'
 import type { Area } from '../../../shared/survival/surroundings.ts'
@@ -8,8 +7,9 @@ import type { Climate, GrassPatch, Obstacle, Vector, WorldMap } from '../../../s
 import { coversFromAbove, coversStanding, type Cover, type Crown, type Prop } from './cover.ts'
 import { createPlots, inArea, shareOf, type Plot, type Plots } from './plots.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
+import { drawRelief } from './relief-view.ts'
 import { createRegionGround } from './region-ground.ts'
-import { blendSeasonColors, blendSwampColors, mixColors } from './season-colors.ts'
+import { blendSeasonColors, regionColors, sharesAt } from './season-colors.ts'
 
 /** A tree above its roots: those, on the ground, are what stops you and always show. */
 type Canopy = Prop & Crown & Readonly<{ leaves: Container; stem: Container }>
@@ -204,19 +204,18 @@ function growPlot(map: WorldMap, area: Area, random: RandomSource): Plot {
         parts: [{ view: canopy.leaves, hiddenAlpha: HIDDEN_LEAVES_ALPHA }, { view: canopy.stem, hiddenAlpha: HIDDEN_STEM_ALPHA }],
     }))
 
-    const swampAt = new Map([...grass, ...canopies].map(({ view, position }) => [view, shareOfRegion('SWAMP', position, map)]))
+    const sharesOf = new Map([...grass, ...canopies].map(({ view, position }) => [view, sharesAt(position, map)]))
 
     function dress(climate: Climate) {
-        const colors = blendSeasonColors(climate.weights)
-        const swamp = blendSwampColors(climate.weights)
+        const paint = regionColors(climate.weights)
 
-        patches.tint = colors.ground
+        patches.tint = paint.forest.ground
         fallen.dress(climate)
         for (const { view } of grass) {
-            view.tint = mixColors(colors.grass, swamp.grass, swampAt.get(view) ?? 0)
+            view.tint = paint.at('grass', sharesOf.get(view)!)
             view.scale.set(climate.grassCover)
         }
-        for (const { view, leaves } of canopies) leaves.tint = mixColors(colors.leaves, swamp.leaves, swampAt.get(view) ?? 0)
+        for (const { view, leaves } of canopies) leaves.tint = paint.at('leaves', sharesOf.get(view)!)
         for (const { snow } of rocks) snow.alpha = climate.weights.WINTER
     }
 
@@ -261,12 +260,18 @@ export function createTerrain(map: WorldMap): Terrain {
     const ground = new Container()
     const soil = new Graphics().rect(0, 0, map.width, map.height).fill(SHADES.full)
 
-    const mud = createRegionGround(map)
+    const mud = createRegionGround(map, 'SWAMP')
+    const scree = createRegionGround(map, 'MOUNTAIN')
+    const relief = drawRelief(map)
 
-    ground.addChild(soil, plots.ground, ...(mud ? [mud.view] : []))
+    ground.addChild(soil, ...(scree ? [scree.view] : []), ...(relief ? [relief.view] : []), plots.ground, ...(mud ? [mud.view] : []))
 
     return {
         ...sharedBy(plots),
+        follow(view) {
+            plots.follow(view)
+            relief?.follow(view)
+        },
         ground,
         rockTop: 0.35,
         get props() { return plots.props },
@@ -274,6 +279,7 @@ export function createTerrain(map: WorldMap): Terrain {
         dress(climate) {
             soil.tint = blendSeasonColors(climate.weights).ground
             mud?.dress(climate)
+            scree?.dress(climate)
             plots.dress(climate)
         },
     }

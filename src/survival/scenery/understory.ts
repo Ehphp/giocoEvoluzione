@@ -4,9 +4,11 @@ import { near } from '../../../shared/survival/near.ts'
 import { createRandom, randomBetween } from '../../../shared/survival/random.ts'
 import { isInside, type Area } from '../../../shared/survival/surroundings.ts'
 import type { Climate, Obstacle, SeasonId, Vector, WorldMap } from '../../../shared/survival/types.ts'
+import { isLevel } from '../../../shared/survival/relief.ts'
 import { alongOf, courseOf, pointAlong } from '../../../shared/survival/river-line.ts'
 import { isClearOfRiver, levelOf } from '../../../shared/survival/water.ts'
 import { isDelta, riversOf } from '../../../shared/survival/waterways.ts'
+import { liftAt } from '../scene/relief-view.ts'
 import type { Prop } from '../scene/cover.ts'
 import { inArea, shareOf } from '../scene/plots.ts'
 import { placeIn } from '../scene/terrain.ts'
@@ -58,7 +60,9 @@ export function growUnderstory(map: WorldMap, area: Area, woods: readonly Wood[]
 
     function stain(at: Vector, width: number, height: number, tint: number, opacity: number) {
         const patch = atlas.draw(soil)
-        patch.position.copyFrom(at)
+        // A stain lies on one step: across a wall it would hang in the air.
+        patch.renderable = isLevel(at, Math.max(width, height) * 0.42, map)
+        patch.position.set(at.x, at.y - liftAt(at, map))
         patch.width = width
         patch.height = height
         patch.tint = tint
@@ -69,10 +73,10 @@ export function growUnderstory(map: WorldMap, area: Area, woods: readonly Wood[]
     }
 
     function detail(kind: Detail, at: Vector, size: number, season?: SeasonId) {
-        if (!clear(at)) return
+        if (!clear(at) || !isLevel(at, 14, map)) return
         const piece = new Sprite(art.texture(kind))
         piece.anchor.set(0.5)
-        piece.position.copyFrom(at)
+        piece.position.set(at.x, at.y - liftAt(at, map))
         piece.width = piece.height = size
         piece.rotation = range(-0.4, 0.4)
         piece.alpha = 0.84
@@ -166,6 +170,7 @@ export function growUnderstory(map: WorldMap, area: Area, woods: readonly Wood[]
             view,
             position: { x: area.x + area.width / 2, y: area.y + area.height / 2 },
             reach: Math.max(area.width, area.height) / 2 + WIDEST_STAIN,
+            isSpread: true,
         } satisfies Prop,
         dress(climate: Climate) {
             for (const update of seasonalPatches) update(climate)

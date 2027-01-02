@@ -1,9 +1,10 @@
 import { drawnScaleOf } from '../../shared/creature-size.ts'
-import { WORLD } from '../../shared/survival/geography.ts'
+import { WORLD, type Ground } from '../../shared/survival/geography.ts'
 import { RETURN_TICKS, createMatch, stepMatch } from '../../shared/survival/match.ts'
 import { perceive } from '../../shared/survival/perception.ts'
 import { PLAYER_ID, TICKS_PER_SECOND, TICK_SECONDS } from '../../shared/survival/simulation.ts'
-import type { Abilities, Climate, InnateTrait, SpeciesId, SurvivalEvent, SurvivalState, Vector, WorldMap } from '../../shared/survival/types.ts'
+import type { Abilities, Climate, InnateTrait, SpeciesId, SurvivalEvent, SurvivalState, WorldMap } from '../../shared/survival/types.ts'
+import { surveyWays } from '../../shared/survival/waterways.ts'
 import { createWorldMap } from '../../shared/survival/world-map.ts'
 import { advanceClock } from './fixed-clock.ts'
 import { buildHud, isSameHud, type SurvivalHud } from './hud.ts'
@@ -32,8 +33,8 @@ export type SurvivalRun = Readonly<{
 type SurvivalRunOptions = Readonly<{
     host: HTMLElement
     seed: number
-    /** Where the den is, when it is not where it always was. */
-    den?: Vector
+    /** Another ground than the world everybody plays in. */
+    ground?: Ground
     species: SpeciesId
     /** What the creature's real evolutions give it. */
     traits: readonly InnateTrait[]
@@ -71,8 +72,9 @@ function momentsOf(events: readonly SurvivalEvent[], state: SurvivalState, map: 
  * This module is the only one that pulls PixiJS in, and it is loaded on demand: nobody who stays on
  * the home screen downloads the renderer.
  */
-export async function startSurvivalRun({ host, seed, den = WORLD.den, species, traits, abilities, massKg, input, readClimate, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
-    const map = { ...createWorldMap(seed, { ...WORLD, den }), climate: readClimate() }
+export async function startSurvivalRun({ host, seed, ground = WORLD, species, traits, abilities, massKg, input, readClimate, onHud, onMoment, onFrameRate }: SurvivalRunOptions): Promise<SurvivalRun> {
+    const map = { ...createWorldMap(seed, ground), climate: readClimate() }
+    surveyWays(map)
     let match = createMatch(map, species, [], traits, [], massKg, abilities)
     const scene = await createSurvivalScene(host, map, TICKS_PER_SECOND, drawnScaleOf(massKg))
     let previous = match.state

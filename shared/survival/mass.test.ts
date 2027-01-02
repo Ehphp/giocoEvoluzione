@@ -10,7 +10,7 @@ import { MILD_CLIMATE } from './seasons.ts'
 import { createWorldMap } from './world-map.ts'
 
 const MAP = { ...createWorldMap(1), obstacles: [], grass: [], pools: [], river: null, foodSites: [], climate: MILD_CLIMATE }
-const CENTRE = { x: 2000, y: 2000 }
+const CENTRE = { x: 2000, y: 8800 }
 
 /** A grazer of this weight, and a hunter a hatchling's weight to its right, looking at each other. */
 function facing(massKg: number, gap: number, grazer: Partial<CreatureState> = {}): SurvivalState {

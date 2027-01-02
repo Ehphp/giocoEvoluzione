@@ -83,7 +83,10 @@ Geografia fissa, natura diversa a ogni partita. Una regione alla volta, e la suc
 - [x] Più fiumi insieme: i rami del delta.
 - [ ] Illustrazioni proprie della palude: oggi sono quelle del bosco, tinte, più le tife disegnate dal codice.
 - [ ] Planisfero, nuove tane, regione che influenza i cuccioli.
-- [ ] Savana, montagna, giungla, tundra.
+- [x] Montagna: creste, salite, pareti, lago e cascate.
+- [ ] Montagna: provarla su un telefono, e decidere se onnivoro e preda ci vivono troppo bene (83% e 75% dei bot tornano a casa, contro il 35% del predatore; 60 partite).
+- [ ] Partendo dal bosco la preda torna a casa il 47% delle volte, prima della montagna il 58% (160 partite): tenerla d'occhio.
+- [ ] Savana, giungla, tundra.
 
 ## Più avanti
 

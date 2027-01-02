@@ -4,7 +4,7 @@ import { applyInnateTraits } from './innate-traits.ts'
 import { applyMutation } from './mutations.ts'
 import { shareOfRegion } from './geography.ts'
 import { SPECIES } from './species.ts'
-import type { Abilities, Adaptation, ArchetypeId, BodyProfile, InnateTrait, MutationId, SpeciesId, Vector, WorldMap } from './types.ts'
+import type { Abilities, Adaptation, ArchetypeId, BodyProfile, InnateTrait, MutationId, RegionId, SpeciesId, Vector, WorldMap } from './types.ts'
 
 export type Archetype = Readonly<{
     species: SpeciesId
@@ -33,24 +33,25 @@ export const PLAYER_ARCHETYPES: Readonly<Record<SpeciesId, ArchetypeId>> = Objec
 /** Of this many hunters one climbs and one jumps. The rest have to wait below, so a tree or a rock is worth going up. */
 const ABLE_HUNTERS = 3
 
-/** Whether the animals of the swamp are the ones that live here. */
-export function isSwampland(place: Vector, map: Pick<WorldMap, 'regions' | 'seed'>): boolean {
-    return shareOfRegion('SWAMP', place, map) > 0.5
+/** Whose animals live here. */
+export function homelandOf(place: Vector, map: Pick<WorldMap, 'regions' | 'seed'>): RegionId {
+    return (['SWAMP', 'MOUNTAIN'] as const).find((region) => shareOfRegion(region, place, map) > 0.5) ?? 'FOREST'
 }
 
 /**
- * Who lives there, of the animals that make a living that way: nobody runs in a swamp, where it pays to be armoured. Back in
- * the forest one armoured animal is enough, as it always was.
+ * Who lives there, of the animals that make a living that way: nobody runs in a swamp, where it pays to be armoured. Anywhere
+ * else one armoured animal is enough, as it always was.
  */
-export function nativeOf(archetype: ArchetypeId, isSwamp: boolean, others: readonly ArchetypeId[]): ArchetypeId {
-    if (isSwamp) return archetype === 'RUNNER' ? 'ARMORED' : archetype
+export function nativeOf(archetype: ArchetypeId, region: RegionId, others: readonly ArchetypeId[]): ArchetypeId {
+    if (region === 'SWAMP') return archetype === 'RUNNER' ? 'ARMORED' : archetype
 
     return archetype === 'ARMORED' && others.includes('ARMORED') ? 'RUNNER' : archetype
 }
 
-/** What the other animals can do: every runner climbs and jumps, and some of the hunters do one of the two. In a swamp they swim. */
-export function bornAbilities(archetype: ArchetypeId, order: number, isSwamp = false): Abilities {
-    if (isSwamp && archetype === 'STALKER') return { SWIM: 1 }
+/** What the other animals can do: every runner climbs and jumps, and some of the hunters do one of the two. In a swamp they swim, in the mountain every other one jumps. */
+export function bornAbilities(archetype: ArchetypeId, order: number, region: RegionId = 'FOREST'): Abilities {
+    if (region === 'SWAMP' && archetype === 'STALKER') return { SWIM: 1 }
+    if (region === 'MOUNTAIN' && archetype === 'STALKER') return order % 2 === 0 ? { JUMP: 2 } : {}
     if (archetype === 'RUNNER') return { CLIMB: 1, JUMP: 1 }
     if (archetype !== 'STALKER') return {}
     const turn = order % ABLE_HUNTERS

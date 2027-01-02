@@ -53,6 +53,21 @@ export const SCENE_PALETTE = {
     rainShade: 0x2b3a44,
     snow: 0xf4f7f6,
     sunMote: 0xf6e6a8,
+    cliff: 0x857b93,
+    cliffWarm: 0x93848f,
+    cliffLight: 0xb9adc0,
+    cliffDark: 0x5d5470,
+    cliffGap: 0x3b3444,
+    turf: 0x8aa63c,
+    turfDark: 0x67863a,
+    turfEdge: 0xd3dc86,
+    /** What each step of the mountain adds to the meadow it is made of: high pasture, scree, snow that never melts. */
+    highPasture: 0xc9b98a,
+    scree: 0xb3a798,
+    summit: 0xeef3f6,
+    foam: 0xf3fbfb,
+    rampEarth: 0xa88a5c,
+    rampWorn: 0xcbb07c,
     mist: 0xc3cfc2,
     reed: 0x8f8a4c,
     cattail: 0x6b4327,
@@ -89,6 +104,21 @@ export const SWAMP_TINTS: Readonly<Record<SeasonId, SeasonColors>> = {
     SUMMER: { ground: 0xfff0c4, grass: 0xf6d884, leaves: 0xc2c69a },
     AUTUMN: { ground: 0xf0d2a8, grass: 0xe6b670, leaves: 0xd09a68 },
     WINTER: { ground: 0xe2ecf4, grass: 0xd8d2bc, leaves: 0xb6c4c6 },
+}
+
+/** The mountain is cooler and paler, and its summer is short. */
+export const MOUNTAIN_COLORS: Readonly<Record<SeasonId, SeasonColors>> = {
+    SPRING: { ground: 0x85906a, grass: 0x9aa36c, leaves: 0x4a6b55 },
+    SUMMER: { ground: 0x94946a, grass: 0xa6a468, leaves: 0x466450 },
+    AUTUMN: { ground: 0x8c8062, grass: 0xab9560, leaves: 0x7d6a48 },
+    WINTER: { ground: 0xc3cccf, grass: 0xa3aca4, leaves: 0xc5d3d6 },
+}
+
+export const MOUNTAIN_TINTS: Readonly<Record<SeasonId, SeasonColors>> = {
+    SPRING: { ground: 0xffffff, grass: 0xe6e6b8, leaves: 0xc6dcdc },
+    SUMMER: { ground: 0xfff0c4, grass: 0xf0e4a8, leaves: 0xccdcca },
+    AUTUMN: { ground: 0xf0d2a8, grass: 0xe8c690, leaves: 0xd8c8a0 },
+    WINTER: { ground: 0xe2ecf4, grass: 0xdce4e8, leaves: 0xd0e0ee },
 }
 
 /**

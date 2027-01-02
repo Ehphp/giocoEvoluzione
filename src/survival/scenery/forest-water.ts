@@ -1,7 +1,7 @@
 import { Container, Graphics, MeshSimple, Sprite, type Texture } from 'pixi.js'
 
-import type { Pool, River } from '../../../shared/survival/types.ts'
-import { pointAlong } from '../../../shared/survival/river-line.ts'
+import type { Pool, River, WorldMap } from '../../../shared/survival/types.ts'
+import { liftAt, raisedAlong } from '../scene/relief-view.ts'
 import { SCENE_PALETTE } from '../scene/scene-palette.ts'
 import type { ForestAtlas } from './forest-frames.ts'
 import { riverStrip, type RiverPart } from './river-strip.ts'
@@ -32,8 +32,8 @@ export function paintPool({ kind, radius, position }: Pool, texture: Texture) {
 
 type Strip = Readonly<{ view: Container; resize: (halfWidth: number) => void }>
 
-function layStrip(river: River, texture: Texture, part: RiverPart): Strip {
-    const { vertices, uvs, indices, resize } = riverStrip(river, part)
+function layStrip(river: River, texture: Texture, part: RiverPart, map: WorldMap): Strip {
+    const { vertices, uvs, indices, resize } = riverStrip(river, part, (place) => liftAt(place, map))
     const view = new MeshSimple({ texture, vertices, uvs, indices })
     view.autoUpdate = false
     const geometry = view.geometry
@@ -48,9 +48,9 @@ function layStrip(river: River, texture: Texture, part: RiverPart): Strip {
     }
 }
 
-export function paintRiver(river: River, texture: Texture, atlas: ForestAtlas) {
+export function paintRiver(river: River, texture: Texture, atlas: ForestAtlas, map: WorldMap) {
     const water = new Container()
-    const [banks, surface] = (['WHOLE', 'WATER'] as const).map((part) => layStrip(river, texture, part)) as [Strip, Strip]
+    const [banks, surface] = (['WHOLE', 'WATER'] as const).map((part) => layStrip(river, texture, part, map)) as [Strip, Strip]
     water.addChild(surface.view)
 
     // A broken line across each shallow reach. The stones are landmarks, never obstacles.
@@ -72,7 +72,7 @@ export function paintRiver(river: River, texture: Texture, atlas: ForestAtlas) {
             previous = halfWidth
             banks.resize(halfWidth)
             surface.resize(halfWidth)
-            for (const { stone, along, across } of stones) stone.position.copyFrom(pointAlong(river, along, across * halfWidth))
+            for (const { stone, along, across } of stones) stone.position.copyFrom(raisedAlong(river, along, across * halfWidth, map))
         },
     }
 }

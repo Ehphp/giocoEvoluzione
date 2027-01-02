@@ -3,6 +3,11 @@ import type { Course, River, Vector } from './types.ts'
 
 /** Where a river runs: one bending line, so which bank one is on and how far the water is are a single subtraction. */
 
+/** One bend for each of these stretches, and smaller ones on top: always whole ones, so both ends stay where they are. */
+const BEND = 1150
+const RIPPLE = 430
+const RIPPLE_SHARE = 0.28
+
 const COURSES: Readonly<Record<'x' | 'y', Course>> = {
     x: { down: { x: 1, y: 0 }, across: { x: 0, y: 1 } },
     y: { down: { x: 0, y: 1 }, across: { x: 1, y: 0 } },
@@ -51,4 +56,38 @@ export function distanceFromLine(river: Line, position: Vector): number {
     if (isBeside(river, position)) return Math.abs(asideOf(river, position))
 
     return distanceBetween(position, pointAlong(river, clamp(alongOf(river, position), ...river.span), 0))
+}
+
+/** A line from one place to another that bends on the way, `sway` from side to side. */
+export function lineBetween(from: Vector, to: Vector, halfWidth: number, sway: number): Line {
+    const length = Math.hypot(to.x - from.x, to.y - from.y)
+    const down = { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
+    const across = { x: -down.y, y: down.x }
+    const start = from.x * down.x + from.y * down.y
+    const bendOf = (stretch: number, height: number) => {
+        const wave = length * 2 / Math.max(1, Math.round(length / stretch))
+
+        return { height, length: wave, phase: -start / wave * Math.PI * 2 }
+    }
+
+    return {
+        axis: { down, across },
+        span: [start, start + length],
+        offset: from.x * across.x + from.y * across.y,
+        bends: [bendOf(BEND, sway), bendOf(RIPPLE, sway * RIPPLE_SHARE)],
+        halfWidth,
+    }
+}
+
+/** The same line somewhere else. */
+export function moveLine(line: Line, by: Vector): Line {
+    const { down, across } = courseOf(line)
+    const shift = dot(by, down)
+
+    return {
+        ...line,
+        offset: line.offset + dot(by, across),
+        span: [line.span[0] + shift, line.span[1] + shift],
+        bends: line.bends.map((bend) => ({ ...bend, phase: bend.phase - shift / bend.length * Math.PI * 2 })),
+    }
 }

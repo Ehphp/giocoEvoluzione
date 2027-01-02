@@ -11,7 +11,7 @@ export type Crown = Readonly<{
 }>
 
 /** Something drawn on the map with the circle it fits in, so it can be skipped while off screen. */
-export type Prop = Readonly<{ view: Container; position: Vector; reach: number }>
+export type Prop = Readonly<{ view: Container; position: Vector; reach: number; /** Made of many things, each already drawn at the height of its own place. */ isSpread?: boolean }>
 
 /** A prop that gets out of the way of what must not be lost from sight. */
 export type Cover = Prop & Readonly<{

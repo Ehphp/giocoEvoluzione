@@ -1,9 +1,10 @@
 import { Container } from 'pixi.js'
 
 import { createRandom, type RandomSource } from '../../../shared/survival/random.ts'
-import { TERRITORY, isInside, widen, type Area } from '../../../shared/survival/surroundings.ts'
+import { TERRITORY, isInWorld, isInside, widen, type Area } from '../../../shared/survival/surroundings.ts'
 import type { Climate, Vector, WorldMap } from '../../../shared/survival/types.ts'
 import type { Cover, Prop } from './cover.ts'
+import { liftAt } from './relief-view.ts'
 
 /** A square of forest as it is drawn, with everything whose foot is in it. */
 export type Plot = Readonly<{
@@ -69,6 +70,7 @@ export function createPlots(map: WorldMap, salt: number, grow: (area: Area, rand
 
         return { x, y, width: Math.min(SIDE, map.width - x), height: Math.min(SIDE, map.height - y) }
     })
+    const isLand = areas.map(({ x, y, width, height }) => isInWorld({ x: x + width / 2, y: y + height / 2 }, 0, map))
     let layer: Container | null = null
     let worn: Climate | null = null
     let props: readonly Prop[] = []
@@ -86,6 +88,8 @@ export function createPlots(map: WorldMap, salt: number, grow: (area: Area, rand
         const area = areas[key]!
         const plot = grow(area, createRandom(map.seed ^ salt ^ Math.imul(key + 1, 0x9e3779b1)))
 
+        // Whatever has its foot on high ground is drawn up there.
+        if (map.relief) for (const { view, position, isSpread } of everythingIn(plot)) if (!isSpread) view.y -= liftAt(position, map)
         for (const { view } of plot.ground) ground.addChild(view)
         for (const { view } of plot.floor) low.addChild(view)
         put(plot)
@@ -97,7 +101,7 @@ export function createPlots(map: WorldMap, salt: number, grow: (area: Area, rand
         const wanted = widen(view, AHEAD)
         const kept = widen(view, AHEAD + BEHIND)
         const gone = [...plots].filter(([, { area }]) => !overlaps(area, kept))
-        const missing = [...areas.keys()].filter((key) => !plots.has(key) && overlaps(areas[key]!, wanted))
+        const missing = [...areas.keys()].filter((key) => isLand[key] && !plots.has(key) && overlaps(areas[key]!, wanted))
         // One at a time while running, all together when there is nothing yet.
         const added = plots.size === 0 ? missing : missing.slice(0, 1)
 

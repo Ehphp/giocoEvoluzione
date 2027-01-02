@@ -11,7 +11,7 @@ import { canDrink, isOnIce } from '../../shared/survival/water.ts'
 import type { Adaptation, BodyProfile, CreatureState, Dna, DnaId, FeatId, MutationId, SeasonId, SpeciesId } from '../../shared/survival/types.ts'
 import { THIRST_SHOWN, isOverFood } from './player-aids.ts'
 
-export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'DRINKING' | 'OVER_WATER' | 'THIRSTY' | 'SWIMMING' | 'ADRIFT' | 'ON_ICE' | 'PERCHED' | 'CANNOT_CLIMB' | 'TOO_HEAVY' | 'NO_BREATH_TO_CLIMB' | 'ON_ROCK' | 'CANNOT_JUMP' | 'TOO_HEAVY_TO_JUMP' | 'ROCK_TOO_HIGH' | 'RAINING' | 'SWAMP_EDGE' | null
+export type HudStatus = 'RETURNING' | 'AT_DEN' | 'EATING' | 'OVER_FOOD' | 'NEW_HUNTER' | 'HIDDEN' | 'WINDED' | 'EXPOSED' | 'STARVING' | 'HUNGRY' | 'NEW_SEASON' | 'HOT' | 'DRINKING' | 'OVER_WATER' | 'THIRSTY' | 'SWIMMING' | 'ADRIFT' | 'ON_ICE' | 'PERCHED' | 'CANNOT_CLIMB' | 'TOO_HEAVY' | 'NO_BREATH_TO_CLIMB' | 'ON_ROCK' | 'CANNOT_JUMP' | 'TOO_HEAVY_TO_JUMP' | 'ROCK_TOO_HIGH' | 'RAINING' | 'SWAMP_EDGE' | 'MOUNTAIN_EDGE' | 'UPHILL' | 'WALL' | 'BRINK' | null
 
 export type DnaShare = Readonly<{ id: DnaId; share: number }>
 
@@ -49,7 +49,7 @@ const NEW_SEASON_UNTIL = 0.3
 const HOT_STAMINA = 45
 const TRUNK_TICKS = 8
 /** The stretch of the border where the swamp is announced. */
-const SWAMP_EDGE = { from: 0.25, to: 0.75 }
+const REGION_EDGE = { from: 0.25, to: 0.75 }
 const NEWS_TICKS = 4 * TICKS_PER_SECOND
 
 /** Food eaten since the last evolution, as a share of what the next one asks for. */
@@ -101,6 +101,8 @@ function statusOf({ player, state, map, returnTicks }: SurvivalMatch): HudStatus
     if (player.isSwimming) return player.isWinded || player.body.locomotion.swimSpeed === 0 ? 'ADRIFT' : 'SWIMMING'
     if (player.isEating) return 'EATING'
     if (player.perch) return player.perch.kind === 'TREE' ? 'PERCHED' : 'ON_ROCK'
+    if (player.wallTicks > 0 && player.wallRise < 0) return 'BRINK'
+    if (player.wallTicks >= TRUNK_TICKS) return 'WALL'
     const refusal = refusalOf(player)
     if (refusal) return refusal
     if (player.isDrinking) return 'DRINKING'
@@ -111,13 +113,16 @@ function statusOf({ player, state, map, returnTicks }: SurvivalMatch): HudStatus
     if (isOverFood(player, state.foods)) return 'OVER_FOOD'
     if (player.water < THIRST_SHOWN && canDrink(player.position, player.body.locomotion.bodyRadius, map)) return 'OVER_WATER'
     if (isHidden(player)) return 'HIDDEN'
+    if (player.slope > 0.5 && player.speed > 0) return 'UPHILL'
     if (isOnIce(player.position, map)) return 'ON_ICE'
 
     if (player.energy <= HUNGRY_AT) return 'HUNGRY'
     if (player.water <= HUNGRY_AT) return 'THIRSTY'
 
     const swamp = shareOfRegion('SWAMP', player.position, map)
-    if (swamp > SWAMP_EDGE.from && swamp < SWAMP_EDGE.to) return 'SWAMP_EDGE'
+    if (swamp > REGION_EDGE.from && swamp < REGION_EDGE.to) return 'SWAMP_EDGE'
+    const mountain = shareOfRegion('MOUNTAIN', player.position, map)
+    if (mountain > REGION_EDGE.from && mountain < REGION_EDGE.to) return 'MOUNTAIN_EDGE'
 
     return map.climate.rain > 0.5 ? 'RAINING' : null
 }

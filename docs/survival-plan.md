@@ -92,7 +92,7 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
 
 ## Mondo aperto, fasi 2 e 3: geografia fissa e palude
 
-- Il mondo diventerà di tre regioni per due: tundra, montagna e savana a nord; palude, bosco e giungla a sud. Oggi ci sono palude e bosco,
+- Il mondo diventerà di tre regioni per due: tundra, montagna e savana a nord; palude, bosco e giungla a sud. In queste fasi c'erano palude e bosco,
   13600 × 6800 unità, con la tana al centro del bosco. Il confine è a circa 18 secondi di cammino verso ovest.
 - Sempre uguali: le regioni, il fiume, la tana. Diversi a ogni partita: guadi, alberi, cibo, acquitrini, e di poco la linea del confine.
 - Il fiume entra da nord-est, passa sopra la tana e in palude si apre in un delta: 18 rami che si dividono e si ritrovano, e fanno della terra
@@ -109,7 +109,19 @@ dal codice il 30 dicembre 2026. Questo documento raccoglie le decisioni prese il
 | Predatore | 35% | 52% | 33% | 38% | 52% |
 | Onnivoro (nuota) | 62% | 64% | 67% | 73% | 56% |
 
-- Si guarda con `?ui-preview=survival-scenery&den=6900,1500` (sul confine) o `den=3250,3350` (nel delta), e `&diet=GRAZER` per chi non nuota.
+- Si guarda con `?ui-preview=survival-scenery&den=6900,8300` (sul confine) o `den=3250,10150` (nel delta), e `&diet=GRAZER` per chi non nuota.
+
+## Mondo aperto: la montagna
+
+- A nord del bosco, larga come lui: il mondo è di 13600 × 13600 unità, con il posto della tundra, a nord-ovest, ancora chiuso.
+- Tre gradoni sopra le valli: pascoli alti, pietraie, cime innevate. A nord un altopiano con due cime, davanti tre creste lunghe. 24 salite, e ogni
+  punto si raggiunge senza saltare né nuotare. Più si sale meno cibo c'è.
+- Il fiume del bosco nasce qui, da un lago sotto le cime, e scende con due cascate.
+- In salita si va più piano e si spende fiato, in discesa si corre, si gira peggio e si fa rumore. Dall'alto si vede più lontano. Le pareti le
+  sale chi salta; giù si butta chiunque, e chi non sa saltare si fa male. Lo fanno anche gli animali inseguiti.
+- Quante partite dei bot riportano 120, con la tana in montagna (60 partite): preda 75%, predatore 35%, onnivoro 83%. Dalla tana nel bosco (160
+  partite): preda 47%, predatore 31%; prima della montagna erano 58% e 35%.
+- Si guarda con `?ui-preview=survival-scenery&den=10500,6000` (davanti alla prima cresta) o `den=10350,900` (al lago), e `&jump` per chi salta.
 
 ## Stagioni (in prova)
 

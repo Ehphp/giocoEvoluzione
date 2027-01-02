@@ -9,7 +9,7 @@ describe('the shade over what is not seen', () => {
     it('shades on the screen exactly what the rules hide', () => {
         const map = createWorldMap(3)
         const position = map.spawn
-        const edge = traceSightEdge({ position, heading: 0.4, fieldOfView: 2.6 }, map.obstacles)
+        const edge = traceSightEdge({ position, heading: 0.4, fieldOfView: 2.6 }, map)
 
         expect(edge.some(({ distance }) => distance > 85 && distance < 1500)).toBe(true)
         for (const { angle, distance } of edge) {

@@ -1,4 +1,5 @@
 import { sightAt } from './geography.ts'
+import { heightAt, isBehindGround } from './relief.ts'
 import { distanceBetween, headingTo, shortestTurn } from './geometry.ts'
 import { isBehindCover } from './line-of-sight.ts'
 import type { CreatureState, Vector, WorldMap } from './types.ts'
@@ -15,7 +16,7 @@ const SPLASH = 1.6
 const EATING_SIGHT = 0.55
 
 /** The part of the forest the senses depend on. */
-export type Surroundings = Pick<WorldMap, 'obstacles' | 'climate' | 'regions' | 'seed'>
+export type Surroundings = Pick<WorldMap, 'obstacles' | 'climate' | 'regions' | 'seed' | 'relief'>
 
 export type Percept = Readonly<{
     seen: readonly CreatureState[]
@@ -27,6 +28,12 @@ function isQuiet(creature: CreatureState): boolean {
     return creature.speed <= QUIET_SPEED && !creature.action && creature.loudTicks === 0
 }
 
+/** For each step of the ground between the two. */
+const FROM_ABOVE = 0.2
+const FROM_BELOW = 0.25
+/** How much louder one is coming down a slope. */
+const LOOSE_STONES = 0.4
+
 /** Up among the leaves nobody is ever seen, only heard. */
 export function isHidden(creature: CreatureState): boolean {
     return creature.perch?.kind === 'TREE' || creature.isInGrass && isQuiet(creature)
@@ -36,7 +43,7 @@ export function noiseRange(creature: CreatureState): number {
     if (creature.loudTicks > 0) return SPRINT_NOISE * creature.body.noise
     if (creature.perch) return creature.isEating ? WALK_NOISE * creature.body.noise : 0
 
-    return creature.speed > QUIET_SPEED && !creature.action ? WALK_NOISE * creature.body.noise * (creature.isWading || creature.isSwimming ? SPLASH : 1) : 0
+    return creature.speed > QUIET_SPEED && !creature.action ? WALK_NOISE * creature.body.noise * (creature.isWading || creature.isSwimming ? SPLASH : 1) * (creature.slope < 0 ? 1 - creature.slope * LOOSE_STONES : 1) : 0
 }
 
 /** How wide it sees. From up on something, all the way round. */
@@ -49,13 +56,21 @@ export function isOnTop({ perch }: Pick<CreatureState, 'perch'>): boolean {
     return perch?.kind === 'ROCK'
 }
 
+/** One sees further looking down, and less looking up over an edge. */
+function vantageOf(from: Vector, to: Vector, map: Pick<WorldMap, 'relief'>): number {
+    const drop = Math.max(-2, Math.min(2, heightAt(from, map) - heightAt(to, map)))
+
+    return 1 + drop * (drop > 0 ? FROM_ABOVE : FROM_BELOW)
+}
+
 /** Whether a creature is in the open, inside the observer's field of view and behind nothing solid. */
-export function isInView(observer: CreatureState, target: CreatureState, map: Pick<WorldMap, 'obstacles' | 'regions' | 'seed'>): boolean {
+export function isInView(observer: CreatureState, target: CreatureState, map: Pick<WorldMap, 'obstacles' | 'regions' | 'seed' | 'relief'>): boolean {
     const { sightRange } = observer.body
     // Nothing makes anybody see further than that, and most of the forest is further.
-    if (distanceBetween(observer.position, target.position) > sightRange) return false
+    if (distanceBetween(observer.position, target.position) > sightRange * (map.relief ? 1 + FROM_ABOVE * 2 : 1)) return false
     const range = sightRange
         * sightAt(observer.position, map)
+        * (map.relief ? vantageOf(observer.position, target.position, map) : 1)
         * (observer.isEating || observer.isDrinking ? EATING_SIGHT : 1)
         * (isQuiet(target) ? target.body.camouflage : 1)
 
@@ -63,6 +78,7 @@ export function isInView(observer: CreatureState, target: CreatureState, map: Pi
         && distanceBetween(observer.position, target.position) <= range
         && Math.abs(shortestTurn(observer.heading, headingTo(observer.position, target.position))) <= fieldOfViewOf(observer) / 2
         && (isOnTop(observer) || isOnTop(target) || !isBehindCover(observer.position, target.position, map.obstacles))
+        && !isBehindGround(observer.position, target.position, map)
 }
 
 export function canHear(observer: CreatureState, target: CreatureState, { climate }: Pick<WorldMap, 'climate'>): boolean {

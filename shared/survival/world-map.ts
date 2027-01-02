@@ -1,10 +1,12 @@
 import { createCrowd, type Crowd } from './crowd.ts'
 import { WORLD, shareOfRegion, type Ground } from './geography.ts'
 import { distanceBetween } from './geometry.ts'
+import { SPRING } from './mountain.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
 import { MILD_CLIMATE } from './seasons.ts'
 import { alongOf, pointAlong, type Line } from './river-line.ts'
-import { TERRITORY, widen, type Area } from './surroundings.ts'
+import { heightAt, isLevel } from './relief.ts'
+import { TERRITORY, isInWorld, widen, type Area } from './surroundings.ts'
 import type { FoodSite, GrassPatch, Obstacle, Pool, PoolKind, RegionId, Vector, WorldMap } from './types.ts'
 import { createDeltaFords, createFords, createRiver, isClearOfRiver } from './water.ts'
 import { isDelta, riversOf } from './waterways.ts'
@@ -25,7 +27,7 @@ type Growth = Readonly<{
 }>
 
 /** What is already there, for everything that comes after. */
-type Scene = Pick<WorldMap, 'width' | 'height' | 'spawn' | 'regions' | 'seed' | 'river' | 'channels'>
+type Scene = Pick<WorldMap, 'width' | 'height' | 'spawn' | 'regions' | 'seed' | 'river' | 'channels' | 'relief'>
 
 const GROWTH: Readonly<Record<RegionId, Growth>> = {
     FOREST: {
@@ -54,7 +56,26 @@ const GROWTH: Readonly<Record<RegionId, Growth>> = {
             { kind: 'PUDDLE', count: 10, minimum: 34, maximum: 52, spacing: 260 },
         ],
     },
+    /** Stones and open pastures: poor, and poorer the higher one goes. */
+    MOUNTAIN: {
+        rocks: 34,
+        trees: 62,
+        grass: { count: 20, minimum: 80, maximum: 150 },
+        berries: 14,
+        pasture: 30,
+        fungi: 8,
+        fruit: 8,
+        pools: [
+            { kind: 'POND', count: 4, minimum: 56, maximum: 80, spacing: 620 },
+            { kind: 'PUDDLE', count: 7, minimum: 34, maximum: 52, spacing: 260 },
+        ],
+    },
 }
+
+/** What each step of the ground takes from all that grows. */
+const BARE_HEIGHTS = 0.22
+/** The ground on both sides of a ford is as high as the ford. */
+const FORD_LEVEL = 200
 
 /** Nothing solid grows here, so a run never starts inside a trunk. */
 const SPAWN_CLEARING = 260
@@ -98,6 +119,7 @@ function plant(random: RandomSource, region: RegionId, area: Area, map: Scene) {
 
     /** Chance has no say well inside a region. */
     function belongs(position: Vector): boolean {
+        if (!isInWorld(position, 0, map) || (map.relief && random() < heightAt(position, map) * BARE_HEIGHTS)) return false
         const share = shareOfRegion(region, position, map)
 
         return share >= 1 || random() < share
@@ -115,7 +137,7 @@ function plant(random: RandomSource, region: RegionId, area: Area, map: Scene) {
                 for (let attempt = 0; attempt < PLACEMENT_ATTEMPTS; attempt += 1) {
                     const position = placeAnywhere(random, reach, map, radius + OBSTACLE_GAP)
 
-                    if (isClear(position, radius, spawn, obstacles) && isClearOfRiver(position, radius + OBSTACLE_GAP, map) && fords.isClear(position, radius)) {
+                    if (isClear(position, radius, spawn, obstacles) && isClearOfRiver(position, radius + OBSTACLE_GAP, map) && fords.isClear(position, radius) && isLevel(position, radius + OBSTACLE_GAP, map)) {
                         if (belongs(position)) obstacles.add({ kind, position, radius })
                         break
                     }
@@ -130,7 +152,7 @@ function plant(random: RandomSource, region: RegionId, area: Area, map: Scene) {
             let position = placeAnywhere(random, reach, map, radius)
             for (let attempt = 0; attempt < PLACEMENT_ATTEMPTS && !isClearOfRiver(position, radius, map); attempt += 1) position = placeAnywhere(random, reach, map, radius)
 
-            return belongs(position) ? { position, radius } : null
+            return belongs(position) && isLevel(position, radius + 20, map) ? { position, radius } : null
         }).filter((patch) => patch !== null)
     }
 
@@ -165,6 +187,7 @@ function plant(random: RandomSource, region: RegionId, area: Area, map: Scene) {
                     if (
                         isInWorld
                         && isClearOfRiver(position, FOOD_CLEARANCE * 2, map)
+                        && isLevel(position, FOOD_CLEARANCE * 1.5, map)
                         && distanceBetween(position, spawn) >= FOOD_DEN_DISTANCE
                         && sites.isClear(position, FOOD_SPACING)
                         && obstacles.isClear(position, FOOD_CLEARANCE)
@@ -205,6 +228,7 @@ function digPools(random: RandomSource, region: RegionId, area: Area, map: Scene
 
             for (let attempt = 0; attempt < POOL_ATTEMPTS; attempt += 1) {
                 const position = placeAnywhere(random, area, map, radius * 2)
+                if (!isInWorld(position, radius * 2, map)) continue
                 const isApart = pools.every((pool) => distanceBetween(pool.position, position) >= spacing)
                 if (!isApart || !isFree(position, radius) || shareOfRegion(region, position, map) < 0.5) continue
                 pools.push({ kind, position, radius })
@@ -217,15 +241,15 @@ function digPools(random: RandomSource, region: RegionId, area: Area, map: Scene
 }
 
 /** The rivers where they always are, with their fords where they are this time. One at the very edge would be no use to anybody. */
-function fordRivers(random: RandomSource, river: Line, arms: readonly Line[], { width, height }: Pick<Scene, 'width' | 'height'>): Pick<WorldMap, 'river' | 'channels'> {
-    const isInWorld = ({ x, y }: Vector) => x > FORD_MARGIN && y > FORD_MARGIN && x < width - FORD_MARGIN && y < height - FORD_MARGIN
+function fordRivers(random: RandomSource, river: Line, arms: readonly Line[], map: Pick<Scene, 'width' | 'height' | 'regions' | 'relief'>): Pick<WorldMap, 'river' | 'channels'> {
+    const hasBanks = (place: Vector) => isInWorld(place, FORD_MARGIN, map) && isLevel(place, FORD_LEVEL, map)
     const lines = [river, ...arms]
     const first = arms[0]
     // Where the first arm leaves it the delta begins, and with it another way of placing fords.
     const opening = first ? alongOf(river, pointAlong(first, first.span[0], 0)) : river.span[1]
-    const above = createFords(random, river.span, WANDERING_FORDS).filter(({ at }) => at < opening - DELTA_MARGIN && isInWorld(pointAlong(river, at, 0)))
-    const below = first ? createDeltaFords(random, { ...river, span: [opening, river.span[1]] }, arms, isInWorld) : []
-    const channels = arms.map((arm) => createDeltaFords(random, arm, lines.filter((line) => line !== arm), isInWorld))
+    const above = createFords(random, river.span, WANDERING_FORDS).filter(({ at }) => at < opening - DELTA_MARGIN && hasBanks(pointAlong(river, at, 0)))
+    const below = first ? createDeltaFords(random, { ...river, span: [opening, river.span[1]] }, arms, hasBanks) : []
+    const channels = arms.map((arm) => createDeltaFords(random, arm, lines.filter((line) => line !== arm), hasBanks))
 
     return {
         river: { ...river, fords: [...above, ...below] },
@@ -238,10 +262,12 @@ export function createWorldMap(seed: number, ground: Ground = WORLD): WorldMap {
     const { rows, side, den: spawn } = ground
     // Its own sequence, and first: everything else grows around the rivers.
     const waters = createRandom(seed ^ 0x3c6ef372)
+    const regions = { rows, side }
+    const high = ground.relief ? { relief: ground.relief } : {}
     const size = { width: side * rows[0]!.length, height: side * rows.length }
-    const rivers = ground.river ? fordRivers(waters, ground.river, ground.channels ?? [], size) : { river: createRiver(waters, side) }
-    const map: Scene = { ...rivers, seed, ...size, spawn, regions: { rows, side } }
-    const places = rows.flatMap((row, down) => row.map((region, across) => ({ region, area: { x: across * side, y: down * side, width: side, height: side } })))
+    const rivers = ground.river ? fordRivers(waters, ground.river, ground.channels ?? [], { ...size, ...high, regions }) : { river: createRiver(waters, side) }
+    const map: Scene = { ...rivers, ...high, seed, ...size, spawn, regions }
+    const places = rows.flatMap((row, down) => row.flatMap((region, across) => (region ? [{ region, area: { x: across * side, y: down * side, width: side, height: side } }] : [])))
     const random = createRandom(seed)
     const gardens = places.map(({ region, area }) => plant(random, region, area, map))
     const obstacles = createCrowd<Obstacle>()
@@ -253,9 +279,11 @@ export function createWorldMap(seed: number, ground: Ground = WORLD): WorldMap {
     const pools = places.flatMap(({ region, area }) => digPools(waters, region, area, map, (position, radius) => (
         isClear(position, radius - OBSTACLE_GAP / 2, spawn, obstacles)
         && isClearOfRiver(position, radius + OBSTACLE_GAP, map)
+        && isLevel(position, radius + OBSTACLE_GAP, map)
         && grass.isClear(position, radius)
         && foodSites.isClear(position, radius + FOOD_CLEARANCE * 1.5)
     )))
+    if (ground.spring) pools.push({ kind: 'POND', position: ground.spring, radius: SPRING.radius })
     const fruits = createRandom(seed ^ 0x1b873593)
 
     return {

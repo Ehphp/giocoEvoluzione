@@ -24,6 +24,7 @@ import { createMist } from './mist.ts'
 import { createSenses } from './senses.ts'
 import { createWater } from './water.ts'
 import { createWeather } from './weather.ts'
+import { liftAt, liftOf } from './relief-view.ts'
 import { drawWorldEdge } from './world-edge.ts'
 
 /** Past 2 the extra pixels cost heat and nobody sees them on a phone. */
@@ -109,7 +110,7 @@ export async function createSurvivalScene(
     const creatures = new Container()
     /** Over the crowns, when they are seen from above. */
     const fruits = new Container()
-    const senses = createSenses(map.obstacles)
+    const senses = createSenses(map)
     const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const weather = createWeather(isStill)
     const rain = createRain(map, isStill)
@@ -124,7 +125,7 @@ export async function createSurvivalScene(
     let scenery = FACETED_SCENERY
     let terrain = scenery.createTerrain(map)
     let den = scenery.createDen(map.spawn)
-    const climbs = createClimbView({ obstacles: map.obstacles, growFoliage: (tree) => terrain.growFoliage(tree.position), layer: creatures, isStill })
+    const climbs = createClimbView({ map, growFoliage: (tree) => terrain.growFoliage(tree.position), layer: creatures, isStill })
     let seconds = 0
     /** The season the forest is wearing. Null when it has just been drawn. */
     let worn: Climate | null = null
@@ -134,6 +135,7 @@ export async function createSurvivalScene(
 
     /** From the bottom up. What stands is in the layer of the creatures, sorted with them. */
     function layOut() {
+        den.view.pivot.y = liftAt(map.spawn, map)
         terrain.standIn(look.isSortedByDepth ? creatures : null)
         world.addChild(terrain.ground, water.view, terrain.low, edge, rain.ground, den.view, foods, creatures, terrain.high, fruits, senses.shade)
     }
@@ -198,7 +200,9 @@ export async function createSurvivalScene(
 
         for (const creature of current.creatures) {
             const from = before.get(creature.id) ?? creature
-            const shown = interpolate(from, creature, blend)
+            // The tick it lands in is still the end of the leap.
+            const leap = creature.leap ?? (from.leap && { ...from.leap, ticks: from.leap.ticks + 1 })
+            const shown = { ...interpolate(from, creature, blend), leap }
             const turnRate = shortestTurn(from.heading, creature.heading) * ticksPerSecond
 
             const figure = figureFor(creature, player.id)
@@ -209,6 +213,7 @@ export async function createSurvivalScene(
                 climbs.lift(figure.view, creature, frameSeconds, seconds)
                 liftOntoRock(figure.view, shown, terrain.rockTop, isStill)
             }
+            if (map.relief) figure.view.y -= liftOf(shown, blend, map, isStill)
             if (creature.id === player.id) shownPlayer = shown
         }
 
@@ -279,7 +284,7 @@ export async function createSurvivalScene(
     function hangFruit({ view }: FoodFigure, tree: Vector) {
         const trunk = trunkAt(tree)
         view.scale.set(trunk / USUAL_TRUNK)
-        view.y = tree.y - (look.isSortedByDepth ? trunk * FRUIT_LIFT : 0)
+        view.y = tree.y - liftAt(tree, map) - (look.isSortedByDepth ? trunk * FRUIT_LIFT : 0)
         view.zIndex = tree.y + 0.5
     }
 
@@ -294,6 +299,7 @@ export async function createSurvivalScene(
             if (!existing) {
                 foodFigures.set(food.id, figure)
                 layerOf(figure).addChild(figure.view)
+                figure.view.y -= liftAt(food.position, map)
             }
 
             if (figure.isHanging) hangFruit(figure, food.position)
@@ -329,7 +335,9 @@ export async function createSurvivalScene(
         weather.update(frame.climate, { width, height }, { x: x * zoom, y: y * zoom }, seconds)
         rain.update(frame.climate, { width, height }, { x, y: y + (height / 2 - focus.y) / zoom }, zoom, seconds, frame.frameSeconds)
         world.scale.set(zoom)
-        world.position.set(focus.x - x * zoom, focus.y - y * zoom)
+        // The eye goes up with the player, so that the ground moves under it and not the other way round.
+        const lift = liftOf(player, frame.blend, map, true)
+        world.position.set(focus.x - x * zoom, focus.y - (y - lift) * zoom)
         den.update(frame.returnShare)
         drawFoods(frame.current, isOnScreen)
         for (const prop of terrain.props) prop.view.visible = isOnScreen(prop.position, prop.reach)
@@ -337,11 +345,12 @@ export async function createSurvivalScene(
         // Losing sight of yourself is not a challenge.
         fadeCovers(frame, player)
         senses.updateShade(player, frame.frameSeconds)
+        senses.shade.y -= lift
         const view = {
             width,
             height,
             focus,
-            toScreen: (position: Vector) => ({ x: focus.x + (position.x - x) * zoom, y: focus.y + (position.y - y) * zoom }),
+            toScreen: (position: Vector) => ({ x: focus.x + (position.x - x) * zoom, y: focus.y + (position.y - liftAt(position, map) - y + lift) * zoom }),
         }
         mist.update(player, map, view, zoom, seconds)
         senses.updateNoises(frame.percept.heard, view, seconds)

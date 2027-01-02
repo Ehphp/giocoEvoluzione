@@ -1,4 +1,4 @@
-import type { River } from '../../../shared/survival/types.ts'
+import type { River, Vector } from '../../../shared/survival/types.ts'
 import { courseOf, pointAlong } from '../../../shared/survival/river-line.ts'
 
 /** Water occupies 360 of the 648 rows. The rest holds stones and reeds. */
@@ -10,7 +10,7 @@ export type RiverPart = keyof typeof SHARES
 
 /** One continuous strip. The middle fifth of the painting is shallow. At the
  * midpoint between fords reverse the UVs so the two ends share the same pixels. */
-export function riverStrip(river: River, part: RiverPart = 'WHOLE') {
+export function riverStrip(river: River, part: RiverPart = 'WHOLE', liftOf: (place: Vector) => number = () => 0) {
     const share = SHARES[part]
     const stations: { along: number; u: number }[] = []
     function reach(start: number, end: number, u: number, v: number) {
@@ -42,7 +42,8 @@ export function riverStrip(river: River, part: RiverPart = 'WHOLE') {
         uvs.set([u, (1 - share) / 2, u, (1 + share) / 2], i * 4)
         const j = i * 2
         if (i) indices.set([j - 2, j - 1, j, j, j - 1, j + 1], (i - 1) * 6)
-        return pointAlong(river, along, 0)
+        const { x, y } = pointAlong(river, along, 0)
+        return { x, y: y - liftOf({ x, y }) }
     })
 
     function resize(halfWidth: number) {

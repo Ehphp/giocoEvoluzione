@@ -31,7 +31,7 @@ import { createWorldMap } from '../shared/survival/world-map.ts'
  * With a season, `WINTER`, the whole run is played in it. Without, there is none: the numbers seasons are weighed against.
  * Leave the genes empty with `-`.
  *
- * It is played in the world as it is, from the den. Or in one region alone, with the den in its middle: `SWAMP`, `FOREST`, or `1` for
+ * It is played in the world as it is, from the den. Or in one region alone, with the den in its middle: `SWAMP`, `MOUNTAIN`, `FOREST`, or `1` for
  * the small forest the numbers were first weighed in.
  *
  * A bot is not a person: this finds broken numbers, it does not say whether the game is fun.

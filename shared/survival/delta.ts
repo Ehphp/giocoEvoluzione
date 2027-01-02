@@ -1,4 +1,4 @@
-import { alongOf, pointAlong, type Line } from './river-line.ts'
+import { alongOf, lineBetween, pointAlong, type Line } from './river-line.ts'
 import type { Vector } from './types.ts'
 
 /**
@@ -34,33 +34,8 @@ const ARMS: readonly Arm[] = [
     { from: [7, 2500, 460], to: [1, 600, 1100], halfWidth: 42, sway: 60 },
     { from: [11, 3150, 3830], to: [12, 1550, 3520], halfWidth: 42, sway: -60 },
 ]
-/** One bend for each of these stretches, and smaller ones on top: always whole ones, so both ends stay where they are. */
-const BEND = 1150
-const RIPPLE = 430
-const RIPPLE_SHARE = 0.28
-
 function onRiver(rivers: readonly Line[], [river, x, y]: readonly [number, number, number]): Vector {
     return pointAlong(rivers[river]!, alongOf(rivers[river]!, { x, y }), 0)
-}
-
-function lineBetween(from: Vector, to: Vector, halfWidth: number, sway: number): Line {
-    const length = Math.hypot(to.x - from.x, to.y - from.y)
-    const down = { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
-    const across = { x: -down.y, y: down.x }
-    const start = from.x * down.x + from.y * down.y
-    const bendOf = (stretch: number, height: number) => {
-        const wave = length * 2 / Math.max(1, Math.round(length / stretch))
-
-        return { height, length: wave, phase: -start / wave * Math.PI * 2 }
-    }
-
-    return {
-        axis: { down, across },
-        span: [start, start + length],
-        offset: from.x * across.x + from.y * across.y,
-        bends: [bendOf(BEND, sway), bendOf(RIPPLE, sway * RIPPLE_SHARE)],
-        halfWidth,
-    }
 }
 
 /** Every arm of the delta a river opens into. */

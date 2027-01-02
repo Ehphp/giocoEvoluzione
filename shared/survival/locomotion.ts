@@ -1,10 +1,16 @@
 import { clamp, distanceBetween, shortestTurn } from './geometry.ts'
 import { near } from './near.ts'
+import { keepOffWalls, slopeAlong, stopAtWall } from './relief.ts'
 import { headingAshore, isInDeep, isOnIce, isWading, keepOnBank } from './water.ts'
+import { keepInWorld } from './surroundings.ts'
 import type { LocomotionProfile, Vector, WorldMap } from './types.ts'
 
 const GRASS_SPEED = 0.72
 const WADING_SPEED = 0.68
+const UPHILL_TOLL = 0.32
+const DOWNHILL_GAIN = 0.18
+/** Share of its turning that is lost running down. */
+const DOWNHILL_SLIP = 0.35
 /** On the ice: starting, stopping and turning, as a share of what they are on the ground. */
 const ICE_GRIP = 0.35
 /** How fast the current takes whoever cannot swim, or no longer can, back to the bank. */
@@ -15,7 +21,7 @@ const COLLISION_PASSES = 2
 /** Further than one tick and its collisions ever take a body. */
 const PUSHED_RANGE = 120
 
-export type Motion = Readonly<{ position: Vector; heading: number; speed: number; isInGrass: boolean; isWading: boolean; isSwimming: boolean }>
+export type Motion = Readonly<{ position: Vector; heading: number; speed: number; isInGrass: boolean; isWading: boolean; isSwimming: boolean; /** Left out, it was on the flat. */ slope?: number }>
 
 function approach(current: number, target: number, step: number): number {
     return current < target ? Math.min(target, current + step) : Math.max(target, current - step)
@@ -23,6 +29,11 @@ function approach(current: number, target: number, step: number): number {
 
 function isInGrass(position: Vector, map: WorldMap): boolean {
     return near(map.grass, position, 0).some((patch) => distanceBetween(position, patch.position) < patch.radius * map.climate.grassCover)
+}
+
+/** Slower going up, faster coming down. */
+function paceOn(slope: number): number {
+    return 1 - Math.max(0, slope) * UPHILL_TOLL + Math.max(0, -slope) * DOWNHILL_GAIN
 }
 
 /** Slides a body out of whatever it overlaps, so a graze follows the trunk instead of sticking. The deep stops whoever is not `isAfloat`. */
@@ -51,8 +62,10 @@ export function resolveCollisions(position: Vector, radius: number, map: WorldMa
         }
 
         const dry = isAfloat ? { x, y } : keepOnBank({ x, y }, radius, map)
-        x = clamp(dry.x, radius, map.width - radius)
-        y = clamp(dry.y, radius, map.height - radius)
+        const level = map.relief ? keepOffWalls(dry, radius, map) : dry
+        const inside = keepInWorld(level, radius, map)
+        x = inside.x
+        y = inside.y
     }
 
     return { x, y }
@@ -65,10 +78,11 @@ export function canFloat(position: Vector, { swimSpeed }: LocomotionProfile, map
 
 /** Travels in a straight line at a given speed: what is left of movement once a lunge has started. */
 export function glide(motion: Motion, heading: number, speed: number, profile: LocomotionProfile, map: WorldMap, seconds: number): Motion {
-    const position = resolveCollisions({
+    const wanted = {
         x: motion.position.x + Math.cos(heading) * speed * seconds,
         y: motion.position.y + Math.sin(heading) * speed * seconds,
-    }, profile.bodyRadius, map, canFloat(motion.position, profile, map))
+    }
+    const position = resolveCollisions(map.relief ? stopAtWall(motion.position, wanted, map) : wanted, profile.bodyRadius, map, canFloat(motion.position, profile, map))
 
     return {
         position,
@@ -78,6 +92,7 @@ export function glide(motion: Motion, heading: number, speed: number, profile: L
         isInGrass: isInGrass(position, map),
         isWading: isWading(position, map),
         isSwimming: isInDeep(position, map),
+        slope: map.relief ? slopeAlong(position, motion.heading, map) : 0,
     }
 }
 
@@ -105,14 +120,14 @@ export function moveBody(
     const input = Math.min(1, Math.hypot(move.x, move.y))
     const isMoving = input > MINIMUM_INPUT
     const speedShare = clamp(motion.speed / profile.sprintSpeed, 0, 1)
-    const turnRate = profile.turnRate * (grip + 1) / 2 * (1 - speedShare * (1 - profile.turnRateAtSpeed))
+    const turnRate = profile.turnRate * (grip + 1) / 2 * (1 - speedShare * (1 - profile.turnRateAtSpeed)) * (1 - Math.max(0, -(motion.slope ?? 0)) * DOWNHILL_SLIP)
     const wantedTurn = isMoving ? shortestTurn(motion.heading, Math.atan2(move.y, move.x)) : 0
     const turn = clamp(wantedTurn, -turnRate * seconds, turnRate * seconds)
     const heading = shortestTurn(0, motion.heading + turn)
     // Facing away from the wanted direction is a reason to slow down and turn, not to run off.
     const alignment = Math.max(0, Math.cos(wantedTurn - turn))
     const topSpeed = motion.isSwimming ? profile.swimSpeed * input : isSprinting ? profile.sprintSpeed : profile.walkSpeed * input
-    const targetSpeed = isMoving ? topSpeed * alignment * (motion.isInGrass ? GRASS_SPEED : 1) * (motion.isWading ? WADING_SPEED : 1) : 0
+    const targetSpeed = isMoving ? topSpeed * alignment * (motion.isInGrass ? GRASS_SPEED : 1) * (motion.isWading ? WADING_SPEED : 1) * paceOn(motion.slope ?? 0) : 0
     const rate = (targetSpeed > motion.speed ? profile.acceleration : profile.braking) * grip
     const speed = approach(motion.speed, targetSpeed, rate * seconds)
 

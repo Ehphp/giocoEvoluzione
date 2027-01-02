@@ -311,11 +311,20 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   a coordinate, or a seam shows. A new region is a `RegionId`, its slot in `WORLD`, a row in `GROWTH` (`world-map.ts`), its colours in
   `scene-palette.ts` and who lives there (`nativeOf`). No region is closed to anybody: whoever lacks the ability passes slower. In the swamp the
   mist shortens the sight of everybody alike (`sightAt`), and `mist.ts` draws it exactly where that sight ends. Start a preview there with
-  `?ui-preview=survival-scenery&den=3250,3350`, or on the edge with `den=6900,1500`; weigh it with `SWAMP` as the last word of `audit:survival`.
+  `?ui-preview=survival-scenery&den=3250,10150`, or on the edge with `den=6900,8300`; weigh it with `SWAMP` as the last word of `audit:survival`.
 - **The swamp is a delta** (`delta.ts`): a list of arms, each starting, and maybe ending, in the water of one before it. Ask `riversNear` or `riversOf`
   (`waterways.ts`), never `map.river` alone. The arms cut the land into islands: whoever cannot swim goes by the fords, `routeBetween` says which, and
   `stepTowards` goes round a bank. Every stretch between two meetings has a ford, or an island is closed: a test walks to all of them. Where rivers meet,
   all the banks are drawn first and the water after, arms before the river they join.
+- **The mountain rises in steps** (`relief.ts` is how, `mountain.ts` is where). A ridge is a line with steps on both sides, closed by walls, and ramps lead
+  from one to the next. Nothing stores the step a creature is on: `heightAt` says it from the place, so no body may ever lie across a wall (`keepOffWalls`,
+  `stopAtWall`), and whatever grows asks `isLevel`. A ridge stands on ground that is level all around it (`base`): two that overlap cannot be drawn. Uphill is slow
+  and costs breath, downhill is fast, slippery and loud; from above one sees further. Pushing at a wall, who can jump goes up; anybody goes down, hunted
+  animals too, and who was not born to jump gets hurt. No step without a ramp: a test walks to every corner. For the ways, walls divide the land like
+  rivers (`waterways.ts`). What is on high ground is drawn higher by `liftAt` (`scene/relief-view.ts`), never moved. Start a preview there with
+  `?ui-preview=survival-scenery&den=10500,6000`, or by the lake with `den=10350,900`, adding `&jump`; weigh it with `MOUNTAIN` as the last word of `audit:survival`.
+- **A region that is not there yet is a `null` in `WORLD`**: the world ends at its edge. Ask `isInWorld` and `keepInWorld` (`surroundings.ts`), never the width
+  and the height of the map alone.
 - **The hunters of the forest start sated** (`startSated` in `simulation.ts`): hungry from the first tick, they all set off at once and a run
   could end before the first meal. Those that come in later are hungry.
 - **Evolution is moving to the young** (`shared/breeding`, plan in [`docs/breeding-plan.md`](docs/breeding-plan.md)): on

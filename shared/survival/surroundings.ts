@@ -35,3 +35,38 @@ export function isInside({ x, y }: Vector, area: Area): boolean {
 export function widen({ x, y, width, height }: Area, margin: number): Area {
     return { x: x - margin, y: y - margin, width: width + margin * 2, height: height + margin * 2 }
 }
+
+type Bounded = Pick<WorldMap, 'width' | 'height' | 'regions'>
+
+const NOWHERE: readonly Area[] = []
+const voids = new WeakMap<object, readonly Area[]>()
+
+/** The places kept for regions that are not there yet: the world ends at their edge. */
+export function voidsOf({ regions }: Pick<WorldMap, 'regions'>): readonly Area[] {
+    if (!regions) return NOWHERE
+    const { rows, side } = regions
+    const known = voids.get(rows)
+    if (known) return known
+    const found = rows.flatMap((row, down) => row.flatMap((region, across) => (region ? [] : [{ x: across * side, y: down * side, width: side, height: side }])))
+    voids.set(rows, found)
+
+    return found
+}
+
+/** Whether a place is in the world, that far from any edge of it. */
+export function isInWorld(place: Vector, margin: number, map: Bounded): boolean {
+    return place.x > margin && place.y > margin && place.x < map.width - margin && place.y < map.height - margin
+        && !voidsOf(map).some((area) => isInside(place, widen(area, margin)))
+}
+
+/** The closest place to this one that is that far inside the world. */
+export function keepInWorld({ x, y }: Vector, margin: number, map: Bounded): Vector {
+    const kept = { x: clamp(x, margin, map.width - margin), y: clamp(y, margin, map.height - margin) }
+    const closed = voidsOf(map).find((area) => isInside(kept, widen(area, margin)))
+    if (!closed) return kept
+    const { x: left, y: top, width, height } = widen(closed, margin)
+    const ways = [{ x: left + width, y: kept.y }, { x: kept.x, y: top + height }, { x: left - 0.01, y: kept.y }, { x: kept.x, y: top - 0.01 }]
+        .filter((way) => isInWorld(way, margin - 1, map))
+
+    return ways.reduce((best, way) => (Math.hypot(way.x - kept.x, way.y - kept.y) < Math.hypot(best.x - kept.x, best.y - kept.y) ? way : best), ways[0] ?? kept)
+}

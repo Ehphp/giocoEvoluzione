@@ -4,6 +4,7 @@ import { randomBetween, type RandomSource } from './random.ts'
 import { alongOf, asideOf, courseOf, distanceFromLine, isBeside, pointAlong } from './river-line.ts'
 import { TERRITORY } from './surroundings.ts'
 import type { Climate, Ford, Pool, PoolKind, River, Vector, WorldMap } from './types.ts'
+import { stepRoundWalls } from './relief.ts'
 import { isDelta, riversNear, riversOf, routeBetween, shoreNear, stepTowards, type Crossing, type Waterways } from './waterways.ts'
 
 /** Where the water is, how deep, and how to get round it. Where each river runs is in `river-line.ts`, and the islands between them in `waterways.ts`. */
@@ -216,7 +217,7 @@ export function walkingDistance(from: Vector, to: Vector, map: Watered, swims = 
 
 /** Which way to set off to get there on foot: straight, or by the ford. Whoever `swims` goes straight. */
 export function bearingTo(from: Vector, to: Vector, map: Watered, swims = false): number {
-    if (isDelta(map)) return swims || isFrozen(map) ? headingTo(from, to) : bearingByIslands(from, to, map)
+    if (isDelta(map)) return swims || isFrozen(map) ? headingTo(from, stepRoundWalls(from, to, map) ?? to) : bearingByIslands(from, to, map)
     const { river } = map
     const crossing = fordBetween(from, to, map, swims)?.ford
 

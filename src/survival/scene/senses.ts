@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js'
 
 import { fieldOfViewOf, isOnTop } from '../../../shared/survival/perception.ts'
-import type { CreatureState, Obstacle, Vector } from '../../../shared/survival/types.ts'
+import type { CreatureState, WorldMap, Vector } from '../../../shared/survival/types.ts'
 import type { PointerKind, WorldPointer } from '../player-aids.ts'
 import { isOnScreen, placeOnEdge } from './edge.ts'
 import { SCENE_PALETTE } from './scene-palette.ts'
@@ -38,12 +38,12 @@ export type Senses = Readonly<{
     updatePointers: (wanted: readonly WorldPointer[], view: ScreenView, seconds: number) => void
 }>
 
-export function createSenses(obstacles: readonly Obstacle[]): Senses {
+export function createSenses(map: Pick<WorldMap, 'obstacles' | 'relief'>): Senses {
     const shade = new Container()
     const noises = new Container()
     const pointers = new Container()
     const arrows: Graphics[] = []
-    const unseen = createSightShade(obstacles, SCENE_PALETTE.shadow, SHADE_ALPHA)
+    const unseen = createSightShade(map, SCENE_PALETTE.shadow, SHADE_ALPHA)
     // Head down, on food or water: the far ring of sight closes in.
     const headDown = new Graphics()
         .circle(0, 0, SHADE_RADIUS).fill({ color: SCENE_PALETTE.shadow, alpha: SHADE_ALPHA })

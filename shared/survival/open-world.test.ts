@@ -9,6 +9,7 @@ import { MILD_CLIMATE } from './seasons.ts'
 import { IDLE_COMMAND, PLAYER_ID, TICKS_PER_SECOND, createSurvivalState, stepSurvival } from './simulation.ts'
 import type { SurvivalState, Vector, WorldMap } from './types.ts'
 import { asideOf, pointAlong } from './river-line.ts'
+import { isInWorld } from './surroundings.ts'
 import { bearingTo, isClearOfRiver, isInDeep, walkingDistance } from './water.ts'
 import { islandAt, routeBetween } from './waterways.ts'
 import { createWorldMap } from './world-map.ts'
@@ -25,7 +26,7 @@ describe('the lay of the land', () => {
         for (const { river, spawn, width, height } of maps) {
             expect({ ...river, fords: null, spawn, width, height }).toEqual({ ...maps[0]!.river, fords: null, spawn: maps[0]!.spawn, width: maps[0]!.width, height: maps[0]!.height })
         }
-        expect(maps.every((map) => shareOfRegion('FOREST', map.spawn, map) === 1 && shareOfRegion('SWAMP', { x: 2000, y: 3000 }, map) === 1)).toBe(true)
+        expect(maps.every((map) => shareOfRegion('FOREST', map.spawn, map) === 1 && shareOfRegion('SWAMP', { x: 2000, y: 9800 }, map) === 1)).toBe(true)
     })
 
     it('but fords, trees and food are somewhere else each time', () => {
@@ -33,11 +34,13 @@ describe('the lay of the land', () => {
         expect(new Set(maps.map(({ obstacles }) => obstacles[0]!.position.x)).size).toBe(maps.length)
     })
 
-    it('keeps the river off the den, and crosses the world from side to side', () => {
-        const { river, spawn, width, height } = maps[0]!
-        const inside = ({ x, y }: Vector) => x > 0 && y > 0 && x < width && y < height
-        expect(Math.abs(asideOf(river!, spawn))).toBeGreaterThan(700)
-        expect(river!.span.map((along) => inside(pointAlong(river!, along, 0)))).toEqual([false, false])
+    it('keeps the river off the den, and runs from the mountain out of the world', () => {
+        const { river, channels, spawn } = maps[0]!
+                expect(Math.abs(asideOf(river!, spawn))).toBeGreaterThan(700)
+        expect(isInWorld(pointAlong(river!, river!.span[1], 0), 0, maps[0]!)).toBe(false)
+        // It comes from the lake in the mountain, through the last of the arms.
+        const stream = channels!.at(-1)!
+        expect(distanceBetween(pointAlong(stream, stream.span[1], 0), pointAlong(river!, river!.span[0], 0))).toBeLessThan(1)
     })
 
     it('always has fords one can get to, in both regions', () => {
@@ -53,7 +56,7 @@ describe('the lay of the land', () => {
             const open = { ...map, obstacles: [], grass: [] }
             const start = createMatch(open, 'GRAZER').state
             let state: SurvivalState = { ...start, creatures: [start.creatures[0]!] }
-            for (const goal of [{ x: 2500, y: 6200 }, { x: 2500, y: 1500 }]) {
+            for (const goal of [{ x: 2500, y: 13000 }, { x: 2500, y: 8300 }]) {
                 for (let tick = 0; tick < 2400 && distanceBetween(state.creatures[0]!.position, goal) > 60; tick += 1) {
                     const heading = bearingTo(state.creatures[0]!.position, goal, open, false)
                     const command = { ...IDLE_COMMAND, move: { x: Math.cos(heading), y: Math.sin(heading) } }
@@ -67,17 +70,17 @@ describe('the lay of the land', () => {
 
     it('turns one region into the other a little at a time', () => {
         const map = maps[0]!
-        const shares = Array.from({ length: 300 }, (_, step) => shareOfRegion('SWAMP', { x: 8300 - step * 10, y: 1500 }, map))
+        const shares = Array.from({ length: 300 }, (_, step) => shareOfRegion('SWAMP', { x: 8300 - step * 10, y: 8300 }, map))
         expect(shares[0]).toBe(0)
         expect(shares.at(-1)).toBe(1)
         expect(shares.every((share, index) => index === 0 || (share >= shares[index - 1]! && share - shares[index - 1]! < 0.03))).toBe(true)
-        expect(sightAt({ x: 2000, y: 2000 }, map)).toBeLessThan(sightAt(map.spawn, map))
+        expect(sightAt({ x: 2000, y: 8800 }, map)).toBeLessThan(sightAt(map.spawn, map))
     })
 
     it('opens the river into arms that make islands, none of them closed to whoever walks', () => {
         for (let seed = 1; seed <= 16; seed += 1) {
             const map = createWorldMap(seed)
-            const dry = Array.from({ length: 34 * 34 }, (_, index) => ({ x: (index % 34 + 0.5) * 200, y: (Math.floor(index / 34) + 0.5) * 200 }))
+            const dry = Array.from({ length: 34 * 34 }, (_, index) => ({ x: (index % 34 + 0.5) * 200, y: 6800 + (Math.floor(index / 34) + 0.5) * 200 }))
                 .filter((place) => isClearOfRiver(place, 40, map))
             const home = islandAt(map.spawn, map)
 
@@ -88,7 +91,7 @@ describe('the lay of the land', () => {
 
     it('makes the way longer on foot than by swimming, and leaves everything to eat on dry ground', () => {
         for (const map of maps) {
-            const [here, there] = [{ x: 3250, y: 3350 }, { x: 2500, y: 6200 }]
+            const [here, there] = [{ x: 3250, y: 10150 }, { x: 2500, y: 13000 }]
             expect(walkingDistance(here, there, map)).toBeGreaterThan(walkingDistance(here, there, map, true))
             expect(map.foodSites.every(({ position }) => isClearOfRiver(position, 30, map))).toBe(true)
             expect(map.obstacles.every(({ position, radius }) => isClearOfRiver(position, radius + 60, map))).toBe(true)
@@ -101,7 +104,7 @@ describe('the lay of the land', () => {
 
         for (const arm of map.channels!) {
             const deep = [0.3, 0.45, 0.6, 0.75].map((share) => pointAlong(arm, arm.span[0] + (arm.span[1] - arm.span[0]) * share, 0))
-                .filter((place) => isInDeep(place, map) && place.x > 100 && place.y > 100 && place.y < map.height - 100)
+                .filter((place) => isInDeep(place, map) && isInWorld(place, 100, map))
             for (const position of deep) {
                 let state: SurvivalState = { ...start, creatures: [{ ...start.creatures[0]!, position, heading: 0 }] }
                 for (let tick = 0; tick < 80; tick += 1) state = stepSurvival({ ...state, creatures: state.creatures.filter(({ id }) => id === PLAYER_ID) }, new Map([[PLAYER_ID, IDLE_COMMAND]]), map)
@@ -147,20 +150,21 @@ describe('a world larger than what is around the player', () => {
         let state = createMatch(map, 'GRAZER').state
         const total = count(state)
 
-        for (const position of [{ x: 1000, y: 1000 }, { x: 5800, y: 1000 }, { x: 5800, y: 5800 }]) {
+        for (const position of [{ x: 1000, y: 7800 }, { x: 5800, y: 7800 }, { x: 12600, y: 600 }]) {
             state = carry(state, position)
             const known = new Set(state.creatures.map(({ id }) => id))
+            // In a second the fastest may already have come closer than where it appeared, 850 away.
             for (let tick = 0; tick < TICKS_PER_SECOND; tick += 1) state = stepSurvival(state, new Map(), map)
             expect(count(state)).toBe(total)
             const player = state.creatures.find(({ id }) => id === PLAYER_ID)!
             const newcomers = state.creatures.filter(({ id }) => !known.has(id))
             expect(newcomers.length).toBeGreaterThan(0)
-            expect(Math.min(...newcomers.map((one) => distanceBetween(one.position, player.position)))).toBeGreaterThan(800)
+            expect(Math.min(...newcomers.map((one) => distanceBetween(one.position, player.position)))).toBeGreaterThan(680)
         }
     })
 
     it('lets food grow back while nobody is there', () => {
-        const site = { kind: 'PASTURE', position: { x: 400, y: 400 } } as const
+        const site = { kind: 'PASTURE', position: { x: 400, y: 7200 } } as const
         const open: WorldMap = { ...map, obstacles: [], grass: [], foodSites: [site], river: null, pools: [], climate: MILD_CLIMATE }
         const start = createSurvivalState(open, 'HUNTER', [])
         const grazed = { ...start, restingFoods: [], foods: [...start.foods, ...start.restingFoods.map(({ food }) => food)].map((food) => ({ ...food, energy: 1 })) }
@@ -169,10 +173,10 @@ describe('a world larger than what is around the player', () => {
             for (let tick = 0; tick < seconds * TICKS_PER_SECOND; tick += 1) next = stepSurvival(next, new Map([[PLAYER_ID, IDLE_COMMAND]]), open)
             return next
         }
-        const near = wait(carry(grazed, { x: 700, y: 400 }), 20).foods[0]!.energy
-        const gone = wait(carry(grazed, { x: 6000, y: 6000 }), 18)
+        const near = wait(carry(grazed, { x: 700, y: 7200 }), 20).foods[0]!.energy
+        const gone = wait(carry(grazed, { x: 6000, y: 12800 }), 18)
         expect(gone.foods).toHaveLength(0)
-        expect(wait(carry(gone, { x: 700, y: 400 }), 2).foods[0]!.energy).toBeCloseTo(near, 5)
+        expect(wait(carry(gone, { x: 700, y: 7200 }), 2).foods[0]!.energy).toBeCloseTo(near, 5)
     })
 
     it('plays the same run twice', () => {

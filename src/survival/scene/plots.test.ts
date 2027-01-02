@@ -19,7 +19,7 @@ describe('the forest around the screen', () => {
 
         // Sixty frames a second at the pace of a sprint, across the whole world.
         for (let x = 300; x < map.width - 300; x += 6) {
-            const view = viewAt(x, 3000)
+            const view = viewAt(x, 9800)
             terrain.follow(view)
             if (x % 60 > 5) continue
             const drawn = new Set(layer.children.map((child) => `${child.x}:${child.y}`))

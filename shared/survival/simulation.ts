@@ -1,4 +1,4 @@
-import { ARCHETYPES, PLAYER_ARCHETYPES, bornAbilities, buildBody, isSwampland, nativeOf } from './archetypes.ts'
+import { ARCHETYPES, PLAYER_ARCHETYPES, bornAbilities, buildBody, homelandOf, nativeOf } from './archetypes.ts'
 import { BLOOD_DNA, dnaOfAnimal, dnaOfFood, drawOffer, withDna } from './dna.ts'
 import { NEW_TRIALS, noteFeats } from './feats.ts'
 import { abundanceOf, growFood, isStillThere } from './food-growth.ts'
@@ -6,14 +6,15 @@ import { restFood } from './food-rest.ts'
 import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
 import { holdingDrain } from './climbing.ts'
 import { canFloat, glide, moveBody, resolveCollisions, type Motion } from './locomotion.ts'
-import { BALANCING_EASE, JUMP_COST } from './jumping.ts'
+import { BALANCING_EASE, CROUCH_TICKS, JUMP_COST, canLift, hasBreathToJump } from './jumping.ts'
 import { impactOf, yieldShare } from './mass.ts'
 import { hasEarnedEvolution } from './mutations.ts'
 import { near } from './near.ts'
 import { canHear, isInView } from './perception.ts'
 import { canGetOn, canStayOn, comeDown, getOn, moveOnPerch, pushedObstacle, settlePerches, ticksToGetOn } from './perch.ts'
 import { createRandom, randomBetween, type RandomSource } from './random.ts'
-import { isInside, rangeOf, widen } from './surroundings.ts'
+import { heightAt, isLevel, pushedWall, stopAtWall } from './relief.ts'
+import { isInside, rangeOf, widen, isInWorld } from './surroundings.ts'
 import { canDrink, headingToWater, isClearOfRiver } from './water.ts'
 import { BITE_SIZE, DODGE, FOOD_CAPACITY, FOOD_REACH, SPECIES, STRIKES, foodEfficiency } from './species.ts'
 import type {
@@ -23,7 +24,7 @@ import type {
     CreatureCommand,
     CreatureState,
     FoodState,
-    InnateTrait,
+    InnateTrait, Leap,
     MutationId,
     SpeciesId,
     SurvivalEvent,
@@ -54,6 +55,19 @@ const PARCHED_BREATH = 0.45
 const STANDING_INPUT = 0.05
 const STANDING_SPEED = 40
 const LOUD_TICKS = 16
+/** Half a second at the edge of a step before going over it: nobody falls by walking past. */
+const BRINK_TICKS = 10
+/** From one step of the ground to the next, through the air. */
+export const LEAP_TICKS = 7
+/** What a fall costs whoever cannot jump: less than a bite, so that it is a way out of one. */
+const FALL_DAMAGE = 9
+const FALL_STUN = 8
+/** Breath a second going up, walking. */
+const UPHILL_DRAIN = 5
+/** How much more a sprint takes uphill. */
+const CLIMBING_TOLL = 0.5
+/** Further apart than this in height nobody reaches anybody. */
+const SAME_GROUND = 0.6
 const WINDED_UNTIL = 25
 /** Health per second lost to hunger, and won back on a full stomach. */
 const HUNGER_DAMAGE = 2.5
@@ -139,6 +153,10 @@ function createCreature(
         shove: NO_SHOVE,
         gripTicks: 0,
         grip: null,
+        slope: 0,
+        wallTicks: 0,
+        wallRise: 0,
+        leap: null,
         perch: null,
         eaten: 0,
         eatenMeat: 0,
@@ -180,16 +198,18 @@ function findArrivalSpot(random: RandomSource, archetype: ArchetypeId, map: Worl
     let position = map.spawn
 
     for (let attempt = 0; attempt < PLACEMENT_ATTEMPTS; attempt += 1) {
-        position = resolveCollisions({
+        const place = {
             x: randomBetween(random, area.x + radius, area.x + area.width - radius),
             y: randomBetween(random, area.y + radius, area.y + area.height - radius),
-        }, radius, map)
+        }
+        if (!isInWorld(place, radius - 1, map)) continue
+        position = resolveCollisions(place, radius, map)
 
         const isApart = creatures.every((other) => (
             other.species === species && other.id !== PLAYER_ID || distanceBetween(other.position, position) >= ARRIVAL_DISTANCE
         ))
 
-        if (isApart && isClearOfRiver(position, radius, map)) break
+        if (isApart && isClearOfRiver(position, radius, map) && isLevel(position, radius, map)) break
     }
 
     return position
@@ -198,10 +218,10 @@ function findArrivalSpot(random: RandomSource, archetype: ArchetypeId, map: Worl
 /** A new animal around a place, of a kind that lives there. */
 function settle(random: RandomSource, archetype: ArchetypeId, order: number, map: WorldMap, around: Vector, others: readonly CreatureState[]): CreatureState {
     const position = findArrivalSpot(random, archetype, map, around, others)
-    const isSwamp = isSwampland(position, map)
-    const native = nativeOf(archetype, isSwamp, others.map((other) => other.archetype))
+    const region = homelandOf(position, map)
+    const native = nativeOf(archetype, region, others.map((other) => other.archetype))
 
-    return createCreature(`bot-${order}`, native, position, randomBetween(random, -Math.PI, Math.PI), [], [], [], undefined, bornAbilities(native, order, isSwamp))
+    return createCreature(`bot-${order}`, native, position, randomBetween(random, -Math.PI, Math.PI), [], [], [], undefined, bornAbilities(native, order, region))
 }
 
 /** The same body, able to do what the animals of another region can. */
@@ -223,7 +243,7 @@ function bringAlong(creatures: readonly CreatureState[], nextId: number, map: Wo
         const settled = settle(random, creature.archetype, id, map, centre, moved.filter((one) => one !== creature))
         // Its wounds and its hunger come along, if it is still the same kind of animal.
         moved[index] = settled.archetype === creature.archetype
-            ? { ...creature, id: settled.id, position: settled.position, abilities: settled.abilities, body: bodyWith(creature, settled.abilities), speed: 0, action: null, shove: NO_SHOVE, perch: null, gripTicks: 0, grip: null }
+            ? { ...creature, id: settled.id, position: settled.position, abilities: settled.abilities, body: bodyWith(creature, settled.abilities), speed: 0, action: null, shove: NO_SHOVE, perch: null, gripTicks: 0, grip: null, leap: null, wallTicks: 0 }
             : settled
         id += 1
     }
@@ -304,7 +324,7 @@ function canDodge(creature: CreatureState): boolean {
 
 /** What the player may do right now, for the buttons to say. */
 export function availableActions(creature: CreatureState): Readonly<{ strike: boolean; dodge: boolean; sprint: boolean }> {
-    const isFree = !creature.action && creature.stunTicks === 0 && !creature.isSwimming && !creature.perch
+    const isFree = !creature.action && creature.stunTicks === 0 && !creature.isSwimming && !creature.perch && !creature.leap
 
     return {
         strike: isFree && canStrike(creature),
@@ -367,10 +387,10 @@ function slide(motion: Motion, shove: Vector, { locomotion }: CreatureState['bod
 
     return {
         ...motion,
-        position: resolveCollisions({
+        position: resolveCollisions(stopAtWall(motion.position, {
             x: motion.position.x + shove.x * TICK_SECONDS,
             y: motion.position.y + shove.y * TICK_SECONDS,
-        }, locomotion.bodyRadius, map, canFloat(motion.position, locomotion, map)),
+        }, map), locomotion.bodyRadius, map, canFloat(motion.position, locomotion, map)),
     }
 }
 
@@ -409,10 +429,45 @@ function advancePerched(creature: CreatureState, command: CreatureCommand, map: 
     return moveOnPerch(held, command.move, isPushing, map, TICK_SECONDS)
 }
 
+/** Up, whoever can jump. Down anybody can go, if it means it. */
+function canLeap(creature: CreatureState, rise: number, wallTicks: number): boolean {
+    return rise > 0 ? canLift(creature.body) && hasBreathToJump(creature) && wallTicks >= CROUCH_TICKS : wallTicks >= BRINK_TICKS
+}
+
+/** In the air there is nothing to decide. Whoever was not born to jump lands badly. */
+function advanceLeap(creature: CreatureState, leap: Leap, map: WorldMap): CreatureState {
+    const ticks = leap.ticks + 1
+    const share = ticks / LEAP_TICKS
+    const hasLanded = ticks >= LEAP_TICKS
+    const isFall = hasLanded && creature.body.jump === 0 && heightAt(leap.from, map) > heightAt(leap.to, map)
+
+    return {
+        ...creature,
+        position: hasLanded
+            ? resolveCollisions(leap.to, creature.body.locomotion.bodyRadius, map, canFloat(leap.to, creature.body.locomotion, map))
+            : { x: leap.from.x + (leap.to.x - leap.from.x) * share, y: leap.from.y + (leap.to.y - leap.from.y) * share },
+        heading: headingTo(leap.from, leap.to),
+        leap: hasLanded ? null : { ...leap, ticks },
+        health: isFall ? Math.max(1, creature.health - FALL_DAMAGE) : creature.health,
+        stunTicks: isFall ? FALL_STUN : creature.stunTicks,
+        loudTicks: isFall ? LOUD_TICKS : creature.loudTicks,
+        speed: 0,
+        slope: 0,
+        isInGrass: false,
+        isEating: false,
+        isDrinking: false,
+        energy: Math.max(0, creature.energy - creature.body.restingCost * map.climate.hunger * TICK_SECONDS),
+        water: Math.max(0, creature.water - THIRST * map.climate.thirst * TICK_SECONDS),
+        strikeCooldown: Math.max(0, creature.strikeCooldown - 1),
+        dodgeCooldown: Math.max(0, creature.dodgeCooldown - 1),
+    }
+}
+
 /** Movement, breath and noise of one creature. Nothing here depends on the others. */
 function advanceBody(creature: CreatureState, command: CreatureCommand, map: WorldMap): CreatureState {
     const grown = evolve(creature, command.evolve)
     if (grown.perch) return advancePerched(grown, command, map)
+    if (grown.leap) return advanceLeap(grown, grown.leap, map)
 
     const acting = startAction(grown, command)
     const { body } = acting
@@ -423,6 +478,9 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
     const isGripping = obstacle !== null && canGetOn(acting, obstacle)
     const gripTicks = obstacle ? acting.gripTicks + 1 : 0
     const perch = isGripping && gripTicks >= ticksToGetOn(obstacle.kind) ? getOn(obstacle, acting.position) : null
+    const wall = map.relief && isFree && isPushing ? pushedWall(acting.position, body.locomotion.bodyRadius, command.move, map) : null
+    const wallTicks = wall ? acting.wallTicks + 1 : 0
+    const leap = wall && canLeap(acting, wall.rise, wallTicks) ? { from: acting.position, to: wall.landing, ticks: 0 } : null
     const isSprinting = isFree && !isGripping && command.isSprinting && isPushing && !acting.isWinded && !acting.isSwimming
     const { locomotion } = body
     let motion: Motion
@@ -441,7 +499,7 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
 
     const aimed = action?.phase === 'WINDUP' ? { ...action, heading: motion.heading } : action
     const stamina = clamp(
-        acting.stamina + (motion.isSwimming ? -SWIMMING_DRAIN : isSprinting ? -body.staminaDrain : action ? 0 : body.staminaRecovery * easeOf(acting.position, map) * breathOf(acting.water)) * TICK_SECONDS - (perch?.kind === 'ROCK' ? JUMP_COST : 0),
+        acting.stamina + (motion.isSwimming ? -SWIMMING_DRAIN : isSprinting ? -body.staminaDrain * (1 + Math.max(0, motion.slope ?? 0) * CLIMBING_TOLL) : action ? 0 : (motion.slope ?? 0) > 0 && isPushing ? -UPHILL_DRAIN * (motion.slope ?? 0) : body.staminaRecovery * easeOf(acting.position, map) * breathOf(acting.water)) * TICK_SECONDS - (perch?.kind === 'ROCK' || (leap && wall!.rise > 0) ? JUMP_COST : 0),
         0,
         FULL_METER,
     )
@@ -461,6 +519,9 @@ function advanceBody(creature: CreatureState, command: CreatureCommand, map: Wor
         dodgeCooldown: Math.max(0, acting.dodgeCooldown - 1),
         loudTicks: isSprinting ? LOUD_TICKS : Math.max(0, acting.loudTicks - 1),
         stunTicks: Math.max(0, acting.stunTicks - 1),
+        wallTicks: leap ? 0 : wallTicks,
+        wallRise: wall?.rise ?? 0,
+        leap,
         gripTicks,
         grip: obstacle && { kind: obstacle.kind, radius: obstacle.radius },
         perch,
@@ -476,7 +537,7 @@ function separate(creatures: CreatureState[], map: WorldMap) {
             const reach = a.body.locomotion.bodyRadius + b.body.locomotion.bodyRadius
             const distance = distanceBetween(a.position, b.position)
 
-            if (distance >= reach || a.perch || b.perch) continue
+            if (distance >= reach || a.perch || b.perch || a.leap || b.leap) continue
 
             const heading = distance === 0 ? 0 : headingTo(a.position, b.position)
             const pushA = fromHeading(heading, (reach - distance) * yieldShare(a.body, b.body))
@@ -487,12 +548,17 @@ function separate(creatures: CreatureState[], map: WorldMap) {
     }
 }
 
-function findTarget(attacker: CreatureState, heading: number, creatures: readonly CreatureState[]): number {
+/** On two steps of the ground, and no ramp from one to the other. */
+function isBetweenWalls(one: CreatureState, other: CreatureState, map: WorldMap): boolean {
+    return map.relief !== undefined && Math.abs(heightAt(one.position, map) - heightAt(other.position, map)) > SAME_GROUND
+}
+
+function findTarget(attacker: CreatureState, heading: number, creatures: readonly CreatureState[], map: WorldMap): number {
     let nearest = -1
     let nearestDistance = Infinity
 
     for (const [index, target] of creatures.entries()) {
-        if (target.species === attacker.species || target.health <= 0 || target.perch) continue
+        if (target.species === attacker.species || target.health <= 0 || target.perch || target.leap || isBetweenWalls(attacker, target, map)) continue
 
         const reach = attacker.body.locomotion.bodyRadius + target.body.locomotion.bodyRadius + STRIKE_REACH
         const distance = distanceBetween(attacker.position, target.position)
@@ -515,7 +581,7 @@ function resolveStrikes(creatures: CreatureState[], before: readonly CreatureSta
 
         if (!action || action.kind === 'DODGE' || action.phase !== 'STRIKE' || action.hasLanded || attacker.health <= 0) continue
 
-        const targetIndex = findTarget(attacker, action.heading, creatures)
+        const targetIndex = findTarget(attacker, action.heading, creatures, map)
 
         if (targetIndex < 0) continue
 

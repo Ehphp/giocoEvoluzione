@@ -34,6 +34,10 @@ const STATUS_LABELS: Readonly<Record<Exclude<HudStatus, 'NEW_SEASON' | null>, st
     STARVING: 'Stai morendo di fame',
     HOT: 'Fa caldo: riprendi fiato all\u2019ombra',
     RAINING: 'Piove: i passi si sentono meno',
+    UPHILL: 'In salita vai piano e consumi fiato',
+    WALL: 'Parete: la sale solo chi sa saltare',
+    BRINK: 'Continua a spingere per saltare giù',
+    MOUNTAIN_EDGE: 'Montagna: più sali, più vedi lontano',
     SWAMP_EDGE: 'Palude: nella nebbia si vede meno lontano',
 }
 

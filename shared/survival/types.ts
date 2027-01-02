@@ -32,14 +32,26 @@ export type River = Readonly<{
     fords: readonly Ford[]
 }>
 
+/**
+ * High ground: a line with steps on both sides, each as far from it as its number says, the widest and lowest first.
+ * A ramp leans against the edge of a step, that far down the line.
+ */
+export type Ridge = Readonly<{
+    line: Omit<River, 'fords'>
+    /** The height of the ground it stands on. */
+    base: number
+    steps: readonly number[]
+    ramps: readonly Readonly<{ step: number; along: number; side: -1 | 1 }>[]
+}>
+
 /** Shallow water. A pond shrinks in the heat, a puddle is only there when it has rained. */
 export type PoolKind = 'POND' | 'PUDDLE'
 export type Pool = Readonly<{ kind: PoolKind; position: Vector; radius: number }>
 
-export type RegionId = 'FOREST' | 'SWAMP'
+export type RegionId = 'FOREST' | 'SWAMP' | 'MOUNTAIN'
 
 /** Which region is where: squares of the same side, row by row. */
-export type Regions = Readonly<{ rows: readonly (readonly RegionId[])[]; side: number }>
+export type Regions = Readonly<{ rows: readonly (readonly (RegionId | null)[])[]; side: number }>
 
 export type SeasonId = 'SPRING' | 'SUMMER' | 'AUTUMN' | 'WINTER'
 
@@ -87,6 +99,8 @@ export type WorldMap = Readonly<{
     /** The arms it opens into, where there is a delta: each begins, and may end, in the water of another. */
     channels?: readonly River[]
     pools: readonly Pool[]
+    /** Left out, it is all flat. */
+    relief?: readonly Ridge[]
     /** Left out, it is all forest. */
     regions?: Regions
     /** The only part of the forest that changes during a run. */
@@ -255,6 +269,13 @@ export type CreatureState = Readonly<{
     /** Ticks spent pushing straight against something solid, whether it can get on it or not, and what that is. */
     gripTicks: number
     grip: Pick<Obstacle, 'kind' | 'radius'> | null
+    /** Going up or down a slope: from minus one to one. */
+    slope: number
+    /** Ticks spent pushing straight at a wall of the ground, or at the edge of one from above, and how much higher it is there. */
+    wallTicks: number
+    wallRise: number
+    /** In the air between two steps. */
+    leap: Leap | null
     /** The tree it is up in, or the rock it is on. */
     perch: Perch | null
     /** Energy eaten since the start, full stomach or not: the harvest it brings home. */
@@ -264,6 +285,9 @@ export type CreatureState = Readonly<{
     /** Who hurt it last, so a slow death still has an author. */
     lastHurtBy: SpeciesId | null
 }>
+
+/** A jump from one step of the ground to another. */
+export type Leap = Readonly<{ from: Vector; to: Vector; ticks: number }>
 
 /** The only way anything acts on the simulation: players and bots send the same thing. */
 export type CreatureCommand = Readonly<{

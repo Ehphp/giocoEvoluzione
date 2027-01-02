@@ -1,13 +1,13 @@
 import { canClimb, canGoUp } from './climbing.ts'
 import { clamp, distanceBetween, fromHeading, headingTo, shortestTurn } from './geometry.ts'
-import { canJumpOnto } from './jumping.ts'
+import { canJumpOnto, canLift, hasBreathToJump } from './jumping.ts'
 import { canStandGround, impactOf } from './mass.ts'
 import { near } from './near.ts'
 import { canGetOn } from './perch.ts'
 import { perceive, type Percept } from './perception.ts'
 import { createRandom, type RandomSource } from './random.ts'
 import { IDLE_COMMAND, PLAYER_ID, TICKS_PER_SECOND } from './simulation.ts'
-import { isInside, rangeOf } from './surroundings.ts'
+import { isInWorld, isInside, rangeOf, voidsOf } from './surroundings.ts'
 import { bearingTo, canDrink, followBank, nearestDrink, poolsNow, walkingDistance } from './water.ts'
 import { FOOD_REACH, STRIKES, foodEfficiency } from './species.ts'
 import type { CreatureCommand, CreatureState, FoodState, SpeciesId, SurvivalState, Vector, WorldMap } from './types.ts'
@@ -139,6 +139,15 @@ function steer(creature: CreatureState, heading: number, map: WorldMap): number 
     const { x: px, y: py } = creature.position
     x += Math.max(0, 1 - px / WALL_RANGE) * 1.5 - Math.max(0, 1 - (map.width - px) / WALL_RANGE) * 1.5
     y += Math.max(0, 1 - py / WALL_RANGE) * 1.5 - Math.max(0, 1 - (map.height - py) / WALL_RANGE) * 1.5
+    if (!isInWorld(creature.position, WALL_RANGE, map)) {
+        for (const area of voidsOf(map)) {
+            const out = { x: px - clamp(px, area.x, area.x + area.width), y: py - clamp(py, area.y, area.y + area.height) }
+            const gap = Math.hypot(out.x, out.y)
+            if (gap === 0 || gap >= WALL_RANGE) continue
+            x += out.x / gap * (1 - gap / WALL_RANGE) * 1.5
+            y += out.y / gap * (1 - gap / WALL_RANGE) * 1.5
+        }
+    }
 
     return Math.atan2(y, x)
 }
@@ -161,7 +170,13 @@ function strollTarget(species: SpeciesId, from: Vector, map: WorldMap, random: R
     const pools = lurks && random() < LURKING ? poolsNow(map, map.pools.filter(({ position }) => isInside(position, around))) : []
     const pool = pools[Math.floor(random() * pools.length)]
 
-    if (!pool) return { x: around.x + (0.08 + random() * 0.84) * around.width, y: around.y + (0.08 + random() * 0.84) * around.height }
+    if (!pool) {
+        const anywhere = () => ({ x: around.x + (0.08 + random() * 0.84) * around.width, y: around.y + (0.08 + random() * 0.84) * around.height })
+        let place = anywhere()
+        for (let attempt = 0; attempt < 8 && !isInWorld(place, 0, map); attempt += 1) place = anywhere()
+
+        return place
+    }
     const angle = random() * Math.PI * 2
 
     return { x: pool.position.x + Math.cos(angle) * LURKING_DISTANCE, y: pool.position.y + Math.sin(angle) * LURKING_DISTANCE }
@@ -486,7 +501,9 @@ export function decideBot(creature: CreatureState, mind: BotMind, state: Surviva
     const evolve = creature.offer?.[Math.floor(random() * creature.offer.length)]?.mutation ?? null
     const command = { ...decision.command, evolve }
     const isPushing = Math.hypot(command.move.x, command.move.y) > 0.2
-    const isStuck = isPushing && creature.speed < 18 && !creature.action && !creature.perch && !decision.mind.tree && creature.stunTicks === 0
+    // Backed against an edge by somebody, it goes over it. And whoever jumps takes the wall.
+    const isLeaping = creature.wallTicks > 0 && (creature.wallRise < 0 ? decision.mind.threat !== null && state.tick < decision.mind.threatUntil : canLift(creature.body) && hasBreathToJump(creature))
+    const isStuck = !isLeaping && isPushing && creature.speed < 18 && !creature.action && !creature.perch && !decision.mind.tree && creature.stunTicks === 0
     const stuckTicks = isStuck ? mind.stuckTicks + 1 : 0
 
     // Whoever climbs or jumps ends up on top of what it keeps pushing at.

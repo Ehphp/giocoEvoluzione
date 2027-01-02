@@ -3,7 +3,8 @@ import type { Container } from 'pixi.js'
 import { GRIP_TICKS, canGoUp } from '../../../shared/survival/climbing.ts'
 import { distanceBetween } from '../../../shared/survival/geometry.ts'
 import { near } from '../../../shared/survival/near.ts'
-import type { CreatureState, Obstacle, Vector } from '../../../shared/survival/types.ts'
+import type { CreatureState, Obstacle, Vector, WorldMap } from '../../../shared/survival/types.ts'
+import { liftAt } from './relief-view.ts'
 
 /** A creature on its way up a tree, sitting in it, or on its way down. */
 type Climb = {
@@ -29,7 +30,7 @@ export type ClimbView = Readonly<{
 }>
 
 type ClimbViewOptions = Readonly<{
-    obstacles: readonly Obstacle[]
+    map: Pick<WorldMap, 'obstacles' | 'relief'>
     /** Null while that tree is not drawn. */
     growFoliage: (tree: Obstacle) => Container | null
     layer: Container
@@ -50,11 +51,11 @@ const DOWN_TILT = 0.35
 const SCRAMBLE = { pace: 34, height: 3 }
 const RUSTLE = { seconds: 0.9, eating: 0.3, lean: 0.035, pace: 19 }
 
-export function createClimbView({ obstacles, growFoliage, layer, isStill }: ClimbViewOptions): ClimbView {
+export function createClimbView({ map, growFoliage, layer, isStill }: ClimbViewOptions): ClimbView {
     const climbs = new Map<string, Climb>()
 
     function treeUnder({ perch, position, gripTicks, grip, body, ...rest }: CreatureState): Obstacle | null {
-        const trees = near(obstacles, perch?.at ?? position, body.locomotion.bodyRadius + TRUNK_REACH).filter(({ kind }) => kind === 'TREE')
+        const trees = near(map.obstacles, perch?.at ?? position, body.locomotion.bodyRadius + TRUNK_REACH).filter(({ kind }) => kind === 'TREE')
         if (perch) return perch.kind === 'TREE' ? trees.find((tree) => tree.position.x === perch.at.x && tree.position.y === perch.at.y) ?? null : null
         if (gripTicks === 0 || grip?.kind !== 'TREE' || !canGoUp({ body, ...rest })) return null
 
@@ -73,7 +74,7 @@ export function createClimbView({ obstacles, growFoliage, layer, isStill }: Clim
             if (!climb.foliage) return
             layer.addChild(climb.foliage)
         }
-        climb.foliage.position.set(tree.position.x, tree.position.y - tree.radius * PERCH_LIFT)
+        climb.foliage.position.set(tree.position.x, tree.position.y - tree.radius * PERCH_LIFT - liftAt(tree.position, map))
         // In front of the tree, of the fruit and of whoever sits there.
         climb.foliage.zIndex = tree.position.y + 0.7
         climb.foliage.rotation = sway * 2
