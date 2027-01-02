@@ -59,6 +59,14 @@ describe('a litter', () => {
         for (const way of [SMALL, LARGE]) expect(litters(way, {}).flat().some(({ isLived }) => isLived)).toBe(false)
     })
 
+    it('seldom bears a covered back by chance, and as often as before when it was lived', () => {
+        const cubs = litters(LARGE, {}).flat()
+        const share = cubs.filter(({ target }) => target === 'DORSAL_STRUCTURES').length / cubs.length
+        expect(share).toBeGreaterThan(0.03)
+        expect(share).toBeLessThan(0.07)
+        expect(chanceOf(LARGE, { ARMOR: 1 }, 'ARMOR')).toBe(1)
+    })
+
     it('never bears an adaptation the forest gives no more, not even from an old mark', () => {
         expect(litters(SMALL, { WEBBED_FEET: 5 }).flat().some(({ adaptation }) => adaptation === 'WEBBED_FEET')).toBe(false)
     })

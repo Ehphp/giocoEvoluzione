@@ -104,6 +104,11 @@ export const LIVING_ANSWERS: Readonly<Record<MutationId, readonly LivingAnswer[]
         { form: 'a thick mantle of long stiff quills lying backwards over back and flanks, as in porcupines' },
         { form: 'wide bony bands running across the back from flank to flank, one behind the other, as in armadillos' },
         { form: 'a high rounded hump paved with small bony tiles down to the flanks, as in glyptodonts' },
+        // Soft ones, told by `isSoftCover`: with bone alone, every back was a suit of armour.
+        { form: 'a heavy coat of long shaggy hair hanging in thick locks from the back over both flanks, as in musk oxen' },
+        { form: 'a deep cloak of broad, soft, round-ended feathers lying one over another from the shoulders to the hips, as in eagle owls' },
+        { form: 'loose, very thick skin lying in a few deep, soft, rounded folds over back and flanks, as in walruses' },
+        { form: 'a high muscular hump behind the neck, sloping down to the hips, all under dense curly wool, as in bisons' },
     ],
     CAMOUFLAGE: [
         { form: 'broken blotches of several sizes that cut the outline into pieces, as in leopards' },

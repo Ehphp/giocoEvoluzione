@@ -22,6 +22,16 @@ const PARTS = EVOLUTION_TARGET_IDS
     .map((target) => ADAPTATIONS.filter((adaptation) => LIVED_ADAPTATIONS[adaptation].target === target))
     .filter((adaptations) => adaptations.length > 0)
 
+/**
+ * How often chance falls on a part, against 1 for the others. A back is always some kind of cover: one cub in six had a shell, and
+ * nobody was surprised by it any more. It only weighs on chance: whoever brought the adaptation home hands it on as before.
+ */
+const CHANCE_WEIGHTS: Readonly<Partial<Record<EvolutionTargetId, number>>> = Object.freeze({ DORSAL_STRUCTURES: 0.25 })
+
+function weightOf([adaptation]: readonly MutationId[]): number {
+    return CHANCE_WEIGHTS[LIVED_ADAPTATIONS[adaptation!].target] ?? 1
+}
+
 function pickOne<Item>(items: readonly Item[], random: RandomSource): Item {
     return items[Math.floor(random() * items.length)]!
 }
@@ -44,7 +54,10 @@ function strongestOf(marks: Marks): MutationId | null {
 function pickByChance(taken: ReadonlySet<MutationId>, random: RandomSource): MutationId {
     const free = PARTS.map((part) => part.filter((adaptation) => !taken.has(adaptation))).filter((part) => part.length > 0)
 
-    return pickOne(pickOne(free, random), random)
+    let left = random() * free.reduce((sum, part) => sum + weightOf(part), 0)
+    const part = free.find((candidate) => (left -= weightOf(candidate)) < 0) ?? free.at(-1)!
+
+    return pickOne(part, random)
 }
 
 /**

@@ -291,7 +291,7 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   invalid falls back to the table. The words are in `src/ui/innate-trait-copy.ts`.
 - **The run decides what the creature becomes** (`lived-adaptations.ts`). An adaptation brought back to the den
   marks its part of the body; the part with most marks is the one that evolves, drawn after it, and its marks
-  are used up. The server picks the part. A new mutation needs a row there, one in
+  are used up. The server picks the part. By chance a cub gets a covered back one time in twenty (`CHANCE_WEIGHTS` in `litter.ts`), lived ones as always. A new mutation needs a row there, one in
   `lived-adaptation-directions.ts` and one in a new migration: tests fail until all three agree.
 - **Stored energy pays for evolutions and belongs to the account.** A harvest is written on the phone,
   sent with the id of its run and crossed out when the server confirms (`src/lib/survival-energy.ts`), so
@@ -331,7 +331,8 @@ prove, is in [`docs/survival-plan.md`](docs/survival-plan.md).
   forms back: grown twice, bodies ended as balls and tails as the parent's, 3% larger. The concept snapshot records which one was drawn (`adaptation`); the
   column `evolution_target_id` of a version is always empty, so read the part with `readEvolvedTarget`, never from the row.
 - **A back that evolves is covered, not decorated** (`dorsal-cover.ts`): from the nape to the tail and down to the top of shoulder and thigh,
-  with the mane cut short where it begins. An idea that is still "a row" or "a ridge" is sent back once. Few, very large pieces in the tone of bone, horn or slate: in the colour of the skin they looked drawn on it. Called "local" and
+  with the mane cut short where it begins. An idea that is still "a row" or "a ridge" is sent back once. It is hard (shell, scales, bands, quills) or soft (hair, feathers, folds, a woolly hump): the form in `living-answers.ts` decides, `isSoftCover` reads it, and a soft one never hears
+  of plates. Few, very large masses. Never name a fixed colour: the tones come from the skin worn now (`skin-heritage.ts`), in harmony with it but clearly lighter or darker, or they look drawn on it. Called "local" and
   "subordinate", it was always the same thin row behind the mane, 6% of the drawing. It matures twice, in width
   and never in spikes, then takes a new form: only one adaptation reaches it.
 - **A body that evolves has another outline** (`body-form.ts`): each adaptation has its own finished proportions, and neck, shoulders, hips and

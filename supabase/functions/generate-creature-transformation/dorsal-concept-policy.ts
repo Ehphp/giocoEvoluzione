@@ -116,7 +116,7 @@ export function describeFluxMicroConceptSemanticRetry(
     return `DORSAL SEMANTIC RETRY: the previous candidate failed ${reasons}. Start posterior to the nape on the back or spine, preserve the skull, crown, forehead, head and neck, cover the back and the upper flanks without fins, sails, wings or membranes, and preserve the original pose and presentation.`
 }
 
-const FALLBACK_NAME = 'Armoured Back'
+const FALLBACK_NAME = 'Covered Back'
 
 /** Drops the sentences that cross the boundary. Unchanged when nothing would be left: then the concept is refused as before. */
 export function withoutDorsalViolations(concept: FluxMicroConcept, plan: FluxEvolutionPlan): FluxMicroConcept {

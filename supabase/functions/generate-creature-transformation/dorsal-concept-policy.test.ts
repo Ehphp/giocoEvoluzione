@@ -135,7 +135,7 @@ describe('dorsal concept policy', () => {
             concept('Dorsal Fins', 'Broad plates cover the back. A tall sail rises over them.', ['plates like roof tiles', 'edges like short fins']),
             DORSAL_PLAN,
         )
-        expect(saved).toMatchObject({ conceptName: 'Armoured Back', mutationIdea: 'Broad plates cover the back.', visualDetails: ['plates like roof tiles'] })
+        expect(saved).toMatchObject({ conceptName: 'Covered Back', mutationIdea: 'Broad plates cover the back.', visualDetails: ['plates like roof tiles'] })
 
         const lost = concept('Sail', 'A tall sail rises on the back.')
         expect(withoutDorsalViolations(lost, DORSAL_PLAN)).toBe(lost)

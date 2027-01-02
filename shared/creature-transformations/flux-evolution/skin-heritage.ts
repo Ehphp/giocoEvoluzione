@@ -33,6 +33,14 @@ const COLOUR_WORDS = /\b(?:red|crimson|scarlet|rust|orange|amber|ochre|gold(?:en
 /** The concept sees no picture: told only to keep "the colours of the hatchling", it kept a burgundy the creature never had. */
 const BORN_COLOURS = 'bright green, with yellow on the mane and a cream belly'
 
+/**
+ * The colours of a back come from the skin it grows on. "Bone, horn or slate", the same for everyone, went with no creature in
+ * particular; the plain colour of the skin made it look drawn on the body. So it is a tone that goes with the skin, and stands out.
+ */
+function describeBackColours(worn: string | undefined): string {
+    return `COLOURS OF THE BACK: the skin of this creature now is: ${worn ?? BORN_COLOURS}. Look at those colours and choose for the cover a combination that goes well with them: one main tone, and at most one second tone for edges or shading. The main tone is a deeper or paler relative of a colour of the skin, or a colour that sits in harmony with it, and it is clearly lighter or darker than the skin beside it, so that the cover stands out. One visualDetails entry names the exact tones and the colour of the skin they go with. If the back already carries a cover, its old colours stay only as far as they go with this skin. Never fall back on a standard colour for the material: bone, horn, hair or feathers take the tones of this creature.`
+}
+
 /** What a new skin keeps of the old one. */
 const KEPT: Readonly<Record<SkinBond, string>> = Object.freeze({
     COLOUR: 'its strongest colour, as clear patches, bands or edges among the new ones',
@@ -122,7 +130,7 @@ export function describeTorsoSkin(target: EvolutionTargetId, heritage: SkinHerit
 export function describeSkinEcho(target: EvolutionTargetId, heritage: SkinHeritage | undefined): readonly string[] {
     if (target === 'BODY_SHAPE') return []
     if (!heritage?.worn && target === 'DORSAL_STRUCTURES')
-        return ['BODY COLOURS: you cannot see the colours of this creature, so do not guess them. The cover has its own tone of bone, horn or slate, and only its lower edge fades into the colours of the body.']
+        return [describeBackColours(undefined)]
     if (!heritage?.worn)
         return [
             `BODY COLOURS: you cannot see the colours of this creature, so do not guess them: name none for the part as a whole. The first visualDetails entry says that the part is in the main colours of the body, lighter or darker where its form needs it. Horn, bone, teeth and claws keep their natural pale or dark tone. At most one other colour is named, as a small accent.`,
@@ -131,6 +139,7 @@ export function describeSkinEcho(target: EvolutionTargetId, heritage: SkinHerita
 
     return [
         `SKIN ECHO: this creature wears an evolved skin: ${worn} The new part belongs to the same animal: about a third of its surface takes up ${ECHOED[bond]}. The first visualDetails entry is about this alone: one short sentence that starts with "Taken from the skin:" and names the exact ${bond === 'COLOUR' ? 'colours' : bond === 'PATTERN' ? 'markings and their colours' : 'covering and its colours'} and where on the part they are. The rest is the part's own, and so is its form: never cover it whole with that skin. For that third this wins over INSPIRATION.`,
+        ...(target === 'DORSAL_STRUCTURES' ? [describeBackColours(worn)] : []),
     ]
 }
 
@@ -146,10 +155,10 @@ export function skinSections(target: EvolutionTargetId, heritage: SkinHeritage |
             'THE TORSO KEEPS ITS SKIN',
             'The torso changes its form only. Its colours, pattern and covering stay those of the source image and continue without a break onto neck, limbs and tail. No new plates, coat or colours that begin and end on the torso.',
         ]
-    if (!heritage?.worn && target === 'DORSAL_STRUCTURES')
+    if (target === 'DORSAL_STRUCTURES')
         return [
             'GROWN BY THIS BODY',
-            'The cover has the tone of bone, horn or slate named in the mutation. Its lower edge takes up the colours of the body in the source image and fades into the skin, so that it looks grown and not worn.',
+            `The cover has the tones named in the mutation, tuned to the skin in the source image: where the two do not go together, the skin decides and the cover takes a clearly deeper or paler tone in harmony with it.${heritage?.worn ? ` About a third of it takes up ${ECHOED[heritage.bond]}.` : ''} Its lower edge fades into the skin, so that it looks grown and not worn.`,
         ]
     if (!heritage?.worn)
         return [

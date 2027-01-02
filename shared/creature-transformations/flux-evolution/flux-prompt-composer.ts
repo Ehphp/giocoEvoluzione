@@ -170,7 +170,7 @@ export function composeLockedDynamicFluxEvolutionPrompt(input: ComposeFluxPrompt
         ...skinSections(contract.target, input.skinHeritage),
         ...tailFormSections(contract, Boolean(retryFraming)),
         ...bodyFormSections(contract, input.adaptation),
-        ...dorsalSections(contract.target),
+        ...dorsalSections(contract.target, input.microConcept.mutationIdea),
         ...limbFormSections(contract, input.adaptation),
         ...headSections(contract.target, input.adaptation, input.maneForm),
         ...leafSections(contract.target),

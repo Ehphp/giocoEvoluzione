@@ -61,6 +61,11 @@ subordinata") cambiava il 6% del disegno, contro il 20% e più delle altre parti
 
 - **Maturazione**: due volte, in larghezza. Poi una forma nuova che conserva qualcosa della vecchia, perché al dorso arriva solo "Coriaceo".
 - **Una fila non basta**: se l'idea parla di "row", "ridge" o "crest" lungo la spina, viene chiesta di nuovo una volta.
+- **Dura o morbida**: cinque forme dure (guscio, scaglie, aculei, bande, gobba a tessere) e quattro morbide (pelo lungo, piume, pieghe di pelle,
+  gobba lanosa). Le regole su placche e scaglie valgono solo per le dure; un'idea morbida diventata corazza viene chiesta di nuovo una volta.
+- **Colori dalla pelle**: nessuna tinta fissa. Si parte dall'ultima pelle evoluta, o dai colori di nascita, e si cerca una combinazione che ci stia
+  bene, più chiara o più scura quanto basta per staccare.
+- **Rarità**: per caso esce in un cucciolo su venti. Chi riporta "Coriaceo" alla tana lo trasmette come prima.
 - **Controllo**: al secondo tentativo si tolgono le frasi fuori regola (pinne, vele, ali) invece di far fallire l'evoluzione.
 
 ### Il corpo cambia sagoma

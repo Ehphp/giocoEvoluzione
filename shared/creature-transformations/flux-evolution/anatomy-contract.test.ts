@@ -90,7 +90,7 @@ describe('anatomy contract', () => {
         const contract = contractFor('DORSAL_STRUCTURES')
 
         expect(contract.targetAllowances.join(' ')).toMatch(
-            /domed shells, overlapping horny or bony scales, bands running from flank to flank, humps, shields or coats of quills that cover the back/i,
+            /one cover of the back, hard \(.*\) or soft \(.*\), and only the kind the mutation names/i,
         )
         expect(contract.targetAllowances.join(' ')).toMatch(/flanks down to the top of the shoulder and of the thigh/i)
         expect(contract.targetAllowances.join(' ')).not.toMatch(/fins, plates, membranes, sails/i)

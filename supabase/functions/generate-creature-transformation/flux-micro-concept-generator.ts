@@ -20,7 +20,7 @@ import {
     withoutLightEffects,
 } from '../../../shared/creature-transformations/flux-evolution/drawable-concept.ts'
 import { bodyFormRetry, describeBodyForm } from '../../../shared/creature-transformations/flux-evolution/body-form.ts'
-import { describeDorsalCover, dorsalCoverRetry } from '../../../shared/creature-transformations/flux-evolution/dorsal-cover.ts'
+import { asksForSoftCover, describeDorsalCover, dorsalCoverRetry } from '../../../shared/creature-transformations/flux-evolution/dorsal-cover.ts'
 import { describeTailForm } from '../../../shared/creature-transformations/flux-evolution/tail-form.ts'
 import { describeSkinEcho, describeSkinToEvolve, describeTorsoSkin, describeWhatStays } from '../../../shared/creature-transformations/flux-evolution/skin-heritage.ts'
 import { withoutNegatedClauses } from '../../../shared/creature-transformations/flux-evolution/negated-text.ts'
@@ -250,6 +250,7 @@ export function composeFluxMicroConceptInstructions(
         plan.evolutionTargetId === 'BODY_SHAPE' && plan.capability === 'ANATOMICAL_MUTATION'
     const tailPresentationLock = plan.evolutionTargetId === 'TAIL'
     const dorsalPresentationLocalityLock = plan.evolutionTargetId === 'DORSAL_STRUCTURES'
+    const isSoftBack = asksForSoftCover(plan.evolutionTargetId, plan.lineage, plan.livingAnswer)
     const tailStructural = isTailStructuralMutation(plan)
     const secondaryAdaptationRule = structural
         ? 'Introduce a secondary adaptation only when it is necessary for local anatomical continuity, local structural integration, minimal local proportion adjustment or tightly linked visual propagation. A secondary adaptation must be subordinate, less visually prominent and clearly derived from the primary mutation. Any change to posture, stance, weight distribution or overall body presentation must be explicitly required by the AUTHORIZED BODY-PLAN MUTATION; never infer one as secondary support.'
@@ -351,8 +352,8 @@ export function composeFluxMicroConceptInstructions(
         ...(retryForTail ? [drawableTailRetry(contract.resultTopology.tailCount)] : []),
         ...describeLivedStory(plan.livedStory, plan.livedMotif),
         // With its form already given, all the inspiration would bring to a torso is a coat that ends there, to a tail a covering that
-        // hides which tail it is, to a back that matures a row of spines, to a muzzle a spiral of coral, to feet the webs of a bat.
-        ...(((bodyShapePresentationLock || tailPresentationLock || plan.evolutionTargetId === 'HEAD_AND_CROWN' || plan.evolutionTargetId === 'LIMBS_AND_FEET') && (plan.livingAnswer || plan.lineage.isMaturing)) || (dorsalPresentationLocalityLock && plan.lineage.isMaturing) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
+        // hides which tail it is, to a back that matures a row of spines, to a soft one the shell of a crab, to a muzzle a spiral of coral, to feet the webs of a bat.
+        ...(((bodyShapePresentationLock || tailPresentationLock || plan.evolutionTargetId === 'HEAD_AND_CROWN' || plan.evolutionTargetId === 'LIMBS_AND_FEET') && (plan.livingAnswer || plan.lineage.isMaturing)) || (dorsalPresentationLocalityLock && (plan.lineage.isMaturing || isSoftBack)) ? [] : describeInspiration(plan.inspiration, Boolean(plan.livedStory), Boolean(plan.livingAnswer) || plan.lineage.isMaturing)),
         ...describeHeadFocus(plan.headFocus, plan.livedAdaptations?.[0], plan.livingAnswer),
         ...(isSkin && plan.skinHeritage ? [describeWhatStays(plan.skinHeritage)] : describeSkinEcho(plan.evolutionTargetId, plan.skinHeritage)),
         ...describeBodyForm(contract, plan.livedAdaptations?.[0], plan.livingAnswer),
@@ -478,7 +479,7 @@ export class FluxMicroConceptGenerator {
                     : { valid: false, violations: [] }
                 const isDrawable = concept ? isDrawableConcept(concept) : false
                 // Like a similar idea: worth one more try, never the evolution.
-                formRetry = concept && (bodyFormRetry(input.plan.anatomyContract, concept, input.plan.livedAdaptations?.[0]) ?? dorsalCoverRetry(input.plan.evolutionTargetId, concept) ?? limbFormRetry(input.plan.anatomyContract, concept, input.plan.livedAdaptations?.[0]) ?? headFormRetry(input.plan.headFocus, concept, input.plan.livedAdaptations?.[0]))
+                formRetry = concept && (bodyFormRetry(input.plan.anatomyContract, concept, input.plan.livedAdaptations?.[0]) ?? dorsalCoverRetry(input.plan.evolutionTargetId, concept, asksForSoftCover(input.plan.evolutionTargetId, input.plan.lineage, input.plan.livingAnswer)) ?? limbFormRetry(input.plan.anatomyContract, concept, input.plan.livedAdaptations?.[0]) ?? headFormRetry(input.plan.headFocus, concept, input.plan.livedAdaptations?.[0]))
                 const isTailDrawable = concept ? !needsDrawableTail(input.plan) || isDrawableTail(concept, tailCount) : false
                 if (concept && isTopologyCompatible && semanticValidation.valid && isNovel) {
                     const drawable = isDrawable ? concept : withoutLightEffects(concept)

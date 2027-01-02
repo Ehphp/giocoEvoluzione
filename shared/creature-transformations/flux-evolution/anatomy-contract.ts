@@ -139,7 +139,7 @@ const TARGET_CONTRACTS: Readonly<Record<EvolutionTargetId, TargetContract>> = Ob
     },
     DORSAL_STRUCTURES: {
         allowances: [
-            'Add or develop biologically rooted dorsal structures along the back and spine, beginning posterior to the nape: domed shells, overlapping horny or bony scales, bands running from flank to flank, humps, shields or coats of quills that cover the back.',
+            'Add or develop biologically rooted dorsal structures along the back and spine, beginning posterior to the nape: one cover of the back, hard (a shell, scales, bands, quills) or soft (long hair, feathers, folds of thick hide, a woolly hump), and only the kind the mutation names.',
             'The structure covers the back and the flanks down to the top of the shoulder and of the thigh and changes the upper silhouette: it is the first thing one sees after the face.',
         ],
         preservation: [
