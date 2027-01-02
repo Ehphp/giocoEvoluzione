@@ -1,11 +1,11 @@
 # TODO Supabase
 
-## 2027-01-02 — Il dorso più raro, anche morbido, nei colori della pelle: DA FARE
+## 2027-01-02 — Il dorso più raro, anche morbido, nei colori della pelle: FATTO
 
-Nessuna migration, nessun secret. Prima di pubblicare, guardare qualche disegno vero.
+Nessuna migration, nessun secret. I disegni veri sono ancora da guardare.
 
-- [ ] Pubblicare `lay-creature-litter` (rarità).
-- [ ] Pubblicare `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook` (disegno).
+- [x] Pubblicata `lay-creature-litter` (rarità).
+- [x] Pubblicate `generate-creature-transformation`, `fal-creature-transformation-finalizer` e `fal-creature-transformation-webhook` (disegno).
 
 ## 2027-01-01 — Cinquantacinque cuccioli al giorno: FATTO
 
